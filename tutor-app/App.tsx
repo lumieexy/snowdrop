@@ -74,24 +74,23 @@ function Room() {
 
 function Welcome({ role }: { role: "owner" | "tutor" | "student" }) {
   const { signOut } = useAuthActions();
-  const room = (
-    <>
-      {role === "owner" ? <OwnerLessons /> : null}
-      {role === "owner" ? <OwnerPlans /> : null}
-      {role === "tutor" ? <TutorSettings /> : null}
-      {role === "tutor" ? <SharedLessons /> : null}
-      {role === "tutor" ? <SharedPlans /> : null}
-      {role === "tutor" ? <QuestionBank /> : null}
-      {role === "tutor" ? <StudentsPanel /> : null}
-      {role === "tutor" ? <SetsPanel /> : null}
-      {role === "tutor" ? <PlansPanel /> : null}
-    </>
-  );
+  const tabs = role === "owner"
+    ? [
+        { label: "Lesson sharing", node: <OwnerLessons /> },
+        { label: "Lesson plans", node: <OwnerPlans /> },
+      ]
+    : [
+        { label: "Lesson settings", node: <><TutorSettings /><SharedLessons /><SharedPlans /></> },
+        { label: "Question bank", node: <QuestionBank /> },
+        { label: "Students", node: <StudentsPanel /> },
+        { label: "Homework & worksheets", node: <SetsPanel /> },
+        { label: "Lesson plans", node: <PlansPanel /> },
+      ];
   return (
     <>
       <h1>Welcome, {role === "owner" ? "owner" : "tutor"}</h1>
       <button type="button" onClick={() => void signOut()}>Sign out</button>
-      <Tabs tabs={[{ label: "Your room", node: room }, { label: "Toolkit", node: <ToolkitFrame /> }]} />
+      <Tabs tabs={[{ label: "Toolkit", node: <ToolkitFrame /> }, ...tabs]} />
     </>
   );
 }
