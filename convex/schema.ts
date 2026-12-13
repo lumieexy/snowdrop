@@ -85,6 +85,14 @@ export default defineSchema({
     .index("by_course", ["courseKey"])
     .index("by_tutor", ["tutorId"]),
 
+  // The owner's grants: which tutors may see a lesson plan written by another tutor.
+  planAccess: defineTable({
+    planId: v.id("lessonPlans"),
+    tutorId: v.id("users"),
+  })
+    .index("by_plan", ["planId"])
+    .index("by_tutor", ["tutorId"]),
+
   // Quizzes, worksheets, tests and homework a tutor builds.
   // settings: total questions, per-topic counts and difficulty.
   quizzes: defineTable({

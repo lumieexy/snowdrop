@@ -54,6 +54,50 @@ export const deletePlan = mutation({
     const me = await requireRole(ctx, ["tutor"]);
     const row = await ctx.db.get(args.id);
     if (!row || row.tutorId !== me._id) throw new Error("Not your plan");
+    for (const g of await ctx.db.query("planAccess").withIndex("by_plan", (q) => q.eq("planId", args.id)).collect()) await ctx.db.delete(g._id);
     await ctx.db.delete(args.id);
+  },
+});
+
+// Owner: every plan from every tutor, with the tutors the owner has allowed to see it.
+export const listAllPlans = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireRole(ctx, ["owner"]);
+    const plans = await ctx.db.query("lessonPlans").collect();
+    const out = [];
+    for (const p of plans) {
+      const author = await ctx.db.get(p.tutorId);
+      const grants = await ctx.db.query("planAccess").withIndex("by_plan", (q) => q.eq("planId", p._id)).collect();
+      out.push({ id: p._id, title: p.title, subject: p.subject, level: p.level, minutes: p.minutes, authorName: author?.displayName ?? null, tutorIds: grants.map((g) => g.tutorId) });
+    }
+    return out;
+  },
+});
+
+// Owner: allow or stop one tutor seeing one plan.
+export const setPlanAccess = mutation({
+  args: { planId: v.id("lessonPlans"), tutorId: v.id("users"), granted: v.boolean() },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, ["owner"]);
+    const rows = await ctx.db.query("planAccess").withIndex("by_plan", (q) => q.eq("planId", args.planId)).collect();
+    const row = rows.find((r) => r.tutorId === args.tutorId);
+    if (args.granted && !row) await ctx.db.insert("planAccess", { planId: args.planId, tutorId: args.tutorId });
+    if (!args.granted && row) await ctx.db.delete(row._id);
+  },
+});
+
+// Tutor: lesson plans the owner has shared with them (read only).
+export const listSharedPlans = query({
+  args: {},
+  handler: async (ctx) => {
+    const me = await requireRole(ctx, ["tutor"]);
+    const grants = await ctx.db.query("planAccess").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).collect();
+    const out = [];
+    for (const g of grants) {
+      const p = await ctx.db.get(g.planId);
+      if (p) out.push({ id: p._id, title: p.title, subject: p.subject, level: p.level, minutes: p.minutes, objectives: p.objectives, steps: p.steps, exitCheck: p.exitCheck, notes: p.notes });
+    }
+    return out;
   },
 });

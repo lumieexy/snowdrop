@@ -52,3 +52,8 @@ form:has(> h1) button[type="submit"] { min-height: 42px; margin-top: 14px; font-
 
 .auth-links{text-align:center;font-size:14px;margin:10px 0 0}
 .auth-links a{color:var(--ice)}
+
+.room-tabs{display:flex;gap:6px;margin:16px 0 12px;flex-wrap:wrap}
+.room-tabs button{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 16px;cursor:pointer}
+.room-tabs button.on{background:var(--ice);color:var(--bg);border-color:var(--ice)}
+.toolkit-frame{width:100%;height:80vh;min-height:600px;border:1px solid var(--line);border-radius:18px;background:var(--bg);display:block}

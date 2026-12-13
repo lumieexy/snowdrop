@@ -74,17 +74,24 @@ function Room() {
 
 function Welcome({ role }: { role: "owner" | "tutor" | "student" }) {
   const { signOut } = useAuthActions();
-  return (
+  const room = (
     <>
-      <h1>Welcome, {role === "owner" ? "owner" : "tutor"}</h1>
-      <button type="button" onClick={() => void signOut()}>Sign out</button> <a href="/">Back to the toolkit</a>
       {role === "owner" ? <OwnerLessons /> : null}
+      {role === "owner" ? <OwnerPlans /> : null}
       {role === "tutor" ? <TutorSettings /> : null}
       {role === "tutor" ? <SharedLessons /> : null}
+      {role === "tutor" ? <SharedPlans /> : null}
       {role === "tutor" ? <QuestionBank /> : null}
       {role === "tutor" ? <StudentsPanel /> : null}
       {role === "tutor" ? <SetsPanel /> : null}
       {role === "tutor" ? <PlansPanel /> : null}
+    </>
+  );
+  return (
+    <>
+      <h1>Welcome, {role === "owner" ? "owner" : "tutor"}</h1>
+      <button type="button" onClick={() => void signOut()}>Sign out</button>
+      <Tabs tabs={[{ label: "Your room", node: room }, { label: "Toolkit", node: <ToolkitFrame /> }]} />
     </>
   );
 }
@@ -252,6 +259,76 @@ function OwnerLessons() {
       ))}
     </section>
   );
+}
+
+// The owner's view of every tutor's lesson plans, with a tick box per tutor to allow them to see it.
+function OwnerPlans() {
+  const plans = useQuery(api.plans.listAllPlans);
+  const tutors = useQuery(api.lessons.listTutors);
+  const setAccess = useMutation(api.plans.setPlanAccess);
+  if (plans === undefined || tutors === undefined) return <p>Loading…</p>;
+  return (
+    <section>
+      <h2>Lesson plans (all tutors)</h2>
+      {plans.length === 0 ? <p>No lesson plans have been written yet.</p> : null}
+      {plans.map((p) => (
+        <div key={p.id}>
+          <h3>{p.title} <small>by {p.authorName ?? "a tutor"} · {p.subject} · {p.level} · {p.minutes} min</small></h3>
+          {tutors.filter((t) => t.id !== undefined).map((t) => (
+            <label key={t.id} style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={p.tutorIds.includes(t.id)}
+                onChange={(e) => void setAccess({ planId: p.id, tutorId: t.id, granted: e.target.checked })}
+              />{" "}
+              Can see it: {t.displayName ?? "Tutor without a name yet"}
+            </label>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// Tutor: lesson plans the owner has shared with them. Read only.
+function SharedPlans() {
+  const plans = useQuery(api.plans.listSharedPlans);
+  if (plans === undefined) return <p>Loading…</p>;
+  if (plans.length === 0) return null;
+  return (
+    <section>
+      <h2>Lesson plans shared with you</h2>
+      {plans.map((p) => (
+        <details key={p.id}>
+          <summary><b>{p.title}</b> <small>{p.subject} · {p.level} · {p.minutes} min</small></summary>
+          <p>{p.objectives.length ? "Objectives: " + p.objectives.join("; ") : null}</p>
+          <ol>{p.steps.map((st, i) => <li key={i}>{st.minutes} min · {st.activity}{st.materials ? " (" + st.materials + ")" : ""}</li>)}</ol>
+          {p.exitCheck ? <p>Exit check: {p.exitCheck}</p> : null}
+          {p.notes ? <p>Notes: {p.notes}</p> : null}
+        </details>
+      ))}
+    </section>
+  );
+}
+
+// Tabs for the room pages: the room itself and the public toolkit.
+function Tabs({ tabs }: { tabs: { label: string; node: ReactNode }[] }) {
+  const [i, setI] = useState(0);
+  return (
+    <>
+      <nav className="room-tabs" role="tablist">
+        {tabs.map((t, n) => (
+          <button key={t.label} type="button" role="tab" aria-selected={n === i} className={n === i ? "on" : ""} onClick={() => setI(n)}>{t.label}</button>
+        ))}
+      </nav>
+      {tabs[i].node}
+    </>
+  );
+}
+
+// The public toolkit, shown inside the room page.
+function ToolkitFrame() {
+  return <iframe className="toolkit-frame" src="/" title="Toolkit" />;
 }
 
 // Shows the problem on screen instead of a blank page.
@@ -662,8 +739,8 @@ function StudentPage() {
       <div>
         <h1>Hi, {me.displayName}</h1>
         <p>Signed in as {me.username}.</p>
-        <StudentSets token={token} />
         <button type="button" onClick={async () => { await signOut({ token }); localStorage.removeItem(STUDENT_KEY); setToken(null); }}>Sign out</button>
+        <Tabs tabs={[{ label: "Homework", node: <StudentSets token={token} /> }, { label: "Toolkit", node: <ToolkitFrame /> }]} />
       </div>
     );
   }
