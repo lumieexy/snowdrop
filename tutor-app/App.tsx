@@ -45,6 +45,7 @@ function SignIn() {
       <Brand />
       <h1>{mode === "in" ? "Tutor sign in" : "Create a tutor account"}</h1>
       <p className="auth-sub">{mode === "in" ? "Welcome back. Your lessons and students are waiting." : "Make a free tutor room in a minute."}</p>
+      <p className="auth-links"><a href="#student">I'm a student</a> · <a href="/">Back to the toolkit</a></p>
       <label>
         Email
         <input type="email" value={username} onChange={(e) => setUsername(e.target.value)} required disabled={pending} />
@@ -76,7 +77,7 @@ function Welcome({ role }: { role: "owner" | "tutor" | "student" }) {
   return (
     <>
       <h1>Welcome, {role === "owner" ? "owner" : "tutor"}</h1>
-      <button type="button" onClick={() => void signOut()}>Sign out</button>
+      <button type="button" onClick={() => void signOut()}>Sign out</button> <a href="/">Back to the toolkit</a>
       {role === "owner" ? <OwnerLessons /> : null}
       {role === "tutor" ? <TutorSettings /> : null}
       {role === "tutor" ? <SharedLessons /> : null}
@@ -682,6 +683,7 @@ function StudentPage() {
     >
       <Brand />
       <h1>Student sign in</h1>
+      <p className="auth-links"><a href="/tutor/">I'm a tutor</a> · <a href="/">Back to the toolkit</a></p>
       <p className="auth-sub">Use the username and password your tutor gave you.</p>
       <label>Username <input value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" /></label>
       <label>Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
