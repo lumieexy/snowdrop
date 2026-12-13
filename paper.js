@@ -44,9 +44,8 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;border-bottom:2px solid #000;
 .kq{color:#444;margin:0}.ka{margin:4px 0}sup,sub{font-size:.75em}@page{margin:16mm}`;
   TT.paperDoc = (title, body) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${TT.esc(title)}</title><style>${CSS}</style></head><body>${body}</body></html>`;
 
-  // Save through the platform's downloads capability when there is one; plain link otherwise.
+  // Download the file as a plain link.
   TT.saveFile = async (filename, text) => {
-    try { const dl = await window.claude?.use?.('downloads'); if (dl) { await dl.save({ filename, data: text }); return true; } } catch (e) { if (e?.code === 'declined') return false; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/html' })); a.download = filename; document.body.append(a); a.click(); a.remove();
     return true;
   };
