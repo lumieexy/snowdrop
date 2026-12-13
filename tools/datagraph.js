@@ -1,0 +1,164 @@
+(TT => {
+  // Pie sector angles in degrees, unrounded.
+  TT.pieAngles = v => { const t = v.reduce((a, b) => a + b, 0); return v.map(x => t ? x / t * 360 : 0); };
+  // Total, largest and smallest category; the first one wins a tie.
+  TT.dataSummary = rows => {
+    let mi = 0, li = 0;
+    rows.forEach((r, i) => { if (r.value > rows[mi].value) mi = i; if (r.value < rows[li].value) li = i; });
+    return { total: rows.reduce((a, r) => a + r.value, 0), most: rows[mi]?.label, least: rows[li]?.label, max: rows[mi]?.value, min: rows[li]?.value };
+  };
+  const nice = m => { const r = m / 5 || 1, p = 10 ** Math.floor(Math.log10(r)); return [1, 2, 5, 10].find(k => k * p >= r - 1e-9) * p; };
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const fx = x => +x.toFixed(4);
+  const frac = (a, b) => Number.isInteger(a) && Number.isInteger(b) && b ? `${a / gcd(a, b)}/${b / gcd(a, b)}` : `${fx(a)}/${fx(b)}`;
+  const C = ['#2f54eb', '#e4002b', '#ffcc29', '#0a8754', '#9b51e0', '#f2994a', '#00a3bf', '#8a8f9c'];
+  const KEYS = [1, 2, 4, 5, 10, 20, 50, 100];
+  const PRE = {
+    fruit: { name: 'Favourite fruit', title: 'Favourite fruit of 26 pupils', unit: 'pupils', mode: 'pic', key: 2, rows: [['Apple', 8], ['Banana', 5], ['Orange', 6], ['Grapes', 3], ['Mango', 4]] },
+    books: { name: 'Books read', title: 'Books borrowed each month', unit: 'books', mode: 'bar', key: 10, rows: [['Jan', 120], ['Feb', 85], ['Mar', 140], ['Apr', 95], ['May', 60]] },
+    temp: { name: 'Temperature', title: 'Temperature during the day', unit: '°C', mode: 'line', key: 5, rows: [['9 am', 26], ['10 am', 28], ['11 am', 30], ['12 pm', 32], ['1 pm', 33], ['2 pm', 31]] },
+    travel: { name: 'Travel to school', title: 'How 40 pupils travel to school', unit: 'pupils', mode: 'pie', key: 2, rows: [['Bus', 14], ['MRT', 10], ['Car', 6], ['Walk', 10]] }
+  };
+  const icon = (cx, cy, d, f, id) => {
+    const r = d / 2, face = `<circle cx="${cx}" cy="${cy}" r="${r - 1}" fill="#ffcc29" stroke="#14161f" stroke-width="1.5"/><circle cx="${cx - r * .35}" cy="${cy - r * .2}" r="${r * .12}" fill="#14161f"/><circle cx="${cx + r * .35}" cy="${cy - r * .2}" r="${r * .12}" fill="#14161f"/><path d="M${cx - r * .45} ${cy + r * .2} Q${cx} ${cy + r * .75} ${cx + r * .45} ${cy + r * .2}" fill="none" stroke="#14161f" stroke-width="1.5"/>`;
+    return f >= 1 - 1e-9 ? face : `<clipPath id="dg-c${id}"><rect x="${cx - r}" y="${cy - r}" width="${d * f}" height="${d}"/></clipPath><g clip-path="url(#dg-c${id})">${face}</g>`;
+  };
+
+  TT.tools.datagraph = {
+    name: 'Data and graphs', subject: 'Maths', level: 'P1–P6', blurb: 'Type a small table and see it as a picture graph, bar graph, line graph or pie chart, then read it.',
+    mount(el) {
+      let st, sel = null, q = null;
+      el.innerHTML = `
+      <style>.dg-svg{width:100%;display:block;border:2px solid var(--line);border-radius:16px;background:var(--soft);color:var(--ink);touch-action:manipulation}
+      .dg-svg text{fill:currentColor;font:700 13px Nunito,sans-serif}.dg-svg .dg-t{font:600 17px Fredoka,sans-serif}.dg-svg .dg-g{stroke:var(--line);stroke-width:1.5}.dg-svg .dg-ax{stroke:currentColor;stroke-width:2}
+      .dg-svg [data-i]{cursor:pointer}.dg-svg .dg-pl{fill:#fff;stroke:#14161f;stroke-width:3;paint-order:stroke;pointer-events:none}.dg-svg .dg-rd{stroke:var(--red);stroke-width:2;stroke-dasharray:6 5;pointer-events:none}
+      .dg-tab td{padding:4px}.dg-tab input{min-height:40px!important;padding:4px 8px!important}.dg-sel{width:auto!important;flex:1 1 120px}</style>
+      <div class="split">
+        <div>
+          <div class="seg" role="group" aria-label="Graph type">${[['pic', 'Picture graph'], ['bar', 'Bar graph'], ['line', 'Line graph'], ['pie', 'Pie chart']].map(([m, t]) => `<button data-m="${m}">${t}</button>`).join('')}</div>
+          <svg id="dg-svg" class="dg-svg" viewBox="0 0 480 330" role="img" aria-label="Graph of the table. Tap a part to read it." style="margin-top:10px"></svg>
+          <p class="words" id="dg-read" aria-live="polite"></p>
+          <div class="stepper" id="dg-keyrow"><span>Each ☺ stands for</span><button id="dg-km" aria-label="Smaller key">−</button><b id="dg-k"></b><button id="dg-kp" aria-label="Bigger key">+</button></div>
+          <p class="note" id="dg-note"></p>
+        </div>
+        <div class="panel">
+          <div class="chips row">${Object.entries(PRE).map(([k, p]) => `<button class="chip" data-p="${k}">${p.name}</button>`).join('')}</div>
+          <div class="row"><div class="grow"><label for="dg-title">Title</label><input id="dg-title"></div><div style="flex:0 1 110px"><label for="dg-unit">Unit</label><input id="dg-unit"></div></div>
+          <div class="scroll"><table class="dg-tab"><thead><tr><th>Category</th><th>Value</th><th></th></tr></thead><tbody id="dg-body"></tbody></table></div>
+          <button id="dg-add">+ Add row</button>
+          <ul class="facts" id="dg-facts"></ul>
+          <div class="row"><span><b>Compare</b></span><select id="dg-a" class="dg-sel" aria-label="First category"></select><span>and</span><select id="dg-b" class="dg-sel" aria-label="Second category"></select></div>
+          <p id="dg-diff"></p>
+          <div class="card">
+            <b>Challenge</b>
+            <p id="dg-q">Press New challenge for a question about the graph on the left.</p>
+            <div class="row"><input id="dg-ans" aria-label="Your answer" placeholder="Your answer"><button id="dg-chk">Check</button></div>
+            <button class="pri" id="dg-new">New challenge</button>
+            <p id="dg-r" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>`;
+      const $ = id => el.querySelector('#' + id), svg = $('dg-svg');
+      const table = () => {
+        $('dg-title').value = st.title; $('dg-unit').value = st.unit;
+        $('dg-body').innerHTML = st.rows.map((r, i) => `<tr><td><input data-i="${i}" data-f="label" value="${TT.esc(r.label)}" aria-label="Category ${i + 1}"></td><td><input type="number" min="0" step="any" inputmode="decimal" data-i="${i}" data-f="value" value="${r.value}" aria-label="Value ${i + 1}"></td><td><button data-del="${i}" aria-label="Remove row ${i + 1}"${st.rows.length <= 2 ? ' disabled' : ''}>✕</button></td></tr>`).join('');
+        $('dg-add').disabled = st.rows.length >= 8;
+      };
+      const draw = () => {
+        el.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === st.mode));
+        $('dg-keyrow').hidden = st.mode !== 'pic'; $('dg-k').textContent = st.key;
+        const R = st.rows, n = R.length, V = R.map(r => r.value), L = R.map(r => TT.esc(r.label || '?')), U = TT.esc(st.unit), T = V.reduce((a, b) => a + b, 0);
+        let s = `<text x="240" y="24" text-anchor="middle" class="dg-t">${TT.esc(st.title)}</text>`, read = '', note = '';
+        if (sel >= n) sel = null;
+        if (st.mode === 'bar' || st.mode === 'line') {
+          const mx = Math.max(...V, 0), step = nice(mx), top = Math.ceil(mx / step - 1e-9) * step || step, Y = v => 290 - v / top * 240, bw = 415 / n, X = i => 50 + bw * (i + .5);
+          for (let k = 0; k * step <= top + 1e-9; k++) { const y = Y(k * step); s += `<line class="dg-g" x1="50" x2="465" y1="${y}" y2="${y}"/><text x="44" y="${y + 4}" text-anchor="end">${fx(k * step)}</text>`; }
+          s += `<text x="12" y="165" transform="rotate(-90 12 165)" text-anchor="middle">${U}</text>`;
+          if (st.mode === 'bar') R.forEach((r, i) => s += `<rect x="${X(i) - bw * .3}" y="${Y(V[i])}" width="${bw * .6}" height="${290 - Y(V[i])}" fill="${C[i % 8]}"${sel === i ? ' stroke="var(--ink)" stroke-width="3"' : ''}/>`);
+          else s += `<polyline points="${V.map((v, i) => X(i) + ',' + Y(v)).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="3"/>` + V.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${sel === i ? 9 : 6}" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>`).join('');
+          s += `<line class="dg-ax" x1="50" y1="40" x2="50" y2="290"/><line class="dg-ax" x1="50" y1="290" x2="465" y2="290"/>`;
+          R.forEach((r, i) => s += `<text x="${X(i)}" y="310" text-anchor="middle">${L[i]}</text><rect data-i="${i}" x="${X(i) - bw / 2}" y="34" width="${bw}" height="286" fill="transparent"/>`);
+          if (sel != null) {
+            s += `<line class="dg-rd" x1="50" x2="${X(sel)}" y1="${Y(V[sel])}" y2="${Y(V[sel])}"/>`;
+            read = q ? 'Follow the dashed line across to the scale.' : `${L[sel]}: ${fx(V[sel])} ${U}. Read across from the ${st.mode === 'bar' ? 'top of the bar' : 'point'} to the scale.`;
+          } else read = `Tap a ${st.mode === 'bar' ? 'bar' : 'point'} to read its value from the scale.`;
+          if (st.mode === 'line') note = 'A line graph shows how something changes over time. The steeper the line, the faster the change.';
+          else note = `Each line on the scale goes up by ${fx(step)}. A bar half way between two lines is ${fx(step / 2)} more than the lower one.`;
+        } else if (st.mode === 'pic') {
+          const key = st.key, rh = Math.min(46, 250 / n), mxI = Math.max(...V.map(v => v / key), 1), sz = Math.min(rh - 6, 360 / Math.ceil(mxI) - 2);
+          s += `<line class="dg-ax" x1="96" x2="96" y1="38" y2="${40 + rh * n}"/>`;
+          R.forEach((r, i) => {
+            const cy = 40 + rh * (i + .5), whole = Math.floor(V[i] / key + 1e-9), part = V[i] / key - whole;
+            s += `<g data-i="${i}"><rect x="0" y="${40 + rh * i}" width="480" height="${rh}" fill="${sel === i ? 'var(--sun)' : 'transparent'}" opacity=".4"/><text x="88" y="${cy + 4}" text-anchor="end">${L[i]}</text>`;
+            for (let k = 0; k < whole + (part > 1e-9 ? 1 : 0); k++) s += icon(104 + k * (sz + 2) + sz / 2, cy, sz, k < whole ? 1 : part, i);
+            s += '</g>';
+            if (part > 1e-9 && Math.abs(part - .5) > 1e-9) note = `Some values are not a whole or half number of pictures with this key. Try a different key so every value can be drawn neatly.`;
+          });
+          s += icon(112, 312, 22, 1, 'k') + `<text x="130" y="317">Key: each picture = ${key} ${U}</text>`;
+          if (!note) note = `Half a picture stands for ${fx(key / 2)}. Count the pictures, then multiply by ${key}.`;
+          read = sel == null ? 'Tap a row to count its pictures.' : q ? `Count the pictures for ${L[sel]}, then multiply by ${key}.` : `${L[sel]}: ${fx(V[sel] / key)} pictures × ${key} = ${fx(V[sel])} ${U}`;
+        } else {
+          const A = TT.pieAngles(V), P = (a, r) => [170 + r * Math.cos(a * Math.PI / 180), 185 + r * Math.sin(a * Math.PI / 180)];
+          let a0 = -90;
+          if (!T) s += `<text x="170" y="185" text-anchor="middle">All values are 0.</text>`;
+          A.forEach((a, i) => {
+            if (!a) return;
+            const a1 = a0 + a, [x0, y0] = P(a0, 120), [x1, y1] = P(a1, 120), [ox, oy] = P(a0 + a / 2, sel === i ? 8 : 0), dx = ox - 170, dy = oy - 185;
+            s += a >= 359.999 ? `<circle data-i="${i}" cx="170" cy="185" r="120" fill="${C[i % 8]}"/>` : `<path data-i="${i}" transform="translate(${dx} ${dy})" d="M170 185 L${x0} ${y0} A120 120 0 ${a > 180 ? 1 : 0} 1 ${x1} ${y1}Z" fill="${C[i % 8]}" stroke="var(--bg)" stroke-width="2"/>`;
+            if (a > 20) { const [tx, ty] = P(a0 + a / 2, 75); s += `<text x="${tx + dx}" y="${ty + dy + 4}" text-anchor="middle" class="dg-pl">${+(a / 3.6).toFixed(1)}%</text>`; }
+            a0 = a1;
+          });
+          R.forEach((r, i) => s += `<g data-i="${i}"><rect x="316" y="${56 + i * 30}" width="20" height="20" rx="4" fill="${C[i % 8]}"/><text x="344" y="${71 + i * 30}">${L[i]}: ${fx(V[i])}</text></g>`);
+          read = sel == null ? 'Tap a slice to see its fraction, percentage and angle.' : q ? `${L[sel]} is the highlighted slice.` : `${L[sel]}: ${fx(V[sel])} out of ${fx(T)} = ${frac(V[sel], T)} = ${fx(V[sel] / T * 100)}% → ${frac(V[sel], T)} × 360° = ${fx(A[sel])}°`;
+          note = `The whole circle is ${fx(T)} ${U} and 360°. So 1 ${U.replace(/s$/, '') || 'unit'} gets 360° ÷ ${fx(T)} = ${fx(360 / (T || 1))}°.`;
+        }
+        svg.innerHTML = s; $('dg-read').textContent = ''; $('dg-read').innerHTML = read; $('dg-note').textContent = note;
+        // Readouts give answers away, so hide them during a challenge.
+        const D = TT.dataSummary(R), tie = v => R.map((r, i) => r.value === v ? L[i] : null).filter(Boolean).join(', ');
+        $('dg-facts').hidden = $('dg-diff').hidden = !!q;
+        $('dg-facts').innerHTML = `<li>Total = ${V.map(fx).join(' + ')} = <b>${fx(T)}</b> ${U}</li><li>Most: <b>${tie(D.max)}</b> (${fx(D.max)})</li><li>Least: <b>${tie(D.min)}</b> (${fx(D.min)})</li>`;
+        ['dg-a', 'dg-b'].forEach((id, j) => { const e = $(id), v = e.selectedIndex; e.innerHTML = L.map((l, i) => `<option value="${i}">${l}</option>`).join(''); e.selectedIndex = v >= 0 && v < n ? v : Math.min(j, n - 1); });
+        const a = +$('dg-a').value, b = +$('dg-b').value, [hi, lo] = V[a] >= V[b] ? [a, b] : [b, a];
+        $('dg-diff').innerHTML = a === b ? 'Pick two different categories to find the difference.' : `Difference = ${L[hi]} − ${L[lo]} = ${fx(V[hi])} − ${fx(V[lo])} = <b>${fx(V[hi] - V[lo])}</b>. ${L[hi]} has ${fx(V[hi] - V[lo])} more ${U} than ${L[lo]}.`;
+      };
+      const load = k => { const p = PRE[k]; st = { mode: p.mode, key: p.key, title: p.title, unit: p.unit, rows: p.rows.map(([label, value]) => ({ label, value })) }; sel = q = null; $('dg-q').textContent = 'Press New challenge for a question about the graph on the left.'; $('dg-r').textContent = ''; table(); draw(); };
+      el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => load(b.dataset.p));
+      el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { st.mode = b.dataset.m; sel = null; draw(); });
+      svg.addEventListener('click', e => { const g = e.target.closest('[data-i]'); if (!g) return; sel = +g.dataset.i === sel ? null : +g.dataset.i; draw(); });
+      $('dg-body').addEventListener('input', e => { const t = e.target, r = st.rows[t.dataset.i]; if (!r) return; r[t.dataset.f] = t.dataset.f === 'value' ? Math.max(0, +t.value || 0) : t.value; draw(); });
+      $('dg-body').addEventListener('click', e => { const i = e.target.closest('[data-del]')?.dataset.del; if (i == null) return; st.rows.splice(+i, 1); sel = null; table(); draw(); });
+      $('dg-add').onclick = () => { st.rows.push({ label: 'New', value: 1 }); table(); draw(); };
+      $('dg-title').oninput = e => { st.title = e.target.value; draw(); };
+      $('dg-unit').oninput = e => { st.unit = e.target.value; draw(); };
+      $('dg-a').onchange = $('dg-b').onchange = draw;
+      const key = d => { st.key = KEYS[Math.max(0, Math.min(KEYS.length - 1, KEYS.indexOf(st.key) + d))]; draw(); };
+      $('dg-km').onclick = () => key(-1); $('dg-kp').onclick = () => key(1);
+      $('dg-new').onclick = () => {
+        const R = st.rows, V = R.map(r => r.value), n = R.length, T = V.reduce((a, b) => a + b, 0), i = TT.rint(0, n - 1), nm = k => R[k].label || '?', u = st.unit || '';
+        let j = TT.rint(0, n - 2); if (j >= i) j++;
+        const kinds = ['value', 'value', 'total'], mx = Math.max(...V);
+        if (V[i] !== V[j]) kinds.push('diff');
+        if (V.filter(v => v === mx).length === 1) kinds.push('most');
+        if (st.mode === 'pie' && T) kinds.push('pct', 'pct');
+        const k = TT.pick(kinds), [hi, lo] = V[i] > V[j] ? [i, j] : [j, i];
+        q = {
+          value: { t: `What is the value for ${nm(i)}?` + (st.mode === 'pic' ? ` Each picture stands for ${st.key}.` : ''), a: V[i], h: st.mode === 'pic' ? 'Count whole and half pictures, then multiply by the key.' : 'Tap it and read across to the scale.' },
+          total: { t: 'What is the total of all the categories?', a: T, h: 'Read every value, then add them all.' },
+          diff: { t: `How many more ${u} does ${nm(hi)} have than ${nm(lo)}?`, a: V[hi] - V[lo], h: 'Read both values, then subtract the smaller from the larger.' },
+          most: { t: 'Which category has the most?', a: nm(V.indexOf(mx)), h: 'Look for the tallest bar, longest row, highest point or biggest slice.' },
+          pct: { t: `What percentage of the whole is ${nm(i)}? (to 1 d.p. if needed)`, a: V[i] / T * 100, tol: .05, h: `Percentage = value ÷ total × 100%. The total is ${fx(T)}.` }
+        }[k];
+        sel = null; draw(); $('dg-q').textContent = q.t; $('dg-ans').value = ''; $('dg-r').textContent = '';
+      };
+      $('dg-chk').onclick = () => {
+        if (!q) return;
+        const x = $('dg-ans').value.trim().replace(/%$/, '');
+        const ok = typeof q.a === 'number' ? x !== '' && Math.abs(+x - q.a) <= (q.tol || 1e-9) : x.toLowerCase() === q.a.trim().toLowerCase();
+        $('dg-r').textContent = ok ? `Correct! The answer is ${typeof q.a === 'number' ? fx(q.a) : q.a}.` : 'Not yet. ' + q.h;
+        $('dg-r').className = ok ? 'ok' : 'bad';
+        if (ok) { q = null; draw(); }
+      };
+      load('fruit');
+    }
+  };
+})(globalThis.TT = globalThis.TT || {});

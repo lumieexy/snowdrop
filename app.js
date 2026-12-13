@@ -1,0 +1,29 @@
+// Shared registry and helpers. Tool files add to TT.tools (UI) and TT.gens (quiz question makers).
+(TT => {
+  TT.tools = TT.tools || {};
+  TT.gens = TT.gens || {};
+  TT.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  TT.rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  TT.pick = a => a[Math.floor(Math.random() * a.length)];
+  TT.shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // Multiple-choice question: correct answer plus distinct wrong ones, shuffled.
+  TT.mc = (q, correct, wrongs) => {
+    const w = [...new Set(wrongs.map(String))].filter(x => x !== String(correct)).slice(0, 3);
+    // Top up when distractors collide: nudge the first number in the right answer.
+    for (let d = 2; w.length < 3 && d < 40; d++) for (const s of [d, -d]) {
+      const c = String(correct).replace(/-?\d+(\.\d+)?/, n => +n + s);
+      if (w.length < 3 && c !== String(correct) && !w.includes(c)) w.push(c);
+    }
+    const answers = TT.shuffle([String(correct), ...w]);
+    return { q, answers, correct: answers.indexOf(String(correct)), time: 20 };
+  };
+  // Lesson content files call TT.course({...}); see content/FORMAT.md.
+  TT.courses = TT.courses || {};
+  TT.course = c => { TT.courses[c.key] = c; };
+  // Text markup in content: **bold**, *italic*, ^{sup}, _{sub}. Escapes first, so content can never inject HTML.
+  TT.fmt = s => TT.esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/\^\{(.+?)\}/g, '<sup>$1</sup>').replace(/_\{(.+?)\}/g, '<sub>$1</sub>');
+  TT.store = {
+    get(k, d) { try { const v = localStorage.getItem('tt:' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('tt:' + k, JSON.stringify(v)); } catch { } }
+  };
+})(globalThis.TT = globalThis.TT || {});

@@ -1,0 +1,691 @@
+import { Component, ReactNode, useState } from "react";
+import { Authenticated, Unauthenticated, useConvexAuth } from "convex/react";
+import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
+import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/username-password";
+import { api } from "../convex/_generated/api";
+import { useQuery, useMutation, useAction } from "convex/react";
+import { useAuthActions } from "@convex-dev/auth/react";
+
+function SignIn() {
+  const [mode, setMode] = useState<"in" | "up">("in");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const { signIn, pending: inPending } = useSignInWithUsernamePassword(api.auth);
+  const { signUp, pending: upPending } = useSignUpWithUsernamePassword(api.auth);
+  const pending = inPending || upPending;
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setError(null);
+        const result = mode === "in" ? await signIn({ username, password }) : await signUp({ username, password });
+        if (result.status !== "complete") {
+          setError("Could not " + (mode === "in" ? "sign in" : "create the account") + ". Check your details and try again.");
+        }
+      }}
+    >
+      <h1>{mode === "in" ? "Tutor sign in" : "Create a tutor account"}</h1>
+      <label>
+        Email
+        <input type="email" value={username} onChange={(e) => setUsername(e.target.value)} required disabled={pending} />
+      </label>
+      <label>
+        Password
+        <input type="password" minLength={DEFAULT_MIN_PASSWORD_LENGTH} value={password} onChange={(e) => setPassword(e.target.value)} required disabled={pending} />
+      </label>
+      {error ? <p role="alert">{error}</p> : null}
+      <button type="submit" disabled={pending}>{mode === "in" ? "Sign in" : "Create account"}</button>
+      <p>
+        <button type="button" onClick={() => setMode(mode === "in" ? "up" : "in")}>
+          {mode === "in" ? "New tutor? Create an account" : "Already have an account? Sign in"}
+        </button>
+      </p>
+    </form>
+  );
+}
+
+function Room() {
+  const me = useQuery(api.users.me);
+  if (me === undefined) return <p>Loading…</p>;
+  if (me === null) return <p>Your account is not set up yet.</p>;
+  return <Welcome role={me.role} />;
+}
+
+function Welcome({ role }: { role: "owner" | "tutor" | "student" }) {
+  const { signOut } = useAuthActions();
+  return (
+    <>
+      <h1>Welcome, {role === "owner" ? "owner" : "tutor"}</h1>
+      <button type="button" onClick={() => void signOut()}>Sign out</button>
+      {role === "owner" ? <OwnerLessons /> : null}
+      {role === "tutor" ? <TutorSettings /> : null}
+      {role === "tutor" ? <SharedLessons /> : null}
+      {role === "tutor" ? <QuestionBank /> : null}
+      {role === "tutor" ? <StudentsPanel /> : null}
+      {role === "tutor" ? <SetsPanel /> : null}
+      {role === "tutor" ? <PlansPanel /> : null}
+    </>
+  );
+}
+
+// Tutor: the name the owner sees in the sharing list.
+function TutorSettings() {
+  const setName = useMutation(api.lessons.setDisplayName);
+  const [name, setNameText] = useState("");
+  const [saved, setSaved] = useState(false);
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        await setName({ name });
+        setSaved(true);
+      }}
+    >
+      <label>
+        Your name (shown to the owner)
+        <input value={name} onChange={(e) => { setNameText(e.target.value); setSaved(false); }} required />
+      </label>
+      <button type="submit">Save name</button>
+      {saved ? <span> Saved.</span> : null}
+    </form>
+  );
+}
+
+// One lesson topic: the hook, learn cards, worked examples and tutor notes.
+type Topic = { id: string; title: string; data: any };
+function TopicView({ t }: { t: Topic }) {
+  const d = t.data ?? {};
+  const list = (xs: unknown) => (Array.isArray(xs) ? xs : []);
+  return (
+    <details>
+      <summary>{t.title}</summary>
+      {d.hook ? <p><em>{String(d.hook)}</em></p> : null}
+      {list(d.bigIdea).length ? <><h4>Big ideas</h4><ul>{list(d.bigIdea).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
+      {list(d.learn).map((c: any, i: number) => (
+        <div key={i}><b>{String(c?.h ?? "")}</b><p>{String(c?.p ?? "")}</p></div>
+      ))}
+      {list(d.examples).length ? <><h4>Worked examples</h4>{list(d.examples).map((e: any, i: number) => (
+        <div key={i}><p>{String(e?.q ?? "")}</p><ol>{list(e?.steps).map((st, j) => <li key={j}>{String(st)}</li>)}</ol><p><b>Answer:</b> {String(e?.answer ?? "")}</p></div>
+      ))}</> : null}
+      {list(d.words).length ? <p><b>Key words:</b> {list(d.words).map(String).join(", ")}</p> : null}
+      {list(d.remember).length ? <><h4>Remember</h4><ul>{list(d.remember).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
+      {d.tutor?.goals ? <><h4>Tutor notes: goals</h4><ul>{list(d.tutor.goals).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
+    </details>
+  );
+}
+
+// Tutor: the courses the owner has shared with this tutor, with full topic content.
+function SharedLessons() {
+  const courses = useQuery(api.lessons.listMyCourses);
+  if (courses === undefined) return <p>Loading lessons…</p>;
+  if (courses.length === 0) return <p>No lessons have been shared with you yet.</p>;
+  return (
+    <section>
+      <h2>Lessons shared with you</h2>
+      {courses.map((c) => (
+        <div key={c.key}>
+          <h3>{c.subject} · {c.level}</h3>
+          {c.topics.map((t) => <TopicView key={t.id} t={t} />)}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// Tutor: their own question bank. Questions are typed in by hand and only this tutor sees them.
+function QuestionBank() {
+  const questions = useQuery(api.lessons.listMyQuestions);
+  const addQuestion = useMutation(api.lessons.addQuestion);
+  const deleteQuestion = useMutation(api.lessons.deleteQuestion);
+  const [diff, setDiff] = useState("easy");
+  const [q, setQ] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [marks, setMarks] = useState(1);
+  const [working, setWorking] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <section>
+      <h2>My question bank</h2>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setError(null);
+          try {
+            await addQuestion({ diff, data: { q, answer, marks, working } });
+            setQ("");
+            setAnswer("");
+            setWorking("");
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not save the question.");
+          }
+        }}
+      >
+        <label>
+          Difficulty
+          <select value={diff} onChange={(e) => setDiff(e.target.value)}>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+            <option value="real">Real-world</option>
+          </select>
+        </label>
+        <label>
+          Question
+          <textarea value={q} onChange={(e) => setQ(e.target.value)} required rows={3} />
+        </label>
+        <label>
+          Answer
+          <input value={answer} onChange={(e) => setAnswer(e.target.value)} required />
+        </label>
+        <label>
+          Working (optional)
+          <textarea value={working} onChange={(e) => setWorking(e.target.value)} rows={2} />
+        </label>
+        <label>
+          Marks
+          <input type="number" min={1} max={20} value={marks} onChange={(e) => setMarks(Number(e.target.value))} required />
+        </label>
+        <button type="submit">Save question</button>
+        {error ? <p role="alert">{error}</p> : null}
+      </form>
+      {questions === undefined ? <p>Loading…</p> : null}
+      {questions && questions.length === 0 ? <p>No questions yet.</p> : null}
+      <ul>
+        {(questions ?? []).map((item) => (
+          <li key={item._id}>
+            <b>{String(item.diff)}</b> · {String((item.data as { q?: string }).q ?? "")}{" "}
+            <em>Answer: {String((item.data as { answer?: string }).answer ?? "")}</em>{" "}
+            <button type="button" onClick={() => void deleteQuestion({ id: item._id })}>Delete</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// Owner: choose which tutors can see each course.
+function OwnerLessons() {
+  const tutors = useQuery(api.lessons.listTutors);
+  const courses = useQuery(api.lessons.listCoursesForOwner);
+  const setAccess = useMutation(api.lessons.setCourseAccess);
+  if (tutors === undefined || courses === undefined) return <p>Loading…</p>;
+  return (
+    <section>
+      <h2>Lesson sharing</h2>
+      {courses.length === 0 ? <p>No courses have been imported yet.</p> : null}
+      {courses.map((c) => (
+        <div key={c.key}>
+          <h3>{c.subject} · {c.level} <small>({c.topicCount} topics)</small></h3>
+          {tutors.length === 0 ? <p>No tutors have signed up yet.</p> : null}
+          {tutors.map((t) => (
+            <label key={t.id} style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={c.tutorIds.includes(t.id)}
+                onChange={(e) => void setAccess({ courseKey: c.key, tutorId: t.id, granted: e.target.checked })}
+              />{" "}
+              {t.displayName ?? "Tutor without a name yet"}
+            </label>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// Shows the problem on screen instead of a blank page.
+class ErrorBox extends Component<{ children: ReactNode }, { message: string | null }> {
+  state = { message: null as string | null };
+  static getDerivedStateFromError(error: Error) {
+    return { message: error.message };
+  }
+  render() {
+    if (this.state.message) {
+      return (
+        <main>
+          <h1>Something went wrong</h1>
+          <p role="alert">{this.state.message}</p>
+          <p>If this says a function was not found, the Convex dev window needs to be running (npx.cmd convex dev).</p>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+// Tutor: their students. A tutor sets each student's username and password here.
+function StudentsPanel() {
+  const students = useQuery(api.students.listMyStudents);
+  const createStudent = useAction(api.studentAuth.createStudent);
+  const resetPassword = useAction(api.studentAuth.resetStudentPassword);
+  const removeStudent = useMutation(api.students.deleteStudent);
+  const [username, setUsername] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [password, setPassword] = useState("");
+  const [newPass, setNewPass] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <section>
+      <h2>My students</h2>
+      <p>Students sign in at the student page with the username and password you set. Usernames use 3–20 lowercase letters, numbers or _.</p>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setError(null);
+          try {
+            await createStudent({ username, displayName, password });
+            setUsername(""); setDisplayName(""); setPassword("");
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not add the student.");
+          }
+        }}
+      >
+        <label>Username <input value={username} onChange={(e) => setUsername(e.target.value)} required /></label>
+        <label>Name shown to the student <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></label>
+        <label>Password for the student <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></label>
+        <button type="submit">Add student</button>
+        {error ? <p role="alert">{error}</p> : null}
+      </form>
+      {students === undefined ? <p>Loading…</p> : null}
+      {students && students.length === 0 ? <p>No students yet.</p> : null}
+      <ul>
+        {(students ?? []).map((st) => (
+          <li key={st.id}>
+            <b>{st.displayName}</b> <small>({st.username})</small>{" "}
+            <input type="password" placeholder="New password" value={newPass[st.id] ?? ""} onChange={(e) => setNewPass({ ...newPass, [st.id]: e.target.value })} />{" "}
+            <button type="button" onClick={async () => { try { await resetPassword({ studentId: st.id, password: newPass[st.id] ?? "" }); setNewPass({ ...newPass, [st.id]: "" }); } catch (err) { setError(err instanceof Error ? err.message : "Could not change the password."); } }}>Change password</button>{" "}
+            <button type="button" onClick={() => void removeStudent({ id: st.id })}>Remove</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// Tutor: build a set from their question bank, send it to students, and mark what comes back.
+function SetsPanel() {
+  const sets = useQuery(api.assignments.listSets);
+  const bank = useQuery(api.lessons.listMyQuestions);
+  const students = useQuery(api.students.listMyStudents);
+  const createSet = useMutation(api.assignments.createSet);
+  const deleteSet = useMutation(api.assignments.deleteSet);
+  const [title, setTitle] = useState("");
+  const [kind, setKind] = useState<"quiz" | "worksheet" | "test" | "homework">("homework");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <section>
+      <h2>Homework, worksheets and tests</h2>
+      <TopicSetBuilder />
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setError(null);
+          try {
+            await createSet({ title, kind, questionIds: picked as any });
+            setTitle(""); setPicked([]);
+          } catch (err) { setError(err instanceof Error ? err.message : "Could not make the set."); }
+        }}
+      >
+        <label>Set name <input value={title} onChange={(e) => setTitle(e.target.value)} required /></label>
+        <label>Kind
+          <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <option value="homework">Homework</option><option value="worksheet">Worksheet</option><option value="test">Test</option><option value="quiz">Quiz</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend>Questions from my bank</legend>
+          {(bank ?? []).length === 0 ? <p>Add questions to your bank first.</p> : null}
+          {(bank ?? []).map((item) => (
+            <label key={item._id} style={{ display: "block" }}>
+              <input type="checkbox" checked={picked.includes(item._id)} onChange={(e) => setPicked(e.target.checked ? [...picked, item._id] : picked.filter((x) => x !== item._id))} />{" "}
+              {String((item.data as { q?: string }).q ?? "")}
+            </label>
+          ))}
+        </fieldset>
+        <button type="submit" disabled={picked.length === 0}>Make set ({picked.length} questions)</button>
+        {error ? <p role="alert">{error}</p> : null}
+      </form>
+      {(sets ?? []).map((st) => <SetCard key={st.id} set={st} students={students ?? []} onDelete={() => void deleteSet({ quizId: st.id })} />)}
+    </section>
+  );
+}
+
+// Tutor: make a set from shared lesson topics. Main total by default; advanced settings set each topic's count and difficulty.
+function TopicSetBuilder() {
+  const bank = useQuery(api.topicSets.topicBank);
+  const build = useMutation(api.topicSets.buildTopicSet);
+  const [title, setTitle] = useState("");
+  const [kind, setKind] = useState<"quiz" | "worksheet" | "test" | "homework">("test");
+  const [total, setTotal] = useState(10);
+  const [advanced, setAdvanced] = useState(false);
+  const [picked, setPicked] = useState<Record<string, { count: number; diff: string }>>({});
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const key = (t: { courseKey: string; topicId: string }) => t.courseKey + "|" + t.topicId;
+  const toggle = (t: any, on: boolean) => {
+    const next = { ...picked };
+    if (on) next[key(t)] = { count: Math.max(1, Math.round(total / Math.max(1, Object.keys(picked).length + 1))), diff: "any" };
+    else delete next[key(t)];
+    setPicked(next);
+  };
+  const rowsFor = () => Object.entries(picked).map(([k, v]) => { const [courseKey, topicId] = k.split("|"); return { courseKey, topicId, count: v.count, diff: v.diff }; });
+  const advancedTotal = Object.values(picked).reduce((n, v) => n + v.count, 0);
+  return (
+    <div style={{ border: "1px solid #ccc", padding: 8, margin: "12px 0" }}>
+      <h3>Make a set from lesson topics</h3>
+      {(bank ?? []).length === 0 ? <p>No lesson topics have been shared with you yet.</p> : null}
+      {(bank ?? []).map((t: any) => (
+        <div key={key(t)} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <label><input type="checkbox" checked={!!picked[key(t)]} onChange={(e) => toggle(t, e.target.checked)} /> {t.subject} · {t.level}: {t.title}</label>
+          <small>available: {t.counts.any} (easy {t.counts.easy}, medium {t.counts.medium}, hard {t.counts.hard}, real {t.counts.real})</small>
+          {advanced && picked[key(t)] ? (
+            <>
+              <label>Questions <input type="number" min={0} max={40} value={picked[key(t)].count} onChange={(e) => setPicked({ ...picked, [key(t)]: { ...picked[key(t)], count: Number(e.target.value) } })} /></label>
+              <label>Difficulty
+                <select value={picked[key(t)].diff} onChange={(e) => setPicked({ ...picked, [key(t)]: { ...picked[key(t)], diff: e.target.value } })}>
+                  <option value="any">Any</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="real">Real-world</option>
+                </select>
+              </label>
+            </>
+          ) : null}
+        </div>
+      ))}
+      <div style={{ marginTop: 8 }}>
+        <label>Set name <input value={title} onChange={(e) => setTitle(e.target.value)} /></label>{" "}
+        <label>Kind
+          <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <option value="homework">Homework</option><option value="worksheet">Worksheet</option><option value="test">Test</option><option value="quiz">Quiz</option>
+          </select>
+        </label>{" "}
+        {advanced ? <span>Total: {advancedTotal} questions (from the topic settings)</span> : <label>Total questions <input type="number" min={1} max={100} value={total} onChange={(e) => setTotal(Number(e.target.value))} /></label>}{" "}
+        <label><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> Advanced: set each topic's questions and difficulty</label>
+      </div>
+      <button type="button" disabled={Object.keys(picked).length === 0} onClick={async () => {
+        setError(null); setMsg(null);
+        try {
+          const r = await build({ title, kind, total, advanced, rows: rowsFor() });
+          setMsg(`Made a set with ${r.count} questions.` + (r.shortfall.length ? " Not enough questions for: " + r.shortfall.join("; ") : ""));
+        } catch (err) { setError(err instanceof Error ? err.message : "Could not make the set."); }
+      }}>Make set from topics</button>
+      {msg ? <p>{msg}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+    </div>
+  );
+}
+
+type SetSummary = { id: any; title: string; kind: string; questions: { q: string; marks: number }[] };
+function SetCard({ set, students, onDelete }: { set: SetSummary; students: { id: any; displayName: string; username: string }[]; onDelete: () => void }) {
+  const assign = useMutation(api.assignments.assign);
+  const [who, setWho] = useState<string[]>([]);
+  const [dueAt, setDueAt] = useState("");
+  const [reveal, setReveal] = useState<"instant" | "after_review">("instant");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ border: "1px solid #ccc", margin: "12px 0", padding: 8 }}>
+      <b>{set.title}</b> <small>({set.kind}, {set.questions.length} questions, {set.questions.reduce((n, q) => n + q.marks, 0)} marks)</small>{" "}
+      <button type="button" onClick={onDelete}>Delete set</button>{" "}
+      <button type="button" onClick={() => setOpen(!open)}>{open ? "Hide" : "Assign and mark"}</button>
+      {open ? (
+        <div>
+          <fieldset>
+            <legend>Send to</legend>
+            {students.length === 0 ? <p>Add students first.</p> : null}
+            {students.map((st) => (
+              <label key={st.id} style={{ display: "block" }}>
+                <input type="checkbox" checked={who.includes(st.id)} onChange={(e) => setWho(e.target.checked ? [...who, st.id] : who.filter((x) => x !== st.id))} /> {st.displayName} ({st.username})
+              </label>
+            ))}
+          </fieldset>
+          <label>Due <input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></label>{" "}
+          <label>Students see answers
+            <select value={reveal} onChange={(e) => setReveal(e.target.value as typeof reveal)}>
+              <option value="instant">Straight away (right or wrong)</option>
+              <option value="after_review">After I have marked it</option>
+            </select>
+          </label>{" "}
+          <button type="button" disabled={who.length === 0} onClick={async () => {
+            const n = await assign({ quizId: set.id, studentIds: who as any, dueAt: dueAt ? new Date(dueAt).getTime() : undefined, reveal });
+            setMsg(`Sent to ${n} student(s)`); setWho([]);
+          }}>Send</button>
+          {msg ? <p>{msg}</p> : null}
+          <SetResults quizId={set.id} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// Tutor: each student's answers, with marks per question and feedback.
+function SetResults({ quizId }: { quizId: any }) {
+  const data = useQuery(api.assignments.results, { quizId });
+  if (data === undefined) return <p>Loading…</p>;
+  if (data.rows.length === 0) return <p>Not sent to anyone yet.</p>;
+  return (
+    <div>
+      {data.rows.map((r) => <ReviewRow key={r.assignmentId} row={r} questions={data.questions} />)}
+    </div>
+  );
+}
+
+function ReviewRow({ row, questions }: { row: any; questions: { q: string; answer: string; marks: number }[]; }) {
+  const review = useMutation(api.assignments.review);
+  const sub = row.submission;
+  const [scores, setScores] = useState<number[]>(() => questions.map((q, i) => (sub ? (sub.answers[i] && sub.answers[i].trim().toLowerCase() === q.answer.trim().toLowerCase() ? q.marks : 0) : 0)));
+  const [feedback, setFeedback] = useState<string>(sub?.feedback ?? "");
+  return (
+    <div style={{ borderTop: "1px solid #eee", padding: "6px 0" }}>
+      <b>{row.name}</b> <small>({row.username})</small> — {!sub ? "not handed in" : sub.reviewed ? `marked ${sub.score}/${sub.total}` : `handed in, auto ${sub.score}/${sub.total}, not marked yet`}
+      {sub ? (
+        <div>
+          {questions.map((q, i) => (
+            <div key={i}>
+              <p>{i + 1}. {q.q}</p>
+              <p>Their answer: <b>{sub.answers[i] || "(blank)"}</b> · Correct answer: {q.answer}</p>
+              <label>Marks <input type="number" min={0} max={q.marks} value={scores[i]} onChange={(e) => setScores(scores.map((x, j) => (j === i ? Number(e.target.value) : x)))} /> / {q.marks}</label>
+            </div>
+          ))}
+          <label>Feedback <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={2} /></label>
+          <button type="button" onClick={() => void review({ assignmentId: row.assignmentId, scores, feedback })}>Save marks</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// Tutor: their own lesson plans. A plan can start from a lesson topic the owner has shared with them.
+type PlanDraft = { id?: any; title: string; subject: string; level: string; minutes: number; objectives: string; steps: { minutes: number; activity: string; materials: string }[]; exitCheck: string; notes: string };
+const blankPlan = (): PlanDraft => ({ title: "", subject: "", level: "", minutes: 60, objectives: "", steps: [{ minutes: 10, activity: "", materials: "" }], exitCheck: "", notes: "" });
+
+function PlansPanel() {
+  const plans = useQuery(api.plans.listMyPlans);
+  const courses = useQuery(api.lessons.listMyCourses);
+  const savePlan = useMutation(api.plans.savePlan);
+  const deletePlan = useMutation(api.plans.deletePlan);
+  const [draft, setDraft] = useState<PlanDraft | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const startFromTopic = (key: string) => {
+    if (!key || !draft) return;
+    const [courseKey, topicId] = key.split("|");
+    const c = (courses ?? []).find((x) => x.key === courseKey);
+    const t = c?.topics.find((x) => x.id === topicId);
+    if (!c || !t) return;
+    const goals: string[] = Array.isArray(t.data?.tutor?.goals) ? t.data.tutor.goals.map(String) : [];
+    setDraft({ ...draft, title: draft.title || t.title, subject: c.subject, level: c.level, objectives: goals.join("\n") });
+  };
+
+  if (draft) {
+    const set = (patch: Partial<PlanDraft>) => setDraft({ ...draft, ...patch });
+    return (
+      <section>
+        <h2>{draft.id ? "Edit lesson plan" : "New lesson plan"}</h2>
+        {(courses ?? []).length > 0 ? (
+          <label>Start from a shared lesson topic
+            <select defaultValue="" onChange={(e) => startFromTopic(e.target.value)}>
+              <option value="">Choose a topic…</option>
+              {(courses ?? []).flatMap((c) => c.topics.map((t) => <option key={c.key + "|" + t.id} value={c.key + "|" + t.id}>{c.subject} · {c.level}: {t.title}</option>))}
+            </select>
+          </label>
+        ) : null}
+        <form onSubmit={async (e) => {
+          e.preventDefault(); setError(null); setSaved(false);
+          try {
+            const id = await savePlan({
+              id: draft.id, title: draft.title, subject: draft.subject, level: draft.level, minutes: draft.minutes,
+              objectives: draft.objectives.split("\n"), steps: draft.steps, exitCheck: draft.exitCheck, notes: draft.notes,
+            });
+            setDraft({ ...draft, id }); setSaved(true);
+          } catch (err) { setError(err instanceof Error ? err.message : "Could not save the plan."); }
+        }}>
+          <label>Title <input value={draft.title} onChange={(e) => set({ title: e.target.value })} required /></label>
+          <label>Subject <input value={draft.subject} onChange={(e) => set({ subject: e.target.value })} /></label>
+          <label>Level <input value={draft.level} onChange={(e) => set({ level: e.target.value })} /></label>
+          <label>Total minutes <input type="number" min={5} max={300} value={draft.minutes} onChange={(e) => set({ minutes: Number(e.target.value) })} /></label>
+          <label>Learning goals (one per line)<textarea rows={3} value={draft.objectives} onChange={(e) => set({ objectives: e.target.value })} /></label>
+          <h3>Steps</h3>
+          {draft.steps.map((st, i) => (
+            <div key={i} style={{ border: "1px solid #ddd", padding: 6, margin: "6px 0" }}>
+              <label>Minutes <input type="number" min={0} value={st.minutes} onChange={(e) => set({ steps: draft.steps.map((x, j) => (j === i ? { ...x, minutes: Number(e.target.value) } : x)) })} /></label>{" "}
+              <label>What happens <input value={st.activity} onChange={(e) => set({ steps: draft.steps.map((x, j) => (j === i ? { ...x, activity: e.target.value } : x)) })} /></label>{" "}
+              <label>Materials <input value={st.materials} onChange={(e) => set({ steps: draft.steps.map((x, j) => (j === i ? { ...x, materials: e.target.value } : x)) })} /></label>{" "}
+              <button type="button" onClick={() => set({ steps: draft.steps.filter((_, j) => j !== i) })} disabled={draft.steps.length === 1}>Remove step</button>
+            </div>
+          ))}
+          <button type="button" onClick={() => set({ steps: [...draft.steps, { minutes: 10, activity: "", materials: "" }] })}>Add step</button>
+          <p>Planned: {draft.steps.reduce((n, x) => n + (Number(x.minutes) || 0), 0)} of {draft.minutes} minutes</p>
+          <label>Check for understanding at the end<textarea rows={2} value={draft.exitCheck} onChange={(e) => set({ exitCheck: e.target.value })} /></label>
+          <label>Notes for next time<textarea rows={2} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
+          <button type="submit">Save plan</button>{" "}
+          <button type="button" onClick={() => { setDraft(null); setError(null); setSaved(false); }}>Back to my plans</button>
+          {saved ? <p>Saved.</p> : null}
+          {error ? <p role="alert">{error}</p> : null}
+        </form>
+      </section>
+    );
+  }
+
+  return (
+    <section>
+      <h2>My lesson plans</h2>
+      <button type="button" onClick={() => setDraft(blankPlan())}>New lesson plan</button>
+      {plans === undefined ? <p>Loading…</p> : null}
+      {plans && plans.length === 0 ? <p>No plans yet. Start a new one, or start from a lesson topic you have been shared.</p> : null}
+      <ul>
+        {(plans ?? []).map((p) => (
+          <li key={p._id}>
+            <b>{p.title}</b> <small>{p.subject} · {p.level} · {p.minutes} min · {p.steps.length} steps</small>{" "}
+            <button type="button" onClick={() => setDraft({ id: p._id, title: p.title, subject: p.subject, level: p.level, minutes: p.minutes, objectives: p.objectives.join("\n"), steps: p.steps, exitCheck: p.exitCheck, notes: p.notes })}>Edit</button>{" "}
+            <button type="button" onClick={() => void deletePlan({ id: p._id })}>Delete</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// Student: sign in with the username and password from their tutor, then see who is signed in.
+const STUDENT_KEY = "snowdrop-student-token";
+// Student: their homework, worksheets and tests. Answers are hidden until the tutor's setting shows them.
+function StudentSets({ token }: { token: string }) {
+  const items = useQuery(api.assignments.myAssignments, { token });
+  if (items === undefined) return <p>Loading…</p>;
+  if (items.length === 0) return <p>Nothing set yet.</p>;
+  return <div>{items.map((a) => <StudentSet key={a.assignmentId} a={a} token={token} />)}</div>;
+}
+
+function StudentSet({ a, token }: { a: any; token: string }) {
+  const submit = useMutation(api.assignments.submit);
+  const [answers, setAnswers] = useState<string[]>(a.questions.map(() => ""));
+  const [err, setErr] = useState<string | null>(null);
+  const label = a.status === "todo" ? "To do" : a.status === "submitted" ? (a.reveal === "instant" ? "Handed in, checked automatically (your tutor may still mark it)" : "Handed in, waiting for your tutor") : "Marked";
+  return (
+    <div style={{ border: "1px solid #ccc", margin: "12px 0", padding: 8 }}>
+      <b>{a.title}</b> <small>({a.kind}{a.dueAt ? `, due ${new Date(a.dueAt).toLocaleString()}` : ""})</small> — {label}
+      {a.status === "marked" || (a.score !== null && a.status !== "todo") ? <p>Score: {a.score} / {a.total}</p> : null}
+      {a.feedback ? <p>Feedback: {a.feedback}</p> : null}
+      <ol>
+        {a.questions.map((q: any, i: number) => (
+          <li key={i}>
+            <p>{q.q} <small>({q.marks} {q.marks === 1 ? "mark" : "marks"})</small></p>
+            {a.status === "todo" ? (
+              <input value={answers[i]} onChange={(e) => setAnswers(answers.map((x, j) => (j === i ? e.target.value : x)))} aria-label={`Answer ${i + 1}`} />
+            ) : (
+              <p>Your answer: {q.yourAnswer || "(blank)"}{q.correct !== null ? ` · Correct answer: ${q.correct}` : ""}</p>
+            )}
+          </li>
+        ))}
+      </ol>
+      {a.status === "todo" ? (
+        <>
+          <button type="button" onClick={async () => { setErr(null); try { await submit({ token, assignmentId: a.assignmentId, answers }); } catch (e) { setErr(e instanceof Error ? e.message : "Could not hand in."); } }}>Hand in</button>
+          {err ? <p role="alert">{err}</p> : null}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function StudentPage() {
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(STUDENT_KEY));
+  const me = useQuery(api.students.studentMe, token ? { token } : "skip");
+  const signIn = useAction(api.studentAuth.studentSignIn);
+  const signOut = useMutation(api.students.studentSignOut);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  if (token && me) {
+    return (
+      <div>
+        <h1>Hi, {me.displayName}</h1>
+        <p>Signed in as {me.username}.</p>
+        <StudentSets token={token} />
+        <button type="button" onClick={async () => { await signOut({ token }); localStorage.removeItem(STUDENT_KEY); setToken(null); }}>Sign out</button>
+      </div>
+    );
+  }
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setError(null);
+        try {
+          const t = await signIn({ username, password });
+          localStorage.setItem(STUDENT_KEY, t);
+          setToken(t);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Could not sign in.");
+        }
+      }}
+    >
+      <h1>Student sign in</h1>
+      <label>Username <input value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" /></label>
+      <label>Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
+      <button type="submit">Sign in</button>
+      {error ? <p role="alert">{error}</p> : null}
+    </form>
+  );
+}
+
+function TutorApp() {
+  const { isLoading } = useConvexAuth();
+  if (isLoading) return <p>Loading…</p>;
+  return (
+    <ErrorBox>
+      <main>
+        <Unauthenticated><SignIn /></Unauthenticated>
+        <Authenticated><Room /></Authenticated>
+      </main>
+    </ErrorBox>
+  );
+}
+
+// The student page is separate from the tutor room, and does not need a tutor account.
+export function App() {
+  if (window.location.hash === "#student") return <ErrorBox><main><StudentPage /></main></ErrorBox>;
+  return <TutorApp />;
+}

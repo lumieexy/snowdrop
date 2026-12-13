@@ -1,0 +1,159 @@
+(TT => {
+  const D = Math.PI / 180;
+  // ---- Pure logic ----
+  // Snell's law n1 sin i = n2 sin r. Returns r in degrees, or null for total internal reflection.
+  TT.snell = (n1, n2, i) => { const x = n1 * Math.sin(i * D) / n2; return x > 1 ? null : Math.asin(x) / D; };
+  TT.criticalAngle = n => Math.asin(1 / n) / D;
+  // Converging lens, real-is-positive: 1/f = 1/u + 1/v. v < 0 means a virtual image on the object's side.
+  TT.lens = (f, u) => {
+    if (Math.abs(u - f) < 1e-9) return { v: Infinity, m: Infinity, real: null };
+    const v = u * f / (u - f), m = Math.abs(v / u);
+    return { v, m, real: v > 0, upright: v < 0, magnified: m > 1 + 1e-9, diminished: m < 1 - 1e-9 };
+  };
+  // Point source: shadow height on a screen, by similar triangles.
+  TT.shadowSize = (hObj, dObj, dScreen) => hObj * dScreen / dObj;
+
+  TT.tools.light = {
+    name: 'Light & optics', subject: 'Science', level: 'P5–Sec 4',
+    blurb: 'Shadows from a moving torch, reflection in a mirror, refraction through glass, total internal reflection and converging-lens ray diagrams.',
+    mount(el) {
+      el.innerHTML = `<style>
+        .li-svg{width:100%;display:block;border:2px solid var(--line);border-radius:16px;background:#10121a;color:#f3f1ea;touch-action:none}
+        .li-svg .ray{stroke:#ffcc29;stroke-width:3;fill:none}.li-svg .ray2{stroke:#ff7a59;stroke-width:3;fill:none}.li-svg .ray3{stroke:#6fd3ff;stroke-width:3;fill:none}
+        .li-svg .vir{stroke-dasharray:6 6;stroke-width:2;opacity:.8}.li-svg .nm{stroke:#f3f1ea;stroke-width:1.5;stroke-dasharray:5 5;opacity:.6}
+        .li-svg .t{font:700 13px Nunito,sans-serif;fill:#f3f1ea}.li-svg .gl{fill:#7db7ff;opacity:.28;stroke:#9cc8ff;stroke-width:2}
+      </style>
+      <div class="seg" role="group" aria-label="Topic">${[['shadow', 'Shadows'], ['reflect', 'Mirror'], ['refract', 'Glass block'], ['tir', 'Total internal reflection'], ['lens', 'Lens']].map(([k, t]) => `<button data-k="${k}">${t}</button>`).join('')}</div><div id="li-body"></div>`;
+      const $ = id => el.querySelector('#' + id), body = $('li-body'), f1 = x => +(+x).toFixed(1);
+      const pt = (svg, e) => { const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal; return { x: v.x + (e.clientX - r.left) / r.width * v.width, y: v.y + (e.clientY - r.top) / r.height * v.height }; };
+      const drag = (svg, f) => { let on = false; svg.onpointerdown = e => { on = true; svg.setPointerCapture(e.pointerId); f(pt(svg, e)); }; svg.onpointermove = e => on && f(pt(svg, e)); svg.onpointerup = svg.onpointercancel = () => on = false; };
+      const sl = (s, k, l, mn, mx, st, u) => `<label for="li-${k}">${l} = <b id="li-${k}v">${s[k]}</b> ${u}</label><input type="range" id="li-${k}" min="${mn}" max="${mx}" step="${st}" value="${s[k]}">`;
+      const bind = (s, keys, after) => keys.forEach(k => $('li-' + k).oninput = e => { s[k] = +e.target.value; $('li-' + k + 'v').textContent = s[k]; after(); });
+      const L = (x1, y1, x2, y2, c = 'ray') => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" class="${c}"/>`;
+      // Ray with an arrowhead halfway along.
+      const R = (x1, y1, x2, y2, c = 'ray') => { const a = Math.atan2(y2 - y1, x2 - x1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2; return L(x1, y1, x2, y2, c) + `<path d="M${f1(mx - 9 * Math.cos(a - .45))} ${f1(my - 9 * Math.sin(a - .45))}L${f1(mx)} ${f1(my)}L${f1(mx - 9 * Math.cos(a + .45))} ${f1(my - 9 * Math.sin(a + .45))}" class="${c}"/>`; };
+      const challenge = (id, label) => `<div class="card"><b>Challenge</b><p id="li-q">Press New challenge.</p><label for="li-a">${label}</label><input id="li-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="li-new">New challenge</button><button id="li-chk">Check</button></div><p id="li-r" aria-live="polite"></p></div>`;
+      const wireChallenge = (make, tol, good, hint) => { let ans = null; $('li-new').onclick = () => { const [q, a] = make(); ans = a; $('li-q').textContent = q; $('li-r').textContent = ''; $('li-a').value = ''; }; $('li-chk').onclick = () => { if (ans == null) return; const ok = Math.abs(parseFloat($('li-a').value) - ans) <= tol; $('li-r').className = ok ? 'ok' : 'bad'; $('li-r').textContent = ok ? good(ans) : hint; }; };
+
+      const shadow = () => {
+        const s = { tx: 80, kind: 'opaque' }, ox = 300, sx = 480, oy0 = 120, oy1 = 180, ay = 150;
+        body.innerHTML = `<div class="split"><svg id="li-s" class="li-svg" viewBox="0 0 520 300" role="img" aria-label="Torch, object and screen. Drag the torch."></svg>
+          <div class="panel"><p class="note">Drag the torch left and right.</p><div class="seg" role="group" aria-label="Object">${['opaque', 'translucent', 'transparent'].map(k => `<button data-o="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div><ul class="facts" id="li-w" aria-live="polite"></ul></div></div>`;
+        const draw = () => {
+          const d = ox - s.tx, D2 = sx - s.tx, h = TT.shadowSize(oy1 - oy0, d, D2), top = ay - h / 2, bot = ay + h / 2, op = { opaque: 1, translucent: .45, transparent: 0 }[s.kind];
+          $('li-s').innerHTML = `<path d="M${s.tx} ${ay} L${sx} ${ay - 400} L${sx} ${ay + 400} Z" style="fill:#ffcc29;opacity:.12"/>
+            <rect x="${sx}" y="10" width="14" height="280" style="fill:#d9d4c7"/>${op ? `<rect x="${sx}" y="${top}" width="14" height="${bot - top}" style="fill:#14161f;opacity:${op}"/>` : ''}
+            ${R(s.tx, ay, sx, top)}${R(s.tx, ay, sx, bot)}<rect x="${ox - 8}" y="${oy0}" width="16" height="${oy1 - oy0}" style="fill:${s.kind === 'opaque' ? '#8a5a2b' : s.kind === 'translucent' ? 'rgba(240,240,255,.5)' : 'rgba(180,220,255,.25)'};stroke:#f3f1ea;stroke-width:1.5"/>
+            <g transform="translate(${s.tx},${ay})"><rect x="-44" y="-12" width="40" height="24" rx="4" style="fill:#5c6070"/><path d="M-4 -16 L8 -20 L8 20 L-4 16Z" style="fill:#ffcc29"/></g>
+            <text x="${ox}" y="${oy1 + 22}" class="t" style="text-anchor:middle">object</text><text x="${sx - 4}" y="300" class="t" style="text-anchor:end">screen</text>`;
+          el.querySelectorAll('[data-o]').forEach(b => b.setAttribute('aria-pressed', b.dataset.o === s.kind));
+          $('li-w').innerHTML = [`Light travels in <b>straight lines</b>, so it cannot bend around the object.`,
+            s.kind === 'opaque' ? 'An opaque object blocks all the light, so a dark shadow forms where no light reaches.' : s.kind === 'translucent' ? 'A translucent object lets some light through, so the shadow is faint.' : 'A transparent object lets almost all the light through, so there is no real shadow.',
+            `Torch to object ${f1(d / 20)} m, torch to screen ${f1(D2 / 20)} m. Shadow height = object height × ${f1(D2 / 20)} ÷ ${f1(d / 20)} = <b>${f1(h / 20 * 100)} cm</b> (the object is ${f1((oy1 - oy0) / 20 * 100)} cm tall).`,
+            'Move the torch closer to the object and the shadow gets bigger.'].map(x => `<li>${x}</li>`).join('');
+        };
+        drag($('li-s'), p => { s.tx = Math.max(50, Math.min(ox - 30, p.x)); draw(); });
+        el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { s.kind = b.dataset.o; draw(); });
+        draw();
+      };
+
+      const reflect = () => {
+        const s = { ox: 150, oy: 110, hy: 170 }, mx = 300;
+        body.innerHTML = `<div class="split"><svg id="li-s" class="li-svg" viewBox="0 0 520 300" role="img" aria-label="Plane mirror. Drag the object."></svg>
+          <div class="panel"><p class="note">Drag the yellow object. Move the slider to aim the ray at a different part of the mirror.</p>${sl(s, 'hy', 'Ray hits the mirror at height', 30, 270, 1, '')}<ul class="facts" id="li-w" aria-live="polite"></ul></div></div>`;
+        const draw = () => {
+          const ix = 2 * mx - s.ox, dx = mx - s.ox, dy = s.hy - s.oy, i = Math.atan2(Math.abs(dy), dx) / D, k = 300, ex = mx - k, ey = s.hy + dy / dx * k;
+          // The reflected ray seems to come from the image: it lies on the line image → hit point.
+          $('li-s').innerHTML = `<rect x="${mx}" y="10" width="10" height="280" style="fill:#9cc8ff"/><path d="${Array.from({ length: 14 }, (_, j) => `M${mx + 10} ${20 + j * 20}l10 -10`).join('')}" style="stroke:#9cc8ff;stroke-width:2"/>
+            ${L(mx - 120, s.hy, mx, s.hy, 'nm')}<text x="${mx - 124}" y="${s.hy + 4}" class="t" style="text-anchor:end">normal</text>
+            ${R(s.ox, s.oy, mx, s.hy)}${R(mx, s.hy, ex, ey)}${L(mx, s.hy, ix, s.oy, 'ray vir')}${L(s.ox, s.oy, ix, s.oy, 'nm')}
+            <circle cx="${s.ox}" cy="${s.oy}" r="10" style="fill:#ffcc29"/><circle cx="${ix}" cy="${s.oy}" r="10" style="fill:#ffcc29;opacity:.4"/><text x="${ix}" y="${s.oy - 16}" class="t" style="text-anchor:middle">image</text>
+            <text x="${mx - 50}" y="${s.hy + (dy > 0 ? -10 : 22)}" class="t">i = ${f1(i)}°</text><text x="${mx - 50}" y="${s.hy + (dy > 0 ? 22 : -10)}" class="t">r = ${f1(i)}°</text>`;
+          $('li-w').innerHTML = [`Angle of incidence = angle of reflection: <b>i = r = ${f1(i)}°</b> (both measured from the normal).`, `The object is ${f1(dx / 20)} m in front of the mirror, so the image is ${f1(dx / 20)} m behind it, on the same normal line.`,
+            'The image is virtual (the light only seems to come from it), upright, the same size, and laterally inverted (left and right swap).'].map(x => `<li>${x}</li>`).join('');
+        };
+        drag($('li-s'), p => { s.ox = Math.max(30, Math.min(mx - 30, p.x)); s.oy = Math.max(20, Math.min(280, p.y)); if (Math.abs(s.oy - s.hy) < 1) s.oy = s.hy + 1; draw(); });
+        bind(s, ['hy'], draw);
+        draw();
+      };
+
+      const refract = () => {
+        const s = { i: 40, n: 1.5 }, x0 = 140, y0 = 110, y1 = 200;
+        body.innerHTML = `<div class="split"><svg id="li-s" class="li-svg" viewBox="0 0 520 300" role="img" aria-label="Ray through a glass block"></svg>
+          <div class="panel">${sl(s, 'i', 'Angle of incidence i', 0, 80, 1, '°')}${sl(s, 'n', 'Refractive index n', 1.1, 2.5, 0.01, '')}
+          <div class="row chips">${[['Water', 1.33], ['Glass', 1.5], ['Diamond', 2.42]].map(([t, n]) => `<button class="chip" data-n="${n}">${t} ${n}</button>`).join('')}</div><ol class="steps" id="li-w"></ol>${challenge('li', 'Angle of refraction r (°)')}</div></div>`;
+        const draw = () => {
+          const r = TT.snell(1, s.n, s.i), x1 = x0 + (y1 - y0) * Math.tan(r * D), k = 120;
+          $('li-s').innerHTML = `<rect x="100" y="${y0}" width="400" height="${y1 - y0}" class="gl"/><text x="490" y="${y1 - 8}" class="t" style="text-anchor:end">glass n = ${s.n}</text>
+            ${L(x0, y0 - 80, x0, y0 + 40, 'nm')}${L(x1, y1 - 40, x1, y1 + 80, 'nm')}
+            ${R(x0 - k * Math.sin(s.i * D), y0 - k * Math.cos(s.i * D), x0, y0)}${R(x0, y0, x1, y1)}${R(x1, y1, x1 + k * Math.sin(s.i * D), y1 + k * Math.cos(s.i * D))}
+            ${L(x0, y0, x0 + 160 * Math.sin(s.i * D), y0 + 160 * Math.cos(s.i * D), 'nm')}<text x="${x0 - 8}" y="${y0 - 50}" class="t" style="text-anchor:end">i = ${s.i}°</text><text x="${x0 + 8}" y="${y0 + 34}" class="t">r = ${f1(r)}°</text>`;
+          $('li-w').innerHTML = [`Snell's law: <code>n = sin i ÷ sin r</code>`, `<code>sin r = sin ${s.i}° ÷ ${s.n} = ${(Math.sin(s.i * D) / s.n).toFixed(4)}</code>`, `<code>r = ${f1(r)}°</code>`,
+            s.i === 0 ? 'Along the normal the ray does not bend (it only slows down).' : `Going into glass the light slows down (speed = 3×10⁸ ÷ ${s.n} = ${f1(3 / s.n)}×10⁸ m/s) and bends <b>towards</b> the normal. Leaving, it speeds up and bends away, coming out parallel to where it went in (shifted sideways).`].map(x => `<li>${x}</li>`).join('');
+        };
+        bind(s, ['i', 'n'], draw);
+        el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { s.n = +b.dataset.n; $('li-n').value = s.n; $('li-nv').textContent = s.n; draw(); });
+        wireChallenge(() => { const i = TT.rint(15, 70), n = TT.pick([1.33, 1.5, 1.6, 2.42]); return [`Light enters a material with n = ${n} at i = ${i}°. Find the angle of refraction to 1 d.p.`, TT.snell(1, n, i)]; }, 0.15, a => `Correct: r = ${f1(a)}°.`, 'Not yet. sin r = sin i ÷ n, then press sin⁻¹.');
+        draw();
+      };
+
+      const tir = () => {
+        const s = { i: 30, n: 1.5 }, O = [260, 120], Rr = 120;
+        body.innerHTML = `<div class="split"><svg id="li-s" class="li-svg" viewBox="0 0 520 300" role="img" aria-label="Ray inside a semicircular glass block"></svg>
+          <div class="panel">${sl(s, 'i', 'Angle inside the glass i', 0, 89, 1, '°')}${sl(s, 'n', 'Refractive index n', 1.1, 2.5, 0.01, '')}<ul class="facts" id="li-w" aria-live="polite"></ul></div></div>`;
+        const draw = () => {
+          const C = TT.criticalAngle(s.n), r = TT.snell(s.n, 1, s.i), a = s.i * D, src = [O[0] - Rr * Math.sin(a), O[1] + Rr * Math.cos(a)];
+          let g = `<path d="M${O[0] - Rr} ${O[1]} A${Rr} ${Rr} 0 0 0 ${O[0] + Rr} ${O[1]} Z" class="gl"/>${L(O[0], O[1] - 100, O[0], O[1] + Rr + 20, 'nm')}<text x="${O[0] + Rr}" y="${O[1] + Rr}" class="t">glass</text><text x="${O[0] + Rr}" y="30" class="t">air</text>`;
+          g += R(src[0] - 40 * Math.sin(a), src[1] + 40 * Math.cos(a), O[0], O[1]);
+          if (r != null) g += R(O[0], O[1], O[0] + 150 * Math.sin(r * D), O[1] - 150 * Math.cos(r * D), 'ray') + R(O[0], O[1], O[0] + Rr * Math.sin(a), O[1] + Rr * Math.cos(a), 'ray vir') + `<text x="${O[0] + 10}" y="${O[1] - 60}" class="t">r = ${f1(r)}°</text>`;
+          else g += R(O[0], O[1], O[0] + (Rr + 40) * Math.sin(a), O[1] + (Rr + 40) * Math.cos(a), 'ray2');
+          g += `<text x="${O[0] - 70}" y="${O[1] + 60}" class="t">i = ${s.i}°</text><path d="M${O[0]} ${O[1] + 40} A40 40 0 0 1 ${O[0] - 40 * Math.sin(C * D)} ${O[1] + 40 * Math.cos(C * D)}" style="fill:none;stroke:#ff7a59;stroke-width:2"/><text x="${O[0] - 4}" y="${O[1] + 58}" class="t" style="text-anchor:end;fill:#ff7a59">C</text>`;
+          $('li-s').innerHTML = g;
+          $('li-w').innerHTML = [`Critical angle: <b>sin C = 1 ÷ n</b>, so C = sin⁻¹(1 ÷ ${s.n}) = <b>${f1(C)}°</b>`,
+            r == null ? `i = ${s.i}° is bigger than C, so <b class="ok">total internal reflection</b>: all the light reflects back into the glass (i = r). This is how optical fibres carry light.` : Math.abs(s.i - C) < 0.6 ? 'i is about the critical angle: the refracted ray skims along the surface at 90°.' : `i is less than C, so most light refracts out into the air, bending away from the normal (r = ${f1(r)}°). A weak ray reflects too.`,
+            'TIR only happens going from a denser medium (glass) to a less dense one (air), and only when i > C.'].map(x => `<li>${x}</li>`).join('');
+        };
+        bind(s, ['i', 'n'], draw);
+        draw();
+      };
+
+      const lens = () => {
+        const s = { f: 10, u: 25 }, lx = 280, ay = 150, k = 4, ho = 40;
+        body.innerHTML = `<div class="split"><svg id="li-s" class="li-svg" viewBox="0 0 560 300" role="img" aria-label="Converging lens ray diagram. Drag the object."></svg>
+          <div class="panel">${sl(s, 'u', 'Object distance u', 2, 65, 0.5, 'cm')}${sl(s, 'f', 'Focal length f', 5, 20, 1, 'cm')}<ul class="facts" id="li-w" aria-live="polite"></ul>${challenge('li', 'Image distance v (cm)')}</div></div>`;
+        const draw = () => {
+          const { v, m, real, magnified } = TT.lens(s.f, s.u), ox = lx - s.u * k, top = ay - ho, F = s.f * k, far = 600;
+          let g = `<line x1="0" y1="${ay}" x2="560" y2="${ay}" class="nm"/><path d="M${lx} 20 L${lx} 280 M${lx - 10} 32 L${lx} 20 L${lx + 10} 32 M${lx - 10} 268 L${lx} 280 L${lx + 10} 268" style="stroke:#9cc8ff;stroke-width:4;fill:none"/>
+            ${[-2, -1, 1, 2].map(j => `<circle cx="${lx + j * F}" cy="${ay}" r="4" style="fill:#f3f1ea"/><text x="${lx + j * F}" y="${ay + 20}" class="t" style="text-anchor:middle">${Math.abs(j) === 2 ? '2F' : 'F'}</text>`).join('')}
+            <path d="M${ox} ${ay} L${ox} ${top}" style="stroke:#ff7a59;stroke-width:5"/><path d="M${ox - 8} ${top + 10} L${ox} ${top} L${ox + 8} ${top + 10}" style="stroke:#ff7a59;stroke-width:4;fill:none"/>`;
+          // Ray 1: parallel, then through F. Ray 2: straight through the centre. Ray 3: through (or from) the near F, then parallel.
+          const y3 = ay + (top - ay) * (lx - (lx - F)) / (ox - (lx - F));
+          const m1 = (ay - top) / F, m2 = (ay - top) / (lx - ox);
+          g += R(ox, top, lx, top) + L(lx, top, lx + far, top + m1 * far);
+          g += R(ox, top, lx, ay, 'ray3') + L(lx, ay, lx + far, ay + m2 * far, 'ray3');
+          if (isFinite(y3) && Math.abs(y3 - ay) < 400) g += R(ox, top, lx, y3, 'ray2') + L(lx, y3, lx + far, y3, 'ray2');
+          if (isFinite(v)) {
+            const ix = lx + v * k, ih = -v / s.u * ho, iy = ay - ih;
+            if (!real) g += L(lx, top, ix, iy, 'ray vir') + L(lx, ay, ix, iy, 'ray3 vir') + (isFinite(y3) ? L(lx, y3, ix, iy, 'ray2 vir') : '');
+            g += `<path d="M${ix} ${ay} L${ix} ${iy}" style="stroke:#ff7a59;stroke-width:5;${real ? '' : 'stroke-dasharray:6 4;'}opacity:.85"/><text x="${ix}" y="${ih > 0 ? iy - 8 : iy + 18}" class="t" style="text-anchor:middle">image</text>`;
+          }
+          $('li-s').innerHTML = g;
+          const where = s.u > 2 * s.f ? 'beyond 2F' : s.u === 2 * s.f ? 'at 2F' : s.u > s.f ? 'between F and 2F' : s.u === s.f ? 'at F' : 'between F and the lens';
+          const use = s.u > 2 * s.f ? 'a camera or your eye' : s.u === 2 * s.f ? 'a photocopier (same size)' : s.u > s.f ? 'a projector' : s.u === s.f ? 'a spotlight (parallel beam)' : 'a magnifying glass';
+          $('li-w').innerHTML = (isFinite(v) ? [`Lens formula: <code>1/f = 1/u + 1/v</code> → 1/v = 1/${s.f} − 1/${s.u}, so v = <b>${f1(v)} cm</b>${real ? '' : ' (negative: the image is on the same side as the object)'}`, `Magnification = v ÷ u = <b>${(+m.toFixed(2))}×</b>`,
+            `Object ${where}: image is <b>${real ? 'real, inverted' : 'virtual, upright'}, ${magnified ? 'magnified' : m < 0.995 ? 'diminished' : 'same size'}</b>. Used in ${use}.`]
+            : ['The object is at F: the rays come out parallel and never meet, so no image forms (it is "at infinity").']).concat(['Two rays are enough: one parallel to the axis (then through F), one straight through the centre.']).map(x => `<li>${x}</li>`).join('');
+        };
+        drag($('li-s'), p => { s.u = Math.max(2, Math.min(65, Math.round((lx - p.x) / k * 2) / 2)); $('li-u').value = s.u; $('li-uv').textContent = s.u; draw(); });
+        bind(s, ['u', 'f'], draw);
+        wireChallenge(() => { const f = TT.pick([5, 10, 12, 15, 20]), u = TT.pick([1.5, 2, 3, 4, 0.5]) * f; return [`A converging lens has f = ${f} cm. An object is ${u} cm away. Find the image distance v (negative if virtual).`, TT.lens(f, u).v]; }, 0.15, a => `Correct: v = ${f1(a)} cm.`, 'Not yet. 1/v = 1/f − 1/u. Work it out, then take the reciprocal.');
+        draw();
+      };
+
+      const M = { shadow, reflect, refract, tir, lens }, tabs = el.querySelectorAll('.seg[aria-label=Topic] button');
+      const show = k => { tabs.forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); M[k](); };
+      tabs.forEach(b => b.onclick = () => show(b.dataset.k));
+      show('refract');
+    }
+  };
+})(globalThis.TT = globalThis.TT || {});
