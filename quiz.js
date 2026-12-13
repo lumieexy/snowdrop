@@ -16,7 +16,7 @@
   };
 
   // Lesson questions live in Convex; these read them over Convex's HTTP API.
-  TT.convexUrl = 'https://wandering-blackbird-587.ap-southeast-2.convex.cloud';
+  TT.convexUrl = 'https://diligent-mouse-856.ap-southeast-2.convex.cloud';
   const convex = async (path, args) => {
     const r = await fetch(TT.convexUrl + '/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, args, format: 'json' }) });
     const j = await r.json();
