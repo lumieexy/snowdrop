@@ -10,3 +10,7 @@ content/
 import/
 convex/_generated/ai/
 ?LAUDE.md
+
+# Local Netlify folder
+.netlify
+dist-public/
