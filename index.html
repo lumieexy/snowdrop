@@ -27,6 +27,11 @@
     <section class="band" id="room"><div class="wrap">
       <h2>Tutor and student room</h2>
       <p class="lead-small">Tutors sign in to see lessons, build question banks and write lesson plans. Students sign in to see their homework. Everyone can use the toolbox and quiz battle without signing in.</p>
+      <div class="role" role="group" aria-label="Are you a student or a tutor?">
+        <p class="role-q">Are you a student or a tutor?</p>
+        <button type="button" class="btn pri" data-role="tutor" aria-pressed="true">I'm a tutor</button>
+        <button type="button" class="btn" data-role="student" aria-pressed="false">I'm a student</button>
+      </div>
       <iframe id="room-frame" src="/tutor/" title="Tutor and student room" loading="lazy"></iframe>
     </div></section>
     <section class="band" id="tools"><div class="wrap">
@@ -56,6 +61,11 @@
 // Keep the room panel as tall as its content, so the page scrolls as one site.
 (() => {
   const f = document.getElementById('room-frame');
+  // Student or tutor: each opens its own sign-in in the same panel.
+  document.querySelectorAll('[data-role]').forEach(b => b.addEventListener('click', () => {
+    f.src = b.dataset.role === 'student' ? '/tutor/#student' : '/tutor/';
+    document.querySelectorAll('[data-role]').forEach(o => { const on = o === b; o.setAttribute('aria-pressed', on); o.classList.toggle('pri', on); });
+  }));
   const fit = () => { try { const d = f.contentDocument; if (d && d.documentElement) f.style.height = Math.max(560, d.documentElement.scrollHeight) + 'px'; } catch (e) {} };
   f.addEventListener('load', () => { fit(); setInterval(fit, 800); });
 })();

@@ -284,3 +284,5 @@ a.btn.pri,.hero .btn.pri{color:var(--bg)}
 #room .lead-small{color:var(--soft);max-width:60ch}
 #room-frame{width:100%;min-height:560px;border:1px solid var(--line);border-radius:18px;background:var(--bg);display:block}
 #room .lead-small{color:#c9c6d0}
+#room .role{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+#room .role-q{margin:0 10px 0 0;font-weight:700;width:100%}

@@ -6,6 +6,22 @@ import { api } from "../convex/_generated/api";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 
+// The snowdrop mark shown above the sign-in forms.
+function Brand() {
+  return (
+    <svg className="auth-brand" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="#161921" stroke="#A9DDF3" strokeWidth="1.4" />
+      <path d="M20 36 V21" stroke="#9FE3C4" strokeWidth="1.7" strokeLinecap="round" />
+      <path d="M20 31 C14.5 30.5 11.5 27 11 23 C15.5 23 19 26 20 31Z" fill="#9FE3C4" opacity=".75" />
+      <path d="M20 28 C25.5 27.5 28.5 24 29 20 C24.5 20 21 23 20 28Z" fill="#9FE3C4" opacity=".55" />
+      <ellipse cx="20" cy="13" rx="3.3" ry="5.2" fill="#ECE8E3" />
+      <ellipse cx="15.2" cy="16.6" rx="2.9" ry="4.5" transform="rotate(-24 15.2 16.6)" fill="#ECE8E3" />
+      <ellipse cx="24.8" cy="16.6" rx="2.9" ry="4.5" transform="rotate(24 24.8 16.6)" fill="#ECE8E3" />
+      <circle cx="20" cy="15.5" r="1" fill="#E3A1B4" />
+    </svg>
+  );
+}
+
 function SignIn() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [username, setUsername] = useState("");
@@ -26,7 +42,9 @@ function SignIn() {
         }
       }}
     >
+      <Brand />
       <h1>{mode === "in" ? "Tutor sign in" : "Create a tutor account"}</h1>
+      <p className="auth-sub">{mode === "in" ? "Welcome back. Your lessons and students are waiting." : "Make a free tutor room in a minute."}</p>
       <label>
         Email
         <input type="email" value={username} onChange={(e) => setUsername(e.target.value)} required disabled={pending} />
@@ -662,7 +680,9 @@ function StudentPage() {
         }
       }}
     >
+      <Brand />
       <h1>Student sign in</h1>
+      <p className="auth-sub">Use the username and password your tutor gave you.</p>
       <label>Username <input value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" /></label>
       <label>Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
       <button type="submit">Sign in</button>
