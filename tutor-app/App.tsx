@@ -69,12 +69,18 @@ function Room() {
   const me = useQuery(api.users.me);
   if (me === undefined) return <p>Loading…</p>;
   if (me === null) return <p>Your account is not set up yet.</p>;
-  return <Welcome role={me.role} />;
+  return <GoHome />;
 }
 
-function Welcome({ role }: { role: "owner" | "tutor" | "student" }) {
-  const { signOut } = useAuthActions();
-  const tabs = role === "owner"
+// Signed in on the sign-in page: carry on to the toolkit page, where the room tabs are.
+function GoHome() {
+  useEffect(() => { window.location.replace("/"); }, []);
+  return <p>Signed in. Opening the toolkit…</p>;
+}
+
+// The room tabs for each role, shown on the toolkit page next to the Toolbox tab.
+function roleTabs(role: "owner" | "tutor" | "student"): { label: string; node: ReactNode }[] {
+  return role === "owner"
     ? [
         { label: "Lesson sharing", node: <OwnerLessons /> },
         { label: "Lesson plans", node: <OwnerPlans /> },
@@ -86,12 +92,57 @@ function Welcome({ role }: { role: "owner" | "tutor" | "student" }) {
         { label: "Homework & worksheets", node: <SetsPanel /> },
         { label: "Lesson plans", node: <PlansPanel /> },
       ];
+}
+
+// On the toolkit page: nothing when signed out; a tab bar when a tutor, the owner or a student is signed in.
+export function HomeRoom() {
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(STUDENT_KEY));
+  const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
+  const student = useQuery(api.students.studentMe, token ? { token } : "skip");
+  const { signOut } = useAuthActions();
+  const studentSignOut = useMutation(api.students.studentSignOut);
+  let tabs: { label: string; node: ReactNode }[] | null = null;
+  let who = "";
+  let leave = async () => {};
+  if (!isLoading && isAuthenticated && me) {
+    tabs = roleTabs(me.role);
+    who = me.role === "owner" ? "the owner" : "a tutor";
+    leave = async () => { await signOut(); };
+  } else if (token && student) {
+    tabs = [{ label: "Homework", node: <StudentSets token={token} /> }];
+    who = student.displayName;
+    leave = async () => { await studentSignOut({ token }); localStorage.removeItem(STUDENT_KEY); setToken(null); };
+  }
+  const signedIn = tabs !== null;
+  useEffect(() => {
+    const b = document.querySelector<HTMLElement>(".signin-btn");
+    if (b) b.style.display = signedIn ? "none" : "";
+  }, [signedIn]);
+  if (!tabs) return null;
+  return <HomeTabs tabs={tabs} who={who} onSignOut={leave} />;
+}
+
+function HomeTabs({ tabs, who, onSignOut }: { tabs: { label: string; node: ReactNode }[]; who: string; onSignOut: () => Promise<void> }) {
+  const [i, setI] = useState(0);
+  const all = [{ label: "Toolbox", node: null as ReactNode }, ...tabs];
+  // Tab 0 is the toolbox already on the page; the other tabs take its place.
+  useEffect(() => {
+    const t = document.getElementById("tools");
+    if (t) t.hidden = i !== 0;
+    return () => { if (t) t.hidden = false; };
+  }, [i]);
   return (
-    <>
-      <h1>Welcome, {role === "owner" ? "owner" : "tutor"}</h1>
-      <button type="button" onClick={() => void signOut()}>Sign out</button>
-      <Tabs tabs={[{ label: "Toolkit", node: <ToolkitFrame /> }, ...tabs]} />
-    </>
+    <div className="home-room">
+      <nav className="room-tabs" role="tablist" aria-label="Your room">
+        {all.map((t, n) => (
+          <button key={t.label} type="button" role="tab" aria-selected={n === i} className={n === i ? "on" : ""} onClick={() => setI(n)}>{t.label}</button>
+        ))}
+        <span className="room-who">Signed in as {who}</span>
+        <button type="button" className="room-out" onClick={() => void onSignOut()}>Sign out</button>
+      </nav>
+      {all[i].node}
+    </div>
   );
 }
 
@@ -308,26 +359,6 @@ function SharedPlans() {
       ))}
     </section>
   );
-}
-
-// Tabs for the room pages: the room itself and the public toolkit.
-function Tabs({ tabs }: { tabs: { label: string; node: ReactNode }[] }) {
-  const [i, setI] = useState(0);
-  return (
-    <>
-      <nav className="room-tabs" role="tablist">
-        {tabs.map((t, n) => (
-          <button key={t.label} type="button" role="tab" aria-selected={n === i} className={n === i ? "on" : ""} onClick={() => setI(n)}>{t.label}</button>
-        ))}
-      </nav>
-      {tabs[i].node}
-    </>
-  );
-}
-
-// The public toolkit, shown inside the room page.
-function ToolkitFrame() {
-  return <iframe className="toolkit-frame" src="/?embed=1#tools" title="Teaching toolbox" />;
 }
 
 // Shows the problem on screen instead of a blank page.
@@ -729,20 +760,10 @@ function StudentPage() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(STUDENT_KEY));
   const me = useQuery(api.students.studentMe, token ? { token } : "skip");
   const signIn = useAction(api.studentAuth.studentSignIn);
-  const signOut = useMutation(api.students.studentSignOut);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  if (token && me) {
-    return (
-      <div>
-        <h1>Hi, {me.displayName}</h1>
-        <p>Signed in as {me.username}.</p>
-        <button type="button" onClick={async () => { await signOut({ token }); localStorage.removeItem(STUDENT_KEY); setToken(null); }}>Sign out</button>
-        <Tabs tabs={[{ label: "Homework", node: <StudentSets token={token} /> }, { label: "Toolkit", node: <ToolkitFrame /> }]} />
-      </div>
-    );
-  }
+  if (token && me) return <GoHome />;
   return (
     <form
       onSubmit={async (e) => {
