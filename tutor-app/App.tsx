@@ -327,7 +327,7 @@ function Tabs({ tabs }: { tabs: { label: string; node: ReactNode }[] }) {
 
 // The public toolkit, shown inside the room page.
 function ToolkitFrame() {
-  return <iframe className="toolkit-frame" src="/" title="Toolkit" />;
+  return <iframe className="toolkit-frame" src="/?embed=1#tools" title="Teaching toolbox" />;
 }
 
 // Shows the problem on screen instead of a blank page.

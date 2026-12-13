@@ -297,3 +297,6 @@ a.btn.pri,.hero .btn.pri{color:var(--bg)}
 #room h2{display:none}
 #room .lead-small{display:none}
 #room-frame{height:420px}
+
+/* Embedded in the tutor and student room: only the toolbox and the tools */
+.embed header,.embed #hero,.embed footer,.embed #snow{display:none!important}
