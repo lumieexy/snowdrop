@@ -1,4 +1,4 @@
-import { Component, ReactNode, useState } from "react";
+import { Component, ReactNode, useEffect, useState } from "react";
 import { Authenticated, Unauthenticated, useConvexAuth } from "convex/react";
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/username-password";
@@ -706,6 +706,14 @@ function TutorApp() {
 
 // The student page is separate from the tutor room, and does not need a tutor account.
 export function App() {
-  if (window.location.hash === "#student") return <ErrorBox><main><StudentPage /></main></ErrorBox>;
+  // The home page switches between the tutor and student sign-in by changing the hash, so listen for it.
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  if (hash === "#student") return <ErrorBox><main><StudentPage /></main></ErrorBox>;
   return <TutorApp />;
 }
+
