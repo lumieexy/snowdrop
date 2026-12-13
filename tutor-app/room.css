@@ -40,3 +40,12 @@ form:has(> h1) input { width: 100%; box-sizing: border-box; margin-top: 6px; min
 form:has(> h1) button[type="submit"] { width: 100%; min-height: 50px; margin-top: 20px; font-size: 16px; }
 form:has(> h1) p:last-of-type { text-align: center; margin-top: 16px; }
 form:has(> h1) p:last-of-type button { border: none; background: none; color: var(--ice); text-decoration: underline; min-height: 0; padding: 4px; }
+
+/* Compact sign-in card (used in the home page panel and on /tutor/) */
+form:has(> h1) { width: min(360px, 100%); padding: 20px 20px; margin: 10px auto; border-radius: 18px; }
+form:has(> h1) .auth-brand { width: 40px; height: 40px; margin-bottom: 4px; }
+form:has(> h1) h1 { font-size: 22px; }
+form:has(> h1) .auth-sub { font-size: 14px; margin-bottom: 12px; }
+form:has(> h1) label { margin-top: 10px; font-size: 14px; }
+form:has(> h1) input { min-height: 40px; font-size: 15px; }
+form:has(> h1) button[type="submit"] { min-height: 42px; margin-top: 14px; font-size: 15px; }
