@@ -67,7 +67,7 @@
       </style>
       <div class="xt-x" id="xt-x">
         <div class="row"><button class="pri" id="xt-big">Big display</button><button id="xt-rs">Clear votes</button></div>
-        <div class="xt-edit card">
+        <div class="xt-edit card tt-teacher">
           <label for="xt-qin">Exit question</label>
           <textarea id="xt-qin" style="width:100%;min-height:64px">Explain why 3/4 is bigger than 2/3. Use a picture or common denominators.</textarea>
           <div class="chips" id="xt-pr" aria-label="Starter prompts">${PROMPTS.map((p, i) => `<button class="chip" data-i="${i}">${TT.esc(p)}</button>`).join('')}</div>

@@ -1,0 +1,56 @@
+<p align="center">
+  <img src="favicon.svg" alt="Snowdrop Learning logo" width="96" height="96">
+</p>
+
+<h1 align="center">Snowdrop Learning</h1>
+
+<p align="center">
+  A free teaching toolbox for Singapore MOE Maths, Science and Computing, from P1 to Sec 4.
+</p>
+
+<p align="center">
+  <a href="https://snowdrop-learning.netlify.app"><b>Open the toolbox</b></a> ·
+  <a href="https://snowdrop-learning.netlify.app/tutor/">Tutor and student sign-in</a> ·
+  <a href="https://github.com/lumieexy/snowdrop">Source on GitHub</a>
+</p>
+
+---
+
+## What it is
+
+Snowdrop Learning is a website for tuition teachers and their students. Its front page is a toolbox of 83 interactive tools to open on a projector, a laptop or an iPad. Anyone can use them for free, with no account.
+
+- **Maths:** place value, fractions, bar models, column methods, factor trees, algebra tiles, inequalities, simultaneous equations, quadratics, graphs, trigonometry, nets of solids, bearings, pie charts, standard form, statistics and more.
+- **Science:** circuits, motion, waves, light, moments, the electromagnetic spectrum, radioactivity, heating curves, particles, atoms and the periodic table, bonding, electrolysis, separation techniques, rates, cells, the human body, plants, microscopes and quadrat sampling.
+- **Computing:** a Python lab, binary, logic gates, algorithms, flowcharts, pixels and file size, and spreadsheet formulas.
+- **Classroom:** flashcards, a timer, a name picker, a group maker, dice and spinners, a team scoreboard, exit tickets, a whiteboard and a quiz battle.
+
+## Teaching with it
+
+- **Classroom mode** fills the screen and hides the teacher's own panel, such as the flashcard answers or the class list. Students see only the tool.
+- **Mini player** shrinks a tool into a small window you can drag and resize, and keeps it running while you use the rest of the site.
+- **Pop out** (Chrome or Edge on a computer) opens a tool in its own always-on-top window. You can move it anywhere, even onto a projector screen.
+- **Flashcards:** fill in a front and a back for each card, or make a deck from the lessons, your lesson plans or your question bank once signed in.
+
+## For tutors, students and the owner
+
+Signing in adds tabs to the toolbox page:
+
+- **Tutors:** lesson settings, a question bank, students, homework and worksheets, and lesson plans.
+- **Students:** their homework.
+- **The owner:** the pre-made lesson plans, lesson sharing with tutors, every tutor's lesson plans, and the feedback visitors send.
+
+## How it is built
+
+- **Toolbox:** plain HTML, CSS and JavaScript with no build step. Each tool is one file in `tools/`.
+- **Sign-in area:** React and Vite, in `tutor-app/`.
+- **Accounts and data:** [Convex](https://www.convex.dev), in `convex/`.
+- **Hosting:** [Netlify](https://www.netlify.com).
+
+```powershell
+node test.js
+```
+
+```powershell
+python build.py <output folder>
+```

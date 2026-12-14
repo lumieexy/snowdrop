@@ -67,6 +67,21 @@
 .fc-topics{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin-top:8px}
 .fc-topics label{font-weight:500;margin:4px 0;display:flex}
 .fc-src{display:flex;flex-wrap:wrap;gap:6px}
+.fc-rows{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px;max-height:360px;overflow:auto}
+.fc-r{display:grid;grid-template-columns:28px 1fr 44px;grid-template-rows:auto auto;gap:6px 8px;align-items:end;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.fc-r label{font-size:12px;font-weight:600;color:var(--muted);margin:0}
+.fc-r input{width:100%;margin-top:4px}
+.fc-n{font:700 14px/44px var(--mono,monospace);color:#5f3dc4;text-align:center;grid-row:1/3;align-self:center}
+.fc-r label{grid-column:2}
+.fc-r button{grid-column:3;grid-row:1/3;align-self:center}
+.fc-r button{min-width:44px;padding:0}
+.fc-paste{margin-top:10px}
+.fc-paste summary{cursor:pointer;font-weight:600;min-height:32px}
+.tt-present .fc-wrap{grid-template-columns:1fr}
+.tt-present .fc-card{height:clamp(260px,52vh,560px)}
+.tt-present .fc-face b{font-size:clamp(30px,5vw,60px)}
+.tt-present .fc-face p{font-size:clamp(20px,2.8vw,34px)}
+.tt-mini .fc-card{height:220px}.tt-mini .fc-face b{font-size:30px}.tt-mini .fc-face p{font-size:19px}.tt-mini .fc-bar{margin-top:10px}
 @media (prefers-reduced-motion: reduce){.fc-card{transition:none}.fc-in{animation:none}.fc-bar i{transition:none}}
 </style>
 <div class="fc-wrap">
@@ -82,7 +97,7 @@
     <label class="chk"><input type="checkbox" id="fc-backfirst"> Show the back first</label></div>
     <p class="note">Space flips the card. Right arrow: got it. Left arrow: again.</p>
   </div>
-  <div class="panel">
+  <div class="panel tt-teacher">
     <h3 style="margin-top:0">Make a deck</h3>
     <div class="fc-src" id="fc-src" role="group" aria-label="Where the cards come from"></div>
     <div id="fc-form"></div>
@@ -90,7 +105,7 @@
   </div>
 </div>`;
       const $ = id => el.querySelector('#' + id);
-      let cards = TT.flashParse(SAMPLE), state = TT.flashStart(cards), flipped = false, src = 'own', ownText = SAMPLE;
+      let cards = TT.flashParse(SAMPLE), state = TT.flashStart(cards), flipped = false, src = 'own', rows = TT.flashParse(SAMPLE).map(c => ({ front: c.front, back: c.back }));
 
       const draw = (animate) => {
         const n = state.queue[0], card = $('fc-card');
@@ -115,7 +130,7 @@
       const answer = r => { if (!state.queue.length) return; state = TT.flashAnswer(state, r); draw(true); };
       const load = (list, msg) => {
         cards = list; state = TT.flashStart(cards); draw(true);
-        $('fc-msg').textContent = msg || `${cards.length} cards ready.`;
+        $('fc-msg').textContent = msg || `${cards.length} card${cards.length === 1 ? '' : 's'} ready.`;
       };
 
       $('fc-card').onclick = flip;
@@ -145,11 +160,45 @@
           + (live ? '' : '');
         const f = $('fc-form');
         if (src === 'own') {
-          f.innerHTML = `<label for="fc-text">One card per line: front | back</label>
-            <textarea id="fc-text" rows="8">${TT.esc(ownText)}</textarea>
-            <div class="row"><button type="button" class="pri" id="fc-use">Use these cards</button></div>
+          f.innerHTML = `<p class="note">Fill in each card: the front is the question or word, the back is the answer. Press Enter for the next box.</p>
+            <ol class="fc-rows" id="fc-rows"></ol>
+            <div class="row"><button type="button" id="fc-add">+ Add card</button><button type="button" id="fc-clear">Clear all</button><button type="button" class="pri" id="fc-use">Use these cards</button></div>
+            <details class="fc-paste"><summary>Paste a list instead</summary>
+              <label for="fc-text">One card per line: front | back</label>
+              <textarea id="fc-text" rows="5" placeholder="evaporation | liquid turning into gas"></textarea>
+              <div class="row"><button type="button" id="fc-import">Add these cards</button></div></details>
+            <p class="note">Presenting to the class? Use Classroom mode, Mini player or Pop out: this panel is hidden there so students only see the card.</p>
             ${live ? '' : '<p class="note">Tutors: sign in to make decks from the lessons, your lesson plans and your question bank.</p>'}`;
-          $('fc-use').onclick = () => { ownText = $('fc-text').value; const list = TT.flashParse(ownText); load(list, list.length ? `${list.length} cards ready.` : 'No cards: write each line as front | back.'); };
+          const drawRows = () => {
+            $('fc-rows').innerHTML = rows.map((r, i) => `<li class="fc-r"><span class="fc-n">${i + 1}</span>
+              <label>Front (question)<input data-i="${i}" data-k="front" value="${TT.esc(r.front)}" placeholder="e.g. evaporation" aria-label="Card ${i + 1} front"></label>
+              <label>Back (answer)<input data-i="${i}" data-k="back" value="${TT.esc(r.back)}" placeholder="e.g. liquid turning into gas" aria-label="Card ${i + 1} back"></label>
+              <button type="button" data-del="${i}" aria-label="Delete card ${i + 1}">✕</button></li>`).join('');
+          };
+          const focus = (i, k) => el.querySelector(`#fc-rows input[data-i="${i}"][data-k="${k}"]`)?.focus();
+          const addRow = () => { rows.push({ front: '', back: '' }); drawRows(); focus(rows.length - 1, 'front'); };
+          drawRows();
+          $('fc-rows').oninput = e => { const d = e.target.dataset; if (d.k) rows[+d.i][d.k] = e.target.value; };
+          $('fc-rows').onclick = e => { const d = e.target.closest('[data-del]')?.dataset.del; if (d != null) { rows.splice(+d, 1); if (!rows.length) rows.push({ front: '', back: '' }); drawRows(); } };
+          $('fc-rows').onkeydown = e => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const d = e.target.dataset, i = +d.i;
+            if (d.k === 'front') focus(i, 'back'); else if (i === rows.length - 1) addRow(); else focus(i + 1, 'front');
+          };
+          $('fc-add').onclick = addRow;
+          $('fc-clear').onclick = () => { rows = [{ front: '', back: '' }]; drawRows(); focus(0, 'front'); };
+          $('fc-import').onclick = () => {
+            const list = TT.flashParse($('fc-text').value);
+            if (!list.length) { $('fc-msg').textContent = 'Nothing to add: write each line as front | back.'; return; }
+            rows = rows.filter(r => r.front.trim() || r.back.trim()).concat(list.map(c => ({ front: c.front, back: c.back })));
+            $('fc-text').value = ''; drawRows(); $('fc-msg').textContent = `Added ${list.length} card${list.length === 1 ? '' : 's'}.`;
+          };
+          $('fc-use').onclick = () => {
+            const list = rows.map(r => ({ front: r.front.trim(), back: r.back.trim(), tag: '' })).filter(c => c.front && c.back);
+            const half = rows.filter(r => !r.front.trim() !== !r.back.trim()).length;
+            load(list, list.length ? `${list.length} card${list.length === 1 ? '' : 's'} ready.` + (half ? ` ${half} card${half > 1 ? 's' : ''} missing a front or back were left out.` : '') : 'No cards yet: fill in a front and a back.');
+          };
           return;
         }
         f.innerHTML = '<p class="note">Loading…</p>';

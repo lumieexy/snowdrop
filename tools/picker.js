@@ -71,9 +71,9 @@
           <ul class="facts" id="pk-f"></ul>
           <b>Picked so far</b> <small>(newest first)</small>
           <ol class="pk-list" id="pk-list"></ol>
-          <label for="pk-ta" style="margin-top:12px">Names, one per line</label>
+          <div class="tt-teacher"><label for="pk-ta" style="margin-top:12px">Names, one per line</label>
           <textarea class="pk-ta" id="pk-ta">${SAMPLE.map(TT.esc).join('\n')}</textarea>
-          <p class="note">The list is not saved: it clears when you close this tool.</p>
+          <p class="note">The list is not saved: it clears when you close this tool.</p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id);

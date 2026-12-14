@@ -210,7 +210,20 @@ function Pic({ svg, cap }: { svg?: unknown; cap?: unknown }) {
 function LessonTool({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
   const host = useRef<HTMLDivElement>(null);
-  const tool = (window as unknown as { TT?: { tools?: Record<string, { name: string; mount: (el: HTMLElement) => void }> } }).TT?.tools?.[id];
+  const TT = (window as unknown as { TT?: {
+    tools?: Record<string, { name: string; mount: (el: HTMLElement) => void }>;
+    float?: (n: Element, title: string, onBack: (n: Element | null) => void) => unknown;
+    popout?: (n: Element, title: string, onBack: (n: Element | null) => void) => Promise<unknown>;
+    canPop?: boolean;
+  } }).TT;
+  const tool = TT?.tools?.[id];
+  // Send the running tool to the mini player or a pop-out window; "Back to page" puts it back here if the lesson is still open.
+  const away = async (how: "mini" | "pop") => {
+    const box = host.current?.firstElementChild;
+    if (!box || !tool || !TT) return;
+    const onBack = (n: Element | null) => { if (n && host.current?.isConnected) host.current.replaceChildren(n); };
+    try { if (how === "pop") await TT.popout?.(box, tool.name, onBack); else TT.float?.(box, tool.name, onBack); } catch { /* the browser refused the window */ }
+  };
   useEffect(() => {
     if (host.current) host.current.replaceChildren();
     if (open && tool && host.current) { const box = document.createElement("div"); host.current.append(box); tool.mount(box); }
@@ -219,6 +232,7 @@ function LessonTool({ id }: { id: string }) {
   return (
     <div className="lesson-tool">
       <button type="button" onClick={() => setOpen(!open)}>{open ? "Close" : "Try"} {tool.name}</button>
+      {open ? <>{" "}<button type="button" onClick={() => void away("mini")}>Mini player</button>{TT?.canPop ? <>{" "}<button type="button" onClick={() => void away("pop")}>Pop out</button></> : null}</> : null}
       {open ? <div ref={host} className="tt-host" /> : null}
     </div>
   );

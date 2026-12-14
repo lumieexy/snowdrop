@@ -46,9 +46,9 @@
           <div class="stepper" style="margin-top:10px"><label for="gp-n" id="gp-lab">People per group</label><button id="gp-dn" aria-label="Fewer">−</button><input id="gp-n" type="number" inputmode="numeric" min="1" max="30"><button id="gp-up" aria-label="More">+</button></div>
           <div class="row"><button class="pri" id="gp-go">Reshuffle</button></div>
           <div class="card"><b>The division behind it</b><p id="gp-why"></p><svg class="gp-bar" id="gp-bar" viewBox="0 0 300 30" role="img" aria-label="Group sizes"></svg></div>
-          <label for="gp-ta" style="margin-top:12px">Names, one per line</label>
+          <div class="tt-teacher"><label for="gp-ta" style="margin-top:12px">Names, one per line</label>
           <textarea class="gp-ta" id="gp-ta">${SAMPLE.map(TT.esc).join('\n')}</textarea>
-          <p class="note">The list is not saved: it clears when you close this tool.</p>
+          <p class="note">The list is not saved: it clears when you close this tool.</p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id);
