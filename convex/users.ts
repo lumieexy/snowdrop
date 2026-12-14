@@ -26,3 +26,11 @@ export const me = query({
     return user ? { role: user.role } : null;
   },
 });
+
+// Server-only: change a user's role. Internal, so the website cannot call it; run it from the Convex CLI or dashboard.
+export const setRole = internalMutation({
+  args: { userId: v.id("users"), role: v.union(v.literal("owner"), v.literal("tutor")) },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.userId, { role: args.role });
+  },
+});
