@@ -15,7 +15,7 @@
   };
   const icon = (k, t) => (T.icons && T.icons[k]) || IC[k] || `<text x="18" y="25" text-anchor="middle" font-family="Fredoka" font-size="20" font-weight="600" fill="#14161f">${T.esc(t.name[0])}</text>`;
   const SUBJ = { All: () => true, Classroom: s => s === 'All subjects', Labs: (s, k) => /^(chemlab|physlab|biolab|circuit)$/.test(k), Maths: s => s === 'Maths', Science: s => /Physics|Chemistry|Science|Biology/.test(s), Physics: s => s === 'Physics', Chemistry: s => s === 'Chemistry', Biology: s => s === 'Biology', Computing: s => s === 'Computing' };
-  const LEVEL = { All: () => true, Primary: l => /^P|All/.test(l), Secondary: l => /Sec|All/.test(l) };
+  const LEVEL = { All: () => true, Primary: l => /^P|All/.test(l), Secondary: l => /Sec|All/.test(l), JC: l => /JC|All/.test(l) };
   const pinned = ['lessons', 'paper', 'quiz'];
   let fs = 'All', fl = 'All', fq = '';
   const cards = () => {

@@ -1,0 +1,55 @@
+// Checks for circular motion and gravitation: node checks/circular.js
+const assert = require('assert');
+require('../app.js');
+require('../tools/circular.js');
+const C = globalThis.TT.circ;
+const rel = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol * Math.abs(b), `${a} is not ${b} (±${tol * 100}%)`);
+
+// ---- Circular motion
+rel(C.omega(2), Math.PI);
+rel(C.accel(4, 2), 8);
+rel(C.force(1200, 20, 50), 9600);
+
+// ---- Vertical circle: energy and tension at the top and bottom
+const m = 0.5, r = 1.2, g = C.g;
+let q = C.vertical(m, 9, r, 0); rel(q.T, m * 81 / r + m * g); rel(q.v, 9);
+q = C.vertical(m, 9, r, Math.PI); rel(q.v2, 81 - 4 * g * r); rel(q.T, m * q.v2 / r - m * g);
+q = C.vertical(m, 9, r, Math.PI / 2); rel(q.T, m * q.v2 / r, 1e-9);              // at the side weight is along the tangent
+// Bottom tension − top tension = 6mg for any speed that loops
+[6, 8, 10, 12].forEach(vb => rel(C.vertical(m, vb, r, 0).T - C.vertical(m, vb, r, Math.PI).T, 6 * m * g, 1e-9));
+// At the least bottom speed √(5gr), tension at the top is exactly 0 and the top speed is √(gr)
+q = C.vertical(m, C.minBottom(r), r, Math.PI);
+assert.ok(Math.abs(q.T) < 1e-9); rel(q.v, C.minTop(r));
+assert.ok(C.vertical(m, C.minBottom(r) * 0.95, r, Math.PI).T < 0);                // slower: slack before the top
+
+// ---- Gravitational field and potential
+const M = C.ME, R = C.RE;
+rel(C.field(M, R), 9.77, 0.005);                                                   // about 9.8 N/kg at the surface
+rel(C.field(M, 2 * R), C.field(M, R) / 4);                                         // inverse square
+rel(C.potential(M, 2 * R), C.potential(M, R) / 2);
+assert.ok(C.potential(M, R) < 0);
+rel(C.field(M, 3 * R), (C.potential(M, 3 * R + 1) - C.potential(M, 3 * R - 1)) / 2, 1e-6);       // g = −dφ/dr (as a pull towards the planet)
+
+// ---- Orbits: geostationary period is 24 h, at about 4.2 × 10⁷ m
+const rg = C.orbitRadius(M, C.DAY);
+rel(rg, 4.23e7, 0.01);
+rel(C.orbitPeriod(M, rg) / 3600, 24, 1e-9);
+rel(C.orbitPeriod(M, 4.23e7) / 3600, 24, 0.01);
+rel(rg / R, 6.6, 0.01);
+// v = 2πr/T and v²/r = GM/r² for any orbit
+[7e6, 2e7, 4.2e7, 3.84e8].forEach(x => { const v = C.orbitSpeed(M, x), T = C.orbitPeriod(M, x); rel(v, 2 * Math.PI * x / T); rel(v * v / x, C.field(M, x)); });
+// Kepler: T² ∝ r³
+rel((C.orbitPeriod(M, 2e7) / C.orbitPeriod(M, 1e7)) ** 2, 8);
+// Low orbit (ISS, 420 km) takes about 1.5 h
+rel(C.orbitPeriod(M, R + 4.2e5) / 3600, 1.54, 0.02);
+// Energy of an orbit: KE = −E, PE = 2E
+const E = C.orbitEnergy(M, 100, 1e7); rel(E.KE, -E.E); rel(E.PE, 2 * E.E); rel(E.KE + E.PE, E.E);
+rel(C.escapeSpeed(M, R), Math.SQRT2 * C.orbitSpeed(M, R));
+
+// ---- Number format
+assert.equal(C.sci(42300000), '4.23 × 10⁷');
+assert.equal(C.sci(6.67e-11), '6.67 × 10⁻¹¹');
+assert.equal(C.sci(24), '24');
+assert.equal(C.sci(0.0523), '0.0523');
+assert.equal(C.sci(-6.25e7), '−6.25 × 10⁷');
+console.log('circular ok');
