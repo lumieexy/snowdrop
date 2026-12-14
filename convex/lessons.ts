@@ -81,7 +81,7 @@ export const listMyCourses = query({
 export const addQuestion = mutation({
   args: { diff: v.string(), data: v.any() },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     return await ctx.db.insert("questions", { source: "tutor", tutorId: me._id, diff: args.diff, data: args.data });
   },
 });
@@ -90,7 +90,7 @@ export const addQuestion = mutation({
 export const deleteQuestion = mutation({
   args: { id: v.id("questions") },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const q = await ctx.db.get(args.id);
     if (!q || q.source !== "tutor" || q.tutorId !== me._id) throw new Error("Not allowed");
     await ctx.db.delete(args.id);
@@ -102,7 +102,7 @@ export const listMyQuestions = query({
   args: {},
   handler: async (ctx) => {
     const me = await currentUser(ctx);
-    if (!me || me.role !== "tutor") return [];
+    if (!me || me.role === "student") return [];
     return await ctx.db.query("questions").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).collect();
   },
 });

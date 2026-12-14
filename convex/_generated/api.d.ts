@@ -11,6 +11,7 @@
 import type * as assignments from "../assignments.js";
 import type * as auth from "../auth.js";
 import type * as choices from "../choices.js";
+import type * as contentSync from "../contentSync.js";
 import type * as feedback from "../feedback.js";
 import type * as flashcards from "../flashcards.js";
 import type * as lessons from "../lessons.js";
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   assignments: typeof assignments;
   auth: typeof auth;
   choices: typeof choices;
+  contentSync: typeof contentSync;
   feedback: typeof feedback;
   flashcards: typeof flashcards;
   lessons: typeof lessons;

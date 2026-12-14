@@ -6,20 +6,24 @@ import { requireRole } from "./lib";
 
 const DIFFS = ["easy", "medium", "hard", "real"] as const;
 
-// Courses this tutor was shared, as a set of keys.
-async function grantedKeys(ctx: MutationCtx | import("./_generated/server").QueryCtx, tutorId: any): Promise<Set<string>> {
-  const rows = await ctx.db.query("courseAccess").withIndex("by_tutor", (q) => q.eq("tutorId", tutorId)).collect();
+// Courses this tutor was shared, as a set of keys. The owner has every course.
+async function grantedKeys(ctx: MutationCtx | import("./_generated/server").QueryCtx, me: { _id: any; role: string }): Promise<Set<string>> {
+  if (me.role === "owner") return new Set((await ctx.db.query("courses").collect()).map((c) => c.key));
+  const rows = await ctx.db.query("courseAccess").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).collect();
   return new Set(rows.map((r) => r.courseKey));
 }
 
 // Tutor: each shared topic, with how many lesson questions exist for it in each difficulty.
+// `only` limits it to one course; the owner must pick one, as every course at once is too many questions to count.
 export const topicBank = query({
-  args: {},
-  handler: async (ctx) => {
-    const me = await requireRole(ctx, ["tutor"]);
-    const keys = await grantedKeys(ctx, me._id);
+  args: { only: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const me = await requireRole(ctx, ["tutor", "owner"]);
+    const keys = await grantedKeys(ctx, me);
+    if (me.role === "owner" && !args.only) return [];
     const out = [];
     for (const courseKey of keys) {
+      if (args.only && courseKey !== args.only) continue;
       const course = await ctx.db.query("courses").withIndex("by_key", (q) => q.eq("key", courseKey)).unique();
       if (!course) continue;
       const topics = await ctx.db.query("topics").withIndex("by_course", (q) => q.eq("courseKey", courseKey)).collect();
@@ -50,9 +54,9 @@ export const buildTopicSet = mutation({
     rows: v.array(v.object({ courseKey: v.string(), topicId: v.string(), count: v.number(), diff: v.string() })),
   },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     if (!args.rows.length) throw new Error("Pick at least one topic");
-    const keys = await grantedKeys(ctx, me._id);
+    const keys = await grantedKeys(ctx, me);
     const rows = args.rows.map((r, i) => {
       if (!keys.has(r.courseKey)) throw new Error("That topic was not shared with you");
       if (r.diff !== "any" && !DIFFS.includes(r.diff as (typeof DIFFS)[number])) throw new Error("Unknown difficulty");

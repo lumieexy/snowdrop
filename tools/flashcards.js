@@ -496,6 +496,588 @@ ${T(172, 196, '0', 12, 'text-anchor="end"')}${T(352, 174, 'x', 15, 'font-style="
     };
   });
 
+  // ---- More maths pictures ----
+  const PAL = ['#7c9cff', '#ffb877', '#7fd1a8', '#f7a8c0', '#ffd66b', '#b9a6f0'];
+  // Square grid −n..n with labelled axes; U px a unit, origin at (C, C).
+  const axes = (n, U, C, xl = 'x', yl = 'y') => {
+    let g = '', t = '';
+    for (let v = -n; v <= n; v++) { g += `M${C + v * U} ${C - n * U}V${C + n * U}M${C - n * U} ${C - v * U}H${C + n * U}`; if (v) t += T(C + v * U, C + 16, neg(v), 12) + T(C - 6, C - v * U + 4, neg(v), 12, 'text-anchor="end"'); }
+    const e = n * U + 10;
+    return `<path d="${g}" stroke="#dde2ec" stroke-width="1"/><path d="M${C} ${C + e}V${C - e}M${C - e} ${C}H${C + e}" stroke="${INK}" stroke-width="2"/><path d="M${C} ${C - e - 6}l-6 10h12zM${C + e + 6} ${C}l-10 -6v12z" fill="${INK}"/>${t}
+${T(C - 6, C + 16, '0', 12, 'text-anchor="end"')}${T(C + e - 2, C - 12, xl, 15, 'font-style="italic"')}${T(C + 12, C - e + 2, yl, 15, 'font-style="italic" text-anchor="start"')}`;
+  };
+  const sgn = (n, d) => { const g = gcd(Math.abs(n), Math.abs(d)); n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? neg(n) : `${n < 0 ? '−' : ''}${Math.abs(n)}/${d}`; }; // n/d in lowest terms
+
+  add('Maths', 'P3–P5', 'gridarea', 'Area and perimeter on a grid', r => {
+    const w = ri(r, 3, 8), h = ri(r, 2, 6), kind = pk(r, ['rect', 'L', 'U']), ask = pk(r, ['area', 'perimeter']);
+    let cut = [0, 0, 0, 0]; // x, y, width, height of the piece cut away
+    if (kind === 'L') { const cw = ri(r, 1, w - 1), ch = ri(r, 1, h - 1); cut = [r() < 0.5 ? 0 : w - cw, r() < 0.5 ? 0 : h - ch, cw, ch]; }
+    if (kind === 'U') { const cw = ri(r, 1, w - 2), ch = ri(r, 1, h - 1); cut = [ri(r, 1, w - 1 - cw), r() < 0.5 ? 0 : h - ch, cw, ch]; }
+    const ox = ri(r, 0, 10 - w), oy = ri(r, 0, 7 - h), S = 32, X = i => 20 + (ox + i) * S, Y = j => 20 + (oy + j) * S;
+    const on = (i, j) => i >= 0 && i < w && j >= 0 && j < h && !(i >= cut[0] && i < cut[0] + cut[2] && j >= cut[1] && j < cut[1] + cut[3]);
+    let b = '', e = '', A = 0, P = 0, g = '';
+    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (on(i, j)) {
+      A++; b += `<rect class="fcp-c" x="${X(i)}" y="${Y(j)}" width="${S}" height="${S}" fill="#c3cfff"/>`;
+      if (!on(i, j - 1)) { e += `M${X(i)} ${Y(j)}h${S}`; P++; }
+      if (!on(i, j + 1)) { e += `M${X(i)} ${Y(j + 1)}h${S}`; P++; }
+      if (!on(i - 1, j)) { e += `M${X(i)} ${Y(j)}v${S}`; P++; }
+      if (!on(i + 1, j)) { e += `M${X(i + 1)} ${Y(j)}v${S}`; P++; }
+    }
+    for (let i = 0; i <= 10; i++) g += `M${20 + i * S} 20V${20 + 7 * S}`;
+    for (let j = 0; j <= 7; j++) g += `M20 ${20 + j * S}H${20 + 10 * S}`;
+    const minus = kind === 'rect' ? '' : ` − ${cut[2]} × ${cut[3]}`;
+    return {
+      svg: SVG(360, 264, `${b}<path d="${g}" stroke="#c4cad8" stroke-width="1"/><path d="${e}" stroke="${INK}" stroke-width="3.5" stroke-linecap="square"/>`),
+      prompt: `Each square is 1 cm by 1 cm. What is the ${ask} of the shape?`,
+      answer: ask === 'area' ? `${A} cm²` : `${P} cm`,
+      working: ask === 'area' ? `count the squares: ${w} × ${h}${minus} = ${A} squares` : `count the square sides all round the edge: 2 × (${w} + ${h})${kind === 'U' ? ` + 2 × ${cut[3]}` : ''} = ${P} cm`,
+      key: 'ga' + [w, h, kind, ask, ox, oy, ...cut].join(','), v: { A, P },
+    };
+  });
+
+  add('Maths', 'P2–P3', 'pictogram', 'Pictogram: read a row', r => {
+    const G = pk(r, GRAPHS), k = pk(r, [2, 4, 5, 10]), cats = mix(r, G.cats).slice(0, 4), pick = ri(r, 0, 3);
+    const u = cats.map(() => k % 2 ? 2 * ri(r, 1, 7) : ri(r, 1, 14)); // in half-symbols
+    const icon = (x, y, half, a) => half ? `<path ${a} d="M${x} ${y - 13}A13 13 0 0 0 ${x} ${y + 13}Z" fill="#ffb877" stroke="#a8561a" stroke-width="2"/>` : `<circle ${a} cx="${x}" cy="${y}" r="13" fill="#ffb877" stroke="#a8561a" stroke-width="2"/>`;
+    let b = T(180, 24, G.t, 15, 'font-weight="700"') + `<path d="M100 38V236" stroke="${EDGE}"/>`;
+    cats.forEach((c, i) => {
+      const y = 60 + i * 44;
+      b += T(18, y + 5, c, 14, 'text-anchor="start"') + `<path d="M12 ${y + 22}H348" stroke="#e3e7ef"/>`;
+      for (let j = 0; 2 * j < u[i]; j++) { const half = u[i] - 2 * j === 1; b += icon(124 + j * 32, y, half, `class="fcp-${half ? 'hf' : 'ic'}" data-r="${i}"`); }
+    });
+    b += `<g class="fcp-k" data-k="${k}">${icon(132, 256, false, '')}</g>` + T(154, 261, `stands for ${k} ${G.u}`, 14, 'text-anchor="start"');
+    const n = u[pick], sym = `${Math.floor(n / 2) || ''}${n % 2 ? '½' : ''}`;
+    return {
+      svg: SVG(360, 280, b), prompt: G.q(cats[pick]), answer: `${n * k / 2} ${G.u}`,
+      working: `${sym} symbol${n === 2 ? '' : 's'} × ${k} = ${n * k / 2}`,
+      key: 'pg' + G.t + k + cats.join() + u.join() + pick, v: { pick },
+    };
+  });
+
+  const PIES = [
+    { t: 'Favourite fruit', cats: ['Apple', 'Banana', 'Mango', 'Durian', 'Grapes'], q: c => `pupils chose ${c.toLowerCase()}` },
+    { t: 'How pupils get to school', cats: ['Bus', 'MRT', 'Car', 'Walk', 'Bicycle'], q: c => 'pupils ' + { Bus: 'take the bus', MRT: 'take the MRT', Car: 'come by car', Walk: 'walk', Bicycle: 'cycle' }[c] },
+    { t: 'Favourite sport', cats: ['Football', 'Badminton', 'Swimming', 'Basketball', 'Running'], q: c => `pupils chose ${c.toLowerCase()}` },
+  ];
+  add('Maths', 'P6', 'piechart', 'Pie chart: read a sector', r => {
+    const G = pk(r, PIES), n = ri(r, 3, 5), cats = mix(r, G.cats).slice(0, n), u = cats.map(() => 2);
+    for (let left = 20 - 2 * n; left > 0; left--) u[ri(r, 0, n - 1)]++;
+    const pct = u.map(x => x * 5), pick = ri(r, 0, n - 1), mode = pk(r, ['pct', 'num']), tot = pk(r, [40, 60, 80, 120, 200, 400]), cx = 130, cy = 146, R0 = 108;
+    let a = 0, b = T(200, 24, G.t, 15, 'font-weight="700"');
+    cats.forEach((c, i) => {
+      const [x1, y1] = pol(cx, cy, R0, a), [x2, y2] = pol(cx, cy, R0, a + pct[i] * 3.6), y = 84 + i * 32;
+      b += `<path class="fcp-sec" data-i="${i}" d="M${cx} ${cy}L${q(x1)} ${q(y1)}A${R0} ${R0} 0 ${pct[i] > 50 ? 1 : 0} 1 ${q(x2)} ${q(y2)}Z" fill="${PAL[i]}" stroke="#fff" stroke-width="2.5"/>`;
+      b += `<rect x="258" y="${y - 13}" width="18" height="18" rx="3" fill="${PAL[i]}"/>` + T(284, y + 1, c + (mode === 'pct' && i === pick ? '  ?' : `  ${pct[i]}%`), 15, `text-anchor="start"${i === pick ? ' font-weight="700"' : ''}`);
+      a += pct[i] * 3.6;
+    });
+    const p = pct[pick], others = pct.filter((_, i) => i !== pick);
+    return {
+      svg: SVG(400, 262, b),
+      prompt: mode === 'pct' ? `What percentage of the ${G.q(cats[pick])}?` : `${tot} pupils were asked. How many ${G.q(cats[pick])}?`,
+      answer: mode === 'pct' ? `${p}%` : `${p * tot / 100} pupils`,
+      working: mode === 'pct' ? `100% − (${others.join('% + ')}%) = ${p}%` : `${p}% of ${tot} = ${p}/100 × ${tot} = ${p * tot / 100}`,
+      key: 'pie' + G.t + cats.join() + pct.join() + pick + mode + (mode === 'num' ? tot : ''), v: { pick },
+    };
+  });
+
+  const LINES = [
+    { t: 'Temperature of a classroom', xl: ['8am', '9am', '10am', '11am', '12pm', '1pm', '2pm', '3pm', '4pm'], u: '°C', what: 'the temperature', s: 1 },
+    { t: 'Height of a plant', xl: ['Wk 0', 'Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5', 'Wk 6', 'Wk 7', 'Wk 8'], u: 'cm', what: 'the height of the plant', s: 2, grow: 1 },
+  ];
+  add('Maths', 'P5–Sec 1', 'linegraph', 'Line graph: read a value', r => {
+    const G = pk(r, LINES), lo = G.grow ? 0 : pk(r, [20, 22, 24]), vs = [G.grow ? ri(r, 1, 2) : ri(r, 2, 6)];
+    for (let i = 1; i < 9; i++) vs.push(Math.max(0, Math.min(10, vs[i - 1] + (G.grow ? pk(r, [0, 1, 1, 2]) : ri(r, -2, 2)))));
+    let i = ri(r, 0, 8), j = ri(r, 0, 8);
+    if (i > j) [i, j] = [j, i];
+    const change = vs[i] !== vs[j] && r() < 0.4, X = k => 64 + k * 38, Y = v => 220 - v * 18, V = v => lo + v * G.s;
+    let b = T(210, 22, G.t, 15, 'font-weight="700"') + T(14, 24, G.u, 13, `fill="${MUT}" text-anchor="start"`);
+    for (let v = 0; v <= 10; v++) b += `<path d="M52 ${Y(v)}H380" stroke="${v ? '#dde2ec' : INK}" stroke-width="${v ? 1 : 2}"/>` + T(46, Y(v) + 4, V(v), 12, 'text-anchor="end"');
+    G.xl.forEach((l, k) => { b += `<path d="M${X(k)} 220v6" stroke="${INK}"/>` + T(X(k), 242, l, 11); });
+    b += `<path d="M52 40V220" stroke="${INK}" stroke-width="2"/><polyline class="fcp-ln" data-lo="${lo}" data-s="${G.s}" points="${vs.map((v, k) => X(k) + ',' + Y(v)).join(' ')}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/>`;
+    b += vs.map((v, k) => `<circle cx="${X(k)}" cy="${Y(v)}" r="4.5" fill="${BLUE}"/>`).join('');
+    const d = V(vs[j]) - V(vs[i]), word = G.grow ? 'grew by' : d > 0 ? 'rose by' : 'fell by';
+    return {
+      svg: SVG(400, 256, b),
+      prompt: change ? `By how much did ${G.what} change from ${G.xl[i]} to ${G.xl[j]}?` : `What was ${G.what} at ${G.xl[j]}?`,
+      answer: change ? `${word} ${Math.abs(d)} ${G.u}` : `${V(vs[j])} ${G.u}`,
+      working: `each gridline is ${G.s} ${G.u}; ` + (change ? `${V(vs[j])} − ${V(vs[i])} = ${neg(d)} ${G.u}` : `the point above ${G.xl[j]} is level with ${V(vs[j])}`),
+      key: 'lg' + G.t + lo + vs.join() + (change ? i + ':' : '') + j, v: { i, j },
+    };
+  });
+
+  const SYMS = [
+    ['square', 4, 'two diagonals and two lines through the midpoints of opposite sides', () => [[-70, -70], [70, -70], [70, 70], [-70, 70]]],
+    ['rectangle', 2, 'the lines through the midpoints of opposite sides (not the diagonals)', () => [[-100, -55], [100, -55], [100, 55], [-100, 55]]],
+    ['rhombus', 2, 'the two diagonals', () => [[0, -95], [60, 0], [0, 95], [-60, 0]]],
+    ['kite', 1, 'the long diagonal', () => [[0, -85], [58, -25], [0, 95], [-58, -25]]],
+    ['parallelogram', 0, 'no fold makes the two halves match', () => [[-100, -50], [45, -50], [100, 50], [-45, 50]]],
+    ['isosceles trapezium', 1, 'the line through the midpoints of the parallel sides', () => [[-50, -55], [50, -55], [105, 55], [-105, 55]]],
+    ['equilateral triangle', 3, 'one from each corner to the middle of the opposite side', () => reg(3).map(p => [p[0], p[1] + 20])],
+    ['isosceles triangle', 1, 'the line from the top corner to the middle of the base', () => [[-60, 75], [60, 75], [0, -90]]],
+    ['scalene triangle', 0, 'all three sides are different', () => [[-95, 60], [95, 60], [-20, -80]]],
+    ['regular pentagon', 5, 'a regular polygon has as many lines as sides', () => reg(5)],
+    ['regular hexagon', 6, 'a regular polygon has as many lines as sides', () => reg(6)],
+    ['regular octagon', 8, 'a regular polygon has as many lines as sides', () => reg(8)],
+    ['cross', 4, 'one vertical, one horizontal and two diagonal', () => [[-25, -90], [25, -90], [25, -25], [90, -25], [90, 25], [25, 25], [25, 90], [-25, 90], [-25, 25], [-90, 25], [-90, -25], [-25, -25]]],
+    ['arrow', 1, 'the line down the middle of the arrow', () => [[0, -95], [75, -15], [30, -15], [30, 90], [-30, 90], [-30, -15], [-75, -15]]],
+    ['letter H', 2, 'one vertical and one horizontal', () => [[-75, -80], [-35, -80], [-35, -20], [35, -20], [35, -80], [75, -80], [75, 80], [35, 80], [35, 20], [-35, 20], [-35, 80], [-75, 80]]],
+  ];
+  add('Maths', 'P4', 'symmetry', 'Lines of symmetry', r => {
+    const [name, n, why, f] = pk(r, SYMS), rot = pk(r, [0, 0, 0, 15, 30, 45, 90]);
+    return {
+      svg: SVG(300, 240, `<g transform="translate(150 120) rotate(${rot})"><polygon class="fcp-poly" points="${pts(f())}" fill="${pk(r, FILLS)}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></g>`),
+      prompt: 'How many lines of symmetry does this shape have?', answer: `${n} line${n === 1 ? '' : 's'} of symmetry`,
+      working: `${name}: ${why}`, key: 'ls' + name + rot, v: { n },
+    };
+  });
+
+  const NETS = [
+    ['cube', '6 equal squares', () => [[1, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2]].map(([c, w]) => `<rect x="${50 + c * 50}" y="${45 + w * 50}" width="50" height="50"/>`).join('')],
+    ['cuboid', '6 rectangles in 3 matching pairs', () => `<rect x="70" y="61" width="80" height="34"/><rect x="36" y="95" width="34" height="50"/><rect x="70" y="95" width="80" height="50"/><rect x="150" y="95" width="34" height="50"/><rect x="184" y="95" width="80" height="50"/><rect x="70" y="145" width="80" height="34"/>`],
+    ['triangular prism', '2 triangles and 3 rectangles', () => `<rect x="60" y="70" width="60" height="100"/><rect x="120" y="70" width="60" height="100"/><rect x="180" y="70" width="60" height="100"/><polygon points="120,70 180,70 150,18"/><polygon points="120,170 180,170 150,222"/>`],
+    ['square-based pyramid', '1 square and 4 triangles', () => `<rect x="110" y="80" width="80" height="80"/><polygon points="110,80 190,80 150,14"/><polygon points="110,160 190,160 150,226"/><polygon points="110,80 110,160 44,120"/><polygon points="190,80 190,160 256,120"/>`],
+    ['tetrahedron (triangular pyramid)', '4 equal triangles', () => `<polygon points="40,215 150,24.47 260,215"/><polygon points="95,119.74 205,119.74 150,215"/>`],
+    ['cylinder', '1 rectangle and 2 circles', () => `<rect x="68.32" y="76" width="163.36" height="88"/><circle cx="150" cy="50" r="26"/><circle cx="150" cy="190" r="26"/>`],
+    ['cone', '1 sector (the curved surface) and 1 circle', () => `<path d="M150 14L${pts([pol(150, 14, 120, 120)])}A120 120 0 0 1 ${pts([pol(150, 14, 120, 240)])}Z"/><circle cx="150" cy="174" r="40"/>`],
+  ];
+  add('Maths', 'P6–Sec 1', 'nets', 'Name the solid from its net', r => {
+    const [name, why, f] = pk(r, NETS);
+    return {
+      svg: SVG(300, 240, `<g fill="${pk(r, FILLS)}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round">${f()}</g>`),
+      prompt: 'This net folds up into which solid?', answer: name, working: why, key: 'net' + name, v: { name },
+    };
+  });
+
+  add('Maths', 'Sec 2', 'gradient', 'Gradient of a straight line', r => {
+    let x1, y1, x2, y2;
+    do { x1 = ri(r, -4, 4); y1 = ri(r, -4, 4); x2 = ri(r, -4, 4); y2 = ri(r, -4, 4); } while (x1 === x2 || Math.abs(x2 - x1) + Math.abs(y2 - y1) < 3);
+    if (x1 > x2) [x1, y1, x2, y2] = [x2, y2, x1, y1];
+    const dx = x2 - x1, dy = y2 - y1, B = 5.4, tx = [(-B - x1) / dx, (B - x1) / dx], ty = dy ? [(-B - y1) / dy, (B - y1) / dy].sort((a, b) => a - b) : [-99, 99];
+    const t0 = Math.max(tx[0], ty[0]), t1 = Math.min(tx[1], ty[1]), X = v => 180 + v * 30, Y = v => 180 - v * 30, ans = sgn(dy, dx);
+    return {
+      svg: SVG(360, 360, `${axes(5, 30, 180)}<line class="fcp-ln" x1="${q(X(x1 + t0 * dx))}" y1="${q(Y(y1 + t0 * dy))}" x2="${q(X(x1 + t1 * dx))}" y2="${q(Y(y1 + t1 * dy))}" stroke="${BLUE}" stroke-width="3"/>
+<circle class="fcp-pt" cx="${X(x1)}" cy="${Y(y1)}" r="5.5" fill="${RED}"/><circle class="fcp-pt" cx="${X(x2)}" cy="${Y(y2)}" r="5.5" fill="${RED}"/>${T(X(x1) - 10, Y(y1) - 9, 'A', 16, 'font-weight="700"')}${T(X(x2) + 10, Y(y2) - 9, 'B', 16, 'font-weight="700"')}`),
+      prompt: 'What is the gradient of the line AB?', answer: ans,
+      working: `from A(${neg(x1)}, ${neg(y1)}) to B(${neg(x2)}, ${neg(y2)}): rise ${neg(dy)}, run ${dx}; gradient = ${neg(dy)}/${dx}` + (ans !== `${neg(dy)}/${dx}` ? ` = ${ans}` : ''),
+      key: 'gr' + [x1, y1, x2, y2].join(), v: { dx, dy },
+    };
+  });
+
+  add('Maths', 'Sec 3', 'bearing', 'Bearings', r => {
+    const al = ri(r, 2, 16) * 5, qd = ri(r, 0, 3), th = [al, 180 - al, 180 + al, 360 - al][qd], ref = qd === 1 || qd === 2 ? 180 : 0, back = r() < 0.35;
+    const A = [180, 160], B = pol(180, 160, 112, th), ans = back ? (th + 180) % 360 : th, p3 = d => String(d).padStart(3, '0') + '°';
+    const cw = qd === 0 || qd === 2, [ax, ay] = pol(180, 160, 36, ref), [bx, by] = pol(180, 160, 36, th), [lx, ly] = pol(180, 160, 58, ref + (cw ? al : -al) / 2);
+    const north = (x, y, l) => `<path d="M${q(x)} ${q(y)}V${q(y - l)}" stroke="${INK}" stroke-width="2"/><path d="M${q(x)} ${q(y - l - 10)}l-6 12h12z" fill="${INK}"/>` + T(x + 9, y - l - 2, 'N', 14, 'font-weight="700" text-anchor="start"');
+    return {
+      svg: SVG(360, 300, `<path d="M180 160V290" stroke="${INK}" stroke-width="2" stroke-dasharray="6 5"/>${north(180, 160, 112)}${back ? north(B[0], B[1], 30) : ''}
+<path d="M${q(ax)} ${q(ay)}A36 36 0 0 ${cw ? 1 : 0} ${q(bx)} ${q(by)}" fill="none" stroke="${RED}" stroke-width="2.5"/>${T(lx, ly + 5, al + '°', 14, `class="fcp-al" fill="${RED}" font-weight="700"`)}
+<line x1="180" y1="160" x2="${q(B[0])}" y2="${q(B[1])}" stroke="${BLUE}" stroke-width="3"/><circle class="fcp-a" cx="180" cy="160" r="5" fill="${INK}"/><circle class="fcp-b" cx="${q(B[0])}" cy="${q(B[1])}" r="5" fill="${INK}"/>
+${T(166, 180, 'A', 17, 'font-weight="700"')}${T(B[0] + (B[0] > 180 ? 16 : -16), B[1] + 18, 'B', 17, 'font-weight="700"')}`),
+      prompt: `Find the bearing of ${back ? 'A from B' : 'B from A'}.`, answer: p3(ans),
+      working: ['', `180° − ${al}° = `, `180° + ${al}° = `, `360° − ${al}° = `][qd] + `${p3(th)} clockwise from north` + (back ? `; bearing of A from B = ${th}° ${th < 180 ? '+' : '−'} 180° = ${p3(ans)}` : ''),
+      key: 'br' + th + back, v: { th },
+    };
+  });
+
+  const TFS = [
+    ['reflection in the x-axis', p => [p[0], -p[1]], 'each point and its image are the same distance from the x-axis'],
+    ['reflection in the y-axis', p => [-p[0], p[1]], 'each point and its image are the same distance from the y-axis'],
+    ['reflection in the line y = x', p => [p[1], p[0]], '(x, y) → (y, x)'],
+    ['reflection in the line y = −x', p => [-p[1], -p[0]], '(x, y) → (−y, −x)'],
+    ['rotation 90° clockwise about (0, 0)', p => [p[1], -p[0]], '(x, y) → (y, −x)'],
+    ['rotation 90° anticlockwise about (0, 0)', p => [-p[1], p[0]], '(x, y) → (−y, x)'],
+    ['rotation 180° about (0, 0)', p => [-p[0], -p[1]], '(x, y) → (−x, −y)'],
+    ['enlargement, scale factor 2, centre (0, 0)', p => [2 * p[0], 2 * p[1]], 'every distance from (0, 0) is doubled'],
+    ['translation', null, ''],
+  ];
+  add('Maths', 'Sec 3–4', 'transform', 'Describe the transformation', r => {
+    const [name, f, why] = pk(r, TFS), m = name[0] === 'e' ? 3 : 5, d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2, inside = p => p.every(v => Math.abs(v) <= m);
+    let o, im, a = 0, b = 0;
+    for (;;) {
+      const p0 = [ri(r, -m, m), ri(r, -m, m)], off = () => [p0[0] + ri(r, -3, 3), p0[1] + ri(r, -3, 3)];
+      o = [p0, off(), off()];
+      a = ri(r, -6, 6); b = ri(r, -6, 6);
+      im = o.map(f || (p => [p[0] + a, p[1] + b]));
+      const s = [d2(o[0], o[1]), d2(o[1], o[2]), d2(o[0], o[2])];
+      if (o.every(inside) && im.every(p => p.every(v => Math.abs(v) <= 6)) && new Set(s).size === 3 && Math.abs((o[1][0] - o[0][0]) * (o[2][1] - o[0][1]) - (o[1][1] - o[0][1]) * (o[2][0] - o[0][0])) >= 4
+        && o.every((p, i) => d2(p, im[i]) > 0) && (f || Math.abs(a) + Math.abs(b) >= 3)) break;
+    }
+    const P = s => s.map(p => q(170 + p[0] * 24) + ',' + q(170 - p[1] * 24)).join(' '), mid = s => [170 + (s[0][0] + s[1][0] + s[2][0]) * 8, 170 - (s[0][1] + s[1][1] + s[2][1]) * 8 + 5];
+    const ans = f ? name : `translation by the vector (${neg(a)}, ${neg(b)})`;
+    return {
+      svg: SVG(340, 340, `${axes(6, 24, 170)}<polygon class="fcp-obj" points="${P(o)}" fill="#7c9cff" fill-opacity=".55" stroke="${BLUE}" stroke-width="2.5" stroke-linejoin="round"/><polygon class="fcp-img" points="${P(im)}" fill="#f7a8c0" fill-opacity=".6" stroke="${RED}" stroke-width="2.5" stroke-linejoin="round"/>
+${T(...mid(o), 'A', 15, 'font-weight="700"')}${T(...mid(im), 'B', 15, 'font-weight="700"')}`),
+      prompt: 'Describe fully the single transformation that maps triangle A onto triangle B.', answer: ans,
+      working: f ? why : `every point moves ${Math.abs(a)} ${a < 0 ? 'left' : 'right'} and ${Math.abs(b)} ${b < 0 ? 'down' : 'up'}`,
+      key: 'tf' + ans + JSON.stringify(o), v: { o, im },
+    };
+  });
+
+  const BOX = [['Marks in a quiz', 'marks', [0, 20, 40, 60]], ['Heights of seedlings', 'cm', [0, 10, 20]], ['Time to run 400 m', 's', [60, 70, 80]]];
+  const BQ = { median: 'the median', iqr: 'the interquartile range', range: 'the range', lq: 'the lower quartile', uq: 'the upper quartile' };
+  add('Maths', 'Sec 4', 'boxplot', 'Box plot: median, quartiles, IQR', r => {
+    const [t, u, L0s] = pk(r, BOX), L0 = pk(r, L0s), ask = pk(r, Object.keys(BQ)), X = v => 30 + (v - L0) * 8;
+    let v; do { v = [...Array(5)].map(() => L0 + ri(r, 1, 39)).sort((a, b) => a - b); } while (v.some((x, i) => i && x - v[i - 1] < 2));
+    const [a, b, c, d, e] = v, ans = { median: c, iqr: d - b, range: e - a, lq: b, uq: d }[ask];
+    let tk = '';
+    for (let k = 0; k <= 40; k++) tk += `M${X(L0 + k)} 180v${k % 5 ? 6 : 11}`;
+    const lab = [...Array(9)].map((_, k) => T(X(L0 + 5 * k), 208, L0 + 5 * k, 13)).join(''), V = x => `<line class="fcp-v" x1="${X(x)}" y1="${x === a || x === e ? 98 : 72}" x2="${X(x)}" y2="${x === a || x === e ? 132 : 158}" stroke="${INK}" stroke-width="2.5"/>`;
+    return {
+      svg: SVG(380, 226, T(190, 26, `${t} (${u})`, 15, 'font-weight="700"') + `<rect x="${X(b)}" y="72" width="${X(d) - X(b)}" height="86" fill="#c3cfff"/><path d="M${X(a)} 115H${X(b)}M${X(d)} 115H${X(e)}" stroke="${INK}" stroke-width="2.5"/><path d="M${X(b)} 72H${X(d)}M${X(b)} 158H${X(d)}" stroke="${INK}" stroke-width="2.5"/>${v.map(V).join('')}
+<path class="fcp-ax" data-l0="${L0}" d="M30 180H350${tk}" stroke="${INK}" stroke-width="1.6"/>${lab}`),
+      prompt: `What is ${BQ[ask]}?`, answer: `${ans} ${u}`,
+      working: { median: 'the line inside the box', iqr: `upper quartile − lower quartile = ${d} − ${b}`, range: `largest − smallest = ${e} − ${a}`, lq: 'the left edge of the box', uq: 'the right edge of the box' }[ask] + ` = ${ans}`,
+      key: 'bp' + t + v.join() + ask, v: { v },
+    };
+  });
+
+  add('Maths', 'Sec 2', 'histogram', 'Histogram: read frequencies', r => {
+    const [t, u, who, L0, w] = pk(r, [['Masses of pupils', 'kg', 'pupils have a mass', 35, 5], ['Heights of plants', 'cm', 'plants have a height', 10, 4], ['Time spent on homework', 'min', 'pupils spent', 20, 10]]);
+    const n = ri(r, 5, 6), f = [...Array(n)].map(() => ri(r, 1, 12)), cut = ri(r, 1, n - 1), more = r() < 0.5, bw = 300 / n, Y = v => 216 - v * 13;
+    let b = T(200, 22, t, 15, 'font-weight="700"') + T(36, 36, 'frequency', 12, `fill="${MUT}"`);
+    for (let k = 0; k <= 13; k++) b += `<path d="M52 ${Y(k)}H${52 + 300}" stroke="${k ? '#e3e7ef' : INK}" stroke-width="${k ? 1 : 2}"/>` + (k % 2 ? '' : T(46, Y(k) + 4, k, 12, 'text-anchor="end"'));
+    f.forEach((h, i) => { b += `<rect class="fcp-bar" x="${q(52 + i * bw)}" y="${Y(h)}" width="${q(bw)}" height="${h * 13}" fill="#9fb0ea" stroke="${INK}" stroke-width="1.5"/>`; });
+    for (let i = 0; i <= n; i++) b += T(52 + i * bw, 236, L0 + i * w, 12);
+    b += `<path class="fcp-hx" data-l0="${L0}" data-w="${w}" data-bw="${q(bw)}" d="M52 40V216" stroke="${INK}" stroke-width="2"/>` + T(372, 236, u, 12, `fill="${MUT}"`);
+    const x0 = L0 + cut * w, sel = f.filter((_, i) => more ? i >= cut : i < cut), ans = sel.reduce((s, h) => s + h, 0);
+    const verb = who.endsWith('spent') ? `${who} ${more ? 'at least' : 'less than'} ${x0} min on homework` : `${who} of ${more ? 'at least' : 'less than'} ${x0} ${u}`;
+    return {
+      svg: SVG(392, 248, b), prompt: `How many ${verb}?`, answer: String(ans),
+      working: `add the bars ${more ? 'from' : 'below'} ${x0}: ${sel.join(' + ')} = ${ans}`,
+      key: 'hi' + t + f.join() + cut + more, v: { f },
+    };
+  });
+
+  const cplx = (a, b) => { const bi = (Math.abs(b) === 1 ? '' : Math.abs(b)) + 'i'; return !b ? neg(a) : !a ? (b < 0 ? '−' : '') + bi : `${neg(a)} ${b < 0 ? '−' : '+'} ${bi}`; };
+  add('Maths', 'JC1–JC2', 'argand', 'Argand diagram: read z', r => {
+    let a, b; do { a = ri(r, -5, 5); b = ri(r, -5, 5); } while (!a && !b);
+    const m2 = a * a + b * b, rt = Math.round(Math.sqrt(m2)), X = v => 180 + v * 30, Y = v => 180 - v * 30;
+    return {
+      svg: SVG(360, 360, `${axes(5, 30, 180, 'Re', 'Im')}<circle class="fcp-pt" cx="${X(a)}" cy="${Y(b)}" r="6" fill="${RED}"/>${T(X(a) + 11, Y(b) - 9, 'z', 18, 'font-weight="700" font-style="italic" text-anchor="start"')}`),
+      prompt: 'Write z in the form x + iy.', answer: `z = ${cplx(a, b)}`,
+      working: `Re(z) = ${neg(a)}, Im(z) = ${neg(b)}; |z| = ${rt * rt === m2 ? rt : '√' + m2}`,
+      key: 'ar' + a + ',' + b, v: { a, b },
+    };
+  });
+
+  const F0 = [[-3, 1], [-1, 3], [0, 1], [1, 2], [3, 0]];
+  const GT = [
+    ...[2, 1, -1, -2].map(a => [`y = f(x) ${a < 0 ? '−' : '+'} ${Math.abs(a)}`, p => [p[0], p[1] + a], `translation ${Math.abs(a)} unit${Math.abs(a) > 1 ? 's' : ''} ${a < 0 ? 'down' : 'up'}`]),
+    ...[2, 1, -1, -2].map(a => [`y = f(x ${a < 0 ? '−' : '+'} ${Math.abs(a)})`, p => [p[0] - a, p[1]], `translation ${Math.abs(a)} unit${Math.abs(a) > 1 ? 's' : ''} to the ${a < 0 ? 'right' : 'left'}`]),
+    ['y = 2f(x)', p => [p[0], 2 * p[1]], 'stretch parallel to the y-axis, factor 2'], ['y = ½f(x)', p => [p[0], p[1] / 2], 'stretch parallel to the y-axis, factor ½'],
+    ['y = f(2x)', p => [p[0] / 2, p[1]], 'stretch parallel to the x-axis, factor ½'], ['y = f(½x)', p => [2 * p[0], p[1]], 'stretch parallel to the x-axis, factor 2'],
+    ['y = −f(x)', p => [p[0], -p[1]], 'reflection in the x-axis'], ['y = f(−x)', p => [-p[0], p[1]], 'reflection in the y-axis'],
+  ];
+  add('Maths', 'JC1–JC2', 'graphtrans', 'Graph transformations: y = f(x) to …', r => {
+    const [name, f, why] = pk(r, GT), P = s => s.map(p => q(170 + p[0] * 24) + ',' + q(170 - p[1] * 24)).join(' ');
+    return {
+      svg: SVG(340, 340, `${axes(6, 24, 170)}<polyline class="fcp-f" points="${P(F0)}" fill="none" stroke="${MUT}" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round"/><polyline class="fcp-g" points="${P(F0.map(f))}" fill="none" stroke="${BLUE}" stroke-width="3.5" stroke-linejoin="round"/>
+<rect x="12" y="10" width="112" height="46" rx="6" fill="#fff" stroke="${EDGE}"/><path d="M20 25h28" stroke="${MUT}" stroke-width="3" stroke-dasharray="7 5"/><path d="M20 44h28" stroke="${BLUE}" stroke-width="3.5"/>${T(54, 30, 'y = f(x)', 13, 'text-anchor="start"')}${T(54, 49, '?', 13, 'text-anchor="start" font-weight="700"')}`),
+      prompt: 'The dashed graph is y = f(x). What is the equation of the solid graph?', answer: name, working: why, key: 'gt' + name, v: { name },
+    };
+  });
+
+  // Normal curve: Φ from the erf series (fine for |z| ≤ 2).
+  const Phi = z => { let s = 0, t = z / Math.SQRT2; const x2 = t * t; for (let n = 0; n < 40; n++) { s += t / (2 * n + 1); t *= -x2 / (n + 1); } return 0.5 + s / Math.sqrt(Math.PI); };
+  add('Maths', 'JC1–JC2', 'normal', 'Normal curve: shaded probability', r => {
+    const mu = pk(r, [50, 60, 70, 100]), sd = pk(r, [4, 6, 8, 10, 12]), kind = pk(r, ['lt', 'gt', 'in']), ks = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+    let k1 = pk(r, ks), k2 = pk(r, ks);
+    if (kind === 'in') { while (k2 === k1) k2 = pk(r, ks); if (k1 > k2) [k1, k2] = [k2, k1]; }
+    const PX = 340 / 7, X = z => 200 + z * PX, Y = z => 200 - 150 * Math.exp(-z * z / 2), lo = kind === 'gt' ? k1 : kind === 'lt' ? -3.5 : k1, hi = kind === 'lt' ? k1 : kind === 'gt' ? 3.5 : k2;
+    const curve = (z0, z1) => { let d = ''; for (let i = 0; i <= 70; i++) { const z = z0 + (z1 - z0) * i / 70; d += `L${q(X(z))} ${q(Y(z))}`; } return d; };
+    const p = kind === 'lt' ? Phi(k1) : kind === 'gt' ? 1 - Phi(k1) : Phi(k2) - Phi(k1), a = mu + k1 * sd, b = mu + k2 * sd;
+    const ev = kind === 'lt' ? `P(X < ${a})` : kind === 'gt' ? `P(X > ${a})` : `P(${a} < X < ${b})`, z = k => neg(k);
+    let lab = '';
+    for (let k = -3; k <= 3; k++) lab += `<path d="M${q(X(k))} 200v6" stroke="${INK}"/>` + (Math.abs(k - k1) < 1 || (kind === 'in' && Math.abs(k - k2) < 1) ? '' : T(X(k), 222, mu + k * sd, 12, `fill="${MUT}"`));
+    [k1, ...(kind === 'in' ? [k2] : [])].forEach(k => { lab += T(X(k), 222, mu + k * sd, 14, `fill="${RED}" font-weight="700"`); });
+    return {
+      svg: SVG(400, 236, `<path class="fcp-sh" d="M${q(X(lo))} 200${curve(lo, hi)}L${q(X(hi))} 200Z" fill="#7c9cff" fill-opacity=".55"/><path d="M${q(X(-3.5))} ${q(Y(-3.5))}${curve(-3.5, 3.5)}" fill="none" stroke="${INK}" stroke-width="2.5"/><path d="M20 200H380" stroke="${INK}" stroke-width="2"/>${lab}`),
+      prompt: `X ~ N(${mu}, ${sd}²). Write the shaded area as a probability and find it (4 d.p.).`, answer: `${ev} = ${p.toFixed(4)}`,
+      working: kind === 'in' ? `standardise: P(${z(k1)} < Z < ${z(k2)}) = Φ(${z(k2)}) − Φ(${z(k1)}) = ${p.toFixed(4)}` : `standardise: z = (${a} − ${mu}) ÷ ${sd} = ${z(k1)}; ${kind === 'lt' ? `P(Z < ${z(k1)})` : `P(Z > ${z(k1)}) = 1 − Φ(${z(k1)})`} = ${p.toFixed(4)}`,
+      key: 'nd' + mu + sd + kind + k1 + (kind === 'in' ? k2 : ''), v: { mu, sd },
+    };
+  });
+
+  add('Physics', 'Sec 3–4', 'wave', 'Wave graph: amplitude, wavelength, period', r => {
+    const time = r() < 0.5, A = ri(r, 1, 5), sy = pk(r, [1, 2]), lu = time ? pk(r, [4, 5, 8, 10, 16]) : pk(r, [4, 5, 6, 8, 10, 12, 16]), sx = time ? 0.1 : pk(r, [1, 2, 5]), ph = pk(r, [0, 90, 180, 270]);
+    const X = u => 50 + u * 20, Y = v => 140 - v * 18;
+    let g = '', lab = '', d = '';
+    for (let k = 0; k <= 16; k++) { g += `M${X(k)} 50V230`; if (k % 2 === 0) lab += T(X(k), 252, k ? +(k * sx).toFixed(2) : 0, 12); }
+    for (let k = -5; k <= 5; k++) { g += `M50 ${Y(k)}H370`; lab += T(42, Y(k) + 4, neg(k * sy), 12, 'text-anchor="end"'); }
+    for (let i = 0; i <= 128; i++) d += `${i ? 'L' : 'M'}${q(X(i / 8))} ${q(Y(A * Math.sin(rad(360 * i / 8 / lu + ph))))}`;
+    const amp = A * sy, L = +(lu * sx).toFixed(2), f = +(1 / L).toFixed(3), xu = time ? 's' : 'cm';
+    return {
+      svg: SVG(392, 270, `<path d="${g}" stroke="#e3e7ef"/><path d="M50 50V230M50 140H370" stroke="${INK}" stroke-width="2"/>${lab}${T(14, 32, 'displacement / cm', 12, `fill="${MUT}" text-anchor="start"`)}${T(370, 268, time ? 'time / s' : 'distance / cm', 12, `fill="${MUT}" text-anchor="end"`)}
+<path class="fcp-wv" data-sx="${sx}" data-sy="${sy}" d="${d}" fill="none" stroke="${BLUE}" stroke-width="3"/>`),
+      prompt: time ? 'Find the amplitude, period and frequency of the wave.' : 'Find the amplitude and wavelength of the wave.',
+      answer: time ? `amplitude ${amp} cm, period ${L} s, frequency ${f} Hz` : `amplitude ${amp} cm, wavelength ${L} cm`,
+      working: `amplitude: rest line to a crest; ${time ? 'period' : 'wavelength'}: one complete wave = ${lu} squares × ${sx} ${xu} = ${L} ${xu}` + (time ? `; f = 1/T = 1/${L} = ${f} Hz` : ''),
+      key: 'wv' + [time, A, sy, lu, sx, ph].join(), v: { amp, L },
+    };
+  });
+
+  add('Physics', 'Sec 2–4', 'reflect', 'Reflection: angle of reflection', r => {
+    const i = ri(r, 3, 15) * 5, left = r() < 0.5, toMirror = r() < 0.5, s = left ? -1 : 1, O = [180, 200];
+    const S = pol(180, 200, 150, -s * i), E = pol(180, 200, 150, s * i), mid = (p, k) => [O[0] + (p[0] - O[0]) * k, O[1] + (p[1] - O[1]) * k];
+    const head = (p, dir) => { const a = Math.atan2(dir[1], dir[0]), h = 11; return `<path d="M${q(p[0] - h * Math.cos(a - .45))} ${q(p[1] - h * Math.sin(a - .45))}L${q(p[0])} ${q(p[1])}L${q(p[0] - h * Math.cos(a + .45))} ${q(p[1] - h * Math.sin(a + .45))}" fill="none" stroke="${RED}" stroke-width="2.5" stroke-linejoin="round"/>`; };
+    const g = toMirror ? 90 - i : i, [a1, b1] = pol(180, 200, 42, -s * i), [a2, b2] = toMirror ? pol(180, 200, 42, -s * 90) : [180, 158], [lx, ly] = pol(180, 200, 64, -s * (toMirror ? (i + 90) / 2 : i / 2));
+    let hatch = '';
+    for (let x = 44; x <= 316; x += 14) hatch += `M${x} 202l-10 12`;
+    return {
+      svg: SVG(360, 230, `<path d="${hatch}" stroke="${MUT}" stroke-width="1.5"/><path d="M36 200H324" stroke="${INK}" stroke-width="4"/><path d="M180 200V40" stroke="${MUT}" stroke-width="2" stroke-dasharray="6 5"/>${T(180, 32, 'normal', 12, `fill="${MUT}"`)}${T(318, 190, 'mirror', 12, `fill="${MUT}" text-anchor="end"`)}
+<line class="fcp-in" x1="${q(S[0])}" y1="${q(S[1])}" x2="180" y2="200" stroke="${RED}" stroke-width="3"/><line class="fcp-out" x1="180" y1="200" x2="${q(E[0])}" y2="${q(E[1])}" stroke="${RED}" stroke-width="3"/>${head(mid(S, 0.5), [O[0] - S[0], O[1] - S[1]])}${head(mid(E, 0.6), [E[0] - O[0], E[1] - O[1]])}
+<path d="M${q(a1)} ${q(b1)}A42 42 0 0 ${left === toMirror ? 1 : 0} ${q(a2)} ${q(b2)}" fill="none" stroke="${BLUE}" stroke-width="2.5"/>${T(lx, ly + 5, g + '°', 15, `class="fcp-g${toMirror ? 'm' : 'n'}" fill="${BLUE}" font-weight="700"`)}`),
+      prompt: 'What is the angle of reflection?', answer: `${i}°`,
+      working: (toMirror ? `the angle is measured from the normal: angle of incidence = 90° − ${g}° = ${i}°; ` : '') + 'angle of reflection = angle of incidence',
+      key: 'rf' + i + left + toMirror, v: { i },
+    };
+  });
+
+  const HE = [-1360, -340, -151, -85, -54], HY = [252, 150, 104, 76, 56]; // H energy levels in 0.01 eV; drawn not to scale
+  add('Physics', 'JC1–JC2', 'elevels', 'Energy levels: photon energy', r => {
+    let lo = ri(r, 0, 3), hi = ri(r, lo + 1, 4);
+    const up = r() < 0.4, x = 130 + ri(r, 0, 5) * 24, E = HE[hi] - HE[lo], lam = +(6.63e-34 * 3.00e8 / (E / 100 * 1.60e-19) * 1e9).toPrecision(3);
+    const lv = HY.map((y, n) => `<line class="fcp-lv" data-e="${HE[n]}" x1="80" y1="${y}" x2="300" y2="${y}" stroke="${INK}" stroke-width="2.5"/>` + T(72, y + 4, `n = ${n + 1}`, 12, 'text-anchor="end"') + T(306, y + 4, `${dp(HE[n], 2)} eV`, 12, 'text-anchor="start"')).join('');
+    const [y1, y2] = up ? [HY[lo], HY[hi]] : [HY[hi], HY[lo]];
+    return {
+      svg: SVG(380, 270, `<path d="M80 30H300" stroke="${MUT}" stroke-dasharray="5 4"/>${T(306, 34, '0 eV', 12, 'text-anchor="start"')}${T(72, 34, 'n = ∞', 12, 'text-anchor="end"')}${lv}
+<g class="fcp-tr" data-y1="${y1}" data-y2="${y2}">${arrow(x, y1, x, y2 + (up ? 2 : -2)).replace(/stroke="#16181f"/, `stroke="${RED}"`)}</g>`),
+      prompt: `What is the energy of the photon ${up ? 'absorbed' : 'emitted'} in this transition?`, answer: `${dp(E, 2)} eV`,
+      working: `${dp(HE[hi], 2)} − (${dp(HE[lo], 2)}) = ${dp(E, 2)} eV; λ = hc/E ≈ ${lam} nm`,
+      key: 'el' + lo + hi + up + x, v: { lo, hi },
+    };
+  });
+
+  // ---- Labelled diagrams: one part is marked "?" ----
+  const cal = (px, py, lx, ly) => `<path d="M${lx} ${ly}L${px} ${py}" stroke="${RED}" stroke-width="2"/><circle cx="${px}" cy="${py}" r="4" fill="${RED}" stroke="#fff" stroke-width="1.5"/><circle class="fcp-cal" cx="${lx}" cy="${ly}" r="13" fill="${RED}"/>` + T(lx, ly + 6, '?', 17, 'fill="#fff" font-weight="700"');
+  const FLOWER = `<path d="M174 232H186V300H174Z" fill="#5c9e48"/><g stroke="#3d7a2e" stroke-width="1.5" fill="#6fbf5a"><path d="M168 226Q128 242 98 220Q128 206 170 220Z"/><path d="M192 226Q232 242 262 220Q232 206 190 220Z"/></g>
+<g fill="#f7a8c0" stroke="#c2557a" stroke-width="2"><path d="M166 220Q96 206 66 104Q126 116 172 212Z"/><path d="M194 220Q264 206 294 104Q234 116 188 212Z"/></g><path d="M154 234Q180 212 206 234Z" fill="#5c9e48"/>
+<path d="M172 218L136 128M188 218L224 128" stroke="#d9a33a" stroke-width="3"/><g fill="#f2a93b" stroke="#a86d12" stroke-width="1.5"><ellipse cx="134" cy="116" rx="8" ry="14" transform="rotate(-20 134 116)"/><ellipse cx="226" cy="116" rx="8" ry="14" transform="rotate(20 226 116)"/></g>
+<path d="M180 178V100" stroke="#9cc35a" stroke-width="7"/><ellipse cx="180" cy="200" rx="20" ry="24" fill="#c9e7a0" stroke="#3d7a2e" stroke-width="2"/><g fill="#fff" stroke="#3d7a2e"><circle cx="180" cy="191" r="5"/><circle cx="180" cy="209" r="5"/></g><ellipse cx="180" cy="94" rx="15" ry="8" fill="#e8d44d" stroke="#9a8a1a" stroke-width="1.5"/>`;
+  const FLP = [
+    ['petal', 'brightly coloured to attract insects', [100, 150, 28, 150]], ['sepal', 'protects the flower when it is a bud', [120, 222, 28, 256]],
+    ['anther', 'part of the stamen (male part); makes pollen', [226, 116, 332, 74]], ['filament', 'part of the stamen (male part); holds up the anther', [207, 172, 332, 172]],
+    ['stigma', 'part of the pistil (female part); sticky, receives pollen', [190, 92, 332, 30]], ['style', 'part of the pistil (female part); joins the stigma to the ovary', [180, 140, 332, 124]],
+    ['ovary', 'part of the pistil (female part); becomes the fruit', [197, 212, 332, 220]], ['ovule', 'inside the ovary; becomes the seed', [180, 209, 332, 266]],
+  ];
+  add('Biology', 'P5–Sec 2', 'flower', 'Parts of a flower', r => {
+    const [name, why, p] = pk(r, FLP);
+    return { svg: SVG(360, 300, FLOWER + cal(...p)), prompt: 'Name the part of the flower marked ?', answer: name, working: why, key: 'fl' + name, v: { name } };
+  });
+
+  const CHL = [[70, 56, 10], [130, 53, -5], [200, 54, 8], [255, 58, 20], [281, 110, 80], [281, 170, 95], [240, 228, -10], [165, 228, 5], [100, 226, -15], [58, 196, 70]].map(([x, y, a]) => `<ellipse cx="${x}" cy="${y}" rx="11" ry="6" transform="rotate(${a} ${x} ${y})"/>`).join('');
+  const PLANT = `<g transform="translate(20 0)"><rect x="30" y="30" width="270" height="220" rx="14" fill="#cfe8b0" stroke="#7a9a2e" stroke-width="10"/><rect x="38" y="38" width="254" height="204" rx="9" fill="#e9f6d6" stroke="#3d5a12" stroke-width="2"/>
+<rect x="110" y="68" width="160" height="144" rx="30" fill="#d7ecff" stroke="#5b8fc7" stroke-width="2"/><g fill="#3f9b3f" stroke="#256b25">${CHL}</g><circle cx="72" cy="140" r="24" fill="#b9a6f0" stroke="#5f3dc4" stroke-width="2"/><circle cx="76" cy="136" r="7" fill="#7d5fd6"/></g>`;
+  const ANIMAL = `<path d="M60 150C50 80 130 36 200 42C280 48 330 90 322 150C314 214 250 244 180 238C110 232 66 210 60 150Z" fill="#fde2ea" stroke="#c2557a" stroke-width="3"/><g fill="#f7b6c8">${[[110, 90], [260, 110], [240, 200], [120, 200], [290, 160], [90, 160]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g><circle cx="180" cy="135" r="30" fill="#b9a6f0" stroke="#5f3dc4" stroke-width="2"/><circle cx="186" cy="130" r="8" fill="#7d5fd6"/>`;
+  const CELLP = [
+    ['plant', 'cell wall', 'tough layer outside the membrane; gives the plant cell a fixed shape', [320, 90, 374, 60]],
+    ['plant', 'cell membrane', 'controls what enters and leaves the cell', [312, 150, 374, 150]],
+    ['plant', 'cytoplasm', 'jelly-like; where most chemical reactions take place', [222, 234, 374, 250]],
+    ['plant', 'vacuole', 'large, filled with cell sap; keeps the cell firm', [230, 140, 374, 200]],
+    ['plant', 'nucleus', 'controls the activities of the cell; holds the genetic material', [86, 150, 26, 252]],
+    ['plant', 'chloroplast', 'contains chlorophyll; where photosynthesis happens', [301, 170, 374, 110]],
+    ['animal', 'cell membrane', 'controls what enters and leaves the cell (an animal cell has no cell wall)', [321, 150, 374, 150]],
+    ['animal', 'cytoplasm', 'jelly-like; where most chemical reactions take place', [250, 190, 374, 230]],
+    ['animal', 'nucleus', 'controls the activities of the cell; holds the genetic material', [190, 125, 374, 50]],
+  ];
+  add('Biology', 'P5–Sec 2', 'cell', 'Parts of a plant / animal cell', r => {
+    const [kind, name, why, p] = pk(r, CELLP);
+    return { svg: SVG(400, 280, (kind === 'plant' ? PLANT : ANIMAL) + cal(...p)), prompt: `Name the part of this ${kind} cell marked ?`, answer: name, working: why, key: 'ce' + kind + name, v: { name } };
+  });
+
+  const HEART = `<g stroke="${INK}" stroke-width="2"><rect x="38" y="106" width="44" height="18" fill="#6f8ff0"/><rect x="38" y="138" width="44" height="18" fill="#6f8ff0"/><rect x="280" y="112" width="54" height="22" fill="#e5536b"/>
+<rect x="80" y="100" width="90" height="62" rx="10" fill="#a9beff"/><rect x="80" y="168" width="90" height="100" rx="16" fill="#a9beff"/><rect x="190" y="100" width="90" height="62" rx="10" fill="#ffadbb"/><rect x="190" y="168" width="90" height="100" rx="16" fill="#ffadbb" stroke-width="6"/>
+<rect x="170" y="100" width="20" height="168" fill="#d9b3a0"/><path d="M138 174V54Q138 44 128 44H62V22H134Q160 22 160 48V174Z" fill="#6f8ff0"/><path d="M200 172V40Q200 12 228 12H262V34H230Q222 34 222 44V172Z" fill="#e5536b"/></g>
+<g fill="#fff" stroke="${INK}" stroke-width="1.5"><path d="M92 162l12 18l12 -18M218 162l12 18l12 -18"/></g>${T(180, 292, 'front view: the left side of the heart is on the right', 11, `fill="${MUT}"`)}`;
+  const HP = [
+    ['right atrium', 'receives deoxygenated blood from the body (via the vena cava)', [118, 132, 26, 190]], ['right ventricle', 'pumps deoxygenated blood to the lungs', [112, 232, 26, 250]],
+    ['left atrium', 'receives oxygenated blood from the lungs (via the pulmonary vein)', [252, 140, 336, 176]], ['left ventricle', 'thickest wall: pumps oxygenated blood to the whole body', [250, 228, 336, 232]],
+    ['septum', 'wall that keeps oxygenated and deoxygenated blood apart', [180, 226, 336, 272]], ['aorta', 'carries oxygenated blood from the left ventricle to the body', [246, 23, 336, 60]],
+    ['pulmonary artery', 'carries deoxygenated blood from the right ventricle to the lungs', [96, 33, 26, 70]], ['pulmonary vein', 'carries oxygenated blood from the lungs to the left atrium', [316, 123, 336, 92]],
+    ['vena cava', 'brings deoxygenated blood from the body to the right atrium', [56, 115, 22, 150]],
+  ];
+  add('Biology', 'Sec 3–4', 'heart', 'Parts of the heart', r => {
+    const [name, why, p] = pk(r, HP);
+    return { svg: SVG(360, 300, HEART + cal(...p)), prompt: 'Name the part of the heart marked ?', answer: name, working: why + ' (diagram drawn as seen from the front, so the left side is on the right)', key: 'he' + name, v: { name } };
+  });
+
+  const CHAINS = [['grass', 'grasshopper', 'frog', 'snake', 'eagle'], ['algae', 'water flea', 'small fish', 'kingfisher'], ['rice plant', 'rat', 'snake', 'eagle'], ['grass', 'rabbit', 'fox'], ['leaves', 'caterpillar', 'bird', 'cat'], ['phytoplankton', 'zooplankton', 'sardine', 'tuna', 'shark']];
+  const ROLES = ['producer', 'primary consumer', 'secondary consumer', 'tertiary consumer'];
+  add('Science', 'P4–Sec 2', 'foodchain', 'Food chain: producer and consumers', r => {
+    const ch = pk(r, CHAINS), up = r() < 0.5, n = ch.length, opts = [...ROLES.slice(0, n - 1).map((x, i) => [x, i]), ['top consumer', n - 1]], [role, idx] = pk(r, opts);
+    const Y = i => up ? 290 - (i + 1) * 56 : 14 + i * 56; // box top
+    let b = '';
+    ch.forEach((o, i) => { b += `<rect class="fcp-o" data-n="${o}" x="95" y="${Y(i)}" width="170" height="36" rx="10" fill="${i ? '#ffe3c4' : '#c9ecc0'}" stroke="${INK}" stroke-width="2"/>` + T(180, Y(i) + 24, o, 16, 'font-weight="600"'); });
+    for (let i = 0; i + 1 < n; i++) { const [y1, y2] = up ? [Y(i) - 2, Y(i + 1) + 38] : [Y(i) + 38, Y(i + 1) - 2]; b += `<g class="fcp-ar" data-y1="${y1}" data-y2="${y2}">${arrow(180, y1, 180, y2)}</g>`; }
+    return {
+      svg: SVG(360, 300, b), prompt: `In this food chain, which organism is the ${role}?`, answer: ch[idx],
+      working: `the arrows point from the food to the feeder (the way energy flows): ${ch.join(' → ')}`, key: 'fc' + ch.join() + up + role, v: { idx },
+    };
+  });
+
+  const ELS = 'hydrogen H,helium He,lithium Li,beryllium Be,boron B,carbon C,nitrogen N,oxygen O,fluorine F,neon Ne,sodium Na,magnesium Mg,aluminium Al,silicon Si,phosphorus P,sulfur S,chlorine Cl,argon Ar,potassium K,calcium Ca'.split(',').map(s => s.split(' '));
+  add('Chemistry', 'Sec 3–4', 'shells', 'Electron shells: name the element', r => {
+    const Z = ri(r, 1, 20), sh = [Math.min(Z, 2), Math.min(Math.max(Z - 2, 0), 8), Math.min(Math.max(Z - 10, 0), 8), Math.max(Z - 18, 0)].filter(x => x), a0 = ri(r, 0, 3) * 15;
+    let b = `<circle cx="150" cy="150" r="20" fill="#ffd66b" stroke="${INK}" stroke-width="2"/>` + T(150, 157, '?', 20, 'font-weight="700"');
+    sh.forEach((n, s) => {
+      const R0 = 44 + s * 26;
+      b += `<circle cx="150" cy="150" r="${R0}" fill="none" stroke="${EDGE}" stroke-width="2"/>`;
+      for (let i = 0; i < n; i++) { const [x, y] = pol(150, 150, R0, a0 + (n > 2 ? Math.floor(i / 2) * 360 / Math.ceil(n / 2) + (i % 2 ? 14 : -14) * 44 / R0 : 360 * i / n)); b += `<circle class="fcp-e" data-s="${s}" cx="${q(x)}" cy="${q(y)}" r="6" fill="${BLUE}" stroke="#fff" stroke-width="1.5"/>`; }
+    });
+    const [name, sym] = ELS[Z - 1];
+    return { svg: SVG(300, 300, b), prompt: 'Which element has this electron arrangement?', answer: `${name} (${sym}): ${sh.join('.')}`, working: `${sh.join(' + ')} = ${Z} electrons, so proton number ${Z}`, key: 'sh' + Z + ':' + a0, v: { Z } };
+  });
+
+  // Main-group periodic table, periods 1–4 (transition metals shown as a grey block).
+  const PT = { 1: ['H', 'hydrogen', 1, 1], 2: ['He', 'helium', 18, 1], 31: ['Ga', 'gallium', 13, 4], 32: ['Ge', 'germanium', 14, 4], 33: ['As', 'arsenic', 15, 4], 34: ['Se', 'selenium', 16, 4], 35: ['Br', 'bromine', 17, 4], 36: ['Kr', 'krypton', 18, 4] };
+  ELS.forEach(([n, s], i) => { const Z = i + 1; if (Z > 2) { const p = Z <= 10 ? 2 : Z <= 18 ? 3 : 4, k = Z - [0, 0, 2, 10, 18][p]; PT[Z] = [s, n, k <= 2 ? k : k + 10, p]; } });
+  const GCOL = g => g <= 2 ? 50 + (g - 1) * 34 : 192 + (g - 13) * 34;
+  add('Chemistry', 'Sec 3–4', 'ptable', 'Periodic table: element from its position', r => {
+    const Zs = Object.keys(PT).map(Number), Z = pk(r, Zs), [sym, name, g, p] = PT[Z];
+    let b = '<g fill="#fff" stroke="#9aa3b8" stroke-width="1.5">' + Zs.map(z => `<rect x="${GCOL(PT[z][2])}" y="${16 + PT[z][3] * 34}" width="34" height="34"/>`).join('') + '</g>';
+    b += `<rect x="118" y="152" width="74" height="34" fill="#dfe3ec" stroke="#9aa3b8" stroke-width="1.5"/>` + T(155, 173, 'transition', 10, `fill="${MUT}"`);
+    b += [1, 2, 13, 14, 15, 16, 17, 18].map(x => T(GCOL(x) + 17, 44, x, 12, `fill="${MUT}"`)).join('') + [1, 2, 3, 4].map(x => T(36, 16 + x * 34 + 22, x, 12, `fill="${MUT}" text-anchor="end"`)).join('');
+    b += `<rect class="fcp-hl" x="${GCOL(g)}" y="${16 + p * 34}" width="34" height="34" fill="#ffd66b" stroke="${INK}" stroke-width="2.5"/>` + T(GCOL(g) + 17, 16 + p * 34 + 23, '?', 16, 'font-weight="700"');
+    b += T(14, 26, 'period', 11, `fill="${MUT}" text-anchor="start"`) + T(210, 24, 'group', 11, `fill="${MUT}"`);
+    return { svg: SVG(420, 200, b), prompt: 'Which element belongs in the shaded box?', answer: `${name} (${sym})`, working: `Group ${g}, Period ${p}: proton number ${Z}`, key: 'pt' + Z, v: { Z } };
+  });
+
+  // VSEPR: bonds [screen angle (clockwise from up), 'n' plain | 'w' wedge | 'd' dash | 'D' double, atom]; lp = lone-pair angles.
+  const MOL = [
+    ['CO₂', 'C', [[90, 'D', 'O'], [270, 'D', 'O']], [], 'linear, 180°'],
+    ['BF₃', 'B', [[0, 'n', 'F'], [120, 'n', 'F'], [240, 'n', 'F']], [], 'trigonal planar, 120°'],
+    ['CH₄', 'C', [[0, 'n', 'H'], [240, 'n', 'H'], [110, 'w', 'H'], [155, 'd', 'H']], [], 'tetrahedral, 109.5°'],
+    ['NH₃', 'N', [[245, 'n', 'H'], [115, 'w', 'H'], [165, 'd', 'H']], [0], 'trigonal pyramidal, 107°'],
+    ['H₂O', 'O', [[235, 'n', 'H'], [125, 'n', 'H']], [325, 35], 'bent, 104.5°'],
+    ['PCl₅', 'P', [[0, 'n', 'Cl'], [180, 'n', 'Cl'], [270, 'n', 'Cl'], [120, 'w', 'Cl'], [60, 'd', 'Cl']], [], 'trigonal bipyramidal, 90° and 120°'],
+    ['SF₆', 'S', [[0, 'n', 'F'], [180, 'n', 'F'], [120, 'w', 'F'], [240, 'w', 'F'], [60, 'd', 'F'], [300, 'd', 'F']], [], 'octahedral, 90°'],
+    ['XeF₄', 'Xe', [[120, 'w', 'F'], [240, 'w', 'F'], [60, 'd', 'F'], [300, 'd', 'F']], [0, 180], 'square planar, 90°'],
+  ];
+  add('Chemistry', 'JC1–JC2', 'vsepr', 'VSEPR: shape of a molecule', r => {
+    const [f, c, bs, lps, ans] = pk(r, MOL), cx = 180, cy = 150;
+    const bond = ([a, t, at]) => {
+      const [x1, y1] = pol(cx, cy, 18, a), [x2, y2] = pol(cx, cy, 72, a), [ux, uy] = [Math.cos(rad(a)), Math.sin(rad(a))]; // (ux, uy) is perpendicular to the bond
+      let g = t === 'w' ? `<polygon points="${pts([[x1, y1], [x2 + 7 * ux, y2 + 7 * uy], [x2 - 7 * ux, y2 - 7 * uy]])}" fill="${INK}"/>`
+        : t === 'd' ? `<path d="${[...Array(7)].map((_, i) => { const k = (i + 1) / 7, x = x1 + (x2 - x1) * k, y = y1 + (y2 - y1) * k, w = 7 * k; return `M${q(x - w * ux)} ${q(y - w * uy)}L${q(x + w * ux)} ${q(y + w * uy)}`; }).join('')}" stroke="${INK}" stroke-width="2"/>`
+        : t === 'D' ? `<path d="M${q(x1 + 4 * ux)} ${q(y1 + 4 * uy)}L${q(x2 + 4 * ux)} ${q(y2 + 4 * uy)}M${q(x1 - 4 * ux)} ${q(y1 - 4 * uy)}L${q(x2 - 4 * ux)} ${q(y2 - 4 * uy)}" stroke="${INK}" stroke-width="2.5"/>`
+        : `<line x1="${q(x1)}" y1="${q(y1)}" x2="${q(x2)}" y2="${q(y2)}" stroke="${INK}" stroke-width="2.5"/>`;
+      const [ax, ay] = pol(cx, cy, 90, a);
+      return `<g class="fcp-bd">${g}</g>` + T(ax, ay + 7, at, 20, 'font-weight="600"');
+    };
+    const lp = a => { const [x, y] = pol(cx, cy, 34, a), [ux, uy] = [Math.cos(rad(a)), Math.sin(rad(a))]; return `<g class="fcp-lp" fill="${RED}"><circle cx="${q(x + 5 * ux)}" cy="${q(y + 5 * uy)}" r="4"/><circle cx="${q(x - 5 * ux)}" cy="${q(y - 5 * uy)}" r="4"/></g>`; };
+    return {
+      svg: SVG(360, 290, T(180, 26, f, 20, 'font-weight="700"') + bs.map(bond).join('') + lps.map(lp).join('') + T(cx, cy + 8, c, 22, 'font-weight="700"') + T(180, 282, 'wedge: towards you · dashes: away · red dots: lone pair', 11, `fill="${MUT}"`)),
+      prompt: 'Name the shape of this molecule and give its bond angle.', answer: ans,
+      working: `${bs.length} bonding pair${bs.length > 1 ? 's' : ''} and ${lps.length} lone pair${lps.length === 1 ? '' : 's'} around ${c}` + (lps.length ? '; lone pairs repel more, so the shape is named from the atoms only' : ''),
+      key: 'vs' + f, v: { f },
+    };
+  });
+
+  // Organic: a straight backbone of atoms, H filled to valence (C 4, O 2). up = '=O' on that carbon.
+  const STEM = ['meth', 'eth', 'prop', 'but'];
+  add('Chemistry', 'Sec 4', 'fgroup', 'Organic: homologous series and name', r => {
+    const kind = pk(r, ['alkane', 'alkene', 'alcohol', 'carboxylic acid', 'ester']);
+    let bb, name, n;
+    if (kind === 'ester') { const m = ri(r, 1, 3), k = ri(r, 1, 4 - m); bb = [...Array(m)].map((_, i) => ({ s: 'C', up: i === m - 1 })).concat([{ s: 'O' }], [...Array(k)].map(() => ({ s: 'C' }))); name = `${STEM[k - 1]}yl ${STEM[m - 1]}anoate`; }
+    else {
+      n = ri(r, kind === 'alkene' ? 2 : 1, 4); bb = [...Array(n)].map((_, i) => ({ s: 'C', up: kind === 'carboxylic acid' && i === n - 1, dbl: kind === 'alkene' && i === 0 }));
+      if (kind === 'alcohol' || kind === 'carboxylic acid') bb.push({ s: 'O' });
+      name = kind === 'alkane' ? STEM[n - 1] + 'ane' : kind === 'alkene' ? ['', '', 'ethene', 'propene', 'but-1-ene'][n] : kind === 'alcohol' ? ['', 'methanol', 'ethanol', 'propan-1-ol', 'butan-1-ol'][n] : STEM[n - 1] + 'anoic acid';
+    }
+    const D = 54, x0 = 200 - (bb.length + 1) * D / 2, X = i => x0 + (i + 1) * D, Y0 = 140, atoms = [], bonds = [];
+    bb.forEach((a, i) => atoms.push([a.s, X(i), Y0]));
+    bb.forEach((a, i) => {
+      let used = (i ? (bb[i - 1].dbl ? 2 : 1) : 0) + (i < bb.length - 1 ? (a.dbl ? 2 : 1) : 0);
+      if (a.up) { atoms.push(['O', X(i), Y0 - D]); bonds.push([X(i), Y0, X(i), Y0 - D, 2]); used += 2; }
+      const free = [!a.up && [X(i), Y0 - D], [X(i), Y0 + D], i === 0 && [X(i) - D, Y0], i === bb.length - 1 && [X(i) + D, Y0]].filter(Boolean);
+      for (let k = 0; k < (a.s === 'C' ? 4 : 2) - used; k++) { const [x, y] = a.s === 'O' ? [X(i) + D, Y0] : free[k]; atoms.push(['H', x, y]); bonds.push([X(i), Y0, x, y, 1]); }
+      if (i) bonds.push([X(i - 1), Y0, X(i), Y0, bb[i - 1].dbl ? 2 : 1]);
+    });
+    const ln = ([x1, y1, x2, y2, o]) => { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, a = [x1 + 14 * ux, y1 + 14 * uy], b = [x2 - 14 * ux, y2 - 14 * uy]; return (o === 2 ? [-4, 4] : [0]).map(d => `M${q(a[0] - d * uy)} ${q(a[1] + d * ux)}L${q(b[0] - d * uy)} ${q(b[1] + d * ux)}`).join(''); };
+    return {
+      svg: SVG(400, 260, `<path d="${bonds.map(ln).join('')}" stroke="${INK}" stroke-width="2.5"/>` + atoms.map(([s, x, y]) => T(x, y + 7, s, 20, `class="fcp-at"${s === 'H' ? '' : ' font-weight="700"'}${s === 'O' ? ` fill="${RED}"` : ''}`)).join('')),
+      prompt: 'Name the homologous series and this compound.', answer: `${kind}: ${name}`,
+      working: { alkane: 'only C–C single bonds', alkene: 'has a C=C double bond', alcohol: 'has the –OH group', 'carboxylic acid': 'has the –COOH group', ester: 'has the –COO– group between two carbon chains' }[kind],
+      key: 'og' + name, v: { name },
+    };
+  });
+
+  // ---- Computing pictures ----
+  const BODY = `fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"`, BUB = x => `<circle cx="${x}" cy="70" r="6" ${BODY}/>`;
+  const AND = `<path d="M70 30H110A40 40 0 0 1 110 110H70Z" ${BODY}/>`, OR = `<path d="M64 30Q94 70 64 110Q124 110 156 70Q124 30 64 30Z" ${BODY}/>`;
+  const io = (x1, x2) => `<path d="M20 50H${x1}M20 90H${x1}M${x2} 70H220" stroke="${INK}" stroke-width="3"/>` + T(12, 55, 'A', 14, 'font-weight="700"') + T(12, 95, 'B', 14, 'font-weight="700"') + T(230, 75, 'Q', 14, 'font-weight="700"');
+  const GATES = [
+    ['AND gate', 'Q = 1 only when A = 1 and B = 1', io(72, 150) + AND], ['OR gate', 'Q = 1 when A = 1 or B = 1 (or both)', io(76, 156) + OR],
+    ['NOT gate', 'Q is the opposite of the input', `<path d="M20 70H80M152 70H220" stroke="${INK}" stroke-width="3"/><path d="M80 38L140 70L80 102Z" ${BODY}/>${BUB(146)}` + T(12, 75, 'A', 14, 'font-weight="700"') + T(230, 75, 'Q', 14, 'font-weight="700"')],
+    ['NAND gate', 'NOT AND: Q = 0 only when A = 1 and B = 1', io(72, 162) + AND + BUB(156)], ['NOR gate', 'NOT OR: Q = 1 only when A = 0 and B = 0', io(76, 168) + OR + BUB(162)],
+    ['XOR gate', 'exclusive OR: Q = 1 when exactly one input is 1', io(66, 156) + OR + `<path d="M52 30Q82 70 52 110" fill="none" stroke="${INK}" stroke-width="3"/>`],
+  ];
+  add('Computing', 'Sec 3–4', 'gates', 'Name the logic gate', r => {
+    const [name, why, body] = pk(r, GATES);
+    return { svg: SVG(240, 140, body), prompt: 'Name this logic gate.', answer: name, working: why, key: 'lg' + name, v: { name } };
+  });
+
+  const FS = `fill="#eef1ff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+  const FLOW = [
+    ['terminator (start / stop)', 'begins or ends a flowchart', `<rect x="40" y="45" width="160" height="60" rx="30" ${FS}/>`],
+    ['process', 'an action or calculation, e.g. total ← total + x', `<rect x="40" y="45" width="160" height="60" ${FS}/>`],
+    ['decision', 'a yes/no question; two flow lines leave it', `<path d="M120 20L200 75L120 130L40 75Z" ${FS}/>`],
+    ['input / output', 'data in (INPUT) or out (OUTPUT)', `<path d="M64 45H210L176 105H30Z" ${FS}/>`],
+    ['flow line', 'shows the order the steps are carried out', `<path d="M40 75H192" stroke="${INK}" stroke-width="3"/><path d="M200 75l-16 -9v18z" fill="${INK}"/>`],
+    ['subroutine (predefined process)', 'a call to a procedure or function defined elsewhere', `<rect x="40" y="45" width="160" height="60" ${FS}/><path d="M56 45V105M184 45V105" stroke="${INK}" stroke-width="3"/>`],
+  ];
+  add('Computing', 'Sec 3–4', 'flowsym', 'Name the flowchart symbol', r => {
+    const [name, why, body] = pk(r, FLOW);
+    return { svg: SVG(240, 150, body), prompt: 'What does this flowchart symbol stand for?', answer: name, working: why, key: 'fs' + name, v: { name } };
+  });
+
+  add('Computing', 'Sec 3–4', 'binary', 'Binary lamps: denary / hex value', r => {
+    const v = ri(r, 1, 255), hex = r() < 0.4, bits = v.toString(2).padStart(8, '0');
+    let b = T(180, 24, 'lit = 1, unlit = 0', 13, `fill="${MUT}"`);
+    [...bits].forEach((d, i) => { const x = 40 + i * 40, on = d === '1'; b += (on ? `<circle cx="${x}" cy="70" r="22" fill="#ffe066" fill-opacity=".45"/>` : '') + `<circle class="fcp-${on ? 'on' : 'off'}" cx="${x}" cy="70" r="15" fill="${on ? '#ffd43b' : '#d5d9e2'}" stroke="${on ? '#b08900' : EDGE}" stroke-width="2.5"/><path d="M${x - 6} 92h12M${x - 5} 98h10" stroke="${MUT}" stroke-width="2.5"/>`; });
+    const H = v.toString(16).toUpperCase().padStart(2, '0');
+    return {
+      svg: SVG(360, 120, b), prompt: `The 8 lamps show a byte. What is its ${hex ? 'hexadecimal' : 'denary'} value?`, answer: hex ? H : String(v),
+      working: hex ? `${bits.slice(0, 4)} = ${H[0]}, ${bits.slice(4)} = ${H[1]}` : `${bits} = ${[...bits].map((d, i) => +d * 2 ** (7 - i)).filter(Boolean).join(' + ')} = ${v}`,
+      key: 'bi' + v + hex, v: { v },
+    };
+  });
+
+  const PC = (x, y) => `<rect x="${q(x - 15)}" y="${q(y - 12)}" width="30" height="21" rx="3" fill="#dbe4ff" stroke="${INK}" stroke-width="2"/><path d="M${q(x - 8)} ${q(y + 14)}h16M${q(x)} ${q(y + 9)}v5" stroke="${INK}" stroke-width="2"/>`;
+  const TOPO = { bus: 'every device joins one shared cable (the backbone)', star: 'every device connects to one central switch', ring: 'each device connects to the next, making a closed loop', mesh: 'every device connects directly to every other device' };
+  add('Computing', 'Sec 3–4', 'topology', 'Name the network topology', r => {
+    const t = pk(r, Object.keys(TOPO)), n = ri(r, 4, t === 'mesh' ? 5 : 6), L = `stroke="${INK}" stroke-width="2.5"`;
+    const at = i => pol(150, 120, 90, 360 * i / n + (t === 'ring' ? 0 : 20));
+    let b = '';
+    if (t === 'bus') { const w = 240 / n; b = `<path d="M24 120H276" stroke="${INK}" stroke-width="4"/><path d="M24 110v20M276 110v20" stroke="${INK}" stroke-width="4"/>`; for (let i = 0; i < n; i++) { const x = 30 + w * (i + 0.5), y = i % 2 ? 180 : 60; b += `<path d="M${q(x)} 120V${y}" ${L}/>` + PC(x, y); } }
+    else {
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (t === 'mesh' || (t === 'ring' && (j === i + 1 || (i === 0 && j === n - 1)))) b += `<line x1="${q(at(i)[0])}" y1="${q(at(i)[1])}" x2="${q(at(j)[0])}" y2="${q(at(j)[1])}" ${L}/>`;
+      if (t === 'star') b += [...Array(n)].map((_, i) => `<line x1="150" y1="120" x2="${q(at(i)[0])}" y2="${q(at(i)[1])}" ${L}/>`).join('') + `<rect x="126" y="108" width="48" height="24" rx="4" fill="#5a6070" stroke="${INK}" stroke-width="2"/><path d="M134 120h32" stroke="#9fe0b0" stroke-width="3" stroke-dasharray="3 3"/>`;
+      for (let i = 0; i < n; i++) b += PC(...at(i));
+    }
+    return { svg: SVG(300, 240, b), prompt: 'Name this network topology.', answer: `${t} topology`, working: TOPO[t], key: 'tp' + t + n, v: { t } };
+  });
+
+  add('Computing', 'Sec 4–JC', 'bst', 'Binary tree: traversal order', r => {
+    const root = { v: ri(r, 30, 70), d: 0 }, all = [root], order = pk(r, ['pre-order', 'in-order', 'post-order']);
+    for (let tries = 0; all.length < 7 && tries < 40; tries++) {
+      const v = ri(r, 1, 99);
+      let p = root, d = 0;
+      while (p && p.v !== v) { const k = v < p.v ? 'l' : 'r'; if (!p[k]) { if (d < 3 && all.length < 7) { p[k] = { v, d: d + 1 }; all.push(p[k]); } break; } p = p[k]; d++; }
+    }
+    const list = (n, f, out = []) => { if (n) { if (f === 'pre-order') out.push(n); list(n.l, f, out); if (f === 'in-order') out.push(n); list(n.r, f, out); if (f === 'post-order') out.push(n); } return out; };
+    list(root, 'in-order').forEach((n, i, a) => { n.x = 180 + (i - (a.length - 1) / 2) * 48; n.y = 40 + n.d * 62; });
+    const seq = list(root, order).map(n => n.v);
+    let b = '';
+    all.forEach(n => ['l', 'r'].forEach(k => { if (n[k]) b += `<line class="fcp-ed" x1="${q(n.x)}" y1="${n.y}" x2="${q(n[k].x)}" y2="${n[k].y}" stroke="${INK}" stroke-width="2.5"/>`; }));
+    all.forEach(n => { b += `<circle class="fcp-nd" data-v="${n.v}" cx="${q(n.x)}" cy="${n.y}" r="19" fill="#eef1ff" stroke="${BLUE}" stroke-width="2.5"/>` + T(n.x, n.y + 6, n.v, 16, 'font-weight="700"'); });
+    return {
+      svg: SVG(360, 250, b), prompt: `Write down the ${order} traversal of this binary tree.`, answer: seq.join(', '),
+      working: { 'pre-order': 'visit the node, then its left subtree, then its right subtree', 'in-order': 'left subtree, then the node, then the right subtree (a search tree comes out in order)', 'post-order': 'left subtree, then right subtree, then the node' }[order],
+      key: 'bst' + order + list(root, 'pre-order').map(n => n.v).join(), v: { order },
+    };
+  });
+
   // Deck: cycle through the chosen types, skip repeats (same key), give up on a type when it runs out.
   P.deck = (ids, n, seed) => {
     const r = P.rng(seed), types = P.types.filter(t => ids.includes(t.id)), seen = new Set(), out = [], dead = new Set();

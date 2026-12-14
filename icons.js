@@ -490,4 +490,76 @@
     draw('M5 4c6 4 6 10 0 14s-6 10 0 14', ICE, 1.6) + draw('M15 4c-6 4-6 10 0 14s6 10 0 14', PNK, 1.6) +
     ln('M6.5 7h7M8.3 11h3.4M6.5 25h7M8.3 21h3.4', INK, 1, 'opacity=".8"') + ln('M17.5 18h3M19.5 16.4l1.6 1.6-1.6 1.6', AMB, 1.3) +
     `<g class="ic-bob"><circle cx="25" cy="11" r="2.8" ${F('a')} ${o}/><circle cx="29.5" cy="16.5" r="2.8" ${F('b')} ${o}/><circle cx="25.5" cy="22" r="2.8" ${F('c')} ${o}/><circle cx="30" cy="27" r="2.8" ${F('a')} ${o}/></g>`);
+  // ---------- New JC and Computing tools ----------
+  add('datastruct', G('a', 'violet') + G('b', 'ice') + G('c', 'mint'),
+    sh(11) + `<rect x="5" y="24" width="12" height="6" rx="1.5" ${F('a')} ${o}/><rect x="5" y="17" width="12" height="6" rx="1.5" ${F('a')} ${o}/><g class="ic-fall"><rect x="5" y="10" width="12" height="6" rx="1.5" ${F('c')} ${o}/></g>` +
+    `<circle cx="27" cy="9" r="4" ${F('b')} ${o}/><circle cx="22" cy="19" r="3.6" ${F('b')} ${o}/><circle cx="31" cy="19" r="3.6" ${F('b')} ${o}/><circle cx="26" cy="28.5" r="3.2" ${F('c')} ${o} class="ic-pulse"/>` +
+    ln('M25.2 12.4l-1.8 3.4M28.8 12.4l1.6 3.4M23.6 22.2l1.4 3.3', INK, 1.2) + ln('M3 13.5h2', AMB, 1.6));
+  add('recursion', G('a', 'violet') + G('b', 'amber'),
+    sh(12) + `<rect x="5" y="24" width="26" height="6" rx="2" ${F('a')} ${o} class="ic-grow"/><rect x="8" y="17" width="20" height="6" rx="2" ${F('a')} ${o} class="ic-grow d1"/><rect x="11" y="10" width="14" height="6" rx="2" ${F('a')} ${o} class="ic-grow d2"/>` +
+    `<rect x="14" y="3.5" width="8" height="5.5" rx="2" ${F('b')} ${o} class="ic-pop" style="--dx:0;--dy:-1.5px"/>` +
+    draw('M32 6c2.5 4 2 10-1 13', AMB, 1.5) + ln('M29.6 17.4l1.5 1.8 1.9-1.4', AMB, 1.4));
+  add('bigo', G('p', 'navy'),
+    `<rect x="4" y="4" width="28" height="28" rx="4" ${F('p')} ${o}/>` + ln('M8 8v20h21', INK, 1.2, 'opacity=".6"') +
+    ln('M8 26.5h20', MNT, 1.4) + ln('M8 28c5-4 12-5.5 20-6.5', ICE, 1.4) + ln('M8 28l20-11', VIO, 1.4) +
+    draw('M8 28c8-1 15-6 19-19', PNK, 2) + `<circle cx="27" cy="9" r="1.8" fill="${AMB}" ${o} class="ic-ping"/>`);
+  add('hashing', G('a', 'ice') + G('b', 'mint') + G('c', 'amber'),
+    sh(10) + [7, 13, 19, 25].map((y, i) => `<rect x="17" y="${y}" width="14" height="5" rx="1.3" ${F(i === 2 ? 'b' : 'a')} ${o} ${i === 2 ? 'class="ic-pulse"' : ''}/>`).join('') +
+    `<g class="ic-slide"><rect x="3" y="9" width="10" height="7" rx="2" ${F('c')} ${o}/>${T(8, 14.3, 5.5, '#')}</g>` +
+    draw('M8 17c0 4 3 5.5 8.5 4.5', AMB, 1.5) + ln('M14.4 19.8l2.3 1.7-1.6 2.2', AMB, 1.4));
+  add('sql', G('a', 'ice') + G('b', 'violet'),
+    sh(10) + `<path d="M8 9v19c0 2.2 4.5 4 10 4s10-1.8 10-4V9" ${F('a')} ${o}/><ellipse cx="18" cy="9" rx="10" ry="4" ${F('b')} ${o}/>` +
+    ln('M8 15.5c0 2.2 4.5 4 10 4s10-1.8 10-4M8 21.8c0 2.2 4.5 4 10 4s10-1.8 10-4', DK, 1.1, 'opacity=".5"') +
+    `<g class="ic-pop" style="--dx:1px;--dy:-1px"><rect x="19" y="22" width="15" height="9" rx="2.5" fill="${AMB}" ${o}/>${T(26.5, 29, 6.5, 'SQL')}</g>`);
+  add('network', G('a', 'mint') + G('b', 'ice'),
+    sh(12) + ln('M9 10L18 24M27 10L18 24M9 10h18', INK, 1.6, 'opacity=".7"') +
+    `<circle cx="9" cy="10" r="4.5" ${F('b')} ${o}/><circle cx="27" cy="10" r="4.5" ${F('b')} ${o}/><rect x="12" y="20" width="12" height="9" rx="2.5" ${F('a')} ${o}/>` +
+    `<g class="ic-pop" style="--dx:1.5px;--dy:-1px"><rect x="14.5" y="6.5" width="7" height="7" rx="1.5" fill="${AMB}" ${o}/></g>`);
+  add('crypto', G('a', 'amber') + G('b', 'violet'),
+    sh(10) + ln('M12 16v-4a6 6 0 0 1 12 0v4', INK, 2.4) +
+    `<rect x="8" y="16" width="20" height="15" rx="3.5" ${F('a')} ${o}/><circle cx="18" cy="22.5" r="2.2" fill="${DK}"/><path d="M17 23.5h2l.6 4h-3.2z" fill="${DK}"/>` +
+    `<g class="ic-pop" style="--dx:1px;--dy:-1.5px"><circle cx="29" cy="9" r="3.4" ${F('b')} ${o}/>${ln('M26.6 11.4L21 17M22.6 15.4l1.6 1.6', VIO, 1.8)}</g>`);
+  add('volrev', G('a', 'ice') + G('b', 'amber'),
+    sh(12) + `<path d="M6 8c7 0 13 4 22 4v16c-9 0-15 4-22 4z" ${F('a')} ${o} opacity=".85"/><ellipse cx="28" cy="20" rx="3" ry="8" ${F('b')} ${o}/>` +
+    `<g class="ic-swing" style="--o:6px 20px">${ln('M6 8c0 3 1.2 6 1.2 12S6 29 6 32', INK, 1.1, 'opacity=".7"')}</g>` + ln('M3 20h30', '#0F1117', 1.1, 'stroke-dasharray="2 2"') + draw('M13 9.6v20.8M20 10.8v18.4', AMB, 1.2));
+  add('slopefield', G('n', 'navy'),
+    `<rect x="4.5" y="4.5" width="27" height="27" rx="4" ${F('n')} ${o}/>` +
+    ln('M8 27l3-1M15 27l3-1M22 26l3-2M8 20l3-1M15 19l3-2M22 17l3-3M8 13l3-2M15 11l3-3M22 9l3-3', ICE, 1.1, 'opacity=".6"') +
+    draw('M7 28C14 26 21 20 29 7', AMB, 2) + `<circle cx="11" cy="26.6" r="2" fill="${PNK}" ${o}/>`);
+  add('binomial', G('a', 'violet') + G('b', 'ice'),
+    sh(13) + [[5, 27], [9.5, 20], [14, 12], [18.5, 9], [23, 14], [27.5, 22]].map(([x, y], i) => `<rect x="${x}" y="${y}" width="3.6" height="${31 - y}" rx="1" ${F(i >= 2 && i <= 3 ? 'a' : 'b')} ${o} class="ic-grow d${i % 4}"/>`).join('') +
+    draw('M4 28C10 26 13 9 18 8s9 15 15 20', AMB, 1.4));
+  add('regression', G('n', 'navy'),
+    `<rect x="4.5" y="4.5" width="27" height="27" rx="4" ${F('n')} ${o}/>` + ln('M10 25v-2.6M14.5 18.5v3.4M20 18.4v-3.6M24.5 12.2v2.6', PNK, 1, 'opacity=".8"') +
+    draw('M7 27L29 9', AMB, 1.8) + [[10, 22.4], [14.5, 22], [20, 14.8], [24.5, 12.2], [27, 11.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.9" fill="${MNT}" ${o}/>`).join(''));
+  add('efield', R('p', 'pink') + R('n', 'ice'),
+    ln('M12 18C16 10 20 10 24 18M12 18C16 26 20 26 24 18M12 18C15 4 21 4 24 18M12 18C15 32 21 32 24 18', INK, 1.1, 'opacity=".7"') + draw('M12 18h12', AMB, 1.4) +
+    `<circle cx="9" cy="18" r="5" ${F('p')} ${o} class="ic-pulse"/>${ln('M7 18h4M9 16v4', DK, 1.3)}<circle cx="27" cy="18" r="5" ${F('n')} ${o}/>${ln('M25 18h4', DK, 1.3)}`);
+  add('induction', G('m', 'pink') + G('s', 'ice'),
+    [0, 1, 2, 3].map(i => `<ellipse cx="${21 + i * 3.4}" cy="15" rx="2.4" ry="8" fill="none" stroke="${AMB}" stroke-width="1.6"/>`).join('') +
+    `<g class="ic-slide"><rect x="3" y="11.5" width="7" height="7" rx="1" ${F('s')} ${o}/><rect x="10" y="11.5" width="7" height="7" rx="1" ${F('m')} ${o}/>${T(13.5, 17.4, 5.5, 'N')}</g>` +
+    draw('M4 30h5l2-5 2 9 2-9 2 5h15', VIO, 1.5));
+  add('binding', '',
+    ln('M5 4v27h27', INK, 1.3, 'opacity=".75"') + draw('M6 29C7 12 10 8 14 7.5S26 9 31 12', PNK, 1.9) +
+    `<circle cx="14" cy="7.5" r="2.4" fill="${AMB}" ${o} class="ic-pulse"/>` +
+    `<g class="ic-pop" style="--dx:-1px;--dy:-1px">${ln('M28 17l-6-4', VIO, 1.6)}<path d="M20.5 12l3.6.2-1.6 2.6z" fill="${VIO}"/></g>` +
+    `<g class="ic-pop" style="--dx:1px;--dy:-1px">${ln('M8 22l2-7', ICE, 1.6)}<path d="M10.6 13l.9 3.4-2.9-.8z" fill="${ICE}"/></g>`);
+  add('titration', G('f', 'pink'),
+    ln('M4 4v28h28', INK, 1.1, 'opacity=".55"') + `<rect x="7" y="17" width="8" height="15" fill="${VIO}" opacity=".18"/>` +
+    draw('M5 26c4-1 7-3 9-4s4-1 5-4l1-8c1-3 4-4 11-5', PNK, 2) + `<circle cx="19.6" cy="16" r="2" fill="${AMB}" ${o} class="ic-pulse"/>`);
+  add('organic', G('a', 'ice') + G('b', 'violet') + G('c', 'mint'),
+    ln('M11 10l7 8M18 18l7-8M18 18v8', INK, 1.4, 'opacity=".7"') +
+    `<rect x="4" y="4" width="11" height="8" rx="3" ${F('a')} ${o}/><rect x="21" y="4" width="11" height="8" rx="3" ${F('b')} ${o} class="ic-pop" style="--dx:1px;--dy:-1px"/>` +
+    `<rect x="12.5" y="25" width="11" height="8" rx="3" ${F('c')} ${o}/><circle cx="18" cy="18" r="2.2" fill="${AMB}" ${o} class="ic-pulse"/>`);
+  add('transition', G('w', 'ice'),
+    ln('M4 26h12M20 12h5M27 12h5M20 26h3.5M25.5 26h3.5M31 26h1.5', INK, 1.8) + ln('M16 26l4-14M16 26l4 0', INK, .9, 'stroke-dasharray="1.5 1.5" opacity=".6"') +
+    `<g class="ic-bob">${ln('M21.8 24v-8M20.2 17.6l1.6-1.8 1.6 1.8', AMB, 1.5)}</g>` +
+    `<circle cx="9" cy="10" r="6" fill="#2f6fe0" ${o}/><path d="M9 4a6 6 0 0 1 0 12z" fill="#f7901e"/>`);
+  add('chisquare', G('o', 'violet') + G('e', 'mint'),
+    sh(13) + [[5, 18, 'o'], [10, 16, 'e'], [17, 8, 'o'], [22, 7, 'e']].map(([x, h, k], i) => `<rect x="${x}" y="${31 - h}" width="4.4" height="${h}" rx="1" ${F(k)} ${o} class="ic-grow d${i + 1}"/>`).join('') +
+    T(29, 12, 10, 'χ²', AMB));
+  add('hardyweinberg', '',
+    ln('M4 4v28h28', INK, 1.1, 'opacity=".55"') + ln('M5 18h26', INK, .9, 'stroke-dasharray="2 2" opacity=".5"') +
+    draw('M5 18c4-3 6 2 9-2s5-6 8-4 5-5 9-8', VIO, 1.8) + draw('M5 18c4 2 6 6 9 5s5 4 8 6 5 1 9 2', PNK, 1.8, 'd1') +
+    `<circle cx="31" cy="4" r="1.8" fill="${MNT}" ${o}/><circle cx="31" cy="29" r="1.8" fill="${AMB}" ${o}/>`);
 })(globalThis.TT = globalThis.TT || {});

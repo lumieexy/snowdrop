@@ -10,7 +10,7 @@ const SESSION_DAYS = 30;
 export const listMyStudents = query({
   args: {},
   handler: async (ctx) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const rows = await ctx.db.query("students").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).collect();
     return rows.map((s) => ({ id: s._id, username: s.username, displayName: s.displayName }));
   },
@@ -20,7 +20,7 @@ export const listMyStudents = query({
 export const insertStudent = internalMutation({
   args: { username: v.string(), displayName: v.string(), passwordHash: v.string() },
   handler: async (ctx, args) => {
-    const tutor = await requireRole(ctx, ["tutor"]);
+    const tutor = await requireRole(ctx, ["tutor", "owner"]);
     if (!USERNAME.test(args.username)) throw new Error("Usernames use 3–20 lowercase letters, numbers or _");
     const taken = await ctx.db.query("students").withIndex("by_username", (q) => q.eq("username", args.username)).unique();
     if (taken) throw new Error("That username is taken");
@@ -32,7 +32,7 @@ export const insertStudent = internalMutation({
 export const setStudentPasswordHash = internalMutation({
   args: { studentId: v.id("students"), passwordHash: v.string() },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const s = await ctx.db.get(args.studentId);
     if (!s || s.tutorId !== me._id) throw new Error("Not your student");
     await ctx.db.patch(s._id, { passwordHash: args.passwordHash });
@@ -56,7 +56,7 @@ export const createSession = internalMutation({
 export const deleteStudent = mutation({
   args: { id: v.id("students") },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const s = await ctx.db.get(args.id);
     if (!s || s.tutorId !== me._id) throw new Error("Not your student");
     for (const row of await ctx.db.query("studentSessions").withIndex("by_student", (q) => q.eq("studentId", s._id)).collect()) await ctx.db.delete(row._id);

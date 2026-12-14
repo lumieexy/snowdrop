@@ -21,7 +21,7 @@ type SetQuestion = { q: string; answer: string; marks: number; working: string }
 export const createSet = mutation({
   args: { title: v.string(), kind: v.union(v.literal("quiz"), v.literal("worksheet"), v.literal("test"), v.literal("homework")), questionIds: v.array(v.id("questions")) },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const qs: SetQuestion[] = [];
     for (const id of args.questionIds) {
       const row = await ctx.db.get(id);
@@ -37,7 +37,7 @@ export const createSet = mutation({
 export const listSets = query({
   args: {},
   handler: async (ctx) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const sets = await ctx.db.query("quizzes").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).collect();
     return sets.map((s) => ({ id: s._id, title: s.title, kind: s.kind, questions: (s.questions as SetQuestion[]).map((x) => ({ q: x.q, marks: x.marks })) }));
   },
@@ -46,7 +46,7 @@ export const listSets = query({
 export const deleteSet = mutation({
   args: { quizId: v.id("quizzes") },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const set = await ctx.db.get(args.quizId);
     if (!set || set.tutorId !== me._id) throw new Error("Not your set");
     const assigned = await ctx.db.query("assignments").withIndex("by_quiz", (q) => q.eq("quizId", args.quizId)).collect();
@@ -62,7 +62,7 @@ export const deleteSet = mutation({
 export const assign = mutation({
   args: { quizId: v.id("quizzes"), studentIds: v.array(v.id("students")), dueAt: v.optional(v.number()), reveal: v.union(v.literal("instant"), v.literal("after_review")) },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const set = await ctx.db.get(args.quizId);
     if (!set || set.tutorId !== me._id) throw new Error("Not your set");
     const existing = await ctx.db.query("assignments").withIndex("by_quiz", (q) => q.eq("quizId", args.quizId)).collect();
@@ -82,7 +82,7 @@ export const assign = mutation({
 export const results = query({
   args: { quizId: v.id("quizzes") },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const set = await ctx.db.get(args.quizId);
     if (!set || set.tutorId !== me._id) throw new Error("Not your set");
     const assigned = await ctx.db.query("assignments").withIndex("by_quiz", (q) => q.eq("quizId", args.quizId)).collect();
@@ -105,7 +105,7 @@ export const results = query({
 export const review = mutation({
   args: { assignmentId: v.id("assignments"), scores: v.array(v.number()), feedback: v.string() },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["tutor"]);
+    const me = await requireRole(ctx, ["tutor", "owner"]);
     const a = await ctx.db.get(args.assignmentId);
     if (!a || a.tutorId !== me._id) throw new Error("Not your assignment");
     const sub = await ctx.db.query("submissions").withIndex("by_assignment", (q) => q.eq("assignmentId", a._id)).unique();

@@ -88,6 +88,10 @@ function roleTabs(role: "owner" | "tutor" | "student"): { label: string; node: R
         { label: "Pre-made lesson plans", node: <OwnerCourses /> },
         { label: "Lesson sharing", node: <OwnerLessons /> },
         { label: "Lesson plans", node: <OwnerPlans /> },
+        { label: "Accounts", node: <OwnerAccounts /> },
+        { label: "Students", node: <StudentsPanel /> },
+        { label: "Homework & worksheets", node: <SetsPanel /> },
+        { label: "Question bank", node: <QuestionBank /> },
         { label: "Feedback", node: <OwnerFeedback /> },
       ]
     : [
@@ -524,6 +528,41 @@ function StudentsPanel() {
   );
 }
 
+// Owner: everyone who has signed up, what they have made, and their students.
+function OwnerAccounts() {
+  const rows = useQuery(api.users.listAccounts);
+  const day = (t: number) => new Date(t).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" });
+  if (rows === undefined) return <p>Loading…</p>;
+  const tutors = rows.filter((r) => r.role === "tutor");
+  return (
+    <section>
+      <h2>Accounts</h2>
+      <p>{tutors.length} tutor{tutors.length === 1 ? "" : "s"} and {rows.reduce((n, r) => n + r.students.length, 0)} students. Newest sign-ups first.</p>
+      <div style={{ overflowX: "auto" }}>
+        <table className="accounts">
+          <thead>
+            <tr><th>Username</th><th>Name</th><th>Role</th><th>Signed up</th><th>Last made something</th><th>Students</th><th>Homework given</th><th>Handed in</th><th>Sets</th><th>Lesson plans</th><th>Own questions</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td>{r.username ?? "—"}</td><td>{r.displayName ?? "—"}</td><td>{r.role}</td><td>{day(r.joined)}</td><td>{day(r.lastMade)}</td>
+                <td>{r.students.length}</td><td>{r.homeworkGiven}</td><td>{r.homeworkDone}</td><td>{r.sets}</td><td>{r.plans}</td><td>{r.questions}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.filter((r) => r.students.length).map((r) => (
+        <details key={r.id}>
+          <summary>Students of {r.displayName ?? r.username ?? "an account"} ({r.students.length})</summary>
+          <ul>{r.students.map((s) => <li key={s.username}>{s.displayName} <small>({s.username}, added {day(s.joined)})</small></li>)}</ul>
+        </details>
+      ))}
+    </section>
+  );
+}
+
 // Tutor: build a set from their question bank, send it to students, and mark what comes back.
 function SetsPanel() {
   const sets = useQuery(api.assignments.listSets);
@@ -575,7 +614,11 @@ function SetsPanel() {
 
 // Tutor: make a set from shared lesson topics. Main total by default; advanced settings set each topic's count and difficulty.
 function TopicSetBuilder() {
-  const bank = useQuery(api.topicSets.topicBank);
+  const me = useQuery(api.users.me);
+  const isOwner = me?.role === "owner";
+  const courses = useQuery(api.lessons.listCoursesForOwner, isOwner ? {} : "skip");
+  const [only, setOnly] = useState("");
+  const bank = useQuery(api.topicSets.topicBank, isOwner && !only ? "skip" : { only: only || undefined });
   const build = useMutation(api.topicSets.buildTopicSet);
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<"quiz" | "worksheet" | "test" | "homework">("test");
@@ -596,7 +639,14 @@ function TopicSetBuilder() {
   return (
     <div style={{ border: "1px solid #ccc", padding: 8, margin: "12px 0" }}>
       <h3>Make a set from lesson topics</h3>
-      {(bank ?? []).length === 0 ? <p>No lesson topics have been shared with you yet.</p> : null}
+      {isOwner ? (
+        <label>Course{" "}
+          <select value={only} onChange={(e) => { setOnly(e.target.value); setPicked({}); }}>
+            <option value="">Choose a course…</option>
+            {(courses ?? []).map((c: any) => <option key={c.key} value={c.key}>{c.level} {c.group}</option>)}
+          </select>
+        </label>
+      ) : (bank ?? []).length === 0 ? <p>No lesson topics have been shared with you yet.</p> : null}
       {(bank ?? []).map((t: any) => (
         <div key={key(t)} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <label><input type="checkbox" checked={!!picked[key(t)]} onChange={(e) => toggle(t, e.target.checked)} /> {t.subject} · {t.level}: {t.title}</label>
