@@ -416,4 +416,7 @@
       $('sq-q').value = EX[4][1]; runQ();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.sql = { make: lv => { const t = TT.sql.makeQ(lv), tables = Object.entries(SCHEMA).map(([n, s]) => `${n}(${s.cols.map(c => c[0]).join(', ')})`).join('\n');
+    return { q: `${t[0]}\nWrite the SQL statement.\n\nTables:\n${tables}`, a: t[1] }; } };
 })(globalThis.TT = globalThis.TT || {});

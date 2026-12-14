@@ -62,3 +62,23 @@ assert.equal(Math.round(Math.sqrt(13.6 / (13.6 - 12.75))), 4);
 // Planck from two exact stopping potentials gives back h
 { const l1 = 300, l2 = 400, V = l => Q.photonJ(l * 1e-9) / Q.e - 2.3; near(Q.e * (V(l1) - V(l2)) / (Q.c * (1 / (l1 * 1e-9) - 1 / (l2 * 1e-9))), 6.63e-34, 1e-40); }
 console.log('quantum ok');
+
+// ---- Printable worksheet maker (TT.qmakers.quantum): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.quantum.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'quantum level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'quantum level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

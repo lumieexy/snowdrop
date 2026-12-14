@@ -186,6 +186,15 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:800;min-height:44px;d
 .sheet .ms{border-collapse:collapse;width:100%}.sheet .ms td,.sheet .ms th{border:1px solid #888;padding:4px 8px;text-align:left}.sheet .ms td:last-child{width:60px;text-align:center}
 #printdoc{display:none}
 @media print{body.printing>*:not(#printdoc){display:none!important}body.printing #printdoc{display:block;border:0;padding:0}}
+/* printable worksheets (worksheet.js) */
+#wsdoc{display:none}
+@media print{body.wsprint>*:not(#wsdoc){display:none!important}body.wsprint #wsdoc{display:block;border:0;padding:0;margin:0}.wsbreak{break-before:page}}
+.sheet .wst{white-space:pre-wrap}.sheet .wsch{margin:6px 0 0;padding-left:28px}.sheet .wsof{text-align:right}.sheet .fig svg{max-width:300px}
+.sheet .wsq{margin:14px 0;break-inside:avoid}.sheet .wsans i{display:block;border-bottom:1px solid #999;height:28px}.sheet .wskey li{margin:4px 0}.sheet .wsfoot{margin-top:18px;font-size:12px;color:#444;text-align:center}
+.wsdlg{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px;max-width:340px}
+.wsdlg::backdrop{background:rgba(0,0,0,.45)}.wsdlg h2{font-size:22px;margin:0 0 12px}
+.wsdlg label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}.wsdlg select{width:auto}
+.wsdlg .wschk{justify-content:flex-start}.wsdlg .wsrow{display:flex;justify-content:flex-end;gap:8px;margin:16px 0 0}
 /* quiz on phones */
 .qr{display:grid;place-items:center;margin:10px auto}.qr img,.qr canvas{background:#fff;padding:12px;border-radius:12px;max-width:100%}
 .joinbox{max-width:520px}

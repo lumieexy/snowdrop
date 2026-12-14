@@ -30,3 +30,21 @@ assert.ok(T.ssCheck({ type: 'value', answer: '6.67' }, '6.667') && !T.ssCheck({ 
 assert.ok(T.ssCheck({ type: 'value', answer: 'Pass' }, ' "pass" ') && !T.ssCheck({ type: 'value', answer: 'Pass' }, 'Retest'));
 assert.ok(T.ssCheck({ type: 'formula', answer: '=$A6*A$1+B6' }, '$a6 * a$1 + b6'));
 console.log('spreadsheet checks passed');
+
+// Printable worksheet questions (TT.qmakers): plain text, clean, safe pictures.
+{
+  const QM = globalThis.TT.qmakers["spreadsheet"], tag = /<\/?[a-z][^>]*>/i, bad = /NaN|undefined|Infinity/;
+  for (const lv of [1, 2, 3]) {
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = QM.make(lv); if (!p) continue; n++;
+      const s = JSON.stringify(p);
+      assert.ok(typeof p.q === 'string' && p.q.trim() && typeof p.a === 'string' && p.a.trim(), s);
+      assert.ok(!bad.test(p.q + p.a + (p.choices || []).join()) && !tag.test(p.q) && !tag.test(p.a), s);
+      if (p.choices) assert.ok(p.choices.includes(p.a), s);
+      if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
+    }
+    assert.ok(n >= 160, 'spreadsheet level ' + lv + ': ' + n + ' printable');
+  }
+}
+console.log('spreadsheet worksheet checks passed');

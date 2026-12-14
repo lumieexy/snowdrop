@@ -311,4 +311,11 @@
       sync(); draw();
     }
   };
+  // Printable worksheet: the challenge questions, answer written as "x = …, y = …".
+  TT.qmakers.simeq = {
+    make(level) {
+      const q = TT.se.makeQ(level), [u, v] = q.v || ['x', 'y'], m = n => String(n).replace('-', '−');
+      return { q: q.text.replace(/ {2,}/g, ' '), a: `${u} = ${m(q.x)}, ${v} = ${m(q.y)}` + (q.why ? ' — ' + q.why : '') };
+    }
+  };
 })(globalThis.TT = globalThis.TT || {});

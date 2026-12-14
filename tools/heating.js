@@ -266,4 +266,7 @@
       build(); particles(0.016); requestAnimationFrame(frame);
     }
   };
+
+  // Printable worksheet question (worksheet.js): multiple choice.
+  TT.qmakers.heating = { make: lv => { const [q, a, o] = TT.heQ(lv); return { q, a: String(a), choices: TT.shuffle([...new Set(o.map(String))]) }; } };
 })(globalThis.TT = globalThis.TT || {});

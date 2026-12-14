@@ -928,4 +928,8 @@
       open('inst');
     }
   };
+
+  // Printable worksheet question (worksheet.js): a random practical each time; number and unit, then the working.
+  const wsNum = (q, x) => { const m = q.match(/to (\d) (d\.p|s\.f)\./), v = m ? (m[2] === 'd.p' ? (+x).toFixed(m[1]) : String(+(+x).toPrecision(m[1]))) : String(+(+x).toPrecision(4)); return v.replace(/^-/, '−'); }; // keep the rounding the question asks for
+  TT.qmakers.physlab = { make: lv => { const c = pl.makeQ(TT.pick(Object.keys(L)), lv); return { q: c.q, a: `${wsNum(c.q, c.a)} ${c.unit}`.trim() + ' — ' + c.work }; } };
 })(globalThis.TT = globalThis.TT || {});

@@ -197,4 +197,11 @@
       draw();
     }
   };
+  // Printable worksheet: a challenge from any formula sheet, with the working as the answer key.
+  TT.qmakers.formulas = {
+    make(level) {
+      const ch = TT.formulaQ.make(TT.pick(TT.formulaQ.sheets), level);
+      return { q: ch.q, a: `${ch.tol ? ch.ans.toFixed(3) : +ch.ans.toFixed(2)} — ${ch.why}` };
+    }
+  };
 })(globalThis.TT = globalThis.TT || {});

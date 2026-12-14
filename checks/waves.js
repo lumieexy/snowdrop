@@ -38,3 +38,23 @@ for (const topic of ['wave', 'em']) for (const lv of [1, 2, 3]) for (let i = 0; 
 assert.equal(30 / 5 * 2, 12); assert.equal(8 / 4 * 3, 6); assert.equal(1500 / 500, 3); near(1500 * 0.8 / 2, 600, 1e-9);
 assert.equal(T.emBand(3e8 / 6e14).name, 'Visible light');
 console.log('waves ok');
+
+// ---- Printable worksheet maker (TT.qmakers.waves): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.waves.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'waves level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'waves level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

@@ -197,4 +197,8 @@
       show('decay');
     }
   };
+
+  // Printable worksheet question (worksheet.js): unit by kind of question (time questions use the time unit in the question).
+  const HL_UNIT = { left: ' g', orig: ' g', count: ' half-lives', m0: ' counts/min', bg: ' counts/min', pct: '%', two: ' times' };
+  TT.qmakers.halflife = { make: lv => { const c = TT.hlMakeQ(lv), u = HL_UNIT[c.k] || ' ' + c.q.match(/(days|hours|years|minutes)/)[1]; return { q: c.q, a: `${n2(c.ans)}${u} — ${c.hint}` }; } };
 })(globalThis.TT = globalThis.TT || {});

@@ -27,4 +27,17 @@ assert.ok(ok(H.whole(15, 180), '180') && /is 27\./.test(H.whole(15, 180).t));
 assert.ok(ok(H.rest(400, 25, 40), '180') && !ok(H.rest(400, 25, 40), '140')); // 300 then 60% → 180
 assert.ok(/1% is \$0\.80 /.test(H.before(80, 40).why));                       // money to 2 d.p., not $0.8
 for (let i = 0; i < 2000; i++) { const q = globalThis.TT.pc.makeQ(3); assert.ok(!/\$\d+\.\d(?!\d)/.test(q.t + q.why), q.why); }
+// Printable worksheet questions: TT.qmakers.percent gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.percent.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `percent printable questions at level ${lv}: ${n}/200`);
+}
 console.log('percent ok');

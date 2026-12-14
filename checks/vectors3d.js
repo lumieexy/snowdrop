@@ -96,4 +96,17 @@ let m = H.meet([1, 2, 3], [1, 1, 1], [1, 0, 0], 2); assert.equal(m.ans, 5); asse
 near(H.triangle([0, 0, 0], [2, 0, 0], [0, 3, 0]).ans, 3);
 near(H.triangle([1, 1, 1], [2, 3, 1], [1, 1, 4]).ans, 0.5 * Math.sqrt(45));                    // AB = (1,2,0), AC = (0,0,3)
 assert.equal(H.perp(1, 2, [3, 4, -1]).ans, 11);                                               // 3 + 8 − k = 0
+// Printable worksheet questions: TT.qmakers.vectors3d gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.vectors3d.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `vectors3d printable questions at level ${lv}: ${n}/200`);
+}
 console.log('vectors3d ok');

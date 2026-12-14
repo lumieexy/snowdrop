@@ -26,4 +26,17 @@ assert.ok(ms.checkQ('cyl', H.more(3, 650, 1000), '350', 'ml').ok);
 assert.ok(ms.checkQ('cyl', H.pour(1, 190, 50), '140', 'ml').ok);
 assert.ok(ms.checkQ('thermo', H.rise(0, 26, 13), '39', '°C').ok && !ms.checkQ('thermo', H.rise(0, 26, 13), '13', '°C').ok);
 assert.ok(ms.checkQ('scale', H.read('scale', 4, 3750), '3750', 'g').ok);
+// Printable worksheet questions: TT.qmakers.measure gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.measure.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `measure printable questions at level ${lv}: ${n}/200`);
+}
 console.log('measure ok');

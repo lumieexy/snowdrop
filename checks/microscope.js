@@ -40,3 +40,21 @@ assert.match(q.text, /20 µm across appears 0\.3 cm/); assert.equal(q.ans, 150);
 // Easy stays one step with whole numbers.
 for (let i = 0; i < 100; i++) assert.ok(Number.isInteger(T.miMakeQ(1).ans));
 console.log('microscope challenge checks passed');
+
+// Printable worksheet questions (TT.qmakers): plain text, clean, safe pictures.
+{
+  const QM = globalThis.TT.qmakers["microscope"], tag = /<\/?[a-z][^>]*>/i, bad = /NaN|undefined|Infinity/;
+  for (const lv of [1, 2, 3]) {
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = QM.make(lv); if (!p) continue; n++;
+      const s = JSON.stringify(p);
+      assert.ok(typeof p.q === 'string' && p.q.trim() && typeof p.a === 'string' && p.a.trim(), s);
+      assert.ok(!bad.test(p.q + p.a + (p.choices || []).join()) && !tag.test(p.q) && !tag.test(p.a), s);
+      if (p.choices) assert.ok(p.choices.includes(p.a), s);
+      if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
+    }
+    assert.ok(n >= 160, 'microscope level ' + lv + ': ' + n + ' printable');
+  }
+}
+console.log('microscope worksheet checks passed');

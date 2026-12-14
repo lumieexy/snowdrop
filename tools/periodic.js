@@ -165,4 +165,8 @@
       draw();
     }
   };
+
+  // Printable worksheet question (worksheet.js): "Tap …" becomes "Name …". "Tap Calcium." gives the answer away on paper, so it is skipped.
+  TT.qmakers.periodic = { make: lv => { for (let i = 0; i < 20; i++) { const c = TT.ptQ(lv), e = TT.ptElements[c.z - 1]; if (/^Tap [A-Z][a-z]+\.$/.test(c.q)) continue;
+    return { q: c.q.replace(/^Tap the /, 'Name the ').replace(/ Tap (X|the element)\.$/, ' Name $1.'), a: `${e.name} (${e.sym})` + (c.why ? ' — ' + c.why : '') }; } return null; } };
 })(globalThis.TT = globalThis.TT || {});

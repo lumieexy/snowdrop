@@ -14,6 +14,7 @@ import type * as choices from "../choices.js";
 import type * as contentSync from "../contentSync.js";
 import type * as feedback from "../feedback.js";
 import type * as flashcards from "../flashcards.js";
+import type * as http from "../http.js";
 import type * as lessons from "../lessons.js";
 import type * as lib from "../lib.js";
 import type * as plans from "../plans.js";
@@ -22,6 +23,7 @@ import type * as studentAuth from "../studentAuth.js";
 import type * as students from "../students.js";
 import type * as topicSets from "../topicSets.js";
 import type * as users from "../users.js";
+import type * as visits from "../visits.js";
 
 import type {
   ApiFromModules,
@@ -36,6 +38,7 @@ declare const fullApi: ApiFromModules<{
   contentSync: typeof contentSync;
   feedback: typeof feedback;
   flashcards: typeof flashcards;
+  http: typeof http;
   lessons: typeof lessons;
   lib: typeof lib;
   plans: typeof plans;
@@ -44,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   students: typeof students;
   topicSets: typeof topicSets;
   users: typeof users;
+  visits: typeof visits;
 }>;
 
 /**

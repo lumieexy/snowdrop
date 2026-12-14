@@ -59,4 +59,17 @@ const q = 1 - 0.9 ** 10 - 10 * 0.1 * 0.9 ** 9; near(q, 0.2639010709, 1e-9);
 near(H.boxes(10, 0.1, 1, 5, 2).ans, 10 * q * q * (1 - q) ** 3, 1e-12);
 assert.ok(B.accept({ ans: 0.25 }, '1/4') && !B.accept({ ans: 0.25 }, 'x'));
 for (let i = 0; i < 2000; i++) { const q = globalThis.TT.bn.makeQ(3).q; assert.ok(!/exactly 1 of \d+ boxes are/.test(q), q); } // "1 … is rejected"
+// Printable worksheet questions: TT.qmakers.binomial gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.binomial.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `binomial printable questions at level ${lv}: ${n}/200`);
+}
 console.log('binomial ok');

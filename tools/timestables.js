@@ -28,6 +28,8 @@
     split: (a, b, c) => { b = Math.min(b, 12 - c) || 1; return { a, b: b + c, ans: a * (b + c), text: `${a} × ${b} + ${a} × ${c} = ?`, key: String(a * (b + c)), why: `That is ${b + c} groups of ${a}: ${a} × ${b + c} = ${a * (b + c)}` }; },
     check: (q, raw) => String(raw).trim() !== '' && +raw === q.ans
   };
+  // Printable worksheet: mixed tables (table 0), the same questions as the race.
+  TT.qmakers.timestables = { make(lv) { const q = TT.tt.question(0, lv); return { q: q.text, a: q.key + (q.why ? ` — ${q.why}` : '') }; } };
   const PAT = { mult: 'Multiples of the table', square: 'Square numbers', even: 'Even answers', same: 'Same answer as the chosen cell' };
 
   TT.tools.timestables = {

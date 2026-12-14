@@ -183,4 +183,6 @@
       palette(); build();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.pixels = { make: lv => { const key = (a, w) => String(typeof a === 'number' && !Number.isInteger(a) ? +a.toPrecision(6) : a) + (w && w.length <= 200 ? ' — ' + w : ''); const Q = TT.pxMakeQ(lv), u = (/\(([^)]+)\)/.exec(Q.label) || [])[1]; return { q: Q.text, a: key(Q.answer + (u ? ' ' + u : ''), Q.explain) }; } };
 })(globalThis.TT = globalThis.TT || {});

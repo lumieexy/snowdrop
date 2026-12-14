@@ -189,4 +189,8 @@
       setTab('amt');
     }
   };
+
+  // Printable worksheet question (worksheet.js): the unit is read from the question (Mr and Ar have none).
+  const wsNum = (q, x) => { const m = q.match(/to (\d) (d\.p|s\.f)\./), v = m ? (m[2] === 'd.p' ? (+x).toFixed(m[1]) : String(+(+x).toPrecision(m[1]))) : String(+(+x).toPrecision(4)); return v.replace(/^-/, '−'); }; // keep the rounding the question asks for
+  TT.qmakers.moles = { make: lv => { const c = TT.moQ(lv), u = /How many moles/.test(c.q) ? 'mol' : (c.q.match(/\((dm³|%|mol\/dm³|g)[,)]/) || c.q.match(/ in (g)\?$/) || [])[1] || ''; return { q: c.q, a: `${wsNum(c.q, c.a)}${u === '%' ? '%' : u ? ' ' + u : ''}` + (c.work ? ' — ' + c.work : '') }; } };
 })(globalThis.TT = globalThis.TT || {});

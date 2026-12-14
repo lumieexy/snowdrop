@@ -267,4 +267,11 @@
       load('larger');
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.flowchart = { make: lv => {
+    const Q = TT.fcMakeQ(lv), C = TT.FC_PRESETS[Q.chart] || TT.FC_HARD[Q.chart], ids = [], go = id => { if (id && !ids.includes(id)) { ids.push(id); const n = C.nodes[id]; [n.next, n.yes, n.no].forEach(go); } };
+    go(C.start);
+    const no = id => ids.indexOf(id) + 1, steps = ids.map((id, i) => { const n = C.nodes[id];
+      return `${i + 1}. ${n.text}` + (n.type === 'decision' ? `  Yes: go to ${no(n.yes)}. No: go to ${no(n.no)}.` : n.next && no(n.next) !== i + 2 ? `  Then go to ${no(n.next)}.` : ''); });
+    return { q: Q.text.replace('At the diamond', 'At a question step') + '\n\n' + steps.join('\n'), a: Q.explain && Q.explain.length <= 200 ? Q.answer + ' — ' + Q.explain : Q.answer }; } };
 })(globalThis.TT = globalThis.TT || {});

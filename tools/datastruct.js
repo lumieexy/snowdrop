@@ -641,4 +641,6 @@
       mode('stack');
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.datastruct = { make: lv => { const Q = TT.dx.makeQ(TT.pick(['stack', 'queue', 'cqueue', 'list', 'bst']), lv); return { q: Q.q, a: Q.ans }; } };
 })(globalThis.TT = globalThis.TT || {});

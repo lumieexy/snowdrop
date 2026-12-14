@@ -36,4 +36,17 @@ assert.ok(Q.isRight({ a: 20, tol: 1e-6 }, '20'));                 // y = (2x + 1
 assert.ok(Q.isRight({ a: -1.5, tol: 1e-6 }, '-3/2') && Q.isRight({ a: -1.5, tol: 1e-6 }, '−1.5'));
 assert.ok(!Q.isRight({ a: 0, tol: 1e-6 }, '') && !Q.isRight({ a: 0, tol: 1e-6 }, 'x'));
 assert.equal((1 + 4) + 2 * 1 * (1 - 1), 5);                       // (x − 1)(x² + 4) at x = 1 → 5
+// Printable worksheet questions: TT.qmakers.calculus gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.calculus.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `calculus printable questions at level ${lv}: ${n}/200`);
+}
 console.log('calculus checks passed');

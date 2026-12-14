@@ -221,4 +221,9 @@
       go('mitosis');
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.celldivision = { make: lv => { const Q = cd.makeQ(lv), o = { q: Q.text, a: String(Q.ans) };
+    if (Q.choices) o.choices = Q.choices.map(String); else if (Q.work && Q.work.length <= 200) o.a += ' — ' + Q.work;
+    if (Q.pic) o.svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 340" width="300" height="196" font-family="sans-serif" font-size="14">${drawScene(cd.scene(...Q.pic))}</svg>`;
+    return o; } };
 })(globalThis.TT = globalThis.TT || {});

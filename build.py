@@ -9,6 +9,36 @@ import json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 P = lambda *a: os.path.join(ROOT, *a)
+SITE = 'https://snowdrop-learning.netlify.app'
+
+def seo_pages(pub):
+    """A real page per tool (t/<id>/index.html) so Google can find each one, plus sitemap.xml and robots.txt."""
+    import subprocess
+    from html import escape
+    tools = json.loads(subprocess.run(['node', P('tools-seo', 'list.js'), pub], capture_output=True, text=True, encoding='utf-8', check=True).stdout)
+    home_path = os.path.join(pub, 'index.html')
+    home = open(home_path, encoding='utf-8').read()
+    assert home.count('<head>') == 1 and home.count('<title>') == 1, 'index.html head changed: update seo_pages'
+    for t in tools:
+        i, url = t['id'], f"{SITE}/t/{t['id']}/"
+        assert re.fullmatch(r'[\w-]+', i), f'odd tool id {i!r}'
+        title = f"{t['name']} – free {t['subject']} tool for {t['level']} | Snowdrop Learning"
+        desc = t['blurb'] + (' Free, no sign-in, with easy, medium and hard practice questions.' if t['levels'] else '')
+        a = escape(title), escape(desc)
+        s = home.replace('<head>', f"<head>\n<base href=\"/\">\n<script>if (!location.hash) history.replaceState(null, '', '/t/{i}/#t/{i}');</script>", 1)
+        s = re.sub(r'<title>.*?</title>', lambda _: f'<title>{a[0]}</title>', s, count=1, flags=re.S)
+        s = re.sub(r'<meta name="description" content="[^"]*">', '', s, count=1)
+        s = s.replace('</title>', f'</title>\n<meta name="description" content="{a[1]}">\n<link rel="canonical" href="{url}">\n'
+                      f'<meta property="og:title" content="{a[0]}">\n<meta property="og:description" content="{a[1]}">\n<meta property="og:url" content="{url}">', 1)
+        os.makedirs(os.path.join(pub, 't', i))
+        open(os.path.join(pub, 't', i, 'index.html'), 'w', encoding='utf-8').write(s)
+    open(home_path, 'w', encoding='utf-8').write(home.replace('</title>', f'</title>\n<link rel="canonical" href="{SITE}/">', 1))
+    urls = [SITE + '/'] + [f"{SITE}/t/{t['id']}/" for t in tools]
+    open(os.path.join(pub, 'sitemap.xml'), 'w', encoding='utf-8').write(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
+    open(os.path.join(pub, 'robots.txt'), 'w', encoding='utf-8').write(f'User-agent: *\nAllow: /\nDisallow: /tutor/\n\nSitemap: {SITE}/sitemap.xml\n')
+    print(f'{len(tools)} tool pages, sitemap with {len(urls)} links')
 
 tools = sorted(f for f in os.listdir(P('tools')) if f.endswith('.js'))
 tags = ''.join(f'<script src="tools/{f}"></script>' for f in tools)
@@ -23,7 +53,7 @@ print(f'{len(tools)} tools, {len(keys)} courses')
 
 if len(sys.argv) > 1:
     out = os.path.abspath(sys.argv[1])
-    shared = ['site.css', 'site.js', 'snowy.js', 'app.js', 'clock.js', 'equation.js', 'graph.js', 'circuit.js', 'atom.js', 'balance.js', 'board.js', 'quiz.js', 'icons.js', 'icons.css', 'favicon.svg']
+    shared = ['site.css', 'site.js', 'snowy.js', 'app.js', 'clock.js', 'equation.js', 'graph.js', 'circuit.js', 'atom.js', 'balance.js', 'board.js', 'quiz.js', 'worksheet.js', 'visits.js', 'icons.js', 'icons.css', 'favicon.svg']
     for site in ('public', 'tutor'):
         d = os.path.join(out, site)
         if os.path.isdir(d): shutil.rmtree(d)
@@ -36,8 +66,9 @@ if len(sys.argv) > 1:
     for f in ('lessons.js', 'paper.js', 'content-index.js'): shutil.copy(P(f), t)
     os.makedirs(os.path.join(t, 'content'))
     for k in keys: shutil.copy(P('content', k + '.js'), os.path.join(t, 'content'))
-    # Guard: nothing private in the public folder.
     pub = os.path.join(out, 'public')
+    seo_pages(pub)
+    # Guard: nothing private in the public folder.
     for dp, _, fs in os.walk(pub):
         for f in fs:
             assert f not in ('lessons.js', 'paper.js', 'content-index.js') and not f.startswith('lessons-'), f'private file in public: {f}'

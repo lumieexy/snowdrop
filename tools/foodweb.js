@@ -188,4 +188,9 @@
       draw();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.foodweb = { make: lv => {
+    const h = TT.pick(Object.keys(TT.fwHabitats)), H = TT.fwHabitats[h], Q = TT.fw.makeQ(lv, h), nm = Object.fromEntries(H.orgs.map(o => [o[0], o[1]]));
+    const web = H.orgs.filter(o => o[3].length).map(o => `${o[1]} eats: ${o[3].map(e => nm[e].toLowerCase()).join(', ')}`).join('\n');
+    return { q: Q.q.replace(/\s*\(press [^)]*\)/i, '') + `\n\nThe ${H.name.toLowerCase()} food web:\n${web}`, a: Q.ans, choices: Q.opts }; } };
 })(globalThis.TT = globalThis.TT || {});

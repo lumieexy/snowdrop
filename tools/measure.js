@@ -75,6 +75,44 @@
     };
   }
 
+  // The scale drawing (SVG inner markup, viewBox 0 0 400 400) for a reading v in base units; numbers only.
+  TT.ms.pic = (kind, si, v, start = 0) => {
+    const s = K[kind].sc[si]; let h = '';
+    const ticks = (s, fn) => { let h = ''; const n = Math.round((s.max - s.min) / s.minor); for (let i = 0; i <= n; i++) { const x = r2(s.min + i * s.minor), maj = Math.abs(x / s.major - Math.round(x / s.major)) < 1e-9, half = !maj && Math.abs((x / s.major) * 2 - Math.round(x / s.major * 2)) < 1e-9 && s.major / s.minor >= 4; h += fn(x, maj, half); } return h; };
+    const lab = x => String(s.max > 1000 && kind !== 'ruler' ? x / 1000 : x);
+    if (kind === 'ruler') {
+      const X = mm => 20 + mm * 2.4;
+      h += `<rect x="${X(start)}" y="120" width="${v * 2.4}" height="40" rx="6" fill="#ffcc29" stroke="#14161f" stroke-width="2"/><path d="M${X(start + v)} 120l22 20-22 20z" fill="#e9b98a" stroke="#14161f" stroke-width="2"/>`;
+      h += `<rect x="8" y="190" width="384" height="80" fill="#fffdf5" stroke="#14161f" stroke-width="2"/>`;
+      h += ticks(s, (x, maj, half) => `<line x1="${X(x)}" y1="190" x2="${X(x)}" y2="${190 + (maj ? 26 : half ? 18 : 10)}" stroke="#14161f" stroke-width="${maj ? 2 : 1}"/>${maj ? `<text x="${X(x)}" y="232">${x / 10}</text>` : ''}`);
+      h += `<text x="370" y="256">cm</text><line x1="${X(start)}" y1="160" x2="${X(start)}" y2="190" stroke="#e4002b" stroke-dasharray="3 3"/><line x1="${X(start + v)}" y1="160" x2="${X(start + v)}" y2="190" stroke="#e4002b" stroke-dasharray="3 3"/>`;
+    } else if (kind === 'scale') {
+      const A = x => (-165 + x / s.max * 330) * Math.PI / 180, P = (x, r) => `${200 + r * Math.sin(A(x))} ${215 - r * Math.cos(A(x))}`;
+      h += `<rect x="60" y="20" width="280" height="30" rx="6" fill="#8a8f9c" stroke="#14161f" stroke-width="2"/><rect x="190" y="50" width="20" height="20" fill="#8a8f9c"/><circle cx="200" cy="215" r="160" fill="#14161f"/><circle cx="200" cy="215" r="150" fill="#fffdf5"/>`;
+      h += ticks(s, (x, maj, half) => `<path d="M${P(x, 149)} L${P(x, maj ? 118 : half ? 128 : 136)}" fill="none" stroke="#14161f" stroke-width="${maj ? 4 : 2}"/>${maj ? `<text x="${P(x, 100).split(' ')[0]}" y="${P(x, 100).split(' ')[1]}" style="font-size:${s.max > 1000 ? 16 : 13}px">${lab(x)}</text>` : ''}`);
+      h += `<text x="200" y="290" style="font-size:18px">${s.max > 1000 ? 'kg' : 'g'}</text><path d="M${P(v, 140)}L${200 + 6 * Math.cos(A(v))} ${215 + 6 * Math.sin(A(v))}L${200 - 6 * Math.cos(A(v))} ${215 - 6 * Math.sin(A(v))}Z" fill="#e4002b"/><circle cx="200" cy="215" r="9" fill="#14161f"/>`;
+    } else {
+      const lo = s.min, hi = s.max, Y = x => 360 - (x - lo) / (hi - lo) * 310;
+      if (kind === 'cyl') {
+        h += `<rect x="140" y="${Y(v)}" width="120" height="${360 - Y(v)}" fill="#7dc4ff" opacity=".8"/><path d="M140 ${Y(v)} q60 8 120 0" fill="#5aa9e6"/><path d="M140 30v340h120V30M130 30h20M250 30h20" fill="none" stroke="#14161f" stroke-width="3"/>`;
+        h += ticks(s, (x, maj, half) => `<line x1="260" y1="${Y(x)}" x2="${260 - (maj ? 34 : half ? 24 : 14)}" y2="${Y(x)}" stroke="#14161f" stroke-width="${maj ? 2 : 1}"/>${maj ? `<text x="${296}" y="${Y(x)}">${lab(x)}</text>` : ''}`);
+        h += `<text x="330" y="20">${hi > 1000 ? 'ℓ' : 'ml'}</text>`;
+      } else {
+        h += `<rect x="186" y="30" width="28" height="330" rx="14" fill="#fff" stroke="#14161f" stroke-width="3"/><circle cx="200" cy="370" r="24" fill="#e4002b" stroke="#14161f" stroke-width="3"/><rect x="194" y="${Y(v)}" width="12" height="${372 - Y(v)}" fill="#e4002b"/>`;
+        h += ticks(s, (x, maj, half) => `<line x1="214" y1="${Y(x)}" x2="${214 + (maj ? 26 : half ? 18 : 10)}" y2="${Y(x)}" stroke="#14161f" stroke-width="${maj ? 2 : 1}"/>${maj ? `<text x="${262}" y="${Y(x)}">${x}</text>` : ''}`);
+        h += `<text x="300" y="20">°C</text>`;
+      }
+    }
+    return h;
+  };
+  TT.qmakers.measure = {
+    make(lv) {
+      const kind = TT.pick(Object.keys(K)), q = TT.ms.makeQ(kind, lv), k = K[kind], x = q.ans;
+      const a = kind === 'ruler' ? `${r2(x / 10)} cm` + (x % 10 ? ` (${x} mm)` : '') : TT.ms.words(kind, x) + (k.big && x >= k.f ? ` (${x} ${k.base})` : '');
+      return { q: q.t, a: a.replace(/-/g, '−'), svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" font-family="Nunito,sans-serif" font-weight="700" font-size="15" text-anchor="middle" dominant-baseline="central">${TT.ms.pic(kind, q.si, q.v, q.start)}</svg>` };
+    }
+  };
+
   TT.tools.measure = {
     name: 'Reading scales', subject: 'Maths', level: 'P1–P5', blurb: 'Read a ruler, weighing scale, measuring cylinder and thermometer, with different scale intervals.',
     mount(el) {
@@ -105,34 +143,9 @@
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id), svg = $('ms-s');
-      const ticks = (s, fn) => { let h = ''; const n = Math.round((s.max - s.min) / s.minor); for (let i = 0; i <= n; i++) { const x = r2(s.min + i * s.minor), maj = Math.abs(x / s.major - Math.round(x / s.major)) < 1e-9, half = !maj && Math.abs((x / s.major) * 2 - Math.round(x / s.major * 2)) < 1e-9 && s.major / s.minor >= 4; h += fn(x, maj, half); } return h; };
-      const lab = x => String(sc().max > 1000 && kind !== 'ruler' ? x / 1000 : x);
       const draw = () => {
-        const s = sc(), k = K[kind]; let h = '';
-        if (kind === 'ruler') {
-          const X = mm => 20 + mm * 2.4;
-          h += `<rect x="${X(start)}" y="120" width="${v * 2.4}" height="40" rx="6" fill="#ffcc29" stroke="#14161f" stroke-width="2"/><path d="M${X(start + v)} 120l22 20-22 20z" fill="#e9b98a" stroke="#14161f" stroke-width="2"/>`;
-          h += `<rect x="8" y="190" width="384" height="80" fill="#fffdf5" stroke="#14161f" stroke-width="2"/>`;
-          h += ticks(s, (x, maj, half) => `<line x1="${X(x)}" y1="190" x2="${X(x)}" y2="${190 + (maj ? 26 : half ? 18 : 10)}" stroke="#14161f" stroke-width="${maj ? 2 : 1}"/>${maj ? `<text x="${X(x)}" y="232">${x / 10}</text>` : ''}`);
-          h += `<text x="370" y="256">cm</text><line x1="${X(start)}" y1="160" x2="${X(start)}" y2="190" stroke="#e4002b" stroke-dasharray="3 3"/><line x1="${X(start + v)}" y1="160" x2="${X(start + v)}" y2="190" stroke="#e4002b" stroke-dasharray="3 3"/>`;
-        } else if (kind === 'scale') {
-          const A = x => (-165 + x / s.max * 330) * Math.PI / 180, P = (x, r) => `${200 + r * Math.sin(A(x))} ${215 - r * Math.cos(A(x))}`;
-          h += `<rect x="60" y="20" width="280" height="30" rx="6" fill="#8a8f9c" stroke="#14161f" stroke-width="2"/><rect x="190" y="50" width="20" height="20" fill="#8a8f9c"/><circle cx="200" cy="215" r="160" fill="#14161f"/><circle cx="200" cy="215" r="150" fill="#fffdf5"/>`;
-          h += ticks(s, (x, maj, half) => `<path d="M${P(x, 149)} L${P(x, maj ? 118 : half ? 128 : 136)}" fill="none" stroke="#14161f" stroke-width="${maj ? 4 : 2}"/>${maj ? `<text x="${P(x, 100).split(' ')[0]}" y="${P(x, 100).split(' ')[1]}" style="font-size:${s.max > 1000 ? 16 : 13}px">${lab(x)}</text>` : ''}`);
-          h += `<text x="200" y="290" style="font-size:18px">${s.max > 1000 ? 'kg' : 'g'}</text><path d="M${P(v, 140)}L${200 + 6 * Math.cos(A(v))} ${215 + 6 * Math.sin(A(v))}L${200 - 6 * Math.cos(A(v))} ${215 - 6 * Math.sin(A(v))}Z" fill="#e4002b"/><circle cx="200" cy="215" r="9" fill="#14161f"/>`;
-        } else {
-          const lo = s.min, hi = s.max, Y = x => 360 - (x - lo) / (hi - lo) * 310;
-          if (kind === 'cyl') {
-            h += `<rect x="140" y="${Y(v)}" width="120" height="${360 - Y(v)}" fill="#7dc4ff" opacity=".8"/><path d="M140 ${Y(v)} q60 8 120 0" fill="#5aa9e6"/><path d="M140 30v340h120V30M130 30h20M250 30h20" fill="none" stroke="#14161f" stroke-width="3"/>`;
-            h += ticks(s, (x, maj, half) => `<line x1="260" y1="${Y(x)}" x2="${260 - (maj ? 34 : half ? 24 : 14)}" y2="${Y(x)}" stroke="#14161f" stroke-width="${maj ? 2 : 1}"/>${maj ? `<text x="${296}" y="${Y(x)}">${lab(x)}</text>` : ''}`);
-            h += `<text x="330" y="20">${hi > 1000 ? 'ℓ' : 'ml'}</text>`;
-          } else {
-            h += `<rect x="186" y="30" width="28" height="330" rx="14" fill="#fff" stroke="#14161f" stroke-width="3"/><circle cx="200" cy="370" r="24" fill="#e4002b" stroke="#14161f" stroke-width="3"/><rect x="194" y="${Y(v)}" width="12" height="${372 - Y(v)}" fill="#e4002b"/>`;
-            h += ticks(s, (x, maj, half) => `<line x1="214" y1="${Y(x)}" x2="${214 + (maj ? 26 : half ? 18 : 10)}" y2="${Y(x)}" stroke="#14161f" stroke-width="${maj ? 2 : 1}"/>${maj ? `<text x="${262}" y="${Y(x)}">${x}</text>` : ''}`);
-            h += `<text x="300" y="20">°C</text>`;
-          }
-        }
-        svg.innerHTML = h;
+        const s = sc(), k = K[kind];
+        svg.innerHTML = TT.ms.pic(kind, si, v, start);
         const it = TT.ms.interval(s), unit = kind === 'scale' && s.max > 1000 ? 'kg' : kind === 'cyl' && s.max > 1000 ? 'ℓ' : kind === 'ruler' ? 'cm' : k.base;
         const lb = kind === 'ruler' ? '1 cm' : unit !== k.base ? `${s.major / k.f} ${unit}` : `${s.major} ${k.base}`;
         $('ms-d').textContent = hide ? '? ' + k.base : TT.ms.words(kind, v) + (k.big && v >= k.f ? ` = ${v} ${k.base}` : kind === 'ruler' ? ` = ${v / 10} cm` : '');

@@ -166,4 +166,6 @@
       cross(); ped(); tabs(); newQ();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.genetics = { make: lv => { const key = (a, w) => String(typeof a === 'number' && !Number.isInteger(a) ? +a.toPrecision(6) : a) + (w && w.length <= 200 ? ' — ' + w : ''); const Q = TT.ge.makeQ(lv), pc = typeof Q.ans === 'number' ? Q.ans + '%' : Q.ans; return { q: Q.q, a: key(pc, Q.why) }; } };
 })(globalThis.TT = globalThis.TT || {});

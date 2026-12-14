@@ -207,4 +207,11 @@
       text(); draw();
     }
   };
+  // Printable worksheet: the challenge questions, with the working as the answer key.
+  TT.qmakers.quadratic = {
+    make(level) {
+      const q = TT.qdQ.make(level), n = q.kind === 'formula' ? q.a.toFixed(2).replace('-', '−') : TT.qdFrac(q.a);
+      return { q: q.text, a: `${n} — ${q.work}` };
+    }
+  };
 })(globalThis.TT = globalThis.TT || {});

@@ -25,4 +25,17 @@ assert.equal(nl.fmt(H.half(4, 8, 14).end, 4), '2 3/4');         // halfway betwe
 assert.equal(H.word(1, 7, 10).end, -3);                        // 7 °C falls 10 °C
 assert.equal(nl.fmt(H.word(4, 7, 6).end, 4), '1/4');            // 1 3/4 − 1 1/2
 assert.ok(/1 litre is/.test(H.word(3, 7, 3).t));
+// Printable worksheet questions: TT.qmakers.numberline gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.numberline.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `numberline printable questions at level ${lv}: ${n}/200`);
+}
 console.log('numberline ok');

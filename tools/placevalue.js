@@ -77,6 +77,17 @@
     ];
   }
 
+  // Printable worksheet: the same numbers, with "Build ..." turned into a written question.
+  TT.qmakers.placevalue = {
+    make(level) {
+      const V = TT.pv, q = V.makeQ(Math.random() < .5, level), s = V.fmt(q.target);
+      if (q.t === `Build ${s}.`) return { q: `Write ${s} in words.`, a: V.words(q.target) };
+      const t = q.t.replace(/^Build the number that (.+)\.$/, 'What is the number that $1?').replace(/^Build (.+) rounded to (.+)\.$/, 'Round $1 to $2.')
+        .replace(/^Build (.+ [×÷] \d+)\.$/, 'Work out $1.').replace(/^Build the number (.+)\.$/, 'Write $1 in numerals.').replace(/^Build (.+)\.$/, 'Write $1 as a number.');
+      return { q: t, a: s + (/=/.test(q.why || '') ?' — ' + q.why.replace(/\.$/, '') : '') };
+    }
+  };
+
   // Simple block pictures, fixed colours with a dark outline so they read in both themes.
   const block = i => {
     const c = P[i].c, k = '#14161f';

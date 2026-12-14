@@ -58,6 +58,15 @@
         steps: [[2, 'At first the bars are the same length. Ali spent $24 and Ben spent $60 (the dashed parts). What is left: Ali 4 units, Ben 1 unit.'], [3, 'Ben spent $36 more than Ali, so the extra 3 units of Ali\'s must be that $36.', '60 − 24 = 36'], [3, 'So 3 units = $36.', '1 unit = 36 ÷ 3 = $12'], [3, 'Ben at first = 1 unit + $60.', '12 + 60 = $72'], [3, 'Each boy had $72 at first. Check Ali: 4 × 12 + 24 = 72.', '4 × 12 + 24 = 72']] }
     ]
   };
+  // Printable worksheet: the same word problems; the unit comes from the question ("How many stamps", "How much money").
+  TT.qmakers.barmodel = {
+    make(lv) {
+      const [A, B] = TT.shuffle(['Amir', 'Bala', 'Chloe', 'Devi', 'Wei Jie', 'Nurul']), q = TT.bm.makeQ(lv, A, B);
+      const m = q.t.match(/how many (?:more )?([a-z']+)/i), w = m && m[1].replace(/'$/, '').replace(q.ans === 1 ? /s$/ : /$^/, '');
+      const a = /How much money/.test(q.t) ? '$' + q.ans : `${q.ans}${w ? ' ' + w : ''}`;
+      return { q: q.t, a: `${a} — ${q.hint}` };
+    }
+  };
   const COL = ['#ffcc29', '#7d96ff', '#4fd19a'];
   const X0 = 120, BW = 600, RH = 110, BH = 46;
   // SVG for rows and braces. M is the value that fills the full width; n limits how many items show.

@@ -28,4 +28,17 @@ assert.equal(kinds.size, 5);
 assert.ok(SE.isRight({ x: 2, y: -1, v: ['m', 'c'] }, 'c = -1, m = 2'));                 // by name, any order
 assert.ok(SE.isRight({ x: 12, y: 7 }, 'x=12 y=7'));   // 2A + 3C = 45, A + C = 19 → A = 12, C = 7
 assert.equal(2 * 12 + 3 * 7, 45);
+// Printable worksheet questions: TT.qmakers.simeq gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.simeq.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `simeq printable questions at level ${lv}: ${n}/200`);
+}
 console.log('simeq checks passed');

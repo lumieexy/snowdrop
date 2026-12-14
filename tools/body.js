@@ -399,4 +399,6 @@
       s.t = still ? 5 : 0; frame(); play();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.body = { make: lv => { const Q = TT.byMakeQ(lv); return Q.glow ? null : { q: Q.text.replace(/Type/g, 'Write'), a: TT.BY_ORGANS[Q.id][0] }; } };
 })(globalThis.TT = globalThis.TT || {});

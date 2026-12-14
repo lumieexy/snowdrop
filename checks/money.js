@@ -23,4 +23,17 @@ assert.equal(H.share(4, 390).t.includes('$15.60'), true);     // 4 × $3.90
 assert.ok(M.checkQ(H.more([1000, 500, 200, 50], 2000), '2.50').ok); // $20 − $17.50
 assert.equal(H.multi(2, 1250, 85, 5000).want, 2415);          // 50 − 25.85
 assert.ok(M.checkQ(H.price(5000, 1365), '', 3635).ok);         // $50 − $13.65
+// Printable worksheet questions: TT.qmakers.money gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.money.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `money printable questions at level ${lv}: ${n}/200`);
+}
 console.log('money ok');

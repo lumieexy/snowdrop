@@ -151,4 +151,17 @@ assert.equal(HQ.isoExt(40).ans, 110);                        // base ∠s 70°, 
 assert.equal(HQ.isoCentre(130).ans, 25); assert.equal(HQ.twoTan(86).ans, 94); assert.equal(HQ.centreCyc(50).ans, 130);
 assert.deepEqual(HQ.sSum(5, 2, 2, false).ans, { k: 7, r: 2 }); // √50 + √8
 assert.deepEqual(HQ.sProd(2, 6, 3, 3).ans, { k: 18, r: 2 });   // 6√18
+// Printable worksheet questions: TT.qmakers.mathrules gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.mathrules.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `mathrules printable questions at level ${lv}: ${n}/200`);
+}
 console.log('mathrules ok');

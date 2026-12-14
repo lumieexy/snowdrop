@@ -433,6 +433,18 @@
 
   TT.mr = { tokens, parse, evaluate, render, numStr, DIVS, divis, LAWS, indices, ipow, signs, poly, sidesFromExterior, surd, sstr, surdSteps, mulRoot, divRoot, rationalise, dir, angle, arcAway, roundTo, gen, readNum, mark, makeQ, hardQ, hard };
 
+  // Printable: <sup> to Unicode superscripts where every character has one, else ^x or ^(x); other tags dropped.
+  const SUPC = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '−': '⁻', '-': '⁻', x: 'ˣ' };
+  const plain = s => s.replace(/<sup>(.*?)<\/sup>/g, (_, x) => [...x].every(c => SUPC[c]) ? [...x].map(c => SUPC[c]).join('') : '^' + (x.length > 1 ? `(${x})` : x)).replace(/<[^>]+>/g, '');
+  const SUBS = { indices: LAWS, angles: ['line', 'point', 'vert', 'tri', 'quad', 'par', 'poly'], surds: ['simp', 'mul', 'div', 'rat'], circles: ['centre', 'semi', 'seg', 'cyclic', 'tan'] };
+  TT.qmakers.mathrules = {
+    make(lv) {
+      const rule = pick(Object.keys(gen)), q = makeQ(rule, SUBS[rule] && pick(SUBS[rule]), lv);
+      if (q.kind === 'yn') return { q: plain(q.q), a: q.ans ? 'Yes' : 'No', choices: ['Yes', 'No'] };
+      return { q: plain(q.q), a: q.kind === 'surd' ? sstr(q.ans.k, q.ans.r) : M(q.ans) + (q.unit || '') };
+    }
+  };
+
   // ---- Drawing helpers (all numbers, never user text).
   const f1 = v => (Math.round(v * 10) / 10).toString();
   const pt = (V, deg, r) => [V[0] + r * Math.cos(deg * RAD), V[1] + r * Math.sin(deg * RAD)];

@@ -73,3 +73,23 @@ assert.ok(hn > 1000);
 // Fixed cases by hand: 50 + 50 cm³ of 1.00 M acid and alkali, ΔT 6.8 K → −56.8 kJ mol⁻¹; CaCO₃ feasible above 178000/161 ≈ 1106 K.
 assert.ok(en.ok({ ans: -(100 * 4.18 * 6.8) / 0.05 / 1000, tol: 0.6 }, '-56.8')); assert.ok(en.ok({ ans: 178000 / 161, tol: 2 }, '1106'));
 console.log('energetics checks passed');
+
+// ---- Printable worksheet maker (TT.qmakers.energetics): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.energetics.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'energetics level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'energetics level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

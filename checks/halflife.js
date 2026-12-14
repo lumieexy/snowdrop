@@ -36,3 +36,23 @@ assert.equal(100 * (1 - 0.5 ** 3), 87.5); assert.equal(10 * 2 ** 4, 160);
 // T½ 2 h vs 6 h after 6 h: A is 1/8, B is 1/2, so B is 4 times A
 assert.equal((1 / 2) / (1 / 8), 2 ** (6 / 2 - 6 / 6));
 console.log('halflife ok');
+
+// ---- Printable worksheet maker (TT.qmakers.halflife): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.halflife.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'halflife level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'halflife level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

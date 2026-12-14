@@ -80,6 +80,13 @@
     return { ok, msg: ok ? `Correct! ${q.show ? q.show.replace('?', f(q.end)) : `${f(q.s)} ${q.d > 0 ? '+' : '−'} ${f(Math.abs(q.d))} = ${f(e)}`}.` + (q.why ? ' ' + q.why : '') : `Not yet. You are on ${f(e)}. Count the small steps: each one is ${den === 1 ? '1' : isDec(den) ? f(1) : '1/' + den}.` };
   };
   const MODES = [[1, 'Whole numbers'], [10, 'Tenths'], [100, 'Hundredths'], [2, 'Halves'], [4, 'Quarters'], [3, 'Thirds'], [5, 'Fifths'], [8, 'Eighths']];
+  TT.qmakers.numberline = {
+    make(lv) {
+      const den = TT.pick(MODES)[0], q = TT.nl.makeQ(den, lv), unit = / °C\./.test(q.t) ? ' °C' : /litres/.test(q.t) ? (q.end <= den ? ' litre' : ' litres') : '';
+      const t = q.t.replace(' Drag the blue dot there.', '').replace('Drag the blue dot to the temperature at midnight.', 'What was the temperature at midnight?').replace('Drag the blue dot to how much is left.', 'How much water is left?');
+      return { q: t, a: TT.nl.fmt(q.end, den) + unit };
+    }
+  };
   const spanOf = spanOf0;
 
   TT.tools.numberline = {

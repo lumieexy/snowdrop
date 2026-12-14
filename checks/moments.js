@@ -31,3 +31,23 @@ for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) { const q = T.mmQ(lv);
 // Fixed cases: 2 kg at 30 cm + 1 kg at 50 cm left, unknown at 40 cm right → (60 + 50) ÷ 40 = 2.75 kg, pivot force 30 + 27.5 = 57.5 N
 near((2 * 30 + 1 * 50) / 40, 2.75, 1e-12); near((2 + 1 + 2.75) * 10, 57.5, 1e-12);
 console.log('moments ok');
+
+// ---- Printable worksheet maker (TT.qmakers.moments): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.moments.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'moments level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'moments level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

@@ -66,3 +66,23 @@ rel(hard(0.4).ans, 1.3145);  // T = 2.3 s: L = 9.81 × (2.3/2π)²
 rel(hard(0.6).ans, 1.4201);  // 0.6 kg + 0.4 kg, T₁ = 1.1 s: 1.1 × √(1.0/0.6)
 rel(hard(0.8).ans, 0.5018);  // A = 0.17, T = 3.4, x = 0.136: sin⁻¹(0.8) / (2π/3.4)
 console.log('shm ok');
+
+// ---- Printable worksheet maker (TT.qmakers.shm): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.shm.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'shm level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'shm level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

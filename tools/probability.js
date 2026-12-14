@@ -11,6 +11,8 @@
     }
     return out;
   };
+  // Printable worksheet: the questions are already plain text; the key gives the simplest fraction and the working.
+  TT.qmakers.probability = { make(lv) { const t = TT.probQ.make(lv); return { q: t.q, a: `${TT.frac(t.n, t.d)} — ${t.why.replace(/\.$/, '')}` }; } };
   TT.spinnerProbs = sectors => { const t = sectors.reduce((s, x) => s + x.size, 0); return sectors.map(x => x.size / t); };
 
   // Challenge questions: lvl 1 Easy, 2 Medium (the original set), 3 Hard. Answer is n/d; p holds the numbers for checks.

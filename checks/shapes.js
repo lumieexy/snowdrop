@@ -29,4 +29,17 @@ assert.equal(180 * (8 - 2) / 8, 135);                                           
 assert.ok(Q.isRight({ ans: 2 * (5 * 4 + 5 * 3 + 4 * 3) }, '94'));                 // 5×4×3 cuboid surface area
 assert.ok(Q.isRight({ ans: 30 * 20 * 40 * 3 / 4 / 1000 }, '18'));                // 3/4 of a 30×20×40 tank = 18 ℓ
 assert.ok(!Q.isRight({ ans: 5 }, '') && !Q.isRight({ ans: 5 }, 'five'));
+// Printable worksheet questions: TT.qmakers.shapes gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.shapes.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `shapes printable questions at level ${lv}: ${n}/200`);
+}
 console.log('shapes checks passed');

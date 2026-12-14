@@ -32,3 +32,21 @@ const taps = [];
 for (let i = 0; i < 100; i++) taps.push(W.makeQ(3, rng, 3));
 assert.ok(taps.some(Q => Q.ans === 'NEWater and desalinated water'));
 console.log('watercycle checks passed');
+
+// Printable worksheet questions (TT.qmakers): plain text, clean, safe pictures.
+{
+  const QM = globalThis.TT.qmakers["watercycle"], tag = /<\/?[a-z][^>]*>/i, bad = /NaN|undefined|Infinity/;
+  for (const lv of [1, 2, 3]) {
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = QM.make(lv); if (!p) continue; n++;
+      const s = JSON.stringify(p);
+      assert.ok(typeof p.q === 'string' && p.q.trim() && typeof p.a === 'string' && p.a.trim(), s);
+      assert.ok(!bad.test(p.q + p.a + (p.choices || []).join()) && !tag.test(p.q) && !tag.test(p.a), s);
+      if (p.choices) assert.ok(p.choices.includes(p.a), s);
+      if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
+    }
+    assert.ok(n >= 160, 'watercycle level ' + lv + ': ' + n + ' printable');
+  }
+}
+console.log('watercycle worksheet checks passed');

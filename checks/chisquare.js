@@ -61,3 +61,21 @@ console.log('chisquare ok');
 // The stated total in "which ratio fits" must equal the counts given.
 for (let i = 0; i < 2000; i++) { const q = globalThis.TT.chi.makeQ(3); if (q.kind !== 'which') continue; const m = q.text.match(/gives (\d+) offspring/); require('assert').equal(+m[1], q.obs.reduce((a, b) => a + b, 0), q.text); }
 console.log('chisquare totals ok');
+
+// Printable worksheet questions (TT.qmakers): plain text, clean, safe pictures.
+{
+  const QM = globalThis.TT.qmakers["chisquare"], tag = /<\/?[a-z][^>]*>/i, bad = /NaN|undefined|Infinity/;
+  for (const lv of [1, 2, 3]) {
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = QM.make(lv); if (!p) continue; n++;
+      const s = JSON.stringify(p);
+      assert.ok(typeof p.q === 'string' && p.q.trim() && typeof p.a === 'string' && p.a.trim(), s);
+      assert.ok(!bad.test(p.q + p.a + (p.choices || []).join()) && !tag.test(p.q) && !tag.test(p.a), s);
+      if (p.choices) assert.ok(p.choices.includes(p.a), s);
+      if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
+    }
+    assert.ok(n >= 160, 'chisquare level ' + lv + ': ' + n + ' printable');
+  }
+}
+console.log('chisquare worksheet checks passed');

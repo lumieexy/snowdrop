@@ -190,4 +190,9 @@
       show('refract');
     }
   };
+
+  // Printable worksheet question (worksheet.js): number and unit from the label, then the working from the "Correct" line.
+  const wsNum = (q, x) => { const m = q.match(/to (\d) (d\.p|s\.f)\./), v = m ? (m[2] === 'd.p' ? (+x).toFixed(m[1]) : String(+(+x).toPrecision(m[1]))) : String(+(+x).toPrecision(4)); return v.replace(/^-/, '−'); }; // keep the rounding the question asks for
+  TT.qmakers.light = { make: lv => { const c = TT.liMakeQ(TT.pick(['ref', 'lens']), lv), u = (c.label.match(/\((.+)\)$/) || [])[1] || '', w = c.good.replace(/^Correct[.:!]?\s*/, '');
+    return { q: c.q, a: `${wsNum(c.q, c.ans)}${u === '°' ? '°' : u ? ' ' + u : ''}` + (w ? ' — ' + w : '') }; } };
 })(globalThis.TT = globalThis.TT || {});

@@ -138,4 +138,9 @@
       info();
     }
   };
+
+  // Printable worksheet question (worksheet.js): number and unit, then the working.
+  const wsNum = (q, x) => { const m = q.match(/to (\d) (d\.p|s\.f)\./), v = m ? (m[2] === 'd.p' ? (+x).toFixed(m[1]) : String(+(+x).toPrecision(m[1]))) : String(+(+x).toPrecision(4)); return v.replace(/^-/, '−'); }; // keep the rounding the question asks for
+  const supE = s => s.replace(/(\d)e\+?(-?)(\d+)/g, (_, d, m, p) => d + ' × 10' + (m ? '⁻' : '') + [...p].map(x => '⁰¹²³⁴⁵⁶⁷⁸⁹'[x]).join('')); // why text can hold 3.60e+3
+  TT.qmakers.ecell = { make: lv => { const c = TT.ec.makeQ(lv); return { q: c.q, a: `${wsNum(c.q, c.a)} ${c.unit}`.trim() + (c.why ? ' — ' + supE(c.why) : '') }; } };
 })(globalThis.TT = globalThis.TT || {});

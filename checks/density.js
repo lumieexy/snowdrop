@@ -28,3 +28,23 @@ assert.equal(seen.size, 4);
 // Fixed cases: 1030 kg/m³ sea water, 177.25 kPa total → 77 250 Pa ÷ 10 300 = 7.5 m; 6 kg on a 5 cm × 10 cm face → 60 ÷ 0.005 = 12 000 Pa
 near(77250 / 10300, 7.5, 1e-12); near(60 / 0.005, 12000, 1e-9);
 console.log('density ok');
+
+// ---- Printable worksheet maker (TT.qmakers.density): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.density.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'density level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'density level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

@@ -1,16 +1,28 @@
 // Sets built from the lesson topics a tutor has been shared. The tutor chooses a total, or per-topic counts and difficulty.
 import { query, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { requireRole } from "./lib";
 
 const DIFFS = ["easy", "medium", "hard", "real"] as const;
 
 // Courses this tutor was shared, as a set of keys. The owner has every course.
-async function grantedKeys(ctx: MutationCtx | import("./_generated/server").QueryCtx, me: { _id: any; role: string }): Promise<Set<string>> {
+export async function grantedKeys(ctx: MutationCtx | import("./_generated/server").QueryCtx, me: { _id: any; role: string }): Promise<Set<string>> {
   if (me.role === "owner") return new Set((await ctx.db.query("courses").collect()).map((c) => c.key));
   const rows = await ctx.db.query("courseAccess").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).collect();
   return new Set(rows.map((r) => r.courseKey));
+}
+
+// A lesson question as a set question. Topic and difficulty are kept so weak topics can be found later.
+export function lessonToSetQuestion(q: Doc<"questions">) {
+  const d = q.data as any;
+  const steps: unknown[] = Array.isArray(d.steps) ? d.steps : [];
+  return {
+    q: String(d.q ?? ""), answer: String(d.answer ?? ""), marks: Math.max(1, Number(d.marks) || 1),
+    working: steps.map((s) => (Array.isArray(s) ? String(s[0]) : String(s))).join(" "),
+    courseKey: q.courseKey, topicId: q.topicId, diff: q.diff,
+  };
 }
 
 // Tutor: each shared topic, with how many lesson questions exist for it in each difficulty.
@@ -68,7 +80,7 @@ export const buildTopicSet = mutation({
     const total = rows.reduce((n, r) => n + r.count, 0);
     if (total < 1 || total > 100) throw new Error("A set needs 1 to 100 questions");
 
-    const picked: { q: string; answer: string; marks: number; working: string }[] = [];
+    const picked: ReturnType<typeof lessonToSetQuestion>[] = [];
     const shortfall: string[] = [];
     for (const r of rows) {
       if (r.count === 0) continue;
@@ -77,11 +89,7 @@ export const buildTopicSet = mutation({
       for (let i = usable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [usable[i], usable[j]] = [usable[j], usable[i]]; }
       const chosen = usable.slice(0, r.count);
       if (chosen.length < r.count) shortfall.push(`${r.topicId}: asked for ${r.count}, only ${chosen.length} ${r.diff === "any" ? "" : r.diff + " "}questions exist`);
-      for (const q of chosen) {
-        const d = q.data as any;
-        const steps: unknown[] = Array.isArray(d.steps) ? d.steps : [];
-        picked.push({ q: String(d.q ?? ""), answer: String(d.answer ?? ""), marks: Math.max(1, Number(d.marks) || 1), working: steps.map((s) => (Array.isArray(s) ? String(s[0]) : String(s))).join(" ") });
-      }
+      for (const q of chosen) picked.push(lessonToSetQuestion(q));
     }
     if (!picked.length) throw new Error("No questions match those settings");
     for (let i = picked.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [picked[i], picked[j]] = [picked[j], picked[i]]; }

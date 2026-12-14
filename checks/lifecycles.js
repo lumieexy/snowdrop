@@ -44,3 +44,21 @@ for (let s = 0; s < 50; s++) {
 // The froglet also has lungs and lives in and out of water, so the adult frog's clue must say what the froglet still has: a tail.
 assert.match(T.lcCycles.frog.stages.find(s => s[0] === 'frog')[2], /no tail/i);
 console.log('lifecycles checks passed');
+
+// Printable worksheet questions (TT.qmakers): plain text, clean, safe pictures.
+{
+  const QM = globalThis.TT.qmakers["lifecycles"], tag = /<\/?[a-z][^>]*>/i, bad = /NaN|undefined|Infinity/;
+  for (const lv of [1, 2, 3]) {
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = QM.make(lv); if (!p) continue; n++;
+      const s = JSON.stringify(p);
+      assert.ok(typeof p.q === 'string' && p.q.trim() && typeof p.a === 'string' && p.a.trim(), s);
+      assert.ok(!bad.test(p.q + p.a + (p.choices || []).join()) && !tag.test(p.q) && !tag.test(p.a), s);
+      if (p.choices) assert.ok(p.choices.includes(p.a), s);
+      if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
+    }
+    assert.ok(n >= 160, 'lifecycles level ' + lv + ': ' + n + ' printable');
+  }
+}
+console.log('lifecycles worksheet checks passed');

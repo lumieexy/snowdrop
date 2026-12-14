@@ -143,4 +143,6 @@
       solved();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.lifecycles = { make: lv => { const Q = TT.lc.makeQ(lv); return { q: Q.q, a: Q.ans, choices: Q.opts }; } };
 })(globalThis.TT = globalThis.TT || {});

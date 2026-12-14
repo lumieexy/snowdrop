@@ -22,4 +22,17 @@ assert.deepEqual(H.brackets(3, [1, -2, 1], 2, [1, 1, -4]).ans, [1, -8, 11]);  //
 assert.ok(A.checkQ(H.fact(3, 5, 1, -4), '(3x+5)(x-4)').ok && A.checkQ(H.fact(3, 5, 1, -4), '(x - 4)(3x + 5)').ok);
 assert.deepEqual(H.fact(3, 5, 1, -4).ans, [3, -7, -20]);
 assert.ok(A.checkQ(H.dos(3, 8), '(3x-8)(3x+8)').ok && !A.checkQ(H.dos(3, 8), '9x^2 - 64').ok);
+// Printable worksheet questions: TT.qmakers.algtiles gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.algtiles.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `algtiles printable questions at level ${lv}: ${n}/200`);
+}
 console.log('algtiles ok');

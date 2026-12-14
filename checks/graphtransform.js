@@ -92,4 +92,17 @@ G.BASE.forEach(b => [0.5, 1.5, 3].forEach(x => near(b.df(x), (b.f(x + 1e-6) - b.
 assert.deepEqual(G.mapPoint([2, 0.5], { a: 2, b: 1, c: -1, d: 3 }), [3, 4]);
 assert.ok(G.isRight({ ans: [1, 0.25] }, '1, 1/4') && !G.isRight({ ans: [1, 0.25] }, '1, 4'));
 assert.ok(G.isRight({ ans: [-2, 3] }, 'c = −2, d = 3'));
+// Printable worksheet questions: TT.qmakers.graphtransform gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.graphtransform.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `graphtransform printable questions at level ${lv}: ${n}/200`);
+}
 console.log('graphtransform ok');

@@ -243,4 +243,7 @@
       pick(PT[0]);
     }
   };
+
+  // Printable worksheet question (worksheet.js): answer is the element's name and symbol.
+  TT.qmakers.ptable = { make: lv => { const c = TT.ptb.makeQ(lv), e = PT[c.z - 1]; return { q: c.q, a: `${e[2]} (${e[1]})` + (c.why ? ' — ' + c.why : '') }; } };
 })(globalThis.TT = globalThis.TT || {});

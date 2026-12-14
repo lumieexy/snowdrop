@@ -208,4 +208,7 @@
       setMode('states'); requestAnimationFrame(frame);
     }
   };
+
+  // Printable worksheet question (worksheet.js): multiple choice, a random part of the tool each time.
+  TT.qmakers.particles = { make: lv => { const c = TT.paQ(lv, TT.pick(['states', 'water', 'curve', 'press', 'diff'])); return { q: c.q, a: String(c.a), choices: TT.shuffle([...new Set(c.o.map(String))]) }; } };
 })(globalThis.TT = globalThis.TT || {});

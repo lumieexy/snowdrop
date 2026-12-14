@@ -291,4 +291,9 @@
       go('lvl');
     }
   };
+
+  // Printable worksheet question (worksheet.js): the data table becomes text lines under the equation.
+  TT.qmakers.energetics = { make: lv => { const c = en.makeQ(lv), kJ = c.unit !== 'K', bare = c.rows.every(([, v]) => v === '?' || /^[+−-]?[\d.]+$/.test(v));
+    const rows = c.rows.map(([l, v, n]) => `${l}${n ? ` (${n})` : ''} = ${v}`).join('\n');
+    return { q: `Find the missing value (?)${bare ? `, all values in ${c.unit}` : ''}.\n${c.q}\n${rows}`, a: `${c.label} = ${kJ ? kj(c.ans) : num(c.ans)} ${c.unit} — ${c.steps.at(-1)}` }; } };
 })(globalThis.TT = globalThis.TT || {});

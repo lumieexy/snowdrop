@@ -145,4 +145,7 @@
       ctl(); info();
     }
   };
+
+  // Printable worksheet question (worksheet.js): the key shows the result, then the working.
+  TT.qmakers.quantum = { make: lv => { const c = TT.qm.makeQ(lv), t = c.how.split(' = ').pop().replace(/\.$/, ''); return { q: c.q, a: t !== c.how && t.length < 30 ? `${t} — ${c.how}` : c.how }; } };
 })(globalThis.TT = globalThis.TT || {});

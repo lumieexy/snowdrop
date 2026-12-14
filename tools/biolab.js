@@ -1244,4 +1244,6 @@
       open('food');
     },
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.biolab = { make: lv => { const [q, a] = TT.bl.makeQ(TT.pick(TT.bl.QIDS), lv); return { q, a: a[0], choices: TT.shuffle(a) }; } };
 })(globalThis.TT = globalThis.TT || {});

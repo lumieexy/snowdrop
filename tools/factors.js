@@ -93,6 +93,13 @@
       () => H.ix(PK([2, 4, 8, 16]) * PK([9, 27, 3]) * PK([5, 7, 25, 11, 13]))
     ];
   }
+  // Printable worksheet: the same questions; index answers keep their superscripts (2² × 3, not 2^2 × 3).
+  TT.qmakers.factors = {
+    make(lv) {
+      const q = F.makeQ(lv);
+      return { q: q.t, a: (q.kind === 'ix' ? F.str(q.n) : q.key + (/seconds/.test(q.t) ? ' s' : '')) + (q.why ? ` — ${q.why}` : '') };
+    }
+  };
   // {ok, msg} for a typed answer.
   F.checkQ = (q, rawIn) => {
     const raw = String(rawIn).trim();

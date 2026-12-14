@@ -239,4 +239,13 @@
       show('right');
     }
   };
+  // Printable worksheet: the challenge questions; Medium ones get the rounding the answer key uses.
+  TT.qmakers.trig = {
+    make(level) {
+      const q = TT.trigQ.make(level), deg = q.kind === 'cosAngle' || (q.p.want === 'theta');
+      const n = deg ? q.value.toFixed(1) : String(+q.value.toPrecision(3)), u = deg ? '°' : q.kind === 'elev' ? ' m' : ' cm';
+      const text = q.kind === 'med' ? q.text + (deg ? ' Give your answer correct to 1 decimal place.' : ' Give your answer correct to 3 significant figures.') : q.text;
+      return { q: text, a: n + u + (level === 3 && q.work ? ' — ' + q.work.replace(/-(?=\d)/g, '−') : '') };
+    }
+  };
 })(globalThis.TT = globalThis.TT || {});

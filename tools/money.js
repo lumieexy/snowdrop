@@ -78,6 +78,17 @@
       ]
     };
   }
+  // Printable: the mat becomes a written list, "put ... on the mat" becomes a question, and plain "make" asks for the fewest notes and coins.
+  TT.qmakers.money = {
+    make(lv) {
+      const M = TT.mn, q = M.makeQ(TT.pick(['make', 'count', 'change']), lv);
+      const list = q.mat && q.mat.slice().sort((a, b) => b - a).map(M.fmt), and = l => l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
+      if (q.mat) return { q: q.why ? `You have ${and(list)}. ${q.t}` : `Add up ${and(list)}. How much money is that?`, a: M.dollars(q.want) };
+      if (q.k === 'make' && !q.why) return { q: `Make exactly ${M.dollars(q.want)} with the fewest notes and coins. Which ones do you use?`, a: M.make(q.want).flatMap(([d, n]) => Array(n).fill(M.fmt(d))).join(' + ') };
+      const t = q.t.replace(' Put the change on the mat.', ' How much change do you get?').replace('Put the money he has left on the mat.', 'How much money does he have left?').replace(/Put (.+) on the mat\.$/, 'What is $1?');
+      return { q: t, a: M.dollars(q.want) };
+    }
+  };
   const isNote = d => d >= 200;
   const pic = d => {
     const t = TT.mn.fmt(d);

@@ -55,6 +55,18 @@
     () => { const l = TT.rint(4, 15), w = TT.rint(2, l - 1); return TT.agHardQ.rectP(2 * (l + w), l); },
     () => { const r = TT.rint(2, 10); return TT.agHardQ.ring(r + TT.rint(1, 3), r); }
   ];
+  // Printable worksheet: the same questions; "colour a shape on the Grid" becomes "find the rectangle's sides".
+  TT.qmakers.areagrid = {
+    make(lv) {
+      const g = TT.agQ(lv), c = g.ch;
+      if (c.build) {
+        const [A, P] = c.build, s = P / 2, l = (s + Math.sqrt(s * s - 4 * A)) / 2;
+        return { q: `A rectangle has area ${A} cm² and perimeter ${P} cm. Find its length and width.`, a: `${l} cm by ${s - l} cm` };
+      }
+      const u = g.q.slice(g.q.lastIndexOf('Find')).match(/c?m²|c?m\b/)[0];
+      return { q: g.q, a: `${c.ans} ${u}` + (c.why ? ` — ${c.why}` : '') };
+    }
+  };
   // {ok, msg}: raw = typed answer, cells = shaded grid cells for build questions.
   TT.agCheck = (ch, raw, cells = []) => {
     if (ch.build) { const N = TT.gridArea(cells), p = TT.gridPerimeter(cells), ok = N === ch.build[0] && p === ch.build[1]; return { ok, msg: ok ? 'Correct, well done!' : `Not yet: your shape has area ${N} cm² and perimeter ${p} cm.` }; }

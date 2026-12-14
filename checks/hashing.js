@@ -84,3 +84,21 @@ assert.equal(H.search(D, 66).visits.length, 4);                            // 66
 assert.equal([10, 17, 24, 11, 30].reduce((a, k) => { const r = H.insert(a.t, k); return { t: r.st, n: a.n + r.visits.length }; }, { t: H.make(7, 'mod', 'probe'), n: 0 }).n, 10);
 assert.equal(H.insert(H.build(11, 'chars', 'probe', ['CAT']), 'ACT').at, 8);  // CAT = 216 mod 11 = 7, ACT collides, goes to 8
 console.log('hashing ok');
+
+// Printable worksheet questions (TT.qmakers): plain text, clean, safe pictures.
+{
+  const QM = globalThis.TT.qmakers["hashing"], tag = /<\/?[a-z][^>]*>/i, bad = /NaN|undefined|Infinity/;
+  for (const lv of [1, 2, 3]) {
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = QM.make(lv); if (!p) continue; n++;
+      const s = JSON.stringify(p);
+      assert.ok(typeof p.q === 'string' && p.q.trim() && typeof p.a === 'string' && p.a.trim(), s);
+      assert.ok(!bad.test(p.q + p.a + (p.choices || []).join()) && !tag.test(p.q) && !tag.test(p.a), s);
+      if (p.choices) assert.ok(p.choices.includes(p.a), s);
+      if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
+    }
+    assert.ok(n >= 160, 'hashing level ' + lv + ': ' + n + ' printable');
+  }
+}
+console.log('hashing worksheet checks passed');

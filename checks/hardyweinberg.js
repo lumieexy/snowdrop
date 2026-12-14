@@ -62,3 +62,21 @@ const fixed = { kind: 'child', ans: (0.04 / 1.02) ** 2 / 4, tol: 0.0000039 };
 assert.ok(H.ok(fixed, '0.000384') && H.ok(fixed, '3.84e-4') && !H.ok(fixed, '0.0004'));
 assert.ok(H.ok({ ans: 3.92, tol: 0.08 }, '3.9%') && H.ok({ ans: 0.25, tol: 0.001 }, '1/4'));
 console.log('hardyweinberg ok');
+
+// Printable worksheet questions (TT.qmakers): plain text, clean, safe pictures.
+{
+  const QM = globalThis.TT.qmakers["hardyweinberg"], tag = /<\/?[a-z][^>]*>/i, bad = /NaN|undefined|Infinity/;
+  for (const lv of [1, 2, 3]) {
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = QM.make(lv); if (!p) continue; n++;
+      const s = JSON.stringify(p);
+      assert.ok(typeof p.q === 'string' && p.q.trim() && typeof p.a === 'string' && p.a.trim(), s);
+      assert.ok(!bad.test(p.q + p.a + (p.choices || []).join()) && !tag.test(p.q) && !tag.test(p.a), s);
+      if (p.choices) assert.ok(p.choices.includes(p.a), s);
+      if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
+    }
+    assert.ok(n >= 160, 'hardyweinberg level ' + lv + ': ' + n + ' printable');
+  }
+}
+console.log('hardyweinberg worksheet checks passed');

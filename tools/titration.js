@@ -237,4 +237,8 @@
       sync(); draw();
     }
   };
+
+  // Printable worksheet question (worksheet.js): number and unit, then the working. Typing tips are dropped on paper.
+  const wsNum = (q, x) => { const m = q.match(/to (\d) (d\.p|s\.f)\./), v = m ? (m[2] === 'd.p' ? (+x).toFixed(m[1]) : String(+(+x).toPrecision(m[1]))) : String(+(+x).toPrecision(4)); return v.replace(/^-/, '−'); }; // keep the rounding the question asks for
+  TT.qmakers.titration = { make: lv => { const c = TT.titr.makeQ(lv), v = Math.abs(c.a) < 0.01 && c.a ? sci(c.a) : wsNum(c.q, c.a); return { q: c.q.replace(/\s*You may type it like .*$/, ''), a: `${v} ${c.unit}`.trim() + (c.why ? ' — ' + c.why : '') }; } };
 })(globalThis.TT = globalThis.TT || {});

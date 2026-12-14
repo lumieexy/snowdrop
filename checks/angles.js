@@ -31,4 +31,17 @@ assert.equal(H.iso(40).ans, 70);
 assert.equal(H.exterior(84, 54).ans, 30);
 assert.ok(/\(3x \+ 20\)° and \(2x − 15\)°/.test(H.coInt(3, 20, 2, -15, 35).q)); // 5x + 5 = 180
 assert.ok(T.angleCheck(H.coInt(3, 20, 2, -15, 35), '35°').ok);
+// Printable worksheet questions: TT.qmakers.angles gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.angles.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `angles printable questions at level ${lv}: ${n}/200`);
+}
 console.log('angles ok');

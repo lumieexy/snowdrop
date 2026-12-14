@@ -187,4 +187,10 @@
       show('wave');
     }
   };
+
+  // Printable worksheet question (worksheet.js): choice questions keep their options; number answers get the unit asked for, then the working.
+  const wsNum = (q, x) => { const m = q.match(/to (\d) (d\.p|s\.f)\./), v = m ? (m[2] === 'd.p' ? (+x).toFixed(m[1]) : String(+(+x).toPrecision(m[1]))) : String(+(+x).toPrecision(4)); return v.replace(/^-/, '−'); }; // keep the rounding the question asks for
+  TT.qmakers.waves = { make: lv => { const c = TT.wvMakeQ(TT.pick(['wave', 'em']), lv); if (c.choices) return { q: c.q, a: c.choices[c.ans], choices: c.choices };
+    const u = (c.q.match(/ in (m\/s|m|s|Hz)[.?]$/) || [])[1], w = c.good.replace(/^Correct[.:!]?\s*/, '').replace(/^[\d.]+\.\s*/, '');
+    return { q: c.q, a: `${wsNum(c.q, c.ans)}${u ? ' ' + u : ''}` + (w ? ' — ' + w : '') }; } };
 })(globalThis.TT = globalThis.TT || {});

@@ -164,4 +164,12 @@
       ctl(); draw();
     }
   };
+  // Printable worksheet question: the Challenge question is already plain text; the answer key gets the value plus the teacher's working.
+  TT.qmakers.series = {
+    make(level) {
+      const c = TT.ser.makeQ(level), v = c.ans, r = +v.toPrecision(12);
+      const s = /0.1°/.test(c.q) ? v.toFixed(1) + '°' : Number.isInteger(r) ? String(r) : !/s.f./.test(c.q) ? String(+v.toPrecision(6)) : Math.abs(v) < 1e-4 ? v.toExponential(2) : Math.abs(v) >= 1000 ? String(+v.toPrecision(3)) : v.toPrecision(3);
+      return { q: c.q, a: s.replace(/-/g, '−') + ' — ' + c.how };
+    }
+  };
 })(globalThis.TT = globalThis.TT || {});

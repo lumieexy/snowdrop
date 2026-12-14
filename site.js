@@ -30,11 +30,12 @@
   $('flt')?.addEventListener('click', e => { const d = e.target.dataset; if (d.s) fs = d.s; if (d.l) fl = d.l; cards(); });
   cards();
 
-  const base = document.title;
+  const base = document.title.split(' | ').pop(); // tool pages have "<tool> – … | Snowdrop Learning" as their title
   const route = () => {
     const m = location.hash.match(/^#t\/([\w-]+)/), t = m && T.tools[m[1]];
     $('home').hidden = !!t; $('view').hidden = !t;
     if (!t) { document.title = base; if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView(); return; }
+    vws.hidden = !(T.worksheet && T.qmakers && T.qmakers[m[1]]);
     $('vt').textContent = t.name; $('vm').textContent = `${t.subject} · ${t.level}`; document.title = t.name + ' · ' + base;
     // A fresh host per opening, so a closed tool's el.isConnected turns false and its timers stop.
     // A tool coming back from the mini player or pop-out keeps its state instead.
@@ -135,6 +136,9 @@
   $('vmini').onclick = () => sendAway('mini');
   $('vpop').hidden = !T.canPop;
   $('vpop').onclick = () => sendAway('pop');
+  // Print worksheet: only for tools that can make printable questions (worksheet.js).
+  const vws = document.createElement('button'); vws.id = 'vws'; vws.hidden = true; vws.textContent = 'Print worksheet';
+  $('vmini').after(vws); vws.onclick = () => T.worksheet.open(curId());
 
   addEventListener('hashchange', route); route();
   $('vfs').onclick = () => {

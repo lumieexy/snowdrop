@@ -33,4 +33,17 @@ q = H.notRed(2, 3, 12); assert.ok(F.checkQ(q, '6').ok);
 q = H.before(1, 4, 1, 3, 30); assert.ok(F.checkQ(q, '60').ok);                // left 3/4 × 2/3 = 1/2 → 60
 // Medium is today's challenge: denominators from the old list, k from 2 to 5.
 for (let i = 0; i < 300; i++) { const e = F.makeQ('eq', 2), b = +e.t.match(/\/(\d+) =/)[1]; assert.ok([2, 3, 4, 5, 6, 8, 10, 12].includes(b) && [2, 3, 4, 5].includes(e.ans[1] / b), e.t); }
+// Printable worksheet questions: TT.qmakers.fractions gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.fractions.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `fractions printable questions at level ${lv}: ${n}/200`);
+}
 console.log('fractions ok');

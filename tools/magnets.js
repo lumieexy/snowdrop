@@ -205,4 +205,9 @@
       show('field');
     }
   };
+
+  // Printable worksheet question (worksheet.js): multiple choice. Wire questions describe the hidden drawing in words (as the tool's caption does).
+  const mgWire = w => `A wire between two magnet poles carries a current ${w.into ? 'into the page (⊗)' : 'out of the page (⊙)'}. The field goes from N to S, ${w.flip ? 'right to left' : 'left to right'}.`;
+  TT.qmakers.magnets = { make: lv => { const c = TT.mgQ(lv);
+    return { q: c.wire ? mgWire(c.wire) + ' ' + c.q.replace('The force arrow is hidden. ', '').replace('the wire shown', 'the wire') : c.q, a: String(c.a), choices: TT.shuffle([...new Set(c.o.map(String))]) }; } };
 })(globalThis.TT = globalThis.TT || {});

@@ -48,6 +48,14 @@
     (P) => { const [a, b] = TT.pick([[3, 4], [6, 8], [5, 12], [8, 15], [9, 12], [7, 24]]), sw = Math.random() < .5; return TT.brgHardQ.walk(sw ? b : a, sw ? a : b, P); },
     (P) => TT.brgHardQ.walkB(TT.rint(2, 12), TT.rint(2, 12), P)
   ];
+  // Printable worksheet: the same questions, already plain text; the unit comes from the answer label.
+  TT.qmakers.bearings = {
+    make(lv) {
+      const [P, Q] = TT.shuffle(['the school', 'the MRT station', 'the hawker centre', 'the lighthouse', 'the jetty', 'the camp site']), c = TT.brgQ(lv, P, Q);
+      const a = /^Bearing/.test(c.label) ? TT.brgText(c.ans) : c.ans + ({ 'Angle in degrees': '°', 'Map length in cm': ' cm', 'Area in km²': ' km²' }[c.label] || ' km');
+      return { q: c.t, a: `${a} — ${c.why}` };
+    }
+  };
   // {ok, msg} for a typed answer.
   TT.brgCheck = (ch, raw) => {
     const v = parseFloat(String(raw)), ok = ch.deg ? Math.round(v) % 360 === ch.ans : Math.abs(v - ch.ans) < (ch.tol || 0.011);

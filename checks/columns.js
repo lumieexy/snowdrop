@@ -24,4 +24,17 @@ assert.equal(H.calc('div', 28039, 4).ans, '7009 r 3');
 assert.equal(H.buses(245, 9).ans, '28');      // 27 r 2 → 28 buses
 assert.equal(H.packs(835, 7).ans, '119');     // 119 r 2 → 119 trays
 assert.equal(H.boxes(125, 48).ans, '6000');
+// Printable worksheet questions: TT.qmakers.columns gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.columns.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `columns printable questions at level ${lv}: ${n}/200`);
+}
 console.log('columns ok');

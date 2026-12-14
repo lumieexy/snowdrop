@@ -29,3 +29,23 @@ assert.equal(seen.size, 5);
 // Fixed cases by hand.
 for (let i = 0; i < 3000; i++) { const q = T.ptQ(3); if (/2− ion with electronic configuration 2\.8\.8/.test(q.q)) assert.equal(q.z, 16); if (/red-brown/.test(q.q)) assert.equal(q.z, 35); if (/X2O3/.test(q.q)) assert.equal(q.z, 13); }
 console.log('periodic ok');
+
+// ---- Printable worksheet maker (TT.qmakers.periodic): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.periodic.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'periodic level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'periodic level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

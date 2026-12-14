@@ -147,4 +147,6 @@
       draw(); newQ();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.logic = { make: lv => { const key = (a, w) => String(typeof a === 'number' && !Number.isInteger(a) ? +a.toPrecision(6) : a) + (w && w.length <= 200 ? ' — ' + w : ''); const Q = TT.logicMakeQ(lv); return { q: Q.text, a: key(Q.answer, Q.explain) }; } };
 })(globalThis.TT = globalThis.TT || {});

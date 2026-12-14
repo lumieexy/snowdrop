@@ -188,4 +188,7 @@
       resetView(); inputs(); newQ();
     }
   };
+
+  // Printable worksheet question (worksheet.js): multiple choice.
+  TT.qmakers.vsepr = { make: lv => { const c = TT.vs.makeQ(lv); return { q: c.q, a: String(c.a), choices: TT.shuffle([...new Set(c.o.map(String))]) }; } };
 })(globalThis.TT = globalThis.TT || {});

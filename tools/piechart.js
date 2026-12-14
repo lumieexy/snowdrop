@@ -57,17 +57,27 @@
   // {ok, msg}: exact ± half a unit, or the chart's shown value.
   TT.pieCheck = (ch, raw) => { const v = parseFloat(raw), ok = Math.abs(v - ch[1]) <= ch[3] + 1e-9 || Math.abs(v - ch[4]) < 1e-9; return { ok, msg: (ok ? 'Correct! ' : 'Not yet. ') + ch[2] + '.' }; };
 
+  const EX = {
+    travel: ['How 40 students in 2E travel to school', [['MRT', 14], ['Bus', 12], ['Walk', 6], ['Car', 5], ['Bicycle', 3]]],
+    cca: ['CCAs chosen by 120 Sec 1 students', [['Sports', 48], ['Uniformed groups', 30], ['Performing arts', 24], ['Clubs', 18]]],
+    spend: ['How Wei Ling spends $60 a week', [['Food', 30], ['Transport', 12], ['Savings', 10], ['Phone', 8]]]
+  };
+  // Printable: one of the example data sets is written out with the question; the answer is the exact value, rounded as the question asks.
+  TT.qmakers.piechart = {
+    make(lv) {
+      const [title, rows] = TT.pick(Object.values(EX)), ch = TT.pieQ(TT.pieSlices(rows.map(r => r[1])), rows.map(r => r[0]), lv);
+      const t = ch[0].replace(' (Look at the key.)', '').replace('in this pie chart', 'in a pie chart of this data'), list = rows.map(([n, v]) => n + ' ' + v);
+      const v = /nearest degree/.test(t) ? Math.round(ch[1]) : /1 decimal place/.test(t) ? ch[1].toFixed(1) : ch[4];
+      return { q: (/"|total of all/.test(t) ? title + ': ' + list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] + '.\n' : '') + t, a: v + (/What angle|angle\.$/.test(t) ? '°' : /What percentage/.test(t) ? '%' : '') };
+    }
+  };
+
   TT.tools.piechart = {
     name: 'Pie chart maker', subject: 'Maths', level: 'P6–Sec 2',
     blurb: 'Type categories and values and watch the pie build: each angle is value ÷ total × 360°.',
     mount(el) {
       const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       const COL = ['#3653d4', '#0b7a4b', '#f2a900', '#d6336c', '#5f3dc4', '#1098ad', '#e8590c', '#868e96'];
-      const EX = {
-        travel: ['How 40 students in 2E travel to school', [['MRT', 14], ['Bus', 12], ['Walk', 6], ['Car', 5], ['Bicycle', 3]]],
-        cca: ['CCAs chosen by 120 Sec 1 students', [['Sports', 48], ['Uniformed groups', 30], ['Performing arts', 24], ['Clubs', 18]]],
-        spend: ['How Wei Ling spends $60 a week', [['Food', 30], ['Transport', 12], ['Savings', 10], ['Phone', 8]]]
-      };
       const W = 360, R = 140, C = W / 2;
       el.innerHTML = `<style>
         .pc-svg{width:100%;max-width:460px;display:block;margin:auto;overflow:visible}

@@ -27,4 +27,17 @@ q = H.list(-6, '<', -5, -4, '≤', 12);                    // −2 < −5x ≤ 1
 assert.deepEqual(q.ints, [-3, -2, -1, 0]);
 q = H.both({ a: 3, b: 5, op: '≥', c: 0, d: 2 }, { a: 3, b: 6, op: '<', c: 0, d: 12 }); // x ≥ −1 and x < 2
 assert.deepEqual(q.ints, [-1, 0, 1]); assert.ok(Q.checkQ(q, '-1, 0, 1').ok);
+// Printable worksheet questions: TT.qmakers.inequal gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.inequal.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `inequal printable questions at level ${lv}: ${n}/200`);
+}
 console.log('inequal ok');

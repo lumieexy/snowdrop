@@ -31,4 +31,17 @@ assert.ok(Q.isRight({ t: 'stdk', k: 3, a: '4.50e6' }, '4.50 × 10^6') && !Q.isRi
 assert.equal(T.sfRound('19.996', 3).result, '20.0');
 assert.ok(Q.isRight({ t: 'round', a: '20.0' }, '20.0') && !Q.isRight({ t: 'round', a: '20.0' }, '20'));
 assert.ok(Q.isRight({ t: 'num', a: '0.000036' }, '0.000 036'));                       // 0.36 × 10^-4
+// Printable worksheet questions: TT.qmakers.stdform gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.stdform.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `stdform printable questions at level ${lv}: ${n}/200`);
+}
 console.log('stdform checks passed');

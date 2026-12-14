@@ -33,3 +33,21 @@ for (let i = 0; i < 200; i++) {
 }
 assert.equal(P.makeQ(3, (x => () => x.shift())([0.1, 0.99]), 0).ans, '3.8 bubbles per minute');   // 10 → 25 cm, N = 24: 24 × (10/25)² = 3.84
 console.log('photosynthesis checks passed');
+
+// Printable worksheet questions (TT.qmakers): plain text, clean, safe pictures.
+{
+  const QM = globalThis.TT.qmakers["photosynthesis"], tag = /<\/?[a-z][^>]*>/i, bad = /NaN|undefined|Infinity/;
+  for (const lv of [1, 2, 3]) {
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = QM.make(lv); if (!p) continue; n++;
+      const s = JSON.stringify(p);
+      assert.ok(typeof p.q === 'string' && p.q.trim() && typeof p.a === 'string' && p.a.trim(), s);
+      assert.ok(!bad.test(p.q + p.a + (p.choices || []).join()) && !tag.test(p.q) && !tag.test(p.a), s);
+      if (p.choices) assert.ok(p.choices.includes(p.a), s);
+      if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
+    }
+    assert.ok(n >= 160, 'photosynthesis level ' + lv + ': ' + n + ' printable');
+  }
+}
+console.log('photosynthesis worksheet checks passed');

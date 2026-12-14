@@ -48,4 +48,17 @@ near(H.twice(33, 1.8, 15, 1.2).ans, 0.841345, 1e-6);                            
 near(H.mean(65, 12, 16, 68).ans, 1 - 0.841345, 1e-6);                            // X̄ ~ N(65, 3²)
 near(H.pval(50, 8, 64, 52).ans, 1 - 0.977250, 1e-6);                             // z = 2
 assert.ok(N.accept({ ans: 0.1586 }, '0.159') && !N.accept({ ans: 0.1586 }, '0.16') && !N.accept({ ans: 1 }, '1/'));
+// Printable worksheet questions: TT.qmakers.normaldist gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.normaldist.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `normaldist printable questions at level ${lv}: ${n}/200`);
+}
 console.log('normaldist ok');

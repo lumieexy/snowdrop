@@ -123,6 +123,12 @@
     ]
   };
   const MODES = { cmp: 'Compare', eq: 'Equivalent', add: 'Add & subtract', mix: 'Mixed ↔ improper', set: 'Fraction of a set' };
+  TT.qmakers.fractions = {
+    make(level) {
+      const q = F.makeQ(PK(Object.keys(MODES)), level);
+      return { q: q.t.replace(/ Type it.*$/, q.cmp ? ' (Write = if they are equal.)' : ''), a: q.top || q.bot ? q.ans.join('/') : q.key === '=' ? 'They are equal' : q.key };
+    }
+  };
 
   TT.tools.fractions = {
     name: 'Fraction lab', subject: 'Maths', level: 'P2–P6', blurb: 'Fraction bars and circles: compare, find equivalents, add and subtract, mixed numbers and fractions of a set.',

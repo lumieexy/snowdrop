@@ -52,4 +52,17 @@ near(H.logisticHalf(1, 10, 1).ans, Math.log(9), 1e-12);                         
 near(H.subst(2, 1).ans, 3 / Math.E, 1e-12);                                           // y = x − 1 + 3e^(−x)
 assert.equal(H.sepXY(3, 4).ans, 5); assert.equal(H.sepXY(5, 12).ans, 13);
 assert.ok(F.accept({ ans: 46.568 }, '46.6') && !F.accept({ ans: 46.568 }, '47') && F.accept({ ans: 0.5, tol: 1e-6 }, '1/2'));
+// Printable worksheet questions: TT.qmakers.slopefield gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.slopefield.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `slopefield printable questions at level ${lv}: ${n}/200`);
+}
 console.log('slopefield ok');

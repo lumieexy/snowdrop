@@ -139,6 +139,10 @@
     isRight: (ch, s) => { s = String(s).trim().replace(/\s*cm²?$/, ''); return s !== '' && Number.isFinite(+s) && Math.abs(+s - ch.ans) <= (ch.tol || 1e-9); }
   };
 
+  // Printable worksheet: the questions are already plain text (only the on-screen π button is reworded).
+  TT.qmakers.nets = { make(lv) { const ch = TT.netQ.make(lv), len = /in cm[.?]$/.test(ch.q);
+    return { q: ch.q.replace('(Use the π button.)', '(Use π on your calculator.)'), a: `${ch.kind === 'cylinder' ? ch.why.match(/= ([\d.]+) cm²\.$/)[1] : ch.ans} ${len ? 'cm' : 'cm²'} — ${ch.why.replace(/\.$/, '')}` }; } };
+
   TT.tools.nets = {
     name: 'Nets of solids', subject: 'Maths', level: 'P5–Sec 2',
     blurb: 'Watch a net fold up into a cube, cuboid, prism, pyramid or cylinder, then work out the surface area from the net.',

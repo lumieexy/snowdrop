@@ -124,11 +124,19 @@ export default defineSchema({
     .index("by_tutor", ["tutorId"])
     .index("by_quiz", ["quizId"]),
 
+  // Anonymous page counts for the owner: one row per day and page. No cookies, no IP, no user id.
+  visits: defineTable({
+    day: v.string(), // YYYY-MM-DD, Singapore time
+    page: v.string(), // tool id, or "home"
+    n: v.number(),
+  }).index("by_day_page", ["day", "page"]),
+
   submissions: defineTable({
     assignmentId: v.id("assignments"),
     answers: v.any(),
     score: v.optional(v.number()),
     total: v.optional(v.number()),
+    marks: v.optional(v.array(v.number())), // marks per question, so weak topics can be found
     feedback: v.optional(v.string()),
     reviewed: v.boolean(),
     submittedAt: v.number(),

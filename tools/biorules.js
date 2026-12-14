@@ -658,4 +658,6 @@
       show(s.rule);
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.biorules = { make: lv => { const key = (a, w) => String(typeof a === 'number' && !Number.isInteger(a) ? +a.toPrecision(6) : a) + (w && w.length <= 200 ? ' — ' + w : ''); const Q = TT.br.makeQ(TT.pick(TT.br.RULE_IDS), lv); return Q.choices ? { q: Q.q, a: String(Q.ans), choices: Q.choices.map(String) } : { q: Q.q, a: key(Q.ans, Q.why) }; } };
 })(globalThis.TT = globalThis.TT || {});

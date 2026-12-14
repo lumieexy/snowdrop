@@ -6,6 +6,7 @@ import { api } from "../convex/_generated/api";
 import { useQuery, useMutation, useAction, useConvex } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { OwnerFeedback } from "./Feedback";
+import OwnerVisits from "./OwnerVisits";
 import { SlideButtons } from "./Slides";
 import { cleanSvg, planSlides, topicSlides, PlanLike } from "./slideDeck";
 
@@ -89,6 +90,7 @@ function roleTabs(role: "owner" | "tutor" | "student"): { label: string; node: R
         { label: "Lesson sharing", node: <OwnerLessons /> },
         { label: "Lesson plans", node: <OwnerPlans /> },
         { label: "Accounts", node: <OwnerAccounts /> },
+        { label: "Visits", node: <OwnerVisits /> },
         { label: "Students", node: <StudentsPanel /> },
         { label: "Homework & worksheets", node: <SetsPanel /> },
         { label: "Question bank", node: <QuestionBank /> },
@@ -489,6 +491,7 @@ function StudentsPanel() {
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [newPass, setNewPass] = useState<Record<string, string>>({});
+  const [weakOpen, setWeakOpen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   return (
     <section>
@@ -520,11 +523,49 @@ function StudentsPanel() {
             <b>{st.displayName}</b> <small>({st.username})</small>{" "}
             <input type="password" placeholder="New password" value={newPass[st.id] ?? ""} onChange={(e) => setNewPass({ ...newPass, [st.id]: e.target.value })} />{" "}
             <button type="button" onClick={async () => { try { await resetPassword({ studentId: st.id, password: newPass[st.id] ?? "" }); setNewPass({ ...newPass, [st.id]: "" }); } catch (err) { setError(err instanceof Error ? err.message : "Could not change the password."); } }}>Change password</button>{" "}
-            <button type="button" onClick={() => void removeStudent({ id: st.id })}>Remove</button>
+            <button type="button" onClick={() => void removeStudent({ id: st.id })}>Remove</button>{" "}
+            <button type="button" onClick={() => setWeakOpen(weakOpen === st.id ? null : st.id)}>{weakOpen === st.id ? "Hide weak topics" : "Weak topics"}</button>
+            {weakOpen === st.id ? <WeakTopics studentId={st.id} name={st.displayName} /> : null}
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+// Tutor: the topics one student gets wrong most, and a homework made from those mistakes.
+function WeakTopics({ studentId, name }: { studentId: any; name: string }) {
+  const data = useQuery(api.assignments.weakTopics, { studentId });
+  const practise = useMutation(api.assignments.practiseMistakes);
+  const [fresh, setFresh] = useState(2);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (data === undefined) return <p>Loading…</p>;
+  if (data.topics.length === 0) return <p>Nothing handed in yet.</p>;
+  return (
+    <div style={{ margin: "6px 0 12px 16px" }}>
+      <table>
+        <thead><tr><th>Topic</th><th>Wrong / tried</th></tr></thead>
+        <tbody>{data.topics.map((t) => <tr key={t.title}><td>{t.title}</td><td>{t.wrong} / {t.tried}</td></tr>)}</tbody>
+      </table>
+      <p>{data.wrongCount} wrong question(s) in total.</p>
+      <label>New questions per topic{" "}
+        <select value={fresh} onChange={(e) => setFresh(Number(e.target.value))}>
+          {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </label>{" "}
+      <button type="button" disabled={data.wrongCount === 0} onClick={async () => {
+        setMsg(null); setError(null);
+        try {
+          const r = await practise({ studentId, fresh });
+          setMsg(`Made a practice homework of ${r.count} questions and sent it to ${name}.`);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Could not make the homework.");
+        }
+      }}>Make practice homework</button>
+      {msg ? <p>{msg}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+    </div>
   );
 }
 

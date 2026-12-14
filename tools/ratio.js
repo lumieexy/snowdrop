@@ -76,6 +76,10 @@
     () => TT.ratioHardQ.meet(TT.rint(4, 9) * 10, TT.rint(5, 11) * 10, TT.pick([0.5, 1, 1.5, 2, 2.5, 3])),
     () => TT.ratioHardQ.convert(TT.rint(2, 8))
   ];
+  // Printable worksheet: the challenges are already plain written questions.
+  TT.qmakers.ratio = { make(lv) { const q = TT.ratioQ(lv), t = q.t, u = (t.match(/in (km\/h|km|m\/s)\?$/) || [])[1];
+    const v = /dollars/.test(t) ? '$' + q.v : q.v + (u ? ' ' + u : /many hours/.test(t) ? ' h' : /many stickers/.test(t) ? ' stickers' : '');
+    return { q: t, a: `${v} — ${q.why.replace(/\.$/, '')}` }; } };
   TT.ratioCheck = (q, raw) => { const v = parseFloat(String(raw).replace(/[$,\s]/g, '')), ok = Math.abs(v - q.v) < 1e-6; return { ok, msg: ok ? 'Correct, well done! ' + q.why : q.kind != null ? 'Not yet. ' + q.why : 'Not yet. Hint: find 1 unit (or use speed = distance ÷ time) first.' }; };
 
   TT.tools.ratio = {

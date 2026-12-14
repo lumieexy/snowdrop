@@ -286,4 +286,6 @@
       kind('factorial');
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.recursion = { make: lv => { const key = (a, w) => String(typeof a === 'number' && !Number.isInteger(a) ? +a.toPrecision(6) : a) + (w && w.length <= 200 ? ' — ' + w : ''); const k = TT.pick(Object.keys(TT.rec.CODE)), Q = TT.rec.makeQ(k, lv); return { q: Q.text + '\n\n' + TT.rec.CODE[k], a: key(Q.answer, Q.explain) }; } };
 })(globalThis.TT = globalThis.TT || {});

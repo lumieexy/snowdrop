@@ -156,4 +156,8 @@
       show('float');
     }
   };
+
+  // Printable worksheet question (worksheet.js): number and unit from the label, then the working.
+  const wsNum = (q, x) => { const m = q.match(/to (\d) (d\.p|s\.f)\./), v = m ? (m[2] === 'd.p' ? (+x).toFixed(m[1]) : String(+(+x).toPrecision(m[1]))) : String(+(+x).toPrecision(4)); return v.replace(/^-/, '−'); }; // keep the rounding the question asks for
+  TT.qmakers.density = { make: lv => { const c = TT.densityQ(lv), u = (c.label.match(/\((.+)\)$/) || [])[1] || ''; return { q: c.q, a: `${wsNum(c.q, c.a)} ${u}`.trim() + ' — ' + c.work }; } };
 })(globalThis.TT = globalThis.TT || {});

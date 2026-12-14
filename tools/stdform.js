@@ -291,4 +291,13 @@
       el.querySelector('[data-m="to"]').click();
     }
   };
+  // Printable worksheet: any of the three challenge modes; "type e.g." hints dropped, answers in written form.
+  TT.qmakers.stdform = {
+    make(level) {
+      const ch = TT.sfQ.make(TT.pick(['to', 'from', 'round']), level);
+      const q = ch.q.replace(/ \((type )?e\.g\.[^)]*\)/g, '').replace('standard form. Give the answer in standard form.', 'standard form.');
+      const a = /^std/.test(ch.t) ? ch.a.replace(/^(-?[\d.]+)e(-?\d+)$/, (_, A, e) => `${A} × 10${TT.sfSup(e)}`) : ch.a;
+      return { q, a: a.replace('-', '−') + (ch.kind === 'times' || ch.kind === 'divide' || ch.kind === 'fix' ? ' — ' + ch.why : '') };
+    }
+  };
 })(globalThis.TT = globalThis.TT || {});

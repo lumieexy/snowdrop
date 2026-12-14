@@ -191,4 +191,7 @@
       ctl(); info();
     }
   };
+
+  // Printable worksheet question (worksheet.js): the key shows the result, then the working. On paper, drop the "Type 3.2e19 for …" typing tip.
+  TT.qmakers.binding = { make: lv => { const c = TT.binding.makeQ(lv), t = c.how.split(' = ').pop().replace(/\.$/, ''); return { q: c.q.replace(/\s*Type \S+ for .*$/, ''), a: t !== c.how && t.length < 30 ? `${t} — ${c.how}` : c.how }; } };
 })(globalThis.TT = globalThis.TT || {});

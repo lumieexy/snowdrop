@@ -68,3 +68,23 @@ nearRel(hard(0.6).ans, 15.975, 0.002);  // 0.5 kg, r = 1.0 m, vb = 9.0: v² = 81
 nearRel(hard(0.9).ans, 7.028e24, 0.003); // r = 4.4e8 m, 31 days: M = 4π²r³/(GT²)
 assert.ok(C.check({ ans: 4.23e7 }, '4.23 × 10^7') && C.check({ ans: -2 }, '−2') && !C.check({ ans: 10 }, '10.2'));
 console.log('circular ok');
+
+// ---- Printable worksheet maker (TT.qmakers.circular): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.circular.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'circular level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'circular level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

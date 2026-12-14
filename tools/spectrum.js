@@ -189,4 +189,8 @@
       if (!still) { let last = 0; const go = now => { if (!el.isConnected) return; phase += 60 * Math.min(0.05, (now - (last || now)) / 1000); last = now; draw(); requestAnimationFrame(go); }; requestAnimationFrame(go); }
     }
   };
+
+  // Printable worksheet question (worksheet.js): choice questions keep their options; number answers take the result line, then the working.
+  TT.qmakers.spectrum = { make: lv => { const c = TT.spMakeQ(lv); if (c.choices) return { q: c.q, a: c.choices[c.ans], choices: c.choices };
+    const [r, ...w] = c.ok.replace(/^Correct[.:]?\s*/, '').split('. '); return { q: c.q, a: w.length ? `${r} — ${w.join('. ')}` : r }; } };
 })(globalThis.TT = globalThis.TT || {});

@@ -202,6 +202,13 @@
         () => { const b = r(6, 9); let a; do a = r(200, 999); while (a % b === 0); return H.packs(a, b); }]
     };
   }
+  // Printable worksheet: the same questions, already plain text; word problems get their unit and working.
+  TT.qmakers.columns = {
+    make(lv) {
+      const q = TT.col.makeQ(TT.pick(['add', 'sub', 'mul', 'div']), lv), m = q.why && q.t.match(/How many (?:full )?(\w+)|number of (\w+)/);
+      return { q: q.t, a: q.ans + (m ? ' ' + (m[1] || m[2]) : '') + (q.why ? ` — ${q.why}` : '') };
+    }
+  };
   // {ok, msg, show}: show = offer the worked steps.
   TT.col.checkQ = (q, rawIn, o) => {
     const raw = String(rawIn).trim().toLowerCase().replace(/,/g, '').replace(/\s+/g, ' ').replace(/\s*(r|rem|remainder)\s*/, ' r ').trim();

@@ -36,6 +36,9 @@
   const poly = cs => { let o = ''; cs.forEach(([c, p]) => { o += term(c, p, !o); }); return o || '0'; };   // cs = [[coef, power], ...] high to low
   const fac = v => v ? `(x${sg(-v)})` : 'x';
   const HMED = ['Differentiate (power rule: ax² → 2ax), then put x in.', 'Differentiate first: d/dx(ax² + bx + c) = 2ax + b, then substitute x.'];
+  // Printable worksheet: the challenge text is already plain; the worked line goes on the answer key (Medium's is only a hint).
+  const tidy = s => s.replace(/(^|[^\w)])-(\d)/g, '$1−$2').replace(/([+−] )1x\b/g, '$1x').replace(/ [+−] 0x?(?= at)| [+−] 0x(?= )/g, '');   // print "x = −2", "+ x", no "+ 0x" / "+ 0"
+  TT.qmakers.calculus = { make(lv) { const q = TT.calcQ.make(lv); return { q: tidy(q.text), a: sg(q.a, true) + (q.kind === 'med' ? '' : ' — ' + tidy(q.done.replace(/\.$/, ''))) }; } };
   TT.calcQ = {
     make(lvl) {
       for (;;) {

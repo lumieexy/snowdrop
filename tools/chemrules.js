@@ -721,4 +721,7 @@
       show('sol');
     }
   };
+
+  // Printable worksheet question (worksheet.js): multiple choice from a random tab.
+  TT.qmakers.chemrules = { make: lv => { const c = TT.cr.makeQ(TT.pick(['sol', 'react', 'redox', 'qa', 'haber']), lv); return { q: c.q, a: String(c.a), choices: TT.shuffle([...new Set(c.opts.map(String))]) }; } };
 })(globalThis.TT = globalThis.TT || {});

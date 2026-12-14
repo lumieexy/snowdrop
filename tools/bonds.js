@@ -30,6 +30,13 @@
     // The checker the tool uses: the typed number must equal the stored answer.
     ok: (q, v) => String(v).trim() !== '' && +v === q.ans
   };
+  // Printable worksheet: the same questions, with the whole (10, 20 or 100) picked like the tool's buttons.
+  TT.qmakers.bonds = {
+    make(lv) {
+      const q = TT.bd.makeQ(lv, lv === 1 ? 10 : TT.pick([10, 20, 100])), m = q.text.match(/How many (cm|dollars|sweets)/);
+      return { q: q.text, a: m ? (m[1] === 'dollars' ? '$' + q.ans : `${q.ans} ${m[1]}`) : String(q.ans) };
+    }
+  };
 
   TT.tools.bonds = {
     name: 'Number bonds', subject: 'Maths', level: 'P1–P3', blurb: 'Split a whole into two parts, see the fact family, then find the missing number.',

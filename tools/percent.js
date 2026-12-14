@@ -53,6 +53,16 @@
     () => { const p = PK([5, 15, 35, 45, 12, 8, 24]), g = 100 / gcd(p, 100); return TT.pc.hardQ.whole(p, R(2, 20) * g); },
     () => TT.pc.hardQ.rest(R(1, 5) * 400, PK([10, 20, 25, 40, 50]), PK([10, 20, 25, 40, 50]))
   ];
+  // Printable: a 10 × 10 grid drawn from the question (blank to shade, or the first n squares shaded to read).
+  const grid = n => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 204">${Array.from({ length: 100 }, (_, i) => `<rect x="${2 + i % 10 * 20}" y="${2 + Math.floor(i / 10) * 20}" width="20" height="20" fill="${i < n ? '#7dc4ff' : '#fff'}" stroke="#14161f"/>`).join('')}</svg>`;
+  TT.qmakers.percent = {
+    make(lv) {
+      const q = TT.pc.makeQ(lv), t = q.t.replace(', then press Check.', '.').replace(' (Type the number.)', '');
+      if (q.k === 'shade') return { q: t, a: `${q.ans} squares`, svg: grid(0) };
+      if (q.k === 'read') return { q: t, a: q.ans + '%', svg: grid(q.ans) };
+      return { q: t, a: /dollars\?$/.test(t) ? '$' + q.ans.toFixed(2) : /percentage/.test(t) ? q.ans + '%' : String(r2(q.ans)) };
+    }
+  };
 
   TT.tools.percent = {
     name: 'Percentage grid', subject: 'Maths', level: 'P5–P6', blurb: 'Shade a hundred grid to link fractions, decimals and percentages, then work out discounts and GST.',

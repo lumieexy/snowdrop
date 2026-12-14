@@ -252,4 +252,13 @@
       redo(); newQ();
     }
   };
+
+  // Printable worksheet question (worksheet.js): the circuit is described in words instead of drawn.
+  // The ammeter is on the main wire; a voltmeter question names the resistor it is across.
+  TT.qmakers.circuit = { make: lv => {
+    const c = TT.ciChallenge(lv), nm = (x, i) => `R${i + 1} (${i === c.unk ? 'unknown' : x.R + ' Ω'})`, list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0];
+    const ser = c.comps.map(nm).filter((_, i) => !c.comps[i].par), par = c.comps.map(nm).filter((_, i) => c.comps[i].par);
+    const net = !par.length ? `${list(ser)} in series` : !ser.length ? `${list(par)} in parallel` : `${list(ser)} in series with a parallel pair, ${list(par)}`;
+    return { q: `A ${c.V} V battery is connected to ${net}. An ammeter measures the current from the battery.\n${c.q}`, a: `${c.answer}${c.unit ? ' ' + c.unit : ''}` + (c.why ? ' — ' + c.why : '') };
+  } };
 })(globalThis.TT = globalThis.TT || {});

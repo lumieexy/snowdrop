@@ -38,3 +38,21 @@ assert.equal(ev('NOT ((A OR B) AND (C XOR A))', { A: 0, B: 1, C: 1 }), 0); // NO
 const maj = T.truthTable(T.CIRCUITS[7]).filter(r => r.q).length; assert.equal(maj, 4); // majority: 011 101 110 111
 assert.equal(T.circuitExpr({ ins: 'ABC', g: [{ t: 'OR', in: ['A', 'B'] }, { t: 'XOR', in: ['C', 'A'] }, { t: 'AND', in: ['g0', 'g1'] }, { t: 'NOT', in: ['g2', 'g2'] }] }), 'NOT ((A OR B) AND (C XOR A))');
 console.log('logic ok');
+
+// Printable worksheet questions (TT.qmakers): plain text, clean, safe pictures.
+{
+  const QM = globalThis.TT.qmakers["logic"], tag = /<\/?[a-z][^>]*>/i, bad = /NaN|undefined|Infinity/;
+  for (const lv of [1, 2, 3]) {
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = QM.make(lv); if (!p) continue; n++;
+      const s = JSON.stringify(p);
+      assert.ok(typeof p.q === 'string' && p.q.trim() && typeof p.a === 'string' && p.a.trim(), s);
+      assert.ok(!bad.test(p.q + p.a + (p.choices || []).join()) && !tag.test(p.q) && !tag.test(p.a), s);
+      if (p.choices) assert.ok(p.choices.includes(p.a), s);
+      if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
+    }
+    assert.ok(n >= 160, 'logic level ' + lv + ': ' + n + ' printable');
+  }
+}
+console.log('logic worksheet checks passed');

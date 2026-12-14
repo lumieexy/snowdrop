@@ -70,6 +70,28 @@
     }
   };
 
+  // Printable worksheet: a preset drawn as a small bar (or line) graph with a readable scale, and the same questions.
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const chart = st => {
+    const V = st.rows.map(r => r.value), n = V.length, g = V.reduce((a, b) => gcd(a, b)), line = st.mode === 'line';
+    const base = line ? Math.floor(Math.min(...V) / 10) * 10 : 0, mx = Math.max(...V);
+    const lab = [1, 2, 5, 10, 20, 25, 50, 100].find(k => k % g === 0 && (mx - base) / k <= 8) || g;
+    const top = Math.ceil(mx / lab) * lab, X0 = 36, X1 = 292, Y0 = 178, Y1 = 28, y = v => Y0 - (v - base) / (top - base || 1) * (Y0 - Y1), w = (X1 - X0) / n;
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" font-family="sans-serif" font-size="10"><text x="150" y="14" text-anchor="middle" font-size="12" font-weight="bold">${esc(st.title)} (${esc(st.unit)})</text>`;
+    for (let v = base; v <= top + 1e-9; v += g) s += `<line x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}" stroke="#999" stroke-width="${(v - base) % lab ? .3 : .8}"/>` + ((v - base) % lab ? '' : `<text x="${X0 - 4}" y="${y(v) + 3}" text-anchor="end">${v}</text>`);
+    const cx = k => X0 + w * (k + .5);
+    s += line ? `<polyline points="${V.map((v, k) => `${cx(k)},${y(v)}`).join(' ')}" fill="none" stroke="${C[0]}" stroke-width="2"/>` + V.map((v, k) => `<circle cx="${cx(k)}" cy="${y(v)}" r="3" fill="${C[0]}"/>`).join('')
+      : V.map((v, k) => `<rect x="${cx(k) - w * .3}" y="${y(v)}" width="${w * .6}" height="${Y0 - y(v)}" fill="${C[k % C.length]}" stroke="#14161f"/>`).join('');
+    return s + st.rows.map((r, k) => `<text x="${cx(k)}" y="${Y0 + 13}" text-anchor="middle">${esc(r.label)}</text>`).join('') + `<path d="M${X0} ${Y1 - 6}V${Y0}H${X1}" fill="none" stroke="#14161f" stroke-width="1.5"/></svg>`;
+  };
+  TT.qmakers.datagraph = {
+    make(lv) {
+      const p = PRE[TT.pick(Object.keys(PRE))], st = { ...p, rows: p.rows.map(([label, value]) => ({ label, value })) }, q = TT.dgQ.make(lv, st);
+      const unit = { pct: '%', angle: '°', pctmore: '%' }[q.k] || (typeof q.a === 'number' && /^(value|total|diff|combine|avg)$/.test(q.k) ? ' ' + st.unit : '');
+      return { q: q.t.replace(/ Each picture stands for \d+\./, ''), a: (typeof q.a === 'number' ? String(q.tol ? +q.a.toFixed(1) : q.a) : q.a) + unit, svg: chart(st) };
+    }
+  };
+
   TT.tools.datagraph = {
     name: 'Data and graphs', subject: 'Maths', level: 'P1–P6', blurb: 'Type a small table and see it as a picture graph, bar graph, line graph or pie chart, then read it.',
     mount(el) {

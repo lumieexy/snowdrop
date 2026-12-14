@@ -250,3 +250,23 @@ assert.equal(C.spotDist(0.6, 80, 2, { ink: true, noFront: true }), 48);
   assert.deepEqual(Object.keys(C.gases).filter(g => C.gasTest(g, 'limewater') === C.gasTest('SO2', 'limewater') && C.gasTest(g, 'kmno4') === C.gasTest('SO2', 'kmno4')), ['SO2']);
 }
 console.log('chemlab challenge ok');
+
+// ---- Printable worksheet maker (TT.qmakers.chemlab): mostly printable, plain text, choices hold the answer, safe svg
+{
+  const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;
+  for (const lv of [1, 2, 3]) {
+    let n = 0, mc = 0, first = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = globalThis.TT.qmakers.chemlab.make(lv); if (!r) continue; n++; const m = JSON.stringify(r);
+      assert.ok(typeof r.q === 'string' && r.q.trim() && typeof r.a === 'string' && r.a.trim(), m);
+      assert.ok(!bad.test(r.q + r.a) && !tag.test(r.q) && !tag.test(r.a) && !screen.test(r.q), m);
+      if (r.choices) {
+        assert.ok(r.choices.includes(r.a) && new Set(r.choices).size === r.choices.length && r.choices.every(c => typeof c === 'string' && c && !tag.test(c)), m);
+        if (r.choices.length >= 3) { mc++; first += r.choices[0] === r.a; }
+      }
+      if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), m);
+    }
+    assert.ok(mc < 20 || first < 0.6 * mc, 'chemlab level ' + lv + ': the answer is nearly always choice A');
+    assert.ok(n >= 160, 'chemlab level ' + lv + ': only ' + n + ' of 200 printable');
+  }
+}

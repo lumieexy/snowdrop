@@ -105,6 +105,9 @@
     return { kind, T: S, ans, q: `The point ${P(p)} lies on y = f(x). Find the corresponding point on ${eqOf(S, '1/f')}.`,
       how: `x: solve ${lin(S)} = ${num(p[0])} ⇒ x = ${num(ans[0])}; y: 1 ÷ ${num(p[1])} = ${num(ans[1])}`, hint: 'Move x as usual (solve bx + c = old x), then take the reciprocal of the y-value.' };
   };
+  // Printable worksheet: the questions are already plain text; the answer key shows the point (or x =, y = / c, d) and the working.
+  TT.qmakers.graphtransform = { make(lv) { const ch = gt.makeQ(lv), [u, v] = ch.ans.map(num);
+    return { q: ch.q, a: (/asymptotes/.test(ch.q) ? `x = ${u}, y = ${v}` : ch.kind === 'find' ? `c = ${u}, d = ${v}` : `(${u}, ${v})`) + ' — ' + ch.how }; } };
   // Two numbers (x, y; fractions fine) within 0.01 of the answer.
   gt.isRight = (ch, raw) => {
     const v = String(raw).replace(/[−–]/g, '-').replace(/[()xycd=]/g, '').split(/[,;\s]+/).filter(Boolean).map(t => t.includes('/') ? t.split('/')[0] / t.split('/')[1] : +t);

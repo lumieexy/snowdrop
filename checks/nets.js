@@ -27,4 +27,17 @@ assert.ok(Q.isRight({ ans: 2 * (6 * 4 + 6 * 3 + 4 * 3), tol: 0 }, '108'));      
 const cyl = { ans: +(2 * Math.PI * 7 * 7 + 2 * Math.PI * 7 * 10).toFixed(2), tol: .05 + 747.70 * .0005 };
 assert.ok(Q.isRight(cyl, '747.7') && Q.isRight(cyl, '747.8') && !Q.isRight(cyl, '750'));     // 238π ≈ 747.7; 3.142 gives 747.8
 assert.ok(Q.isRight({ ans: 3 * 4 + 12 * 10, tol: 0 }, '132 cm²'));                           // 3-4-5 prism, 10 long
+// Printable worksheet questions: TT.qmakers.nets gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.nets.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `nets printable questions at level ${lv}: ${n}/200`);
+}
 console.log('nets checks passed');

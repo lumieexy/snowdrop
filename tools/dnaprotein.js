@@ -237,4 +237,6 @@
       go('tx');
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.dnaprotein = { make: lv => { const key = (a, w) => String(typeof a === 'number' && !Number.isInteger(a) ? +a.toPrecision(6) : a) + (w && w.length <= 200 ? ' — ' + w : ''); const Q = TT.dp.makeQ(lv); return Q.choices ? { q: Q.text, a: String(Q.show ?? Q.ans), choices: Q.choices.map(String) } : { q: Q.text, a: key(Q.show ?? Q.ans, Q.work) }; } };
 })(globalThis.TT = globalThis.TT || {});

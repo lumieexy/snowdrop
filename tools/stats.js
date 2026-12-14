@@ -244,4 +244,11 @@
       setData(PRE.scores[1]);
     }
   };
+  // Printable worksheet: the challenge questions; rounded answers as the question asks.
+  TT.qmakers.stats = {
+    make(level) {
+      const q = TT.statsQ.make(level), n = q.tol < 1e-6 ? q.a : q.kind === 'sd' ? +q.a.toPrecision(3) : +q.a.toFixed(2);
+      return { q: q.text, a: String(n) + (q.kind && q.kind !== 'sd' ? ' — ' + q.done : '') };
+    }
+  };
 })(globalThis.TT = globalThis.TT || {});

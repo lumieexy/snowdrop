@@ -146,6 +146,9 @@
       ]
     };
   }
+  TT.qmakers.inequal = {
+    make(lv) { const q = Q.makeQ(TT.pick(['one', 'double']), lv); return { q: q.t, a: q.kind === 'solve' ? Q.str(q.sol) : q.key.replace(/-/g, '−') }; }
+  };
   // {ok, msg, show}: show = put the working on the board.
   Q.checkQ = (q, rawIn) => {
     const raw = String(rawIn).trim();

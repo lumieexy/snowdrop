@@ -23,4 +23,17 @@ assert.equal(tt.miss(7, 8).ans, 8); assert.equal(tt.miss(7, 8).text, '7 × ? = 5
 assert.equal(tt.div(9, 6).text, '54 ÷ 9 = ?'); assert.ok(tt.check(tt.div(9, 6), '6'));
 assert.ok(tt.check(tt.big(7, 23), '161'));
 const sp = tt.split(6, 4, 3); assert.equal(sp.text, '6 × 4 + 6 × 3 = ?'); assert.ok(tt.check(sp, '42'));
+// Printable worksheet questions: TT.qmakers.timestables gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.timestables.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `timestables printable questions at level ${lv}: ${n}/200`);
+}
 console.log('timestables ok');

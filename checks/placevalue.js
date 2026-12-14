@@ -28,4 +28,17 @@ assert.equal(H.round(85378, 10, 'tenth').target, 85380);          // 853.78 → 
 assert.equal(H.round(74467, 100, 'whole number').target, 74500);  // 744.67 → 745
 assert.equal(H.scale(46200, 100, false).target, 462);             // 462 ÷ 100 = 4.62
 assert.equal(H.scale(345, 10, true).target, 3450);                // 3.45 × 10 = 34.5
+// Printable worksheet questions: TT.qmakers.placevalue gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.placevalue.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `placevalue printable questions at level ${lv}: ${n}/200`);
+}
 console.log('placevalue ok');

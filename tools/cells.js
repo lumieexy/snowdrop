@@ -295,4 +295,13 @@
       cell(); mic(); calc(); osm(); tabs();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.cells = { make: lv => {
+    for (let i = 0; i < 20; i++) {
+      const tab = TT.pick(['cell', 'mic', 'osm']), Q = TT.ceMakeQ(lv, tab, TT.pick(Object.keys(CELLS)));
+      if (tab === 'cell') { if (lv === 1 || !ORG[Q.target]) continue; return { q: Q.text.replace(/Click/g, 'Name').replace(/click/g, 'name'), a: ORG[Q.target][0] }; }
+      const w = Q.good.replace(/^Correct, well done!\s*/, '');
+      return { q: Q.text.replace(/\(type /g, '(write '), a: String(Q.ans) + (w ? ' — ' + w : '') };
+    }
+    return null; } };
 })(globalThis.TT = globalThis.TT || {});

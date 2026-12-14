@@ -66,4 +66,17 @@ for (const lv of [1, 2, 3]) for (let i = 0; i < 2000; i++) {
   const m = q.match(/multiples of (\d+) between (\d+) and (\d+)/); if (m) assert.ok(m[2] % m[1] && m[3] % m[1], q);
 }
 assert.ok(/The 2nd term .* the 11th term/.test(H.twoTerms(3, 2, 2, 11, 20).q));
+// Printable worksheet questions: TT.qmakers.series gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.series.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `series printable questions at level ${lv}: ${n}/200`);
+}
 console.log('series ok');

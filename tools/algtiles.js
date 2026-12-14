@@ -100,6 +100,8 @@
     q.key = q.fact ? A.br(f[0], f[1]) + A.br(f[2], f[3]) : A.str(q.ans);
     return q;
   };
+  // Printable worksheet: the same questions, already plain text.
+  TT.qmakers.algtiles = { make(lv) { const q = A.makeQ(TT.pick(['build', 'exp', 'fact']), lv); return { q: q.t, a: q.key }; } };
   // Hard kinds (Sec 3) from explicit numbers.
   A.hardQ = {
     // k(…) − m(…) with two quadratics.

@@ -2,6 +2,9 @@
 (TT => {
   TT.tools = TT.tools || {};
   TT.gens = TT.gens || {};
+  // Printable question makers, one per tool: TT.qmakers[id] = { make(level) -> { q, a, choices?, svg? } | null }.
+  // Level 1 Easy, 2 Medium, 3 Hard. q and a are plain text; svg only when the question needs its picture.
+  TT.qmakers = TT.qmakers || {};
   TT.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   TT.rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   TT.pick = a => a[Math.floor(Math.random() * a.length)];

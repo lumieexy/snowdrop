@@ -210,4 +210,6 @@
       info(); update(); newQ(); s.t = still ? 2.3 : 0; frame(); play();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.plants = { make: lv => { const Q = TT.plMakeQ(lv); return { q: Q.text, a: Q.inc ? 'Rate increases' : 'Rate decreases', choices: ['Rate increases', 'Rate decreases'] }; } };
 })(globalThis.TT = globalThis.TT || {});

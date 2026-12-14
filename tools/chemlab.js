@@ -1146,4 +1146,7 @@
     },
   };
   TT.cl.practicals = P;
+
+  // Printable worksheet question (worksheet.js): multiple choice from a random practical.
+  TT.qmakers.chemlab = { make: lv => { const c = TT.cl.makeQ(TT.pick(['gas', 'cation', 'anion', 'titration', 'salt', 'precip', 'rate', 'chroma']), lv); return { q: c.q, a: String(c.a), choices: TT.shuffle([...new Set(c.opts.map(String))]) }; } };
 })(globalThis.TT = globalThis.TT || {});

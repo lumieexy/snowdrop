@@ -640,4 +640,7 @@
       render(); newCh();
     }
   };
+
+  // Printable worksheet question (worksheet.js): multiple choice from a random rule.
+  TT.qmakers.handrules = { make: lv => { const c = hr.makeQ(TT.pick(['L', 'R', 'G', 'Z']), lv), choices = c.opts.map(o => o[1]); return { q: c.q, a: c.opts.find(o => o[0] === c.ans)[1], choices }; } };
 })(globalThis.TT = globalThis.TT || {});

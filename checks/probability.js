@@ -28,4 +28,17 @@ assert.ok(Q.isRight({ n: 27, d: 36 }, '3/4'));          // product even: 1 − 9
 assert.ok(Q.isRight({ n: 11, d: 36 }, '0.306'));         // at least one six
 assert.ok(Q.isRight({ n: 2 * 3 * 4, d: 7 * 6 }, '4/7'));  // 3 red 4 blue, different colours: 24/42
 assert.ok(!Q.isRight({ n: 1, d: 6 }, '0.2') && !Q.isRight({ n: 1, d: 6 }, ''));
+// Printable worksheet questions: TT.qmakers.probability gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.probability.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `probability printable questions at level ${lv}: ${n}/200`);
+}
 console.log('probability checks passed');

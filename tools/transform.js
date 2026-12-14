@@ -286,4 +286,8 @@
       draw();
     }
   };
+  // Printable worksheet: the challenge questions, answer as a coordinate pair.
+  TT.qmakers.transform = {
+    make(level) { const q = TT.tfQ.make(level); return { q: q.q, a: `(${q.ans.join(', ')})`.replace(/-/g, '−') }; }
+  };
 })(globalThis.TT = globalThis.TT || {});

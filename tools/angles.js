@@ -70,6 +70,13 @@
     () => { const a = TT.rint(25, 80), b = TT.rint(25, 80); return TT.angleHardQ.exterior(a + b, a); },
     () => { for (;;) { const a = TT.rint(1, 4), c = TT.rint(1, 4), x = TT.rint(10, 40), b = TT.rint(1, 8) * 5, d = 180 - (a + c) * x - b; if (a * x + b > 10 && c * x + d > 10 && d !== 0) return TT.angleHardQ.coInt(a, b, c, d, x); } }
   ];
+  // Printable worksheet: the same questions, already plain text; the answer key carries the reason.
+  TT.qmakers.angles = {
+    make(lv) {
+      const q = TT.angleQ(lv), a = q.dir != null ? NAMES[q.dir] : q.ans + (/Find x\.|How many sides/.test(q.q) ? '' : '°');
+      return { q: q.q, a: `${a} — ${q.why}` };
+    }
+  };
   TT.angleCheck = (q, raw) => {
     const v = String(raw).trim().toLowerCase().replace(/[\s°-]/g, '');
     const ok = q.dir != null ? v === DIRS[q.dir].toLowerCase() || v === NAMES[q.dir].replace('-', '') : v !== '' && +v === q.ans;

@@ -152,4 +152,7 @@
       setMode('tubes');
     }
   };
+
+  // Printable worksheet question (worksheet.js): multiple choice.
+  TT.qmakers.ph = { make: lv => { const c = TT.phQ(lv); return { q: c.q, a: String(c.a), choices: TT.shuffle([...new Set(c.o.map(String))]) }; } };
 })(globalThis.TT = globalThis.TT || {});

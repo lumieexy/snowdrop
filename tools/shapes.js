@@ -349,4 +349,8 @@
       setMode('props');
     }
   };
+  // Printable worksheet: the challenge questions as they are.
+  TT.qmakers.shapes = {
+    make(level) { const c = TT.shapesQ.make(level); return { q: c.q, a: String(c.ans) + (c.why ? ' — ' + c.why : '') }; }
+  };
 })(globalThis.TT = globalThis.TT || {});

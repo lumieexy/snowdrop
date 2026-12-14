@@ -265,4 +265,6 @@
       spec(); s.shown = 280 / TT.miFov(s.obj); setZoom(s.shown); view(); info(); calc(); conv(); newQ();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.microscope = { make: lv => { const key = (a, w) => String(typeof a === 'number' && !Number.isInteger(a) ? +a.toPrecision(6) : a) + (w && w.length <= 200 ? ' — ' + w : ''); const Q = TT.miMakeQ(lv); return { q: Q.text, a: key(Q.ans, Q.why) }; } };
 })(globalThis.TT = globalThis.TT || {});

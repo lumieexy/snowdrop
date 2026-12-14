@@ -62,6 +62,16 @@
     return { text, target: e, exact: true, why };
   };
   TT.ckOk = (q, t) => q.exact ? t === q.target : t % 720 === q.target % 720;
+  // Printable worksheet: the same questions, with "Set the clock" turned into a written answer.
+  TT.qmakers.clock = {
+    make(level) {
+      const q = TT.ckQ(level, level > 1 && Math.random() < .5), h = Math.floor(q.target / 60) % 24, m = q.target % 60;
+      const at = `${h % 12 || 12}:${pad(m)}`, t = q.text.slice('Set the clock to '.length);
+      if (level === 3) return { q: q.text.replace(/Set the clock (\(in 24-hour time\) )?to (.+)\.$/, (_, h24, r) => `What is ${r.startsWith('when') ? 'the time ' + r : r}${h24 ? ' in 24-hour time' : ''}?`), a: `${TT.time12(h, m)} (${TT.time24(h, m)})` };
+      if (q.exact) return { q: `Write ${t} as a 12-hour time with am or pm.`, a: TT.time12(h, m) };
+      return /\d/.test(t) ? { q: `Write ${t} in words.`, a: TT.timeWords(h, m) } : { q: `Write ${t} as a time in numbers.`, a: at };
+    }
+  };
 
   TT.gens.clock = {
     name: 'Telling the time', level: 'P1–P3', make() {

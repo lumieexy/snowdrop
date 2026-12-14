@@ -277,4 +277,7 @@
       formula(); pick('NaCl');
     }
   };
+
+  // Printable worksheet question (worksheet.js): multiple choice.
+  TT.qmakers.bonding = { make: lv => { const c = TT.boQ(lv); return { q: c.q, a: String(c.a), choices: TT.shuffle([...new Set(c.o.map(String))]) }; } };
 })(globalThis.TT = globalThis.TT || {});

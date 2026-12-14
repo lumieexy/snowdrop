@@ -232,4 +232,6 @@ self.onmessage = async e => {
       load('Input and output'); newChal();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.code = { make: lv => { const c = TT.pyPick(lv); return { q: c.task.replace(/(t)he Input box/gi, '$1he input'), a: c.model + '\n\nOutput:\n' + c.out.join('\n') }; } };
 })(globalThis.TT = globalThis.TT || {});

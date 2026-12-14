@@ -31,4 +31,17 @@ near(T.cosineAngle(7, 3, 5), 120, 1e-9);                     // sides 3, 5, 7: c
 near(T.sineRule(10, 30, 90), 20, 1e-9);                      // a = 10 opposite 30°, side opposite 90° is 20
 near(40 / (1 / Math.tan(30 * D) - 1 / Math.tan(60 * D)), 20 * Math.sqrt(3), 1e-9);   // classic: 30°, 60°, 40 m → 20√3 ≈ 34.6 m
 assert.ok(Q.isRight({ value: 34.641 }, '34.6') && !Q.isRight({ value: 34.641 }, '34.4') && !Q.isRight({ value: 5 }, ''));
+// Printable worksheet questions: TT.qmakers.trig gives plain text, mostly non-null, safe svg.
+for (const lv of [1, 2, 3]) {
+  const tag = /<\/?[a-z][^>]*>/i, nan = /NaN|undefined|Infinity/;
+  let n = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = globalThis.TT.qmakers.trig.make(lv); if (!r) continue; n++;
+    const s = JSON.stringify(r);
+    assert.ok(r.q && r.a && !nan.test(r.q + r.a) && !tag.test(r.q + r.a), s);
+    if (r.choices) assert.ok(r.choices.includes(r.a) && !nan.test(r.choices.join()), s);
+    if (r.svg) assert.ok(/^<svg/.test(r.svg) && /viewBox/.test(r.svg) && !nan.test(r.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(r.svg), s);
+  }
+  assert.ok(n >= 160, `trig printable questions at level ${lv}: ${n}/200`);
+}
 console.log('trig checks passed');

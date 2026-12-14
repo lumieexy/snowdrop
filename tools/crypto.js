@@ -255,4 +255,6 @@
       show();
     }
   };
+  // Printable worksheet questions (worksheet.js): the challenge above as plain text.
+  TT.qmakers.crypto = { make: lv => { const Q = TT.crypto.makeQ(lv); return { q: Q.q, a: Q.how && Q.how !== Q.ans ? Q.ans + ' — ' + Q.how : Q.ans }; } };
 })(globalThis.TT = globalThis.TT || {});
