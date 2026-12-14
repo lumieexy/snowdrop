@@ -20,7 +20,8 @@
     ['H2 Chemistry (A-Level)', ['JC1', 'JC2'], 'h2chem'],
     ['H1 Chemistry (A-Level)', ['JC1', 'JC2'], 'h1chem'],
     ['H2 Biology (A-Level)', ['JC1', 'JC2'], 'h2bio'],
-    ['H1 Biology (A-Level)', ['JC1', 'JC2'], 'h1bio']
+    ['H1 Biology (A-Level)', ['JC1', 'JC2'], 'h1bio'],
+    ['H2 Computing (A-Level)', ['JC1', 'JC2'], 'h2comp']
   ];
   TT.courseKey = (lv, s) => lv.toLowerCase().replace(/\s+/g, '') + '-' + s;
   TT.hasCourse = k => (TT.contentKeys || []).includes(k);
