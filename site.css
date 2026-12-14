@@ -300,3 +300,24 @@ a.btn.pri,.hero .btn.pri{color:var(--bg)}
 
 /* Room tabs band: no space until someone signs in */
 #room-band:has(#room-root:empty){display:none}
+
+/* ===== Tool board: every tool sits on a light, high-contrast panel (in the toolkit and inside lessons) ===== */
+#vb,.tt-host{color-scheme:light;--bg:#fff;--card:#fff;--ink:#16181f;--soft:#f2f4f8;--line:#d5d9e3;--muted:#4b5163;--sun:#ffd34d;--blue:#3653d4;--red:#d6336c;--ok:#0b7a4b;--bad:#c4001f;--violet:#5f3dc4;--pink:#b8235a;--ice:#1971c2;
+  background:#fff;color:var(--ink);border:1px solid #e3e6ee;border-radius:22px;padding:clamp(14px,2.6vw,30px);box-shadow:0 24px 70px rgba(0,0,0,.38),0 2px 0 rgba(255,255,255,.6) inset}
+#vb a,.tt-host a{color:var(--blue)}
+#vb h2,#vb h3,.tt-host h2,.tt-host h3{color:var(--ink);letter-spacing:-.01em}
+#vb button,#vb .btn,.tt-host button,.tt-host .btn{border:1.5px solid #c3c8d6;background:#fff;color:var(--ink);box-shadow:0 1px 0 rgba(22,24,31,.06)}
+#vb button:hover,#vb .btn:hover,.tt-host button:hover,.tt-host .btn:hover{background:var(--soft);border-color:var(--ink)}
+#vb button.pri,#vb .pri,.tt-host button.pri,.tt-host .pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+#vb button.pri:hover,.tt-host button.pri:hover{background:var(--blue);border-color:var(--blue)}
+#vb button[aria-pressed=true],.tt-host button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+#vb input:not([type=checkbox]):not([type=radio]):not([type=range]),#vb select,#vb textarea,.tt-host input:not([type=checkbox]):not([type=radio]):not([type=range]),.tt-host select,.tt-host textarea{background:#fff;color:var(--ink);border:1.5px solid #c3c8d6}
+#vb input:focus,#vb select:focus,#vb textarea:focus,.tt-host input:focus,.tt-host select:focus,.tt-host textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(54,83,212,.18)}
+#vb .card,.tt-host .card{background:var(--soft);border:1px solid var(--line);border-radius:16px}
+#vb .note,.tt-host .note{opacity:1;color:var(--muted)}
+#vb .meta,.tt-host .meta{color:var(--violet)}
+#vb small,.tt-host small{opacity:1;color:var(--muted)}
+#vb :focus-visible,.tt-host :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* Brighter secondary text on the dark site */
+:root{--muted:#B9BECB}
+.toolcard span:last-child{color:#C9CDD8}
