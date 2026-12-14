@@ -1,35 +1,40 @@
 /* The room styles from room.css, limited to #room-root so the toolbox on the same page keeps its own look. */
 #room-root{--muted:#9A9FAE;--bad:#F4A6A6}
-#room-root h2, #room-root h3{font-family: "Fraunces", Georgia, serif; font-weight: 500; letter-spacing: -.01em;}
-#room-root h2{font-size: clamp(26px, 3vw, 34px); margin: 1.2em 0 .4em;}
-#room-root h3{font-size: 20px;}
-#room-root h4{font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--violet); font-weight: 400; margin: 1em 0 .3em;}
-#room-root section{border-top: 1px solid var(--line); padding-top: 4px; margin-top: 8px;}
-#room-root p, #room-root li, #room-root label, #room-root small{font-size: 15px;}
-#room-root small{color: var(--muted);}
-#room-root button{font: inherit; font-weight: 600; min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; margin: 2px; transition: background .2s, border-color .2s;}
-#room-root button:hover:not(:disabled){background: var(--card);}
-#room-root button:disabled{opacity: .45; cursor: default;}
-#room-root button[type="submit"]{background: var(--ink); color: var(--bg);}
-#room-root button[type="submit"]:hover:not(:disabled){background: var(--violet); border-color: var(--violet);}
-#room-root input, #room-root select, #room-root textarea{font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; min-height: 40px; max-width: 100%;}
-#room-root input:focus, #room-root select:focus, #room-root textarea:focus, #room-root button:focus-visible{outline: 2px solid var(--violet); outline-offset: 2px;}
-#room-root input[type="checkbox"], #room-root input[type="radio"]{min-height: 0; accent-color: var(--violet);}
-#room-root label{display: inline-block; margin: 6px 10px 6px 0;}
-#room-root label input:not([type="checkbox"]), #room-root label select, #room-root label textarea{display: block; margin-top: 4px;}
-#room-root textarea{width: 100%;}
-#room-root fieldset{border: 1px solid var(--line); border-radius: 14px; margin: 10px 0; padding: 10px 14px;}
-#room-root legend{font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--violet); padding: 0 6px;}
-#room-root details{border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; margin: 8px 0; background: var(--card);}
-#room-root summary{cursor: pointer; font-weight: 600;}
-#room-root ul, #room-root ol{padding-left: 22px;}
-#room-root [role="alert"]{color: var(--bad); font-weight: 600;}
-#room-root div[style*="border: 1px solid"]{background: var(--card); border-radius: 16px !important; border-color: var(--line) !important; padding: 12px !important;}
-#room-root .auth-links{text-align:center;font-size:14px;margin:10px 0 0}
-#room-root .auth-links a{color:var(--ice)}
-#room-root .room-tabs{display:flex;gap:6px;margin:16px 0 12px;flex-wrap:wrap}
-#room-root .room-tabs button{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 16px;cursor:pointer}
-#room-root .room-tabs button.on{background:var(--ice);color:var(--bg);border-color:var(--ice)}
-#room-root .home-room{margin:0 0 8px}
-#room-root .room-tabs{align-items:center}
-#room-root .room-who{margin-left:auto;color:var(--muted);font-size:14px}
+#room-root h2:not(.tt-host *), #room-root h3:not(.tt-host *){font-family: "Fraunces", Georgia, serif; font-weight: 500; letter-spacing: -.01em;}
+#room-root h2:not(.tt-host *){font-size: clamp(26px, 3vw, 34px); margin: 1.2em 0 .4em;}
+#room-root h3:not(.tt-host *){font-size: 20px;}
+#room-root h4:not(.tt-host *){font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--violet); font-weight: 400; margin: 1em 0 .3em;}
+#room-root section:not(.tt-host *){border-top: 1px solid var(--line); padding-top: 4px; margin-top: 8px;}
+#room-root p:not(.tt-host *), #room-root li:not(.tt-host *), #room-root label:not(.tt-host *), #room-root small:not(.tt-host *){font-size: 15px;}
+#room-root small:not(.tt-host *){color: var(--muted);}
+#room-root button:not(.tt-host *){font: inherit; font-weight: 600; min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; margin: 2px; transition: background .2s, border-color .2s;}
+#room-root button:hover:not(:disabled):not(.tt-host *){background: var(--card);}
+#room-root button:disabled:not(.tt-host *){opacity: .45; cursor: default;}
+#room-root button[type="submit"]:not(.tt-host *){background: var(--ink); color: var(--bg);}
+#room-root button[type="submit"]:hover:not(:disabled):not(.tt-host *){background: var(--violet); border-color: var(--violet);}
+#room-root input:not(.tt-host *), #room-root select:not(.tt-host *), #room-root textarea:not(.tt-host *){font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; min-height: 40px; max-width: 100%;}
+#room-root input:focus:not(.tt-host *), #room-root select:focus:not(.tt-host *), #room-root textarea:focus:not(.tt-host *), #room-root button:focus-visible:not(.tt-host *){outline: 2px solid var(--violet); outline-offset: 2px;}
+#room-root input[type="checkbox"]:not(.tt-host *), #room-root input[type="radio"]:not(.tt-host *){min-height: 0; accent-color: var(--violet);}
+#room-root label:not(.tt-host *){display: inline-block; margin: 6px 10px 6px 0;}
+#room-root label input:not([type="checkbox"]):not(.tt-host *), #room-root label select:not(.tt-host *), #room-root label textarea:not(.tt-host *){display: block; margin-top: 4px;}
+#room-root textarea:not(.tt-host *){width: 100%;}
+#room-root fieldset:not(.tt-host *){border: 1px solid var(--line); border-radius: 14px; margin: 10px 0; padding: 10px 14px;}
+#room-root legend:not(.tt-host *){font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--violet); padding: 0 6px;}
+#room-root details:not(.tt-host *){border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; margin: 8px 0; background: var(--card);}
+#room-root summary:not(.tt-host *){cursor: pointer; font-weight: 600;}
+#room-root ul:not(.tt-host *), #room-root ol:not(.tt-host *){padding-left: 22px;}
+#room-root [role="alert"]:not(.tt-host *){color: var(--bad); font-weight: 600;}
+#room-root div[style*="border: 1px solid"]:not(.tt-host *){background: var(--card); border-radius: 16px !important; border-color: var(--line) !important; padding: 12px !important;}
+#room-root .auth-links:not(.tt-host *){text-align:center;font-size:14px;margin:10px 0 0}
+#room-root .auth-links a:not(.tt-host *){color:var(--ice)}
+#room-root .room-tabs:not(.tt-host *){display:flex;gap:6px;margin:16px 0 12px;flex-wrap:wrap}
+#room-root .room-tabs button:not(.tt-host *){min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 16px;cursor:pointer}
+#room-root .room-tabs button.on:not(.tt-host *){background:var(--ice);color:var(--bg);border-color:var(--ice)}
+#room-root .home-room:not(.tt-host *){margin:0 0 8px}
+#room-root .room-tabs:not(.tt-host *){align-items:center}
+#room-root .room-who:not(.tt-host *){margin-left:auto;color:var(--muted);font-size:14px}
+
+#room-root .lesson-pic{margin:10px 0;background:#fff;border-radius:12px;padding:8px;max-width:520px}
+#room-root .lesson-pic svg{width:100%;height:auto;display:block}
+#room-root .lesson-pic figcaption{color:#333;font-size:13px;margin-top:4px}
+#room-root .tt-host{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}

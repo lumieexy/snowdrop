@@ -1,4 +1,4 @@
-import { Component, ReactNode, useEffect, useState } from "react";
+import { Component, ReactNode, useEffect, useRef, useState } from "react";
 import { Authenticated, Unauthenticated, useConvexAuth } from "convex/react";
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/username-password";
@@ -172,6 +172,41 @@ function TutorSettings() {
 
 // One lesson topic: the hook, learn cards, worked examples and tutor notes.
 type Topic = { id: string; title: string; data: any };
+// Lesson pictures are inline SVG from the imported lessons; strip anything that could run.
+const cleanSvg = (svg: unknown) =>
+  String(svg ?? "")
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|xlink:href)\s*=\s*("|')\s*javascript:[^"']*\2/gi, "");
+
+function Pic({ svg, cap }: { svg?: unknown; cap?: unknown }) {
+  if (typeof svg !== "string" || !svg.trim().startsWith("<svg")) return null;
+  return (
+    <figure className="lesson-pic">
+      <div dangerouslySetInnerHTML={{ __html: cleanSvg(svg) }} />
+      {cap ? <figcaption>{String(cap)}</figcaption> : null}
+    </figure>
+  );
+}
+
+// A toolbox tool inside a lesson. The toolkit page has already loaded every tool (window.TT).
+function LessonTool({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const tool = (window as unknown as { TT?: { tools?: Record<string, { name: string; mount: (el: HTMLElement) => void }> } }).TT?.tools?.[id];
+  useEffect(() => {
+    if (open && tool && host.current) { host.current.innerHTML = ""; tool.mount(host.current); }
+  }, [open, tool]);
+  if (!tool) return <p><a href={"/#t/" + id}>Open the {id} tool</a></p>;
+  return (
+    <div className="lesson-tool">
+      <button type="button" onClick={() => setOpen(!open)}>{open ? "Close" : "Try"} {tool.name}</button>
+      {open ? <div ref={host} className="tt-host" /> : null}
+    </div>
+  );
+}
+
 function TopicView({ t }: { t: Topic }) {
   const d = t.data ?? {};
   const list = (xs: unknown) => (Array.isArray(xs) ? xs : []);
@@ -181,11 +216,12 @@ function TopicView({ t }: { t: Topic }) {
       {d.hook ? <p><em>{String(d.hook)}</em></p> : null}
       {list(d.bigIdea).length ? <><h4>Big ideas</h4><ul>{list(d.bigIdea).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
       {list(d.learn).map((c: any, i: number) => (
-        <div key={i}><b>{String(c?.h ?? "")}</b><p>{String(c?.p ?? "")}</p></div>
+        <div key={i}><b>{String(c?.h ?? "")}</b><p>{String(c?.p ?? "")}</p><Pic svg={c?.svg} cap={c?.cap} /></div>
       ))}
       {list(d.examples).length ? <><h4>Worked examples</h4>{list(d.examples).map((e: any, i: number) => (
-        <div key={i}><p>{String(e?.q ?? "")}</p><ol>{list(e?.steps).map((st, j) => <li key={j}>{String(st)}</li>)}</ol><p><b>Answer:</b> {String(e?.answer ?? "")}</p></div>
+        <div key={i}><p>{String(e?.q ?? "")}</p><Pic svg={e?.svg} /><ol>{list(e?.steps).map((st, j) => <li key={j}>{String(st)}</li>)}</ol><p><b>Answer:</b> {String(e?.answer ?? "")}</p></div>
       ))}</> : null}
+      {list(d.tools).length ? <><h4>Try it</h4>{list(d.tools).map((id) => <LessonTool key={String(id)} id={String(id)} />)}</> : null}
       {list(d.words).length ? <p><b>Key words:</b> {list(d.words).map(String).join(", ")}</p> : null}
       {list(d.remember).length ? <><h4>Remember</h4><ul>{list(d.remember).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
       {d.tutor?.goals ? <><h4>Tutor notes: goals</h4><ul>{list(d.tutor.goals).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
