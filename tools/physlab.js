@@ -658,7 +658,89 @@
 
   const GROUPS = { Measurement: ['inst', 'dens'], Mechanics: ['pend', 'hooke', 'mom'], Thermal: ['shc'], 'Light & waves': ['refr', 'crit', 'sound'], Electricity: ['ohm'] };
   const SEEDS = { inst: 3, dens: 5, pend: 7, hooke: 11, mom: 13, shc: 17, refr: 19, crit: 23, sound: 29, ohm: 31 };
-  pl.points = (def, S) => S.rows.map(w => ({ x: def.graph.x(w), y: def.graph.y(w), out: !!(def.graph.out && def.graph.out(w)) }));
+  // ---- Experimental errors a teacher can switch on. Pure: rows in → new rows out (the rows passed in are never changed). ----
+  const KIND = pl.errorKinds = { systematic: 'Systematic', random: 'Random', mistake: 'Mistake (anomaly)' };
+  const rd = (v, q) => +(Math.round(v / q) * q).toFixed(6);
+  const hash = s => { let h = 2166136261; for (let k = 0; k < s.length; k++) h = Math.imul(h ^ s.charCodeAt(k), 16777619); return h >>> 0; };
+  // each: change every row (except skipped ones); one: change a single row, picked by a seeded draw so it stays put as rows are added.
+  const each = (fn, skip) => (rows, v, R) => rows.map((w, k) => { if (skip?.(w)) return w; const o = { ...w }; fn(o, v, R(k, 0)); return o; });
+  const one = (salt, fn, ok = () => true) => (rows, v, R) => {
+    let j = -1, b = 2; rows.forEach((w, k) => { const u = R(k, salt)(); if (ok(w) && u < b) { b = u; j = k; } });
+    return rows.map((w, k) => { if (k !== j) return w; const o = { ...w }; fn(o, v); return o; });
+  };
+  const sys = (id, name, sizes, unit, fn, effect, fix, same, skip) => ({ id, name, kind: 'systematic', sizes, unit, all: each(fn, skip), effect, fix, same });
+  // Errors every practical has. c: f = measured fields, link = field moved with f[0], sd/q = noise size and resolution,
+  // mis = how one reading is misread, u = [field, factor, column] for a wrong unit, p = [field, step, column, decimals] for wrong precision.
+  const common = c => [
+    { id: 'noise', name: c.nn || 'Random reading errors', kind: 'random', same: 'scatter', sizes: [1, 3], sl: v => v > 1 ? 'large' : 'small',
+      all: each((w, v, r) => c.f.forEach((k, n) => { const d = pl.noise(r, c.sd * v); w[k] = rd(w[k] + d, c.q); if (!n && c.link) w[c.link] = rd(w[c.link] + d, c.q); }), c.skip),
+      effect: 'Readings fall randomly on both sides of the true value, so the points scatter about the best-fit line. The gradient is still right on average but less reliable.',
+      fix: 'Repeat each reading and average; take more readings over a wide range and use a best-fit line.' },
+    { id: 'anomaly', name: 'One reading misread (anomaly)', kind: 'mistake', sizes: [1], all: c.anom || one(1, c.mis, w => !c.skip?.(w)),
+      effect: 'One reading does not fit the pattern; on a graph it lies far off the line and, if included, pulls the best-fit line and gradient away. Tap Exclude in the table to leave it out.',
+      fix: 'Check each reading as you go and repeat any that does not fit the pattern.' },
+    ...(c.u ? [{ id: 'units', name: 'One reading written in the wrong unit', kind: 'mistake', sizes: [1],
+      all: one(2, w => { w[c.u[0]] *= c.u[1]; w._c = [c.u[2], pl.sf(w[c.u[0]], 3)]; }, w => !c.skip?.(w) && w[c.u[0]] !== 0),
+      effect: 'One value is 10, 100 or 1000 times too big or small, so it lands far off the graph.',
+      fix: 'Put the unit in the column heading and record every value in that unit.' }] : []),
+    { id: 'precision', name: 'One reading recorded to the wrong precision', kind: 'mistake', sizes: [1],
+      all: one(3, w => { w[c.p[0]] = rd(w[c.p[0]], c.p[1]); w._c = [c.p[2], f(w[c.p[0]], c.p[3])]; }, w => !c.skip?.(w)),
+      effect: 'One value has fewer decimal places than the instrument gives: it is less precise and inconsistent with the rest of the column.',
+      fix: 'Record every reading to the precision of the instrument, and the whole column to the same decimal places.' }
+  ];
+  const LATE = 'The same person starts and stops the watch at a clear signal; time 20 and divide; take the result from the gradient.';
+  const ZERO = 'Check the meters read zero before switching on; adjust the zero screw or subtract the zero error.';
+  const ET = pl.errorTypes = {
+    inst: [sys('zero', 'Zero error not corrected', [-0.04, -0.02, 0.02, 0.04], 'cm or mm', (w, v) => { w.R = r2(w.R + v); }, 'Every object reading is off by the same amount, so the corrected size is wrong by that amount. Averaging repeats does not remove it.', 'Close the jaws (or spindle) with nothing between them, record the zero error and subtract it from every reading.', 'shift', w => w.zero),
+      ...common({ f: ['R'], skip: w => w.zero, sd: 0.01, q: 0.01, mis: w => { w.R = r2(w.R + 0.5); }, u: ['R', 10, 1], p: ['R', 0.1, 1, 1] })],
+    pend: [{ ...sys('bobtop', 'Length measured to the top of the bob', [0.01, 0.02], 'm', (w, v) => { w.l = +(w.l - v).toFixed(3); }, 'Every l is too short by the bob radius, so the T²–l line shifts sideways and misses the origin. The gradient, and so g, is unchanged.', 'Measure to the centre of the bob: string length + radius (radius from vernier calipers).', 'shift'), sl: v => `radius ${+(v * 100).toFixed(1)} cm` },
+      { ...sys('worn', 'Metre rule with a worn end', [0.005, 0.01], 'm', (w, v) => { w.l = +(w.l + v).toFixed(3); }, 'The scale starts a little in from the end, so every l is too long by the same amount: the line shifts sideways, the gradient (g) is unchanged.', 'Measure from a mark on the scale (e.g. 10.0 cm) and subtract, never from the worn end.', 'shift'), sl: v => `scale starts at ${+(v * 100).toFixed(1)} cm` },
+      sys('late', 'Stopwatch started late (reaction time)', [0.2, 0.4], 's', (w, v) => { w.t1 = r2(w.t1 - v); w.t2 = r2(w.t2 - v); }, 'Every time is too short by the same amount, so every T² is a little small and the line shifts down. Over 20 oscillations (≈ 28 s) this is under 1 %, so g hardly changes.', 'Start and stop as the bob passes the fiducial mark. ' + LATE, 'shift'),
+      { id: 'one', name: 'Timed 1 oscillation (× 20) instead of 20', kind: 'random', same: 'scatter', sizes: [1], all: each((w, v, r) => { w.t1 = r2(w.t1 + pl.noise(r, 2)); w.t2 = r2(w.t2 + pl.noise(r, 2)); }), effect: 'Reaction time (0.1–0.2 s) is over 10 % of one swing, and × 20 multiplies it: the points scatter widely and g is unreliable.', fix: 'Time 20 oscillations and divide by 20; repeat and average.' },
+      ...common({ f: ['t1', 't2'], sd: 0.15, q: 0.01, nn: 'Reaction-time scatter', mis: w => { w.t1 = r2(w.t1 * 19 / 20); w.t2 = r2(w.t2 * 19 / 20); }, u: ['l', 100, 0], p: ['t1', 1, 1, 0] })],
+    hooke: [sys('parallax', 'Parallax: eye not level with the pointer', [-0.4, 0.4], 'cm', (w, v) => { w.Lr = r2(w.Lr + v); w.x = r2(w.x + v); }, 'The loaded readings are all off by the same amount (the unloaded one was read at eye level), so the points shift sideways together: the line misses the origin, but k from the gradient is (almost) unchanged.', 'Read with your eye level with the pointer; a mirror behind the scale helps.', 'shift', w => w.F === 0),
+      { ...sys('limit', 'Spring loaded beyond its limit of proportionality', [4, 3], 'N', (w, v) => { const e = 1.4 * (Math.max(0, w.F - v) ** 1.6 - Math.max(0, w.F - 6) ** 1.6); w.Lr = rd(w.Lr + e, 0.1); w.x = rd(w.x + e, 0.1); }, 'Above the limit the extension grows faster than the load, so the top points curve away. Used in the best-fit line, they make k too small.', 'Use only the straight part of the graph; unload and check the spring returns to its original length.'), sl: v => `limit at ${v} N` },
+      ...common({ f: ['x'], link: 'Lr', skip: w => w.F === 0, sd: 0.15, q: 0.1, mis: w => { w.x = r2(w.x + 1); w.Lr = r2(w.Lr + 1); }, u: ['x', 10, 2], p: ['x', 1, 2, 0] })],
+    dens: [sys('tare', 'Balance not zeroed (zero error)', [-1, -0.5, 0.5, 1], 'g', (w, v) => { w.m = rd(w.m + v, 0.1); }, 'Every mass is off by the same amount: the m–V line shifts up or down (intercept) but its gradient, the density, is unchanged. ρ = m ÷ V for one stone is wrong, worst for small stones.', 'Check the balance reads 0.0 g (press tare) before weighing.', 'shift'),
+      ...common({ f: ['V2'], sd: 0.5, q: 0.5, mis: w => { w.V2 += 3; }, u: ['m', 0.001, 1], p: ['m', 1, 1, 0] })],
+    mom: [sys('pivot', 'Rule not pivoted at its centre of gravity', [-1, -0.5, 0.5, 1], 'cm', (w, v) => { w.d1 = rd(w.d1 + v, 0.1); }, "The rule's own weight adds the same extra moment every time, so every d₁ is off by the same amount: the intercept changes, the gradient (M = 50 × gradient) does not. M from one reading is wrong.", 'Balance the rule alone first and put the pivot exactly at that point.', 'shift'),
+      ...common({ f: ['d1'], sd: 0.3, q: 0.1, mis: w => { w.d1 = rd(w.d1 + 3, 0.1); }, u: ['d1', 10, 1], p: ['d1', 1, 1, 0] })],
+    shc: [{ id: 'loss', name: 'Heat lost to the surroundings (no insulation)', kind: 'systematic', sizes: [1, 2], sl: v => v > 1 ? 'a lot' : 'some',
+      all: (rows, v) => { // extra loss h = 0.5v W/°C: each rise becomes rise × (1 − e^−x) ÷ x, x = h t ÷ (m c)
+        const z = rows.find(w => w.t === 0), F = pl.fitLine(rows.map(w => [w.t, w.th])), th0 = z ? z.th : F ? F.c : rows[0]?.th;
+        return rows.map(w => { const x = 0.5 * v * w.t / (SH.m * SH.c), g = x ? (1 - Math.exp(-x)) / x : 1; return { ...w, th: rd(th0 + (w.th - th0) * g, 0.5) }; });
+      },
+      effect: 'Some of the energy supplied leaks away, so the temperature rises more slowly and the graph curves over. The gradient is too small, so c = VI ÷ (m × gradient) comes out too BIG.', fix: 'Wrap the block in insulation (lagging); keep the run short or start as far below room temperature as you finish above.' },
+      sys('therm', 'Thermometer not calibrated', [-2, -1, 1, 2], '°C', (w, v) => { w.th = rd(w.th + v, 0.5); }, 'Every temperature is off by the same amount: the line shifts up or down but the gradient, and so c, is unchanged. A single temperature is wrong.', 'Check the thermometer in melting ice (0 °C); use temperature CHANGES, which cancel the offset.', 'shift'),
+      ...common({ f: ['th'], sd: 0.4, q: 0.5, mis: w => { w.th += 5; }, u: ['t', 1 / 60, 0], p: ['th', 1, 1, 0] })],
+    refr: [sys('normal', 'Normal drawn at the wrong angle', [-4, 4], '°', (w, v) => { w.r = Math.round(w.r + pl.snell(w.i + v, NG) - pl.snell(w.i, NG) - v); }, 'Both angles are measured from a tilted line, so i and r are wrong by different amounts: the sin i–sin r line misses the origin and n from the gradient is wrong.', 'Draw the normal with a set square at 90° to the surface of the block.'),
+      ...common({ f: ['r'], sd: 0.6, q: 1, nn: 'Pins not in line / ray marked roughly', mis: w => { w.r = 90 - w.r; }, p: ['r', 5, 1, 0] })],
+    crit: [sys('aim', 'Ray not aimed at the centre of the flat face', [-2, 2], '°', (w, v) => { w.e = pl.emerge(w.th + v, NG); }, 'The ray bends at the curved face, so the angle at the flat face is not the one recorded: the critical angle found is off by the same amount every time, and n = 1 ÷ sin c is wrong.', 'Mark the centre of the flat face and check the ray enters along a radius (it does not bend at the curved side).'),
+      ...common({ f: ['th'], sd: 0.6, q: 0.1, nn: 'Faint grazing ray judged roughly', p: ['th', 1, 0, 0],
+        anom: rows => { const j = rows.reduce((b, w, k) => w.e != null && (b < 0 || w.th > rows[b].th) ? k : b, -1); return rows.map((w, k) => k === j ? { ...w, e: null } : w); } })],
+    sound: [sys('late', 'Stopwatch started late (reaction time)', [0.2, 0.5], 's', (w, v) => { w.t = r2(w.t - v); }, 'Every time is short by the same amount: the 2d–t line shifts sideways (intercept) but its gradient, the speed, is unchanged. v = 2d ÷ t from one reading is too big.', LATE, 'shift'),
+      sys('dist', 'Distance to the wall measured wrongly', [-5, 5], 'm', (w, v) => { w.d += v; }, 'Every distance is off by the same amount: the line shifts up or down but its gradient (the speed) is unchanged. A single v = 2d ÷ t is wrong.', 'Measure d with a long tape from where you stand to the wall, checking the tape starts at 0.', 'shift'),
+      { id: 'one', name: 'Timed 1 echo (× 20) instead of 20', kind: 'random', same: 'scatter', sizes: [1], all: each((w, v, r) => { w.t = r2(w.t + pl.noise(r, 1.5)); }), effect: 'Reaction time (≈ 0.2 s) is a big fraction of one echo (≈ 0.3–0.9 s), so the times scatter widely and the speed is unreliable.', fix: 'Time 20 echo intervals and divide by 20; repeat and average.' },
+      ...common({ f: ['t'], sd: 0.15, q: 0.01, nn: 'Reaction-time scatter', mis: w => { w.t = r2(w.t + 2); }, p: ['t', 1, 2, 0] })],
+    ohm: [sys('zeroA', 'Ammeter zero error', [-0.02, 0.02], 'A', (w, v) => { w.I = rd(w.I + v, 0.001); }, 'Every current is off by the same amount: the I–V line shifts up or down and misses the origin, but its gradient (R = 1 ÷ gradient) is unchanged. R = V ÷ I from one reading is wrong, worst at small currents.', ZERO, 'shift'),
+      sys('zeroV', 'Voltmeter zero error', [-0.1, 0.1], 'V', (w, v) => { w.V = rd(w.V + v, 0.01); }, 'Every voltage is off by the same amount: the I–V line shifts sideways and misses the origin, but its gradient (R = 1 ÷ gradient) is unchanged. R = V ÷ I from one reading is wrong.', ZERO, 'shift'),
+      ...common({ f: ['I'], sd: 0.004, q: 0.001, mis: w => { w.I = rd(w.I + 0.1, 0.001); }, u: ['I', 1000, 1], p: ['I', 0.1, 1, 1] })]
+  };
+  pl.errSize = (e, v) => e.sl ? e.sl(v) : `${v > 0 ? '+' : ''}${v} ${e.unit}`.replace('-', '−');
+  // errors = { errorId: size }; an error is on when its id is present. Same seed → same readings.
+  pl.applyErrors = (id, rows, errors, seed = 1) => {
+    const keys = rows.map(w => hash(JSON.stringify(w, (k, v) => k === 'ex' ? undefined : v)));
+    const R = (k, salt) => pl.rng((keys[k] ^ Math.imul(seed + 1, 2654435761) ^ Math.imul(salt + 1, 40503)) >>> 0);
+    return (ET[id] || []).reduce((out, e) => errors && errors[e.id] != null && errors[e.id] !== false ? e.all(out, +errors[e.id], R) : out, rows);
+  };
+  // Spot the error: one hidden error (at its biggest size) and four options; only one option can explain the results.
+  pl.spot = (id, r = Math.random) => {
+    const T = ET[id], e = T[Math.floor(r() * T.length)], big = Math.max(...e.sizes.map(Math.abs)), vs = e.sizes.filter(s => Math.abs(s) === big);
+    const shuf = a => { a = [...a]; for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+    const opts = [e]; shuf(T).forEach(o => { if (opts.length < 4 && !opts.some(p => p === o || (p.same && p.same === o.same))) opts.push(o); });
+    return { id: e.id, v: vs[Math.floor(r() * vs.length)], kind: e.kind, opts: shuf(opts).map(o => o.id) };
+  };
+  pl.points = (def, S) => S.rows.map(w => ({ x: def.graph.x(w), y: def.graph.y(w), out: !!(w.ex || (def.graph.out && def.graph.out(w))) }));
   const on = (v, S) => typeof v === 'function' ? v(S) : v;
 
   // ---- The bench ----
@@ -666,7 +748,7 @@
     name: 'Physics lab', subject: 'Physics', level: 'Sec 1–4',
     blurb: 'Do the O-level practical experiments on a virtual bench: take readings from real-looking instruments, fill the results table, plot the graph with a best-fit line and gradient, and learn the precautions and sources of error.',
     mount(el) {
-      const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, seeds = { ...SEEDS };
+      const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, seeds = { ...SEEDS }, errsBy = {};
       el.innerHTML = `<style>
         .pl-svg{width:100%;display:block;border:1px solid var(--line);border-radius:18px;background:linear-gradient(#fdfdff,#f2f4f9);user-select:none;-webkit-user-select:none}
         .pl-drag{touch-action:none}.pl-svg text{font:700 12px Nunito,system-ui,sans-serif;fill:#16181f}.pl-svg .pl-dim{opacity:.62;font-weight:600}
@@ -674,11 +756,14 @@
         .pl-tab{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.pl-tab th,.pl-tab td{padding:5px 8px;border:1px solid var(--line);text-align:center}.pl-tab th{background:var(--soft);font-weight:800}
         .pl-read{font-weight:700;margin:10px 0 6px;min-height:2.6em}.pl-g{margin-top:10px}.pl-card h4{margin:.7em 0 .2em}.pl-card ul,.pl-card ol{margin:.2em 0;padding-left:1.3em}
         .pl-ask{align-items:center}.pl-ask input{max-width:8em}.pl-title{margin:12px 0 6px}
+        .pl-badge{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-weight:700;margin:6px 0}
+        .pl-errs summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800}.pl-erow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+        .pl-erow label{display:flex;align-items:center;gap:10px;min-height:44px;flex:1 1 15em}.pl-erow input{width:22px;height:22px}.pl-erow select{min-height:44px}
       </style><div id="pl-groups">${Object.entries(GROUPS).map(([g, ids]) => `<div class="pl-grp"><span class="pl-gh">${g}</span><div class="chips">${ids.map(id => `<button class="chip" data-lab="${id}">${L[id].name}</button>`).join('')}</div></div>`).join('')}</div><div id="pl-body"></div>`;
       const body = el.querySelector('#pl-body');
       let run = 0;
       const open = id => {
-        const tok = ++run, def = L[id], S = def.init(pl.rng(seeds[id]));
+        const tok = ++run, def = L[id], S = def.init(pl.rng(seeds[id])), E = errsBy[id] = errsBy[id] || {}, ET_ = ET[id];
         S.rows = []; S.still = still; def.prep?.(S);
         if (def.graph) { const a = def.auto(S); S.rows = a.filter((_, k) => k % 2 === 0).slice(0, 3); } // start with a few readings so the graph is not empty
         el.querySelectorAll('[data-lab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lab === id));
@@ -687,22 +772,34 @@
             <div id="pl-read" class="pl-read" aria-live="polite"></div><div id="pl-ctl">${def.ctl(S)}</div>
             ${def.ask ? `<div class="row pl-ask"><label for="pl-ask" id="pl-askl"></label><input id="pl-ask" inputmode="decimal" autocomplete="off"><button id="pl-askb">Check my reading</button></div><p id="pl-askr" aria-live="polite"></p>` : ''}
             <div class="row"><button class="pri" id="pl-rec">Record reading</button><button id="pl-auto">Auto-fill</button><button id="pl-clr">Clear table</button><button id="pl-new">New apparatus</button></div><p id="pl-msg" class="note" aria-live="polite"></p></div>
-          <div class="panel"><b>Results</b><div class="scroll"><table class="pl-tab" id="pl-tab"></table></div>
-            ${def.graph ? '<svg id="pl-g" class="pl-svg pl-g" viewBox="0 0 420 300" role="img" aria-label="Graph of the results with a best-fit line"></svg>' : ''}<div id="pl-res"></div></div></div>
+          <div class="panel"><b>Results</b> <span id="pl-badge" class="pl-badge">Errors may be switched on — can you spot them?</span><div class="scroll"><table class="pl-tab" id="pl-tab"></table></div>
+            ${def.graph ? '<svg id="pl-g" class="pl-svg pl-g" viewBox="0 0 420 300" role="img" aria-label="Graph of the results with a best-fit line"></svg>' : ''}<div id="pl-res"></div>
+            <div class="tt-teacher"><details class="pl-errs"><summary>Set errors (teacher)</summary>
+              <p class="note">Switch on realistic experimental errors. They change the recorded readings, table and graph. Students only see “Errors may be switched on”.</p>
+              ${ET_.map(e => `<div class="pl-erow"><label><input type="checkbox" data-err="${e.id}"${e.id in E ? ' checked' : ''}>${e.name} <small>(${KIND[e.kind]})</small></label>${e.sizes.length > 1 ? `<select data-es="${e.id}" aria-label="Size: ${e.name}">${e.sizes.map(v => `<option value="${v}"${E[e.id] === v ? ' selected' : ''}>${pl.errSize(e, v)}</option>`).join('')}</select>` : ''}</div>`).join('')}
+              <div class="row"><button id="pl-eoff">Switch all off</button></div>
+              <details class="pl-errs"><summary>What these errors do</summary><p class="note">A <b>systematic</b> error pushes every reading the same way. A constant offset (zero error, parallax, reaction time, a worn rule) moves the line up, down or sideways, changing the intercept but NOT the gradient: values from the gradient (g, k, n, ρ, M, v, R, c) are unaffected, while values from a single reading are off. Repeating does not help; checking the zero, eye level and method does. <b>Random</b> errors scatter points on both sides of the best-fit line; repeating and averaging, and a graph, reduce them. <b>Mistakes</b> give an anomalous point: students tap Exclude in the table to leave it out of the best-fit line.</p>
+                <ul>${ET_.map(e => `<li><b>${e.name}</b> (${KIND[e.kind]}): ${e.effect} <i>Reduce it:</i> ${e.fix}</li>`).join('')}</ul></details></details></div></div></div>
           <div class="split"><div class="card pl-card"><b>Aim</b><p>${def.aim}</p><h4>Method</h4><ol>${li(def.method)}</ol><h4>Precautions</h4><ul>${li(def.prec)}</ul><h4>Sources of error</h4><ul>${li(def.err)}</ul><p class="note">${def.see}</p></div>
             <div class="card"><b>Challenge</b><p id="pl-q">Press New challenge.</p><label for="pl-a">Answer</label><input id="pl-a" inputmode="decimal" autocomplete="off">
-              <div class="row"><button class="pri" id="pl-cn">New challenge</button><button id="pl-cc">Check</button><button id="pl-cs">Show working</button></div><p id="pl-cr" aria-live="polite"></p></div></div>`;
+              <div class="row"><button class="pri" id="pl-cn">New challenge</button><button id="pl-cc">Check</button><button id="pl-cs">Show working</button></div><p id="pl-cr" aria-live="polite"></p></div></div>
+          <div class="card"><b>Spot the error</b><p>Get a fresh set of results with one hidden experimental error. Study the table and graph: which error caused them, and what kind is it?</p>
+            <div class="row"><button class="pri" id="pl-sn">New mystery results</button><button id="pl-se">Back to my results</button></div><div id="pl-sq"></div><p id="pl-sr" aria-live="polite"></p></div>`;
         const $ = k => el.querySelector('#' + k), app = $('pl-app');
         const msg = (t, ok) => { $('pl-msg').textContent = t; $('pl-msg').className = ok == null ? 'note' : ok ? 'ok' : 'bad'; };
         const c = {
           el, $, msg, on: (sel, fn) => el.querySelectorAll('#pl-ctl ' + sel).forEach(b => { b.onclick = () => fn(b); }),
           draw() { app.innerHTML = DEFS + def.svg(S); $('pl-read').innerHTML = def.readout(S); def.sync?.(S, c); if (def.ask) $('pl-askl').textContent = def.ask(S).label; },
           render() {
-            const cols = on(def.cols, S);
-            $('pl-tab').innerHTML = `<tr>${cols.map(h => `<th>${h}</th>`).join('')}</tr>` + (S.rows.length ? S.rows.map(w => `<tr>${def.cells(w, S).map(x => `<td>${x}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${cols.length}" class="note">No readings yet: press Record reading.</td></tr>`);
+            // What the student "recorded": the true readings with any switched-on errors (or the mystery error) applied.
+            const cols = on(def.cols, S), gx = def.graph ? 1 : 0, V = { ...S, rows: pl.applyErrors(id, S.rows, S.myst ? { [S.myst.id]: S.myst.v } : E, seeds[id]) };
+            $('pl-tab').innerHTML = `<tr>${cols.map(h => `<th>${h}</th>`).join('')}${gx ? '<th>On graph</th>' : ''}</tr>` + (V.rows.length ? V.rows.map((w, k) => { const t = def.cells(w, V); if (w._c) t[w._c[0]] = w._c[1]; return `<tr>${t.map(x => `<td>${x}</td>`).join('')}${gx ? `<td><button data-x="${k}" aria-pressed="${!!w.ex}">${w.ex ? 'Put back' : 'Exclude'}</button></td>` : ''}</tr>`; }).join('') : `<tr><td colspan="${cols.length + gx}" class="note">No readings yet: press Record reading.</td></tr>`);
+            $('pl-tab').querySelectorAll('[data-x]').forEach(b => { b.onclick = () => { const w = S.rows[+b.dataset.x]; w.ex = !w.ex; c.render(); }; });
             let F = null;
-            if (def.graph) { const G = pl.graph(pl.points(def, S), { ...def.graph, fit: on(def.graph.fit, S), curve: on(def.graph.curve, S) }); $('pl-g').innerHTML = G.svg; F = G.fit; }
-            $('pl-res').innerHTML = def.result(S, F) || (def.graph ? '<p class="note">Record at least two readings to draw the best-fit line.</p>' : '');
+            if (def.graph) { const G = pl.graph(pl.points(def, V), { ...def.graph, fit: on(def.graph.fit, S), curve: on(def.graph.curve, S) }); $('pl-g').innerHTML = G.svg; F = G.fit; }
+            $('pl-res').innerHTML = def.result(V, F) || (def.graph ? '<p class="note">Record at least two readings to draw the best-fit line.</p>' : '');
+            $('pl-badge').style.display = Object.keys(E).length && !S.myst ? '' : 'none';
+            $('pl-se').style.display = S.myst ? '' : 'none';
           },
           refresh() { c.draw(); c.render(); }
         };
@@ -728,6 +825,28 @@
           const ok = Math.abs(v - ch.a) <= (ch.abs ?? Math.abs(ch.a) * 0.015);
           r.className = ok ? 'ok' : 'bad'; r.textContent = isNaN(v) ? 'Type a number first.' : ok ? `Correct: ${pl.sf(ch.a)} ${ch.unit}. ${ch.work}` : `Not yet. ${ch.hint}`;
         };
+        // Teacher: set errors
+        const setErrs = () => { el.querySelectorAll('[data-err]').forEach(b => { const e = ET_.find(o => o.id === b.dataset.err), s = el.querySelector(`[data-es="${e.id}"]`); if (b.checked) E[e.id] = s ? +s.value : e.sizes[0]; else delete E[e.id]; }); c.render(); };
+        el.querySelectorAll('[data-err],[data-es]').forEach(i => { i.onchange = setErrs; });
+        $('pl-eoff').onclick = () => { el.querySelectorAll('[data-err]').forEach(b => { b.checked = false; }); setErrs(); };
+        // Spot the error
+        let sp = {};
+        $('pl-sn').onclick = () => {
+          if (!S.myst) S.saved = S.rows;
+          S.myst = pl.spot(id); S.rows = def.auto(S); sp = {};
+          $('pl-sq').innerHTML = `<p>Which error caused these results?</p><div class="row" role="group" aria-label="Which error">${S.myst.opts.map(o => `<button data-so="${o}">${ET_.find(e => e.id === o).name}</button>`).join('')}</div>
+            <p>What kind of error is it?</p><div class="seg" role="group" aria-label="Kind of error">${Object.entries(KIND).map(([k, t]) => `<button data-sk="${k}">${t}</button>`).join('')}</div><div class="row"><button class="pri" id="pl-sc">Check</button></div>`;
+          $('pl-sq').querySelectorAll('[data-so],[data-sk]').forEach(b => { b.onclick = () => { const k = b.dataset.so ? 'so' : 'sk'; $('pl-sq').querySelectorAll(`[data-${k}]`).forEach(x => x.setAttribute('aria-pressed', x === b)); sp[k] = b.dataset[k]; }; });
+          $('pl-sc').onclick = () => {
+            const r = $('pl-sr'), e = ET_.find(o => o.id === S.myst.id);
+            if (!sp.so || !sp.sk) { r.className = 'bad'; r.textContent = 'Choose an error and a kind first.'; return; }
+            const a = sp.so === e.id, b = sp.sk === e.kind;
+            r.className = a && b ? 'ok' : 'bad';
+            r.textContent = `${a ? 'Right error' : 'Not that one'}: it was “${e.name}”${e.sizes.length > 1 ? ` (${pl.errSize(e, S.myst.v)})` : ''}. ${b ? 'Right kind' : 'Not that kind'}: it is ${KIND[e.kind].toLowerCase()}. ${e.effect} How to reduce it: ${e.fix}`;
+          };
+          $('pl-sr').textContent = ''; msg('Mystery results loaded: one experimental error is hidden in them.'); c.render();
+        };
+        $('pl-se').onclick = () => { S.rows = S.saved || []; S.myst = null; $('pl-sq').innerHTML = ''; $('pl-sr').textContent = ''; msg('Back to your own results.'); c.render(); };
         $('pl-cs').onclick = () => { if (!ch) return; $('pl-cr').className = 'note'; $('pl-cr').textContent = `${ch.work} (answer ${pl.sf(ch.a)} ${ch.unit})`; };
         // Dragging on the apparatus
         if (def.drag) {

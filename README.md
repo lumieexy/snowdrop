@@ -24,7 +24,7 @@ Snowdrop Learning is a website for tuition teachers and their students. Its fron
 - **Science:** circuits, motion, waves, light, moments, the electromagnetic spectrum, radioactivity, heating curves, particles, atoms and the periodic table, bonding, electrolysis, separation techniques, rates, cells, the human body, plants, microscopes and quadrat sampling.
 - **Computing:** a Python lab, binary, logic gates, algorithms, flowcharts, pixels and file size, and spreadsheet formulas.
 - **Rules:** Fleming's left- and right-hand rules, the grip rule and Lenz's law; order of operations, divisibility, indices, angle rules, surds and circle properties; solubility, the reactivity series, oxidation states and the tests for ions and gases; DNA base pairing, surface area to volume, osmosis, energy in food chains and inheritance ratios.
-- **Labs:** a Physics lab (vernier and micrometer, pendulum, Hooke's law, density, moments, heat capacity, refraction, critical angle, speed of sound, I–V graphs), a Chemistry lab (gas, cation and anion tests, titration, preparing salts, rates, chromatography), a Biology lab (food tests, enzymes, osmosis, photosynthesis, transpiration, respiration) and a Circuit lab with resistors.
+- **Labs:** a Physics lab (vernier and micrometer, pendulum, Hooke's law, density, moments, heat capacity, refraction, critical angle, speed of sound, I–V graphs), a Chemistry lab (gas, cation and anion tests, titration, preparing salts, rates, chromatography), a Biology lab (food tests, enzymes, osmosis, photosynthesis, transpiration, respiration) and a Circuit lab with resistors. Teachers can switch on experimental errors for students to spot.
 - **Classroom:** flashcards, a timer, a name picker, a group maker, dice and spinners, a team scoreboard, exit tickets, a whiteboard and a quiz battle.
 
 ## Teaching with it
@@ -33,7 +33,7 @@ Snowdrop Learning is a website for tuition teachers and their students. Its fron
 - **Mini player** shrinks a tool into a small window you can drag and resize, and keeps it running while you use the rest of the site.
 - **Pop out** (Chrome or Edge on a computer) opens a tool in its own always-on-top window. You can move it anywhere, even onto a projector screen.
 - **Slides:** any pre-made lesson or lesson plan becomes a slide deck to present full screen, or to download as a PowerPoint.
-- **Flashcards:** fill in a front and a back for each card, or make a deck from the lessons, your lesson plans or your question bank once signed in.
+- **Flashcards:** picture cards (read a clock, vernier calipers, a measuring cylinder, a circuit symbol and more), or fill in a front and a back for each card, or make a deck from the lessons, your lesson plans or your question bank once signed in.
 
 ## For tutors, students and the owner
 

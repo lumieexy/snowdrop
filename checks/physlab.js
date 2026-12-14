@@ -75,4 +75,78 @@ near(P.fitLine([[0, 1], [2, 5]]).m, 2); // [x, y] pairs also accepted
 // Every challenge generator gives a finite answer and a question.
 for (const id of Object.keys(L)) for (let k = 0; k < 50; k++) { const q = L[id].chal(); assert.ok(isFinite(q.a) && q.q && q.work, id); }
 
+// ---- Teacher-set experimental errors
+const ET = P.errorTypes, ids = Object.keys(L);
+const rowsOf = (id, seed) => { const d = L[id], S = d.init(P.rng(seed)); d.prep?.(S); return { d, S, rows: d.auto(S) }; };
+const fitE = (id, rows) => P.fitLine(P.points(L[id], { rows }).filter(p => !p.out));
+const rms = (id, rows) => { const F = fitE(id, rows), p = P.points(L[id], { rows }).filter(q => !q.out); return Math.sqrt(p.reduce((s, q) => s + (q.y - F.m * q.x - F.c) ** 2, 0) / p.length); };
+assert.deepEqual(ids.sort(), Object.keys(ET).sort(), 'every practical has an error list');
+for (const id of ids) {
+  const { rows } = rowsOf(id, 1), copy = JSON.parse(JSON.stringify(rows));
+  // No errors = old behaviour (same rows, untouched).
+  assert.equal(P.applyErrors(id, rows, {}, 1), rows); assert.equal(P.applyErrors(id, rows, undefined, 1), rows);
+  for (const e of ET[id]) {
+    assert.ok(e.name && e.effect && e.fix && P.errorKinds[e.kind] && e.sizes.length, id + ' ' + e.id);
+    for (const v of e.sizes) {
+      const out = P.applyErrors(id, rows, { [e.id]: v }, 3);
+      assert.equal(out.length, rows.length); assert.notDeepEqual(out, rows, `${id}.${e.id} changes something`);
+      assert.deepEqual(out, P.applyErrors(id, rows, { [e.id]: v }, 3), 'deterministic');
+      assert.ok(P.errSize(e, v));
+    }
+    assert.deepEqual(rows, copy, `${id}.${e.id} must not change the rows passed in`);
+  }
+}
+// Constant offsets shift the intercept, not the gradient.
+const shift = (id, err, v, dx, dy, seed = 2) => {
+  const { rows } = rowsOf(id, seed), A = fitE(id, rows), B = fitE(id, P.applyErrors(id, rows, { [err]: v }, seed));
+  near(B.m, A.m, Math.abs(A.m) * 1e-6); near(B.c - A.c, dy - A.m * dx, 1e-6 * (1 + Math.abs(A.c)));
+};
+shift('dens', 'tare', 1, 0, 1); shift('dens', 'tare', -0.5, 0, -0.5);                  // balance zero error
+shift('ohm', 'zeroA', 0.02, 0, 0.02); shift('ohm', 'zeroV', -0.1, -0.1, 0);              // meter zero errors
+shift('mom', 'pivot', 1, 0, 1); shift('shc', 'therm', -2, 0, -2);                        // c.g. offset, uncalibrated thermometer
+shift('sound', 'late', 0.5, -0.5 / 20, 0); shift('sound', 'dist', 5, 0, 10);             // reaction time, distance
+shift('pend', 'bobtop', 0.02, -0.02, 0); shift('pend', 'worn', 0.01, 0.01, 0);           // length offsets
+{ // Parallax on the loaded readings: same gradient once the (eye-level) unloaded point is left out.
+  const { rows } = rowsOf('hooke', 2), drop = r => r.map(w => w.F === 0 ? { ...w, ex: true } : w);
+  const A = fitE('hooke', drop(rows)), B = fitE('hooke', drop(P.applyErrors('hooke', rows, { parallax: 0.4 }, 2)));
+  near(B.m, A.m, 1e-6); assert.ok(B.c < A.c);
+}
+{ // Zero error on the calipers: every object reading (and so the corrected size) shifts by it; the zero row does not.
+  const { rows } = rowsOf('inst', 2), out = P.applyErrors('inst', rows, { zero: 0.02 }, 2);
+  rows.forEach((w, k) => near(out[k].R - w.R, w.zero ? 0 : 0.02, 1e-9));
+}
+// Stopwatch started late on the pendulum: T² shifts down, g changes by under 3 %.
+{ const { rows } = rowsOf('pend', 2), A = fitE('pend', rows), B = fitE('pend', P.applyErrors('pend', rows, { late: 0.4 }, 2)); assert.ok(B.c < A.c); near(P.gFromGradient(B.m) / P.gFromGradient(A.m), 1, 0.03); }
+// Random noise increases scatter, but the gradient stays right on average.
+for (const [id, err, tol] of [['pend', 'noise', 0.03], ['pend', 'one', 0.08], ['hooke', 'noise', 0.03], ['dens', 'noise', 0.04], ['mom', 'noise', 0.03], ['shc', 'noise', 0.03], ['refr', 'noise', 0.04], ['sound', 'noise', 0.03], ['sound', 'one', 0.08], ['ohm', 'noise', 0.04]]) {
+  let r0 = 0, r1 = 0, m0 = 0, m1 = 0; const N = 30;
+  for (let s = 1; s <= N; s++) { const { rows } = rowsOf(id, s), out = P.applyErrors(id, rows, { [err]: ET[id].find(e => e.id === err).sizes.slice(-1)[0] }, s); r0 += rms(id, rows); r1 += rms(id, out); m0 += fitE(id, rows).m; m1 += fitE(id, out).m; }
+  assert.ok(r1 > 1.5 * r0, `${id}.${err} scatter ${r1 / N} vs ${r0 / N}`); near(m1 / m0, 1, tol);
+}
+// Heat loss makes c too big.
+for (const v of [1, 2]) for (let s = 1; s <= 5; s++) { const { rows } = rowsOf('shc', s); assert.ok(48 / fitE('shc', P.applyErrors('shc', rows, { loss: v }, s)).m > 48 / fitE('shc', rows).m * 1.05, 'heat loss raises c'); }
+// Spring past its limit of proportionality: k from the line comes out too small.
+{ const { rows } = rowsOf('hooke', 3); assert.ok(fitE('hooke', P.applyErrors('hooke', rows, { limit: 4 }, 3)).m < fitE('hooke', rows).m * 0.97); }
+// An anomaly is the point furthest from the line, and excluding it restores the fit.
+for (const id of ['pend', 'dens', 'mom', 'shc', 'refr', 'sound', 'ohm', 'hooke']) for (let s = 1; s <= 10; s++) {
+  const { rows } = rowsOf(id, s), out = P.applyErrors(id, rows, { anomaly: 1 }, s), j = out.findIndex((w, k) => w !== rows[k]);
+  assert.equal(out.filter((w, k) => w !== rows[k]).length, 1, id + ' one anomaly');
+  if (P.points(L[id], { rows: [out[j]] })[0].out) continue; // landed on a point already left out (Hooke, beyond 6 N)
+  // Detectable: of all the points, leaving out the anomaly leaves by far the straightest line (the student's "exclude" test).
+  const left = out.map((w, k) => P.points(L[id], { rows: [w] })[0].out ? Infinity : rms(id, out.map((o, i) => i === k ? { ...o, ex: true } : o)));
+  assert.equal(left.indexOf(Math.min(...left)), j, `${id} seed ${s}: excluding the anomaly fits best`);
+  const ex = out.map((w, k) => k === j ? { ...w, ex: true } : w), m0 = fitE(id, rows).m;
+  assert.ok(rms(id, ex) < rms(id, out) / 2, id + ' excluding it tightens the fit'); near(fitE(id, ex).m / m0, 1, 0.05);
+}
+// Wrong unit: one value 10–1000× off. Wrong precision: shown with fewer decimals.
+{ const { rows } = rowsOf('ohm', 1), out = P.applyErrors('ohm', rows, { units: 1 }, 1), j = out.findIndex((w, k) => w !== rows[k]); near(out[j].I, rows[j].I * 1000, 1e-9); assert.equal(out[j]._c[0], 1); }
+{ const { rows } = rowsOf('inst', 1), out = P.applyErrors('inst', rows, { precision: 1 }, 1), w = out.find((w, k) => w !== rows[k]); assert.match(w._c[1], /^\d+\.\d$/); }
+// Spot the error: exactly one option can be right, for every practical and every draw.
+for (const id of ids) for (let s = 1; s <= 200; s++) {
+  const q = P.spot(id, P.rng(s)), T = ET[id], e = T.find(o => o.id === q.id), O = q.opts.map(o => T.find(x => x.id === o));
+  assert.equal(q.opts.length, 4, id); assert.equal(new Set(q.opts).size, 4); assert.equal(q.opts.filter(o => o === q.id).length, 1);
+  assert.ok(O.every(o => o === e || !e.same || o.same !== e.same), `${id}: no look-alike of the answer among the options`);
+  assert.ok(e.sizes.includes(q.v) && q.kind === e.kind);
+}
+
 console.log('physlab checks passed');

@@ -117,3 +117,102 @@ for (const [s, f] of [[5, 0], [5, -2], [-1, 10], [12, 10], [NaN, 10]]) assert.eq
 const T = globalThis.TT.tools.chemlab;
 assert.equal(T.name, 'Chemistry lab'); assert.equal(T.subject, 'Chemistry'); assert.equal(T.level, 'Sec 1–4'); assert.match(T.blurb, /practical/);
 for (const [k, p] of Object.entries(C.practicals)) for (const f of ['grp', 'name', 'aim', 'safety']) assert.ok(p[f], k + ' ' + f), assert.ok(p.method.length >= 3 && typeof p.start === 'function', k);
+
+// ---------- Experimental errors ----------
+const ET = C.errorTypes;
+assert.deepEqual(Object.keys(ET), Object.keys(C.practicals));
+for (const [k, T] of Object.entries(ET)) {
+  assert.ok(T.result && T.list.length >= 3, k);
+  assert.equal(new Set(T.list.map(x => x.name)).size, T.list.length, k + ' names unique');
+  assert.equal(new Set(T.list.map(x => x.id)).size, T.list.length, k + ' ids unique');
+  assert.equal(new Set(Object.values(T.dirs)).size, Object.keys(T.dirs).length, k + ' dirs unique');
+  for (const x of T.list) {
+    assert.ok(x.dir in T.dirs && x.effect && x.avoid, k + ' ' + x.id);
+    if (x.sizes) assert.ok(x.sizes.length === 3 && x.unit, k + ' ' + x.id + ' sizes');
+  }
+  // Spot the error: every hidden error can come up; exactly one option and one direction are right; distractors never hidden.
+  const pool = T.list.filter(x => x.clue);
+  for (let i = 0; i < pool.length; i++) {
+    const s = C.spotChallenge(k, i);
+    assert.equal(s.opts.filter(o => o === s.a).length, 1, k + ' one right mistake');
+    assert.equal(s.dirOpts.filter(o => o === s.dirA).length, 1, k + ' one right direction');
+    assert.ok(s.clue && s.why.includes('To avoid it'), k);
+  }
+  for (let n = 0; n < 20; n++) { const id = C.spotChallenge(k).id; assert.ok(pool.some(x => x.id === id), k); }
+}
+assert.equal(C.spotChallenge('nope'), null);
+assert.ok(!ET.titration.list.find(x => x.id === 'flask').clue); // the no-effect distractor is never the hidden error
+
+// No errors = the old results, everywhere.
+for (const g of G) for (const t of GT) assert.equal(C.gasTestErr(g, t, {}), C.gasTest(g, t));
+for (const i of Object.keys(CAT)) for (const r of ['NaOH', 'NH3']) for (const x of [0, 1]) assert.equal(C.cationTestErr(i, r, x, {}), C.cationTest(i, r, x));
+for (const i of A) for (const t of Object.keys(C.anionTests)) assert.equal(C.anionTestErr(i, t, {}), C.anionTest(i, t));
+for (const t of [20.05, 23.45, 25.9]) for (let i = 0; i < 4; i++) assert.equal(C.titreWithErrors(t, {}, i), t);
+assert.equal(C.rateWithErrors(base, {}), base);
+assert.equal(C.massWithErrors(12.5, {}), 12.5);
+assert.equal(C.spotDist(0.6, 80, 3, {}), 48);
+
+// Titration.
+const T0 = 23.45;
+assert.ok(C.titreWithErrors(T0, { burette: 5 }) > T0);           // acid diluted → bigger titre
+assert.ok(Math.abs(C.titreWithErrors(T0, { burette: 5 }) - T0 / 0.95) <= 0.025);
+assert.ok(C.titreWithErrors(T0, { pipette: 5 }) < T0);            // less alkali → smaller titre
+assert.equal(C.titreWithErrors(T0, { flask: true }), T0);         // flask rinsed with water: no effect
+assert.equal(C.titreWithErrors(T0, { bubble: 0.3 }, 0), 23.75);   // air bubble: first titre only
+for (let i = 1; i < 6; i++) assert.equal(C.titreWithErrors(T0, { bubble: 0.3 }, i), T0);
+assert.ok(C.titreWithErrors(T0, { above: 0.2 }) < T0 && C.titreWithErrors(T0, { below: 0.2 }) > T0);
+assert.ok(C.titreWithErrors(T0, { funnel: 0.2 }) < T0 && C.titreWithErrors(T0, { indicator: 0.2 }) > T0);
+for (let i = 0; i < 6; i++) assert.ok(C.titreWithErrors(T0, { overshoot: 0.4 }, i) > T0);
+for (const z of [0.2, 0.4, 0.6]) assert.equal(C.titreAverage([1, 2, 3, 4, 5].map(i => C.titreWithErrors(T0, { scatter: z }, i))), null, 'scatter ' + z);
+const sc = [1, 2, 3, 4].map(i => C.titreWithErrors(T0, { scatter: 0.2 }, i)); // scattered titres are not concordant
+assert.ok(sc.some(t => t > T0) && sc.some(t => t < T0));
+// Reading errors and end-point errors split cleanly and add up to the whole.
+const both = { burette: 5, bubble: 0.3, funnel: 0.1 };
+assert.equal(C.titreWithErrors(T0, both, 0, 'read'), C.titreWithErrors(T0, { bubble: 0.3, funnel: 0.1 }, 0));
+assert.equal(C.titreWithErrors(T0, both, 0, 'ep'), C.titreWithErrors(T0, { burette: 5 }, 0));
+for (const x of ET.titration.list) assert.equal(Math.round(C.titreWithErrors(T0, { [x.id]: x.sizes ? x.sizes[1] : true }, 1) * 100) % 5, 0, x.id); // still to 0.05
+
+// Rates: leaks and late bungs lower the final volume; late timing and warming raise readings, final unchanged.
+const leak = C.rateWithErrors(base, { leak: 10 }), bung = C.rateWithErrors(base, { bung: 10 });
+assert.ok(leak.vmax < base.vmax && leak.v(1e6) < base.v(1e6) && Math.abs(leak.v(1e6) - 0.9 * 48) < 1e-6);
+for (let t = 30; t <= 300; t += 30) assert.ok(leak.v(t) < base.v(t) && leak.v(t + 30) >= leak.v(t));
+assert.equal(bung.v(5), 0); assert.ok(bung.v(300) < base.v(300) && bung.vmax < base.vmax);
+const late = C.rateWithErrors(base, { late: 10 });
+assert.ok(late.v(0) > 0 && late.v(30) > base.v(30)); assert.ok(Math.abs(late.v(1e6) - 48) < 1e-6);
+const warm = C.rateWithErrors(base, { temp: 6 });
+assert.ok(warm.v(60) > base.v(60) && Math.abs(warm.v(1e6) - 48) < 1e-6 && Math.abs(warm.v(1) - base.v(1)) < 0.05);
+const stick = C.rateWithErrors(base, { sticks: 8 });
+for (let t = 0; t <= 300; t += 7) { assert.equal(stick.v(t) % 8, 0); assert.ok(stick.v(t) <= base.v(t) + 1e-9); }
+const wob = C.rateWithErrors(base, { mixed: 4 }, 2);
+assert.equal(wob.v(0), 0); assert.equal(wob.v(77), wob.v(77)); // pure in t (no flicker)
+assert.ok([30, 60, 90, 120, 150].some(t => Math.abs(wob.v(t) - base.v(t)) > 0.5));
+
+// Salts: mass direction for each error.
+assert.ok(C.massWithErrors(12.5, { noExcess: 25 }) < 12.5 && C.massWithErrors(12.5, { losses: 20 }) < 12.5);
+assert.equal(C.massWithErrors(12.5, { dryness: true }), 8); // 250 → 160 g/mol
+assert.equal(C.massWithErrors(12.5, { wet: 1 }), 13.5); assert.equal(C.massWithErrors(2.91, { noWash: 0.2 }), 3.11);
+for (const k of ['salt', 'precip']) for (const x of ET[k].list) {
+  const m = C.massWithErrors(10, { [x.id]: x.sizes ? x.sizes[1] : true });
+  assert.ok(x.dir === 'high' ? m > 10 : m < 10, k + ' ' + x.id);
+}
+
+// Gas and ion tests.
+for (const g of G) for (const t of ['redLitmus', 'blueLitmus']) assert.match(C.gasTestErr(g, t, { dryLitmus: true }), /^no change/); // dry litmus: no change
+assert.equal(C.gasTestErr('NH3', 'limewater', { dryLitmus: true }), C.gasTest('NH3', 'limewater'));
+assert.doesNotMatch(C.gasTestErr('H2', 'lighted', { splint: true }), /pop/);
+assert.equal(C.gasTestErr('O2', 'glowing', { splint: true }), C.gasTest('O2', 'glowing'));
+for (const g of G) for (const t of GT) assert.equal(C.gasTestErr(g, t, { bigTube: true }), C.gasTest(g, t)); // distractor
+assert.equal(C.cationTestErr('Zn2+', 'NaOH', 1, { little: true }), 'white precipitate, insoluble in excess');
+assert.equal(C.cationTestErr('Cu2+', 'NH3', 1, { little: true }), 'light blue precipitate, insoluble in excess');
+assert.equal(C.cationTestErr('Fe3+', 'NaOH', 1, { little: true }), C.cationTest('Fe3+', 'NaOH', 1));
+assert.match(C.cationTestErr('NH4+', 'NaOH', 0, { notWarm: true }), /no ammonia/);
+assert.match(C.cationTestErr('Ca2+', 'NH3', 0, { contaminated: true }), /^a slight white precipitate/);
+assert.match(C.anionTestErr('NO3-', 'ag', { contaminated: true }), /slight white precipitate/);
+assert.equal(C.anionTestErr('I-', 'ag', { contaminated: true }), 'yellow precipitate');
+assert.match(C.anionTestErr('NO3-', 'al', { notWarm: true }), /^no ammonia/);
+assert.match(C.anionTestErr('NO3-', 'al', { dryLitmus: true }), /stays red/);
+
+// Chromatography: solvent above the baseline loses the spots; no lid makes the front, and spots, uneven.
+for (const r of [0.2, 0.4, 0.6, 0.85]) for (let l = 0; l < 5; l++) assert.equal(C.spotDist(r, 80, l, { above: true }), null);
+assert.equal(C.spotDist(0.6, 80, 0, { lid: 12 }), 48); assert.equal(C.spotDist(0.6, 80, 4, { lid: 12 }), 41);
+assert.equal(C.spotDist(0.6, 80, 2, { ink: true, noFront: true }), 48);

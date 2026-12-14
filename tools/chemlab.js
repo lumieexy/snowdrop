@@ -93,6 +93,138 @@
     return Math.round(spot / solvent * 100) / 100;
   };
 
+  // ---------- Experimental errors: teacher "Set errors" panel and "Spot the error" ----------
+  // errs = { id: size } for the errors switched on (size in the entry's unit; true when it has no size). {} = no errors.
+  const QUANT = { high: 'too high', low: 'too low', none: 'unaffected' };
+  const QUAL = { high: 'a false positive (a result that should not be there)', low: 'a false negative (an expected result is missed)', none: 'unaffected' };
+  const SCATTER = { ...QUANT, scatter: 'unreliable (scattered, not one direction)' };
+  // id, name (shown to teacher and as a spot-the-error option), dir (key of dirs), effect, avoid, clue (symptom for spot the error; none = distractor).
+  const X = (id, name, dir, effect, avoid, clue, o) => ({ id, name, dir, effect, avoid, clue, ...o });
+  cl.errorTypes = {
+    gas: { result: 'the test result', dirs: QUAL, list: [
+      X('dryLitmus', 'Dry litmus paper used instead of damp', 'low', 'A gas must dissolve in the water on the paper to act as an acid, alkali or bleach, so dry litmus shows no change: ammonia, chlorine and sulfur dioxide are missed.', 'Dampen the litmus paper with distilled water first.', 'Neither litmus paper changes colour for any gas, not even ammonia or chlorine.'),
+      X('splint', 'Lighted splint pushed down into the tube, not held at the mouth', 'low', 'Hydrogen pops where it mixes with air at the mouth of the tube. Pushed inside, the splint is put out with no pop, so hydrogen is missed.', 'Hold the lighted splint at the mouth of the tube (only the glowing splint goes inside, for oxygen).', 'The lighted splint goes out with no pop, even with hydrogen.'),
+      X('bigTube', 'Gas collected in a larger test tube', 'none', 'No effect: each test depends on which gas is present, not on the size of the tube.', 'Nothing to avoid.'),
+    ] },
+    cation: { result: 'the test result', dirs: QUAL, list: [
+      X('contaminated', 'Test tube not clean (traces of another solution)', 'high', 'Traces of another metal ion left in the tube give an extra precipitate, so a precipitate is recorded that this ion does not give.', 'Use a clean test tube, rinsed with distilled water, for each test.', 'A slight white precipitate appears even where none is expected.'),
+      X('little', 'Too little alkali added, so "in excess" is never reached', 'low', 'A precipitate that dissolves in excess (Zn²⁺ and Al³⁺ with NaOH; Zn²⁺ and Cu²⁺ with NH₃) stays, so it is wrongly recorded as insoluble in excess.', 'Keep adding the alkali, shaking, until the tube is about half full.', 'No precipitate ever dissolves in excess, not even with zinc ions.'),
+      X('notWarm', 'Ammonium test not warmed', 'low', 'Ammonia is given off from NH₄⁺ and NaOH(aq) only on warming, so damp red litmus stays red and the ammonium ion is missed.', 'Warm the mixture gently and hold damp red litmus paper at the mouth of the tube.', 'Damp red litmus paper never turns blue, even for an ammonium salt.'),
+    ] },
+    anion: { result: 'the test result', dirs: QUAL, list: [
+      X('contaminated', 'Test tube rinsed with tap water (contains chloride ions)', 'high', 'Tap water contains chloride ions, which give a white precipitate with silver nitrate, so chloride seems to be present when it is not.', 'Rinse apparatus with distilled water.', 'Silver nitrate gives a slight white precipitate with every solution.'),
+      X('notWarm', 'Nitrate test not warmed', 'low', 'Aluminium reduces nitrate to ammonia only on warming; without warming no ammonia comes off, damp red litmus stays red and nitrate is missed.', 'Warm the mixture of solution, NaOH(aq) and aluminium foil gently.', 'In the nitrate test, damp red litmus paper never turns blue.'),
+      X('dryLitmus', 'Dry red litmus paper used in the nitrate test', 'low', 'Ammonia must dissolve in water on the paper to make it alkaline; dry litmus stays red, so nitrate is missed.', 'Dampen the litmus paper with distilled water.', 'In the nitrate test a sharp-smelling gas is given off, but the litmus paper stays red.'),
+    ] },
+    titration: { result: 'the titre (and the calculated concentration of NaOH)', dirs: SCATTER, list: [
+      X('burette', 'Burette rinsed with water, not the acid', 'high', 'Water left in the burette dilutes the acid, so more acid is needed to neutralise the alkali: every titre is too high.', 'Rinse the burette with a little of the acid before filling it.', 'The accurate titres agree with each other but are larger than the rest of the class got with the same solutions.', { sizes: [2, 5, 10], unit: '% water' }),
+      X('pipette', 'Pipette rinsed with water, not the alkali', 'low', 'Water left in the pipette dilutes the alkali, so the 25.0 cm³ holds less NaOH and less acid is needed: every titre is too low.', 'Rinse the pipette with a little of the alkali before use.', 'The accurate titres agree with each other but are smaller than the rest of the class got with the same solutions.', { sizes: [2, 5, 10], unit: '% water' }),
+      X('flask', 'Conical flask rinsed with distilled water', 'none', 'No effect: water in the flask does not change the number of moles of NaOH pipetted in, so the same volume of acid is needed.', 'Nothing to avoid; but never rinse the flask with the alkali, which would add extra NaOH.'),
+      X('bubble', 'Air bubble left in the burette jet', 'high', 'In the first titration the bubble is pushed out, so the reading falls by more than the volume of acid delivered: the first (rough) titre is too high; later titres are not affected.', 'Run a little acid through the tap to fill the jet before the first reading.', 'The first titre is larger than expected, but the later ones agree with each other.', { sizes: [0.1, 0.3, 0.5], unit: 'cm³', read: true }),
+      X('above', 'Final burette reading taken with the eye above the meniscus', 'low', 'Looking down lines the meniscus up with a mark above it; the burette scale increases downwards, so the final reading is too small and the titre too low. (If both readings were taken this way, the error would cancel.)', 'Read the bottom of the meniscus with your eye level with it.', 'The titres agree but are slightly small. Look at the magnifier: where is the eye?', { sizes: [0.1, 0.2, 0.4], unit: 'cm³', read: true }),
+      X('below', 'Final burette reading taken with the eye below the meniscus', 'high', 'Looking up lines the meniscus up with a mark below it, so the final reading is too large and the titre too high.', 'Read the bottom of the meniscus with your eye level with it.', 'The titres agree but are slightly large. Look at the magnifier: where is the eye?', { sizes: [0.1, 0.2, 0.4], unit: 'cm³', read: true }),
+      X('overshoot', 'Flask not swirled, so the end point is overshot', 'high', 'Unmixed acid hides the end point; the colour change is seen late, after extra acid has been added: titres too high and uneven.', 'Swirl after each addition and add drop by drop near the end point.', 'Every titre is too large, by a different amount each time, and the flask ends up past the end-point colour.', { sizes: [0.2, 0.4, 0.8], unit: 'cm³' }),
+      X('funnel', 'Funnel left in the top of the burette', 'low', 'Acid left in the funnel drips into the burette during the titration, so the level falls by less than the volume delivered: final reading too small, titre too low.', 'Remove the funnel after filling, before taking the initial reading.', 'The titres agree but are slightly small. Look at the top of the burette.', { sizes: [0.1, 0.2, 0.4], unit: 'cm³', read: true }),
+      X('indicator', 'End point judged at the wrong colour (methyl orange taken to red, not orange)', 'high', 'Waiting for the full red colour means extra acid is added after the true end point (orange): every titre is too high by about the same amount.', 'Stop at the first permanent colour change (orange for methyl orange); compare with a reference flask.', 'The titres agree with each other but are too large, and the flask is red at the end.', { sizes: [0.1, 0.2, 0.3], unit: 'cm³' }),
+      X('scatter', 'Inconsistent technique: titres not concordant', 'scatter', 'Titres scatter above and below the true value, so no two agree within 0.10 cm³ and the average is unreliable rather than one-way wrong.', 'Use the same careful technique every time, and repeat until two titres are within 0.10 cm³.', 'The titres scatter above and below each other and no two agree within 0.10 cm³.', { sizes: [0.2, 0.4, 0.6], unit: 'cm³' }),
+    ] },
+    salt: { result: 'the mass of crystals', dirs: QUANT, list: [
+      X('noExcess', 'Copper(II) oxide not added in excess', 'low', 'Some sulfuric acid is left unreacted, so less copper(II) sulfate forms (mass too low) and the crystals are contaminated with acid.', 'Add the base until some is left undissolved, then filter off the excess.', 'No black solid was left before filtering, and the crystals are sticky and turn blue litmus red.', { sizes: [10, 25, 50], unit: '% acid unreacted',
+        steps: { 1: 'The black solid dissolves and the solution turns blue. All the solid has dissolved.', 2: 'There is no black residue on the filter paper; the filtrate is blue.', 6: '+The crystals feel damp and sticky; a solution of them turns blue litmus paper red.' } }),
+      X('dryness', 'Filtrate heated to dryness instead of to saturation', 'low', 'Heating to dryness drives off the water of crystallisation (and can decompose the salt): white anhydrous CuSO₄ forms instead of blue crystals, and the mass is too low (160 g instead of 250 g per mole).', 'Heat only until a drop on a cooled glass rod forms crystals, then leave the solution to cool.', 'There are no blue crystals, only a white powder, and the mass is low.', {
+        steps: { 3: 'The solution spits and dries to a solid that turns white.', 4: 'There is no solution left: nothing crystallises.', 5: 'A white powder is scraped onto the filter paper.', 6: 'A white powder, not blue crystals.' } }),
+      X('wet', 'Crystals weighed while still wet', 'high', 'The water on the crystals is weighed too, so the mass (and percentage yield) is too high.', 'Dry the crystals between filter papers, and weigh again until the mass stays the same.', 'The yield is over 100% and the crystals glisten with water.', { sizes: [0.5, 1, 2], unit: 'g of water', steps: { 6: '+The crystals still glisten with water when they are weighed.' } }),
+      X('losses', 'Product lost while transferring and filtering', 'low', 'Crystals left on the filter paper, glass rod or beaker, or solution spilt, are not weighed: mass too low (though the product is still pure).', 'Transfer carefully and scrape all the crystals off the filter paper and glass rod.', 'The crystals look pure and blue, but the yield is low.', { sizes: [10, 20, 30], unit: '% lost', steps: { 5: '+Some crystals stay stuck to the filter paper and the glass rod.' } }),
+    ] },
+    precip: { result: 'the mass of dry precipitate', dirs: QUANT, list: [
+      X('noWash', 'Precipitate not washed', 'high', 'Solution of the soluble salt left on the solid dries on it, so the product is impure and its mass is too high.', 'Wash the residue on the filter paper with distilled water.', 'The dry solid has small colourless crystals mixed into it, and the mass is above the theoretical yield.', { sizes: [0.1, 0.2, 0.4], unit: 'g of soluble salt', steps: { 3: '+Small colourless crystals are mixed into the dry solid.' } }),
+      X('wet', 'Precipitate weighed while still wet', 'high', 'The water in the solid is weighed too, so the mass is too high.', 'Dry the residue fully (warm oven or filter papers) and weigh until the mass stays the same.', 'The solid looks damp and clumps together, and the mass is above the theoretical yield.', { sizes: [0.2, 0.5, 1], unit: 'g of water', steps: { 3: '+The solid still looks damp and clumps together when it is weighed.' } }),
+      X('losses', 'Precipitate lost during filtering', 'low', 'Fine precipitate passes round the filter paper or is left in the beaker, so less solid is weighed: mass too low.', 'Fold and seat the filter paper properly and rinse the beaker onto the filter with distilled water.', 'The filtrate is slightly cloudy and the mass is low.', { sizes: [10, 20, 30], unit: '% lost', steps: { 1: '+The filtrate is slightly cloudy.' } }),
+    ] },
+    rate: { result: 'the volumes of gas recorded', dirs: SCATTER, list: [
+      X('bung', 'Bung put in late: gas escaped at the start', 'low', 'Gas made before the bung was in is lost: nothing is collected at first and every later volume, including the final one, is too low. The curve levels off lower.', 'Have the bung ready, or put the acid in a small tube inside the flask and tip it over once the bung is in.', 'No gas is collected for the first few seconds, and the final volume is lower than calculated from the acid.', { sizes: [5, 10, 20], unit: 's' }),
+      X('leak', 'Leaky bung, tubing or syringe', 'low', 'Some gas escapes all the time, so every volume is too low and the curve levels off below the calculated volume.', 'Check that the bung, tubing and syringe are airtight before starting.', 'The curve starts at zero with the usual shape, but every reading is lower and it levels off below the calculated volume.', { sizes: [5, 10, 20], unit: '% lost' }),
+      X('sticks', 'Syringe plunger sticks', 'low', 'The plunger stays put until the pressure builds up, then jumps: readings rise in steps and lag behind the gas made, so most are too low.', 'Check that the plunger moves freely before starting.', 'The volume rises in sudden jumps, not smoothly.', { sizes: [4, 8, 12], unit: 'cm³ steps' }),
+      X('late', 'Stopwatch started late', 'high', 'The reaction was already going before timing started, so each volume belongs to a later time: the curve is shifted left and does not start at zero. The final volume is unchanged.', 'Start the stopwatch the moment the acid is added and the bung is in.', 'At time 0 the syringe already shows some gas.', { sizes: [5, 10, 20], unit: 's' }),
+      X('temp', 'Temperature not controlled (no water bath)', 'high', 'The reaction is exothermic, so without a water bath the mixture warms up and the rate rises: volumes are higher than at a steady temperature. The final volume is unchanged.', 'Stand the flask in a water bath at a fixed temperature and record it.', 'The curve is steeper than expected for the temperature chosen, but levels off at the calculated volume.', { sizes: [3, 6, 10], unit: '°C rise' }),
+      X('mixed', 'Marble chips of mixed sizes', 'scatter', 'The surface area is not controlled, so the rate is not reproducible: points wobble about a smooth curve and repeat runs do not agree. The final volume is still set by the acid.', 'Use chips of one size (sieve them) and the same mass each time.', 'The points wobble either side of a smooth curve, and repeat runs do not agree.', { sizes: [2, 4, 6], unit: 'cm³ wobble' }),
+    ] },
+    chroma: { result: 'the chromatogram and Rf values', dirs: { extra: 'extra spots or streaks appear', lost: 'spots or Rf values are lost', wrong: 'Rf values are wrong', none: 'unaffected' }, list: [
+      X('ink', 'Baseline drawn in ink, not pencil', 'extra', 'The ink dissolves in the solvent and runs up the paper, giving coloured streaks that mix with the spots.', 'Draw the baseline in pencil (graphite does not dissolve).', 'Coloured streaks run up the paper from the whole baseline.'),
+      X('above', 'Solvent level above the baseline', 'lost', 'The spots dissolve into the solvent in the beaker instead of moving up the paper, so there are no spots and no Rf values.', 'Keep the solvent level below the baseline.', 'The spots disappear and the solvent in the beaker turns coloured.'),
+      X('noFront', 'Solvent front not marked', 'lost', 'The solvent evaporates once the paper is taken out, so its front can no longer be seen and Rf values cannot be calculated.', 'Mark the solvent front in pencil as soon as you take the paper out.', 'The spots are there, but nothing shows how far the solvent went.'),
+      X('lid', 'No lid on the beaker', 'wrong', 'Solvent evaporates from the paper, so the front rises unevenly (lower on one side) and spots in different lanes travel different distances: Rf values are wrong and spots of the same dye no longer line up.', 'Cover the beaker so the air inside stays saturated with solvent vapour.', 'The solvent front is slanted, and spots of the same dye are not level across the paper.', { sizes: [6, 12, 18], unit: 'mm' }),
+    ] },
+  };
+  const has = (errs, id) => Object.prototype.hasOwnProperty.call(errs || {}, id);
+  cl.gasTestErr = (g, t, errs = {}) => {
+    const o = cl.gasTest(g, t); if (!o) return o;
+    if (has(errs, 'dryLitmus') && /Litmus/.test(t)) return `no change (dry ${t === 'redLitmus' ? 'red litmus paper stays red' : 'blue litmus paper stays blue'})`;
+    if (has(errs, 'splint') && t === 'lighted' && g === 'H2') return 'the lighted splint is extinguished';
+    return o;
+  };
+  cl.cationTestErr = (ion, reag, excess, errs = {}) => {
+    let o = cl.cationTest(ion, reag, excess); if (!o) return o;
+    const r = cl.cations[ion][reag];
+    if (has(errs, 'little') && excess && r && r[1]) o = `${r[0]} precipitate, insoluble in excess`;
+    if (has(errs, 'notWarm')) o = o.replace(/; on warming, ammonia gas is given off.*$/, '; no ammonia detected (damp red litmus paper stays red)');
+    if (has(errs, 'contaminated')) o = o.replace(/^no precipitate( \(or a very slight white precipitate\))?/, 'a slight white precipitate');
+    return o;
+  };
+  cl.anionTestErr = (ion, t, errs = {}) => {
+    let o = cl.anionTest(ion, t); if (!o) return o;
+    if (t === 'al' && has(errs, 'notWarm')) o = 'no ammonia given off (damp red litmus paper stays red)';
+    else if (t === 'al' && has(errs, 'dryLitmus')) o = ion === 'NO3-' ? 'a sharp-smelling gas is given off, but the dry red litmus paper stays red' : o.replace('damp', 'dry');
+    if (t === 'ag' && has(errs, 'contaminated')) o = o.replace(/no precipitate$/, 'a slight white precipitate');
+    return o;
+  };
+  // Titre (cm³, to 0.05) for titration number i (0 = the first, rough one). only: 'read' = just the reading errors, 'ep' = just the end-point ones.
+  const SC = [0.6, -1, 1.5, -2, 2.5, -3], OV = [1, 0.5, 1.4, 0.8, 1.2, 0.6];
+  const TIT = {
+    burette: (t, s) => t / (1 - s / 100), pipette: (t, s) => t * (1 - s / 100), flask: t => t,
+    bubble: (t, s, i) => t + (i === 0 ? s : 0), above: (t, s) => t - s, below: (t, s) => t + s,
+    overshoot: (t, s, i) => t + s * OV[i % 6], funnel: (t, s) => t - s, indicator: (t, s) => t + s, scatter: (t, s, i) => t + s * SC[i % 6],
+  };
+  cl.titreWithErrors = (titre, errs = {}, i = 0, only) => {
+    let t = titre;
+    for (const x of cl.errorTypes.titration.list) if (has(errs, x.id) && (!only || (only === 'read') === !!x.read)) t = TIT[x.id](t, +errs[x.id], i);
+    return Math.round(t * 20) / 20;
+  };
+  // Rate curve with errors; same shape as rateCurve. seed varies the mixed-chip wobble between runs; v(t) stays a pure function of t.
+  cl.rateWithErrors = (c, errs = {}, seed = 0) => {
+    if (!c || !Object.keys(errs).length) return c;
+    const { vmax, k } = c, a = (+errs.temp || 0) * Math.LN2 / 3000, late = +errs.late || 0, b = +errs.bung || 0, keep = 1 - (+errs.leak || 0) / 100, st = +errs.sticks || 0, w = +errs.mixed || 0;
+    // Temperature rising steadily by errs.temp °C over 300 s: k doubles per 10 °C, so k(t) = k·e^(at).
+    const made = t => vmax * (1 - Math.exp(-(a ? k * Math.expm1(a * t) / a : k * t)));
+    const v = t => {
+      t = Math.max(0, t); const T = t + late;
+      let x = (made(T) - made(Math.min(T, b))) * keep;
+      if (w) x += w * Math.sin(t / 9 + seed) * Math.sin(t / 23 + seed * 2) * (1 - Math.exp(-t / 15));
+      if (st) x = Math.floor(x / st) * st;
+      return Math.max(0, x);
+    };
+    const fin = (vmax - made(b)) * keep;
+    return { ...c, vmax: st ? Math.floor(fin / st) * st : fin, initialRate: v(1) - v(0), v };
+  };
+  // Mass of product (g) with errors, from the theoretical mass.
+  cl.massWithErrors = (m, errs = {}) => {
+    let x = m;
+    if (has(errs, 'noExcess')) x *= 1 - errs.noExcess / 100;
+    if (has(errs, 'dryness')) x *= 160 / 250; // CuSO₄·5H₂O (Mr 250) → anhydrous CuSO₄ (Mr 160)
+    if (has(errs, 'losses')) x *= 1 - errs.losses / 100;
+    if (has(errs, 'wet')) x += +errs.wet;
+    if (has(errs, 'noWash')) x += +errs.noWash;
+    return Math.round(x * 100) / 100;
+  };
+  // Distance (mm) a spot travels in lane 0 (M) to 4; null = lost. No lid: the front is lower by errs.lid mm in lane 4.
+  cl.spotDist = (rf, F, lane = 0, errs = {}) => (has(errs, 'above') ? null : Math.round(rf * (F - (+errs.lid || 0) * lane / 4)));
+  // A spot-the-error challenge: one hidden error (never a no-effect distractor), every error as an option.
+  cl.spotChallenge = (k, i) => {
+    const T = cl.errorTypes[k]; if (!T) return null;
+    const pool = T.list.filter(x => x.clue), e = pool[i == null ? Math.floor(Math.random() * pool.length) : i % pool.length];
+    return { id: e.id, size: e.sizes ? e.sizes[1] : true, clue: e.clue, opts: T.list.map(x => x.name), a: e.name, dirOpts: Object.values(T.dirs), dirA: T.dirs[e.dir], why: `${e.effect} To avoid it: ${e.avoid}` };
+  };
+
   // ---------- Drawing helpers (SVG strings) ----------
   const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join(''); };
   const clamp = t => Math.max(0, Math.min(1, t)), lerp = (a, b, t) => a + (b - a) * clamp(t);
@@ -168,6 +300,7 @@
     safety: 'Chlorine, sulfur dioxide and ammonia are toxic: use small amounts in a fume cupboard. Wear safety goggles.',
     start(api) {
       let gas = 'H2', hidden = null, S = { t: null, p: 0 }, done = {};
+      const e = api.err, anyErr = Object.keys(e).length > 0;
       const NOTE = { SO2limewater: ' Sulfur dioxide also turns limewater milky, so confirm it with acidified KMnO₄.', CO2blueLitmus: ' Carbon dioxide is weakly acidic.', CO2limewater: ' The precipitate is calcium carbonate.', Cl2blueLitmus: ' Chlorine is acidic and a bleach.' };
       const g = () => hidden || gas;
       api.ctl.innerHTML = `<label>Gas in the tube</label><div class="seg" id="cl-gs">${Object.entries(cl.gases).map(([k, v]) => `<button data-g="${k}">${v.f}</button>`).join('')}<button data-g="X">Unknown gas</button></div>
@@ -190,7 +323,7 @@
         if (api.busy) return; const t = b.dataset.t; S = { t, p: 0 }; api.busy = true;
         if (t === 'limewater' || t === 'kmno4') api.fizz(360, 372, 260, 26, 2.6);
         await api.tween(t === 'limewater' || t === 'kmno4' ? 2600 : 2000, p => S.p = p);
-        api.busy = false; done[t] = cl.gasTest(g(), t); table(); api.obs(`${cl.gasTests[t]}: ${done[t]}.${hidden ? '' : NOTE[g() + t] || ''}`, true);
+        api.busy = false; done[t] = cl.gasTestErr(g(), t, e); table(); api.obs(`${cl.gasTests[t]}: ${done[t]}.${hidden || anyErr ? '' : NOTE[g() + t] || ''}`, true);
       });
       const draw = () => {
         const gg = g(), t = S.t, r = clamp((S.p - .4) / .6), gasCol = cl.gases[gg].tint;
@@ -205,19 +338,19 @@
           s += tube(360, 210, 170, { w: 46, lv: 110, liq: lime ? mix('#eef6ff', '#e9ecef', ok ? r : 0) : mix('#8e2fa0', '#f6f0f8', ok ? r : 0), op: lime ? .5 + (ok ? r * .45 : 0) : .9, pc: '#ffffff', pa: lime && ok ? r : 0 });
           s += label(360, 412, lime ? 'limewater' : 'acidified KMnO₄(aq)');
         } else if (t === 'lighted' || t === 'glowing') {
-          const tipX = lerp(330, 152, S.p / .4), tipY = lerp(40, t === 'glowing' ? 190 : 128, S.p / .4);
+          const deep = t === 'lighted' && has(e, 'splint'), tipX = lerp(330, 152, S.p / .4), tipY = lerp(40, t === 'glowing' ? 190 : deep ? 250 : 128, S.p / .4);
           s += `<line x1="${tipX}" y1="${tipY}" x2="${tipX + 150}" y2="${tipY - 66}" stroke="#c99a5b" stroke-width="7" stroke-linecap="round"/><line x1="${tipX}" y1="${tipY}" x2="${tipX + 12}" y2="${tipY - 5}" stroke="#343a40" stroke-width="7" stroke-linecap="round"/>`;
           let flame = 0, ember = 0;
-          if (t === 'lighted') flame = gg === 'O2' ? 1 + r * .7 : gg === 'H2' ? 1 - r * .4 : 1 - r;
+          if (t === 'lighted') flame = gg === 'O2' ? 1 + r * .7 : gg === 'H2' && !deep ? 1 - r * .4 : 1 - r;
           else { flame = gg === 'O2' ? r * 1.2 : 0; ember = gg === 'O2' ? 1 - r : 1 - r * .8; }
           if (flame > .02) s += `<path d="M${tipX - 9 * flame} ${tipY} Q${tipX - 10 * flame} ${tipY - 22 * flame} ${tipX + 2} ${tipY - 40 * flame} Q${tipX + 11 * flame} ${tipY - 20 * flame} ${tipX + 8 * flame} ${tipY}Z" fill="url(#cl-yflame)"/>`;
           if (ember > .02) s += `<circle cx="${tipX}" cy="${tipY}" r="${7 + 5 * ember}" fill="url(#cl-ember)" opacity="${ember.toFixed(2)}"/>`;
           if (t === 'lighted' && gg !== 'H2' && gg !== 'O2' && r > .3) s += steam(tipX, tipY - 6, r);
-          if (t === 'lighted' && gg === 'H2' && r > 0 && r < .7) { const k = r / .7; s += `<circle cx="150" cy="128" r="${10 + 40 * k}" fill="#fff3bf" opacity="${(1 - k).toFixed(2)}"/>${label(220, 120, 'POP!', `font-size:${18 + 14 * k}px;fill:#e8590c;opacity:${(1 - k).toFixed(2)}`)}`; }
+          if (t === 'lighted' && gg === 'H2' && !deep && r > 0 && r < .7) { const k = r / .7; s += `<circle cx="150" cy="128" r="${10 + 40 * k}" fill="#fff3bf" opacity="${(1 - k).toFixed(2)}"/>${label(220, 120, 'POP!', `font-size:${18 + 14 * k}px;fill:#e8590c;opacity:${(1 - k).toFixed(2)}`)}`; }
         } else if (t === 'redLitmus' || t === 'blueLitmus') {
           const red = '#ef6f6c', blue = '#4c6ef5', white = '#f8f9fa', y = lerp(40, 120, S.p / .4);
           let col = t === 'redLitmus' ? red : blue;
-          if (t === 'redLitmus') col = gg === 'NH3' ? mix(red, blue, r) : gg === 'Cl2' ? mix(red, white, r) : red;
+          if (has(e, 'dryLitmus')) { /* dry litmus: no change */ } else if (t === 'redLitmus') col = gg === 'NH3' ? mix(red, blue, r) : gg === 'Cl2' ? mix(red, white, r) : red;
           else col = gg === 'Cl2' ? (r < .5 ? mix(blue, red, r * 2) : mix(red, white, r * 2 - 1)) : gg === 'SO2' ? mix(blue, red, r) : gg === 'CO2' ? mix(blue, '#a35fb4', r) : blue;
           s += litmus(156, y, col);
         }
@@ -225,7 +358,7 @@
       };
       choose('H2');
       // Open in a working state: one test already done.
-      done.lighted = cl.gasTest('H2', 'lighted'); S = { t: 'lighted', p: 1 }; table(); api.obs(`Lighted splint at the mouth: ${done.lighted}. Try the other tests, or Unknown gas.`, true);
+      done.lighted = cl.gasTestErr('H2', 'lighted', e); S = { t: 'lighted', p: 1 }; table(); api.obs(`Lighted splint at the mouth: ${done.lighted}. Try the other tests, or Unknown gas.`, true);
       return {
         draw,
         quiz() {
@@ -276,6 +409,7 @@
     safety: 'Sodium hydroxide is corrosive: wear goggles. Warm gently, pointing the tube away from people.',
     start(api) {
       let ion = 'Cu2+', reag = 'NaOH', hidden = null, stage = 0, rec = {};
+      const e = api.err;
       const B = ionBench(api, { label: () => hidden ? 'solution Y' : `solution of ${cl.cations[ion].f}` }), S = B.S;
       const I = () => hidden || ion, C = () => cl.cations[I()];
       const PIP = { NaOH: { col: '#eef6ff', label: 'NaOH(aq)' }, NH3: { col: '#eef6ff', label: 'NH₃(aq)' } };
@@ -308,21 +442,21 @@
         if (stage) fresh();
         await B.drip(PIP[reag]);
         const r = C()[reag];
-        if (r) { S.pc = PCOL[r[0]]; await api.tween(700, p => S.pa = p); }
-        stage = 1; rec[reag + '0'] = cl.cationTest(I(), reag, 0); table();
+        if (r) { S.pc = PCOL[r[0]]; await api.tween(700, p => S.pa = p); } else if (has(e, 'contaminated')) { S.pc = PCOL.white; await api.tween(700, p => S.pa = p * .35); }
+        stage = 1; rec[reag + '0'] = cl.cationTestErr(I(), reag, 0, e); table();
         api.obs(`${PIP[reag].label}, a few drops: ${rec[reag + '0']}.`, true);
       };
       const excess = async () => {
         if (stage !== 1) await few();
-        const r = C()[reag], liq0 = S.liq, to = r && r[1] ? PCOL[r[2]] : S.liq;
-        await B.pour(PIP[reag], 70, p => { if (r && r[1]) { S.pa = 1 - p; S.liq = mix(liq0, to, p); } else if (!r) S.liq = mix(liq0, '#eef6ff', p * .4); });
-        stage = 2; rec[reag + '1'] = cl.cationTest(I(), reag, 1); table();
+        const r = C()[reag], liq0 = S.liq, dis = r && r[1] && !has(e, 'little'), to = dis ? PCOL[r[2]] : S.liq;
+        await B.pour(PIP[reag], has(e, 'little') ? 20 : 70, p => { if (dis) { S.pa = 1 - p; S.liq = mix(liq0, to, p); } else if (!r) S.liq = mix(liq0, '#eef6ff', p * .4); });
+        stage = 2; rec[reag + '1'] = cl.cationTestErr(I(), reag, 1, e); table();
         api.obs(`${PIP[reag].label} in excess: ${rec[reag + '1']}.`, true);
       };
       const warm = async () => {
         if (stage === 0) await few();
-        S.pip = null; const nh3 = I() === 'NH4+';
-        await api.tween(900, p => { S.flame = p; });
+        S.pip = null; const warmed = !has(e, 'notWarm'), nh3 = I() === 'NH4+' && warmed;
+        if (warmed) await api.tween(900, p => { S.flame = p; });
         S.lit = '#ef6f6c';
         await api.tween(1800, p => { S.wisp = nh3 ? p : 0; S.lit = nh3 ? mix('#ef6f6c', '#4c6ef5', p) : '#ef6f6c'; });
         S.flame = 0; rec.warm = nh3 ? 'ammonia gas given off: damp red litmus paper turns blue' : 'no ammonia: damp red litmus paper stays red'; table();
@@ -354,6 +488,7 @@
     safety: 'Wear goggles. Silver nitrate stains skin. Warm the nitrate test gently: it produces ammonia.',
     start(api) {
       let ion = 'CO32-', hidden = null, rec = {};
+      const e = api.err;
       const B = ionBench(api, { label: () => hidden ? 'solution Z' : `solution of ${cl.anions[ion].f}` }), S = B.S, I = () => hidden || ion;
       api.ctl.innerHTML = `<label>Anion</label><div class="seg" id="cl-ai">${Object.entries(cl.anions).map(([k, v]) => `<button data-i="${k}">${v.f}</button>`).join('')}<button data-i="X">Unknown</button></div>
         <label>Do a test (fresh sample each time)</label><div class="row" id="cl-at">${Object.entries(cl.anionTests).map(([k, v]) => `<button data-t="${k}">${v}</button>`).join('')}</div><div id="cl-aid"></div>`;
@@ -378,16 +513,16 @@
         } else if (t === 'ag' || t === 'ba') {
           await B.drip(ACID.HNO3, 2); fizzIf(); await api.tween(i === 'CO32-' ? 1500 : 300, () => 0);
           await B.drip({ col: '#eef6ff', label: t === 'ag' ? 'AgNO₃(aq)' : 'Ba(NO₃)₂(aq)' });
-          const ppt = t === 'ag' ? { 'Cl-': 'white', 'I-': 'yellow' }[i] : i === 'SO42-' ? 'white' : null;
-          if (ppt) { S.pc = PCOL[ppt]; await api.tween(800, p => S.pa = p); }
+          const ppt = t === 'ag' ? { 'Cl-': 'white', 'I-': 'yellow' }[i] : i === 'SO42-' ? 'white' : null, dirt = !ppt && t === 'ag' && has(e, 'contaminated');
+          if (ppt || dirt) { S.pc = PCOL[ppt || 'white']; await api.tween(800, p => S.pa = dirt ? p * .35 : p); }
         } else {
           await B.drip({ col: '#eef6ff', label: 'NaOH(aq)' }); S.pip = null;
-          await api.tween(500, p => S.foil = p); S.flame = 1; S.lit = '#ef6f6c';
-          const nh3 = i === 'NO3-';
-          await api.tween(2000, p => { if (nh3) { S.wisp = p; S.lit = mix('#ef6f6c', '#4c6ef5', p); } });
+          const warmed = !has(e, 'notWarm'), nh3 = i === 'NO3-' && warmed, wet = !has(e, 'dryLitmus');
+          await api.tween(500, p => S.foil = p); S.flame = warmed ? 1 : 0; S.lit = '#ef6f6c';
+          await api.tween(2000, p => { if (nh3) { S.wisp = p; if (wet) S.lit = mix('#ef6f6c', '#4c6ef5', p); } });
           S.flame = 0;
         }
-        rec[t] = cl.anionTest(i, t); table(); api.obs(`${cl.anionTests[t]}: ${rec[t]}.`, true);
+        rec[t] = cl.anionTestErr(i, t, e); table(); api.obs(`${cl.anionTests[t]}: ${rec[t]}.`, true);
       };
       api.ctl.querySelectorAll('#cl-ai button').forEach(b => b.onclick = () => !api.busy && choose(b.dataset.i));
       api.ctl.querySelectorAll('#cl-at button').forEach(b => b.onclick = async () => { if (api.busy) return; api.busy = true; try { await test(b.dataset.t); } finally { api.busy = false; api.draw(); } });
@@ -411,11 +546,14 @@
     start(api) {
       const EP = TT.rint(400, 520) * 0.05, ACIDS = { HCl: { c: 0.100, ratio: 1, f: 'HCl', eq: 'HCl + NaOH → NaCl + H₂O', r: '1 mol HCl reacts with 1 mol NaOH' }, H2SO4: { c: 0.0500, ratio: 2, f: 'H₂SO₄', eq: 'H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O', r: '1 mol H₂SO₄ reacts with 2 mol NaOH' } };
       let acid = 'HCl', ind = 'mo', runs = [], cur, flash = null, swirl = 0, wrongs = 0;
-      // Volumes kept in hundredths of cm³ so readings are exact.
-      const newRun = () => { cur = { ini: TT.rint(0, 40) * 5, add: 0, phase: 'fill', fill: 0 }; wrongs = 0; };
+      const e = api.err;
+      // Volumes kept in hundredths of cm³ so readings are exact. Per run: ep = where the colour changes (end-point errors),
+      // rs = how far the final reading is off (bubble, parallax, funnel). shortcut: parallax shifts the drawn level too, not just the view.
+      const newRun = () => { const i = runs.length; cur = { ini: TT.rint(0, 40) * 5, add: 0, phase: 'fill', fill: 0, ep: Math.round(cl.titreWithErrors(EP, e, i, 'ep') * 100), rs: Math.round((cl.titreWithErrors(EP, e, i, 'read') - EP) * 100) }; wrongs = 0; };
       const IND = { mo: { name: 'methyl orange', base: '#f7c948', end: '#f08c28', past: '#e8443a', words: 'yellow to orange' }, pp: { name: 'phenolphthalein', base: '#e64980', end: '#fbf4f7', past: '#fbf4f7', words: 'pink to colourless' } };
-      const ep = () => Math.round(EP * 100); // the same for both acids: 0.0500 mol/dm³ H₂SO₄ gives as many H⁺ as 0.100 mol/dm³ HCl
-      const col = () => { const d = cur.add - ep(); const I = IND[ind]; return d < 0 ? I.base : d === 0 ? I.end : I.past; };
+      const ep = () => cur.ep; // EP is the same for both acids: 0.0500 mol/dm³ H₂SO₄ gives as many H⁺ as 0.100 mol/dm³ HCl
+      const late = has(e, 'overshoot') || has(e, 'indicator'); // the colour is seen only once it is past the end point
+      const col = () => { const d = cur.add - ep(); const I = IND[ind]; return d < 0 ? I.base : d === 0 && !late ? I.end : I.past; };
       api.ctl.innerHTML = `<label>Acid in the burette</label><div class="seg" id="cl-ta"><button data-a="HCl">0.100 mol/dm³ HCl</button><button data-a="H2SO4">0.0500 mol/dm³ H₂SO₄</button></div>
         <label>Indicator</label><div class="seg" id="cl-tn"><button data-n="mo">Methyl orange</button><button data-n="pp">Phenolphthalein</button></div>
         <div class="row"><button class="pri" id="cl-tf">Fill the burette</button><button id="cl-t5">Run in 5.00 cm³</button><button id="cl-t1">Run in 1.00 cm³</button><button class="pri" id="cl-td">Add 1 drop (0.05 cm³)</button><button id="cl-ts">Swirl</button></div>
@@ -457,7 +595,7 @@
       };
       const S = { stream: false };
       const record = () => {
-        const v = +api.$('cl-tr').value, want = cur.phase === 'ini' ? cur.ini : cur.ini + cur.add, txt = api.$('cl-tr').value.trim();
+        const v = +api.$('cl-tr').value, want = cur.phase === 'ini' ? cur.ini : cur.ini + cur.add + cur.rs, txt = api.$('cl-tr').value.trim();
         if (!/^\d+\.\d\d$/.test(txt)) return msg('Record burette readings to 2 decimal places, ending in 0 or 5 (e.g. 12.35).');
         if (Math.round(v * 100) !== want) { wrongs++; return msg(`Not quite. Read at the bottom of the meniscus with your eye level with it; the scale increases downwards.${wrongs >= 2 ? ` (It reads ${fmt(want)}.)` : ''}`); }
         wrongs = 0; api.$('cl-tr').value = '';
@@ -474,7 +612,7 @@
       api.ctl.querySelectorAll('#cl-tn button').forEach(b => b.onclick = () => { if (api.busy) return; ind = b.dataset.n; marks(); api.draw(); msg(`${IND[ind].name}: ${IND[ind].words} at the end point (acid added to alkali).`); });
       api.$('cl-t5').onclick = () => add(500); api.$('cl-t1').onclick = () => add(100); api.$('cl-td').onclick = () => add(5);
       api.$('cl-ts').onclick = async () => { if (api.busy) return; api.busy = true; await api.tween(700, p => S.sw = Math.sin(p * Math.PI * 4) * (1 - p)); S.sw = 0; swirl = 0; api.busy = false; api.draw(); };
-      api.$('cl-tf').onclick = async () => { if (api.busy || cur.phase !== 'fill') return; api.busy = true; await api.tween(1800, p => cur.fill = p); cur.phase = 'ini'; api.busy = false; marks(); api.draw(); msg('Burette filled (funnel removed). Read the initial volume at the bottom of the meniscus and record it.'); };
+      api.$('cl-tf').onclick = async () => { if (api.busy || cur.phase !== 'fill') return; api.busy = true; await api.tween(1800, p => cur.fill = p); cur.phase = 'ini'; api.busy = false; marks(); api.draw(); msg(`Burette filled${has(e, 'funnel') ? '' : ' (funnel removed)'}. Read the initial volume at the bottom of the meniscus and record it.`); };
       api.$('cl-tk').onclick = record; api.$('cl-tr').onkeydown = e => e.key === 'Enter' && record();
       api.$('cl-tnx').onclick = () => { if (runs.length >= 6) return msg('That is enough titrations: use your concordant results.'); newRun(); marks(); table(); api.draw(); msg('Fresh 25.0 cm³ of NaOH(aq) in a clean flask. Fill the burette again.'); };
       api.$('cl-tcc').onclick = () => {
@@ -488,20 +626,21 @@
       // Burette scale: 0.00 at y=40, 50.00 at y=280.
       const BY = h => 40 + h / 5000 * 240;
       const draw = () => {
-        const rd = cur.phase === 'fill' ? Math.round(lerp(5300, cur.ini, cur.fill)) : cur.ini + cur.add, F = 'Nunito,sans-serif';
+        const rd = cur.phase === 'fill' ? Math.round(lerp(5300, cur.ini, cur.fill)) : cur.ini + cur.add + (cur.add > 0 ? cur.rs : 0), F = 'Nunito,sans-serif';
         let s = BENCH + `<rect x="58" y="388" width="150" height="8" rx="2" fill="#495057"/><rect x="70" y="30" width="8" height="360" fill="url(#cl-metal)"/><rect x="74" y="150" width="76" height="8" rx="2" fill="#495057"/><rect x="142" y="144" width="22" height="20" rx="3" fill="#343a40"/>`;
         // Burette
         s += `<rect x="146" y="30" width="14" height="262" rx="2" fill="url(#cl-glass)" fill-opacity=".6"/><rect x="148" y="${BY(rd)}" width="10" height="${Math.max(0, 292 - BY(rd))}" fill="#dbe9f8"/>`;
-        if (cur.phase === 'fill') s += `<path d="M136 8 H170 L156 30 H150Z" fill="url(#cl-glass)" stroke="${STROKE}" stroke-width="1.5"/>${cur.fill > 0 && cur.fill < 1 ? '<line x1="153" y1="0" x2="153" y2="30" stroke="#a5c8ef" stroke-width="3"/>' : ''}`;
+        if (cur.phase === 'fill' || has(e, 'funnel')) s += `<path d="M136 8 H170 L156 30 H150Z" fill="url(#cl-glass)" stroke="${STROKE}" stroke-width="1.5"/>${cur.phase === 'fill' && cur.fill > 0 && cur.fill < 1 ? '<line x1="153" y1="0" x2="153" y2="30" stroke="#a5c8ef" stroke-width="3"/>' : ''}`;
         for (let v = 0; v <= 50; v += 1) s += `<line x1="146" x2="${v % 5 ? 151 : 154}" y1="${BY(v * 100)}" y2="${BY(v * 100)}" stroke="#495057" stroke-width="${v % 5 ? .6 : 1}"/>`;
         for (let v = 0; v <= 50; v += 10) s += `<text x="140" y="${BY(v * 100) + 4}" style="font:700 9px ${F};text-anchor:end">${v}</text>`;
         s += `<rect x="146" y="30" width="14" height="262" rx="2" fill="none" stroke="${STROKE}" stroke-width="2"/><path d="M149 296 h8 l-2 22 h-4z" fill="url(#cl-glass)" stroke="${STROKE}" stroke-width="1.5"/><rect x="141" y="292" width="24" height="7" rx="3" fill="#343a40"/>`;
         if (S.stream) s += `<line x1="153" y1="318" x2="153" y2="352" stroke="#a5c8ef" stroke-width="2"/>`;
+        if (has(e, 'bubble') && !runs.length && !cur.add && cur.phase !== 'fill') s += `<ellipse cx="153" cy="306" rx="2.2" ry="5" fill="#fff" stroke="#495057"/>`;
         // Flask on a white tile
         s += `<rect x="96" y="380" width="114" height="8" rx="2" fill="#fff" stroke="#ced4da"/><g transform="rotate(${((S.sw || 0) * 8).toFixed(2)} 153 380)">${flask(153, 380, { lv: 34 + cur.add / 300, liq: col(), op: ind === 'pp' && col() !== IND.pp.base ? .35 : .85, flash })}</g>`;
         s += label(153, 412, `25.0 cm³ NaOH(aq) + ${IND[ind].name}`, 'font-size:11px');
         // Magnifier around the meniscus: 60 px per cm³.
-        const cx = 400, cy = 170, R = 110, PX = 60, top = cy - R;
+        const cx = 400, cy = 170, R = 110, PX = 60, top = cy - R, eye = has(e, 'above') ? -60 : has(e, 'below') ? 60 : 0;
         s += `<defs><clipPath id="cl-mag"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs><line x1="160" y1="${BY(rd)}" x2="${cx - R + 6}" y2="${cy}" stroke="#adb5bd" stroke-dasharray="4 4"/>
           <g clip-path="url(#cl-mag)"><rect x="${cx - R}" y="${top}" width="${2 * R}" height="${2 * R}" fill="#fff"/><rect x="${cx - 60}" y="${top}" width="120" height="${2 * R}" fill="url(#cl-glass)" fill-opacity=".5"/>
           <path d="M${cx - 56} ${cy - 10} Q${cx} ${cy + 10} ${cx + 56} ${cy - 10} V${cy + R} H${cx - 56}Z" fill="#cfe2f7"/><path d="M${cx - 56} ${cy - 10} Q${cx} ${cy + 10} ${cx + 56} ${cy - 10}" fill="none" stroke="#3b5bdb" stroke-width="2.5"/>`;
@@ -514,7 +653,7 @@
           if (whole) s += `<text x="${cx - 6}" y="${(y + 5).toFixed(1)}" style="font:800 15px ${F};text-anchor:start">${t / 10}</text>`;
         }
         s += `</g><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#495057" stroke-width="6"/><circle cx="${cx}" cy="${cy}" r="${R - 4}" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>
-          <path d="M${cx + R + 2} ${cy} l12 -7 v14z" fill="#495057"/>${label(cx, cy + R + 22, 'eye level with the bottom of the meniscus', 'font-size:11px')}`;
+          <path d="M${cx + R + 2} ${cy + eye} l12 -7 v14z" fill="#495057"/>${label(cx, cy + R + 22, eye < 0 ? 'eye above the meniscus' : eye > 0 ? 'eye below the meniscus' : 'eye level with the bottom of the meniscus', 'font-size:11px')}`;
         return s;
       };
       reset(); msg('Rinse the burette with the acid, then fill it.'); api.obs(`25.0 cm³ of NaOH(aq) of unknown concentration is in the flask with ${IND[ind].name}. Titrate it with ${ACIDS[acid].f}(aq) from the burette.`);
@@ -556,6 +695,17 @@
     opts(); api.obs(intro);
     return { draw: () => drawStage(n, t), table: () => steps.slice(0, n).map((s, i) => `<tr><td>${i + 1}</td><td>${s.act}</td><td>${s.obs}</td></tr>`).join('') };
   };
+  // Steps with errors applied: an error's steps {index: text} replace that observation (or add to it, if the text starts with +).
+  // The last step reports the mass of product against the theoretical yield m0 (g).
+  const errSteps = (k, steps, e, m0, what) => {
+    const out = steps.map(s => ({ ...s }));
+    for (const x of cl.errorTypes[k].list) if (has(e, x.id) && x.steps) for (const [n, t] of Object.entries(x.steps)) {
+      const add = t[0] === '+'; out[n].obs = add || out[n].rep ? `${out[n].obs} ${t.replace(/^\+/, '')}` : t; if (!add) out[n].rep = true;
+    }
+    const m = cl.massWithErrors(m0, e);
+    out.at(-1).obs += ` Mass of ${what}: ${m.toFixed(2)} g (theoretical yield ${m0.toFixed(2)} g, so ${Math.round(m / m0 * 100)}%).`;
+    return out;
+  };
   const SALTS = [['Cu2+', 'SO42-', 'copper(II) sulfate'], ['Mg2+', 'Cl-', 'magnesium chloride'], ['Zn2+', 'NO3-', 'zinc nitrate'], ['Na+', 'Cl-', 'sodium chloride'], ['K+', 'NO3-', 'potassium nitrate'], ['NH4+', 'SO42-', 'ammonium sulfate'],
     ['Ba2+', 'SO42-', 'barium sulfate'], ['Ag+', 'Cl-', 'silver chloride'], ['Pb2+', 'I-', 'lead(II) iodide'], ['Ca2+', 'CO32-', 'calcium carbonate'], ['Pb2+', 'SO42-', 'lead(II) sulfate'], ['Fe2+', 'SO42-', 'iron(II) sulfate']];
   const METHOD = { excess: 'excess insoluble base (or carbonate / metal) + acid, filter, crystallise', titration: 'titration of acid with alkali, then crystallise', precipitation: 'precipitation: mix two solutions, filter, wash, dry' };
@@ -572,6 +722,7 @@
     method: ['Warm dilute sulfuric acid in a beaker.', 'Add copper(II) oxide a spatula at a time, stirring, until no more dissolves (excess).', 'Filter to remove the excess copper(II) oxide.', 'Heat the filtrate until saturated, then leave it to cool and crystallise.', 'Filter off the crystals, wash with a little cold distilled water and dry between filter papers.', 'CuO + H₂SO₄ → CuSO₄ + H₂O'],
     safety: 'Wear goggles. Dilute sulfuric acid is an irritant; do not boil the acid. Do not heat the filtrate to dryness.',
     start(api) {
+      const e = api.err;
       const steps = [
         { act: 'Warm the dilute sulfuric acid', obs: 'Warming speeds up the reaction.', bad: [['Boil the acid strongly', 'Boiling acid spits; gentle warming is enough.']] },
         { act: 'Add copper(II) oxide a little at a time with stirring until some is left undissolved', obs: 'The black solid dissolves and the solution turns blue. Black solid remains: the base is in excess, so all the acid is used up.', bad: [['Add just one spatula of copper(II) oxide', 'Some acid may be left over, which would contaminate the salt. Add the base in excess.']] },
@@ -581,25 +732,26 @@
         { act: 'Filter off the crystals and wash them with a little cold distilled water', obs: 'Washing removes the remaining solution (soluble impurities) from the crystals.', bad: [['Wash the crystals with lots of warm water', 'The crystals would dissolve. Use a little cold distilled water.']] },
         { act: 'Dry the crystals between sheets of filter paper', obs: 'Pure, dry blue crystals of copper(II) sulfate (CuSO₄·5H₂O).', bad: [['Dry the crystals in a hot oven', 'Strong heating removes the water of crystallisation. Pat dry between filter papers.']] },
       ];
-      const BLUE = '#3d8fd6';
+      const BLUE = '#3d8fd6', dry = has(e, 'dryness'), CRY = dry ? '#f1f3f5' : '#2b6fd6';
       const drawStage = (n, t) => {
         let s = BENCH; const k = t;
         if (n <= 2) {
           const blue = n === 2 ? k : 0;
           s += bunsen(260, 396, n >= 1, .9) + tripod(260);
-          s += beaker(212, 200, 96, 94, { lv: 52, liq: mix('#eef6ff', BLUE, blue), solid: n === 2 ? `<ellipse cx="260" cy="286" rx="34" ry="5" fill="#212529" opacity="${k}"/>` + dots(232, 288, 276, 288, '#212529', k) : '' });
+          s += beaker(212, 200, 96, 94, { lv: 52, liq: mix('#eef6ff', BLUE, blue), solid: n === 2 && !has(e, 'noExcess') ? `<ellipse cx="260" cy="286" rx="34" ry="5" fill="#212529" opacity="${k}"/>` + dots(232, 288, 276, 288, '#212529', k) : '' });
           if (n >= 1) s += steam(260, 194, .7);
           if (n === 2 && k < 1) s += `<path d="M300 ${150 + 30 * k} l60 -20 l6 10 l-60 20z" fill="url(#cl-metal)"/><ellipse cx="303" cy="${158 + 30 * k}" rx="10" ry="5" fill="#212529"/>`;
           s += label(260, 186, n === 2 ? 'CuSO₄(aq) + excess CuO' : 'dilute H₂SO₄');
         }
-        if (n === 3) s += `<rect x="180" y="160" width="160" height="8" rx="3" fill="#495057"/>` + funnel(260, 168, 1, '#212529') + basin(260, 300, k, BLUE) + label(260, 150, 'filter: black residue, blue filtrate') + label(260, 380, 'evaporating basin');
-        if (n === 4) s += bunsen(260, 396, true, .9) + tripod(260) + basin(260, 240, 1 - k * .5, mix(BLUE, '#1f5fb0', k)) + steam(260, 232, 1 - k * .3) + `<line x1="300" y1="140" x2="270" y2="250" stroke="#adb5bd" stroke-width="5" stroke-linecap="round"/>` + label(260, 130, 'heat until saturated');
-        if (n === 5) s += basin(260, 300, .5, '#1f5fb0', crystals(260, 324, Math.round(18 * k), '#2b6fd6')) + label(260, 270, 'cooling: crystals form');
-        if (n === 6) s += `<rect x="180" y="160" width="160" height="8" rx="3" fill="#495057"/>` + funnel(260, 168, 0) + crystals(260, 205, 14, '#2b6fd6', .9) + `<path d="M380 120 q-40 40 -110 70" fill="none" stroke="#a5d8ff" stroke-width="3" stroke-dasharray="4 5" opacity="${k}"/><rect x="380" y="100" width="40" height="70" rx="12" fill="#e7f5ff" stroke="${STROKE}" stroke-width="2"/>` + label(400, 190, 'cold water');
-        if (n >= 7) s += `<rect x="150" y="300" width="220" height="70" rx="6" fill="#fff" stroke="#ced4da" transform="rotate(-3 260 335)"/>` + crystals(260, 330, 22, '#2b6fd6', 1.1) + label(260, 280, 'blue crystals of CuSO₄·5H₂O');
+        if (n === 3) s += `<rect x="180" y="160" width="160" height="8" rx="3" fill="#495057"/>` + funnel(260, 168, has(e, 'noExcess') ? 0 : 1, '#212529') + basin(260, 300, k, BLUE) + label(260, 150, 'filter: black residue, blue filtrate') + label(260, 380, 'evaporating basin');
+        if (n === 4) s += bunsen(260, 396, true, .9) + tripod(260) + basin(260, 240, 1 - k * (dry ? 1 : .5), mix(BLUE, dry ? '#f1f3f5' : '#1f5fb0', k)) + steam(260, 232, 1 - k * .3) + `<line x1="300" y1="140" x2="270" y2="250" stroke="#adb5bd" stroke-width="5" stroke-linecap="round"/>` + label(260, 130, 'heat until saturated');
+        if (n === 5) s += basin(260, 300, .5, '#1f5fb0', crystals(260, 324, dry ? 0 : Math.round(18 * k), CRY)) + label(260, 270, 'cooling: crystals form');
+        if (n === 6) s += `<rect x="180" y="160" width="160" height="8" rx="3" fill="#495057"/>` + funnel(260, 168, 0) + crystals(260, 205, 14, CRY, .9) + `<path d="M380 120 q-40 40 -110 70" fill="none" stroke="#a5d8ff" stroke-width="3" stroke-dasharray="4 5" opacity="${k}"/><rect x="380" y="100" width="40" height="70" rx="12" fill="#e7f5ff" stroke="${STROKE}" stroke-width="2"/>` + label(400, 190, 'cold water');
+        if (n >= 7) s += `<rect x="150" y="300" width="220" height="70" rx="6" fill="#fff" stroke="#ced4da" transform="rotate(-3 260 335)"/>` + crystals(260, 330, 22, CRY, 1.1) + label(260, 280, dry ? 'white powder' : 'blue crystals of CuSO₄·5H₂O');
         return s;
       };
-      const SB = stepBench(api, steps, drawStage, 'Choose the right next step. You start with a beaker of dilute sulfuric acid.');
+      // 50 cm³ of 1.0 mol/dm³ H₂SO₄ = 0.0500 mol → 0.0500 mol CuSO₄·5H₂O × 250 g/mol = 12.5 g.
+      const SB = stepBench(api, errSteps('salt', steps, e, 12.5, 'dry crystals'), drawStage, 'Choose the right next step. You start with 50 cm³ of 1.0 mol/dm³ dilute sulfuric acid in a beaker.');
       return { draw: () => { api.tab.innerHTML = tableOf(SB.table()); return SB.draw(); }, quiz: saltQuiz };
     },
   };
@@ -609,10 +761,11 @@
     method: ['Mix solutions of two soluble salts that between them contain the ions of the insoluble salt.', 'Filter: the insoluble salt is the residue.', 'Wash the residue with distilled water to remove soluble impurities.', 'Dry the residue between filter papers or in a warm oven.'],
     safety: 'Wear goggles. Barium and lead compounds are toxic: avoid skin contact and wash your hands.',
     start(api) {
-      let salt = 'BaSO4';
+      let salt = 'BaSO4'; const e = api.err;
+      // 25.0 cm³ of 0.500 mol/dm³ of the first solution (the other in excess) = 0.0125 mol of product: m0 = 0.0125 × Mr.
       const SS = {
-        BaSO4: { a: 'BaCl₂(aq)', b: 'Na₂SO₄(aq)', p: 'barium sulfate', col: '#f8f9fa', eq: 'BaCl₂(aq) + Na₂SO₄(aq) → BaSO₄(s) + 2NaCl(aq)', left: 'sodium chloride' },
-        PbI2: { a: 'Pb(NO₃)₂(aq)', b: 'KI(aq)', p: 'lead(II) iodide', col: '#f5d90a', eq: 'Pb(NO₃)₂(aq) + 2KI(aq) → PbI₂(s) + 2KNO₃(aq)', left: 'potassium nitrate' },
+        BaSO4: { m0: 0.0125 * 233, a: 'BaCl₂(aq)', b: 'Na₂SO₄(aq)', p: 'barium sulfate', col: '#f8f9fa', eq: 'BaCl₂(aq) + Na₂SO₄(aq) → BaSO₄(s) + 2NaCl(aq)', left: 'sodium chloride' },
+        PbI2: { m0: 0.0125 * 461, a: 'Pb(NO₃)₂(aq)', b: 'KI(aq)', p: 'lead(II) iodide', col: '#f5d90a', eq: 'Pb(NO₃)₂(aq) + 2KI(aq) → PbI₂(s) + 2KNO₃(aq)', left: 'potassium nitrate' },
       };
       let SB;
       const mk = () => {
@@ -627,12 +780,12 @@
           let s = BENCH;
           if (n === 0) s += beaker(120, 230, 90, 110, { lv: 60, liq: '#eef6ff' }) + beaker(310, 230, 90, 110, { lv: 60, liq: '#eef6ff' }) + label(165, 220, X.a) + label(355, 220, X.b);
           if (n === 1) s += beaker(200, 210, 120, 140, { lv: 90 + 0 * t, liq: '#eef6ff', pc: X.col === '#f8f9fa' ? '#e9ecef' : X.col, pa: t }) + label(260, 196, 'precipitate forms');
-          if (n >= 2 && n <= 3) s += `<rect x="180" y="150" width="160" height="8" rx="3" fill="#495057"/>` + funnel(260, 158, 1, X.col === '#f8f9fa' ? '#dee2e6' : X.col) + flask(260, 392, { lv: 26 + (n === 2 ? 20 * t : 20), liq: '#eef6ff' }) + label(260, 140, n === 2 ? 'residue: ' + X.p : 'filtrate: ' + X.left + '(aq)');
+          if (n >= 2 && n <= 3) s += `<rect x="180" y="150" width="160" height="8" rx="3" fill="#495057"/>` + funnel(260, 158, 1, X.col === '#f8f9fa' ? '#dee2e6' : X.col) + flask(260, 392, { lv: 26 + (n === 2 ? 20 * t : 20), liq: has(e, 'losses') ? mix('#eef6ff', X.col === '#f8f9fa' ? '#adb5bd' : X.col, .4) : '#eef6ff' }) + label(260, 140, n === 2 ? 'residue: ' + X.p : 'filtrate: ' + X.left + '(aq)');
           if (n === 3) s += `<path d="M380 110 q-40 40 -112 80" fill="none" stroke="#a5d8ff" stroke-width="3" stroke-dasharray="4 5" opacity="${t}"/><rect x="380" y="90" width="40" height="70" rx="12" fill="#e7f5ff" stroke="${STROKE}" stroke-width="2"/>` + label(400, 180, 'distilled water');
-          if (n >= 4) s += `<rect x="150" y="300" width="220" height="70" rx="6" fill="#fff" stroke="#ced4da" transform="rotate(-3 260 335)"/><ellipse cx="260" cy="334" rx="60" ry="14" fill="${X.col === '#f8f9fa' ? '#f1f3f5' : X.col}" stroke="#adb5bd"/>` + label(260, 280, `dry ${X.p}`);
+          if (n >= 4) s += `<rect x="150" y="300" width="220" height="70" rx="6" fill="#fff" stroke="#ced4da" transform="rotate(-3 260 335)"/><ellipse cx="260" cy="334" rx="60" ry="14" fill="${X.col === '#f8f9fa' ? '#f1f3f5' : X.col}" stroke="#adb5bd"/>` + (has(e, 'noWash') ? crystals(260, 334, 8, '#fff', .6) : '') + label(260, 280, `dry ${X.p}`);
           return s;
         };
-        SB = stepBench(api, steps, drawStage, `Make ${X.p}. Choose the right next step.`);
+        SB = stepBench(api, errSteps('precip', steps, e, X.m0, 'dry ' + X.p), drawStage, `Make ${X.p} from 25.0 cm³ of 0.500 mol/dm³ ${X.a} and excess ${X.b}. Choose the right next step.`);
         api.ctl.insertAdjacentHTML('afterbegin', `<label>Salt</label><div class="seg" id="cl-ps"><button data-s="BaSO4">Barium sulfate</button><button data-s="PbI2">Lead(II) iodide</button></div>`);
         api.ctl.querySelectorAll('#cl-ps button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.s === salt)); b.onclick = () => { if (api.busy) return; salt = b.dataset.s; mk(); api.draw(); }; });
       };
@@ -646,7 +799,8 @@
     method: ['Put marble chips (in excess) in a conical flask and connect a gas syringe.', 'Add 20 cm³ of dilute hydrochloric acid, replace the bung and start the stopwatch at once.', 'Read the gas syringe every 30 s until no more gas is given off.', 'Repeat, changing one variable at a time. CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂'],
     safety: 'Wear goggles. Make sure the syringe plunger moves freely.',
     start(api) {
-      const R = { conc: 0.2, temp: 30, size: 'large' }; let runs = [], cur = null, tm = 0;
+      const R = { conc: 0.2, temp: 30, size: 'large' }, e = api.err; let runs = [], cur = null, tm = 0;
+      const curve = () => cl.rateWithErrors(cl.rateCurve(R), e, runs.length);
       const SZ = { large: 'large chips', small: 'small chips', powder: 'powder' };
       api.ctl.innerHTML = `<label>Concentration of HCl</label><div class="seg" id="cl-rc">${[0.1, 0.2, 0.4].map(c => `<button data-v="${c}">${c.toFixed(1)} mol/dm³</button>`).join('')}</div>
         <label>Temperature</label><div class="seg" id="cl-rt">${[20, 30, 40].map(c => `<button data-v="${c}">${c} °C</button>`).join('')}</div>
@@ -667,7 +821,7 @@
       };
       const go = () => {
         if (cur) return; if (runs.length >= 5) runs.shift();
-        cur = { ...R, c: cl.rateCurve(R), rec: {}, t: 0 }; runs.push(cur); tm = 0; table();
+        cur = { ...R, c: curve(), rec: {}, t: 0 }; runs.push(cur); tm = 0; table();
         api.obs(`Run ${runs.length}: ${desc(cur)}. Effervescence; the plunger moves out as CO₂ is collected.`, true);
         if (api.still) { for (let t = 0; t <= 300; t += 30) cur.rec[t] = Math.round(cur.c.v(t)); cur.t = 300; cur = null; table(); api.draw(); return; }
         api.live(dt => {
@@ -710,7 +864,7 @@
       };
       marks(); table();
       // Open in a working state: one finished run on the graph.
-      cur = { ...R, c: cl.rateCurve(R), rec: {}, t: 300 }; for (let t = 0; t <= 300; t += 30) cur.rec[t] = Math.round(cur.c.v(t)); runs.push(cur); cur = null; table();
+      cur = { ...R, c: curve(), rec: {}, t: 300 }; for (let t = 0; t <= 300; t += 30) cur.rec[t] = Math.round(cur.c.v(t)); runs.push(cur); cur = null; table();
       api.obs('Run 1 is done (0.2 mol/dm³, 30 °C, large chips). Change one variable and start another run to compare curves.');
       return {
         draw,
@@ -735,23 +889,26 @@
     start(api) {
       const DYES = [['A', '#f2b705', 0.85], ['B', '#d6336c', 0.60], ['C', '#1c7ed6', 0.40], ['D', '#7048e8', 0.20]];
       let F, inM, p = 0, show = false, got = new Set();
+      const e = api.err, anyErr = Object.keys(e).length > 0, noFront = has(e, 'noFront'), lid = +e.lid || 0;
       const setup = () => { F = TT.pick([70, 75, 80, 85]); inM = TT.shuffle([0, 1, 2, 3]).slice(0, TT.pick([2, 3])).sort(); p = 0; show = false; got = new Set(); };
-      const dist = i => Math.round(DYES[i][2] * F);
+      const dist = i => cl.spotDist(DYES[i][2], F, i + 1, e); // dye i runs in lane i + 1 (M is lane 0)
       api.ctl.innerHTML = `<div class="row"><button class="pri" id="cl-cgo">Stand the paper in solvent</button><button id="cl-cnew">New ink</button><button id="cl-cshow">Show distances</button></div>
         <div class="row" style="align-items:end"><label>Spot <select id="cl-csp">${DYES.map(d => `<option>${d[0]}</option>`).join('')}</select></label><label>Rf <input id="cl-crf" class="mono" inputmode="decimal" placeholder="0.00"></label><button id="cl-crc">Check Rf</button></div><p id="cl-crr" aria-live="polite"></p>
         <p style="font-weight:800">Which dyes are in M?</p><div class="row">${DYES.map((d, i) => `<label><input type="checkbox" data-d="${i}"> ${d[0]}</label>`).join('')}<button id="cl-cm">Check</button></div><p id="cl-cmr" aria-live="polite"></p><details class="note tt-teacher"><summary>Answer (teacher)</summary><span id="cl-ct"></span></details>`;
-      const table = () => { api.tab.innerHTML = `<table><tr><th>Spot</th><th>Distance from baseline / mm</th><th>Rf</th></tr>${DYES.map((d, i) => `<tr><td>${d[0]}</td><td class="mono">${p >= 1 && show ? dist(i) : ''}</td><td class="mono">${got.has(i) ? cl.rf(dist(i), F).toFixed(2) : ''}</td></tr>`).join('')}<tr><td>solvent front</td><td class="mono">${p >= 1 && show ? F : ''}</td><td></td></tr></table>`; api.$('cl-ct').textContent = `M contains ${inM.map(i => DYES[i][0]).join(', ')}.`; };
+      const table = () => { api.tab.innerHTML = `<table><tr><th>Spot</th><th>Distance from baseline / mm</th><th>Rf</th></tr>${DYES.map((d, i) => `<tr><td>${d[0]}</td><td class="mono">${p >= 1 && show ? dist(i) ?? 'no spot' : ''}</td><td class="mono">${got.has(i) ? cl.rf(dist(i), F).toFixed(2) : ''}</td></tr>`).join('')}<tr><td>solvent front</td><td class="mono">${p >= 1 && show ? (noFront ? 'not marked' : F) : ''}</td><td></td></tr></table>`; api.$('cl-ct').textContent = `M contains ${inM.map(i => DYES[i][0]).join(', ')}.`; };
       const BASE = 340, MM = 3, cols = [120, 165, 210, 255, 300];
       const draw = () => {
-        const fr = p * F, frontY = BASE - fr * MM;
-        let s = BENCH + beaker(80, 150, 280, 244, { lv: 34, liq: '#e7f5ff', op: .7 });
+        const fr = p * F, frontAt = x => BASE - p * (F - lid * (x - cols[0]) / 180) * MM, above = has(e, 'above');
+        let s = BENCH + beaker(80, 150, 280, 244, { lv: above ? 64 : 34, liq: above ? mix('#e7f5ff', '#b197fc', p * .6) : '#e7f5ff', op: .7 });
         s += `<rect x="96" y="60" width="244" height="${BASE + 34 - 60}" fill="#fffdf6" stroke="#ced4da"/><rect x="90" y="54" width="256" height="10" rx="3" fill="#868e96"/>`;
-        if (p > 0) s += `<rect x="97" y="${frontY}" width="242" height="${BASE + 34 - frontY}" fill="#d0ebff" opacity=".35"/>`;
-        s += `<line x1="100" x2="336" y1="${BASE}" y2="${BASE}" stroke="#868e96" stroke-width="1.5"/>${label(318, BASE + 16, 'pencil baseline', 'font-size:10px;fill:#495057')}`;
-        if (p >= 1) s += `<line x1="100" x2="336" y1="${frontY}" y2="${frontY}" stroke="#495057" stroke-width="1.5" stroke-dasharray="6 4"/>${label(300, frontY - 6, 'solvent front', 'font-size:10px;fill:#495057')}`;
-        const spot = (x, i) => { const d = Math.min(fr * DYES[i][2], fr), y = BASE - d * MM, stretch = 6 + d * .12; return `<ellipse cx="${x}" cy="${y.toFixed(1)}" rx="9" ry="${stretch.toFixed(1)}" fill="${DYES[i][1]}" opacity=".85" filter="url(#cl-soft)"/>`; };
-        inM.forEach(i => s += spot(cols[0], i));
-        DYES.forEach((d, i) => s += spot(cols[i + 1], i));
+        if (p > 0 && !(p >= 1 && noFront)) s += `<path d="M97 ${frontAt(97).toFixed(1)} L339 ${frontAt(339).toFixed(1)} V${BASE + 34} H97Z" fill="#d0ebff" opacity=".35"/>`;
+        const ink = has(e, 'ink');
+        if (ink && p > 0) for (let x = 104; x <= 332; x += 12) s += `<line x1="${x}" x2="${x}" y1="${BASE}" y2="${(BASE - fr * .7 * MM).toFixed(1)}" stroke="#4263eb" stroke-width="7" opacity=".18" filter="url(#cl-soft)"/>`;
+        s += `<line x1="100" x2="336" y1="${BASE}" y2="${BASE}" stroke="${ink ? '#4263eb' : '#868e96'}" stroke-width="1.5" opacity="${ink ? 1 - p * .6 : 1}"/>${label(318, BASE + 16, ink ? 'baseline' : 'pencil baseline', 'font-size:10px;fill:#495057')}`;
+        if (p >= 1 && !noFront) s += `<line x1="100" x2="336" y1="${frontAt(100).toFixed(1)}" y2="${frontAt(336).toFixed(1)}" stroke="#495057" stroke-width="1.5" stroke-dasharray="6 4"/>${label(300, frontAt(300) - 6, 'solvent front', 'font-size:10px;fill:#495057')}`;
+        const spot = (x, i, lane) => { const d = above ? 0 : p * DYES[i][2] * (F - lid * lane / 4), y = BASE - d * MM, stretch = 6 + d * .12; return `<ellipse cx="${x}" cy="${y.toFixed(1)}" rx="9" ry="${stretch.toFixed(1)}" fill="${DYES[i][1]}" opacity="${above ? (.85 * (1 - p)).toFixed(2) : .85}" filter="url(#cl-soft)"/>`; };
+        inM.forEach(i => s += spot(cols[0], i, 0));
+        DYES.forEach((d, i) => s += spot(cols[i + 1], i, i + 1));
         ['M', ...DYES.map(d => d[0])].forEach((n, i) => s += label(cols[i], BASE + 30, n, 'font-size:14px'));
         // Ruler (mm from the baseline)
         s += `<rect x="392" y="${BASE - 95 * MM}" width="34" height="${95 * MM + 4}" fill="#fff8db" stroke="#adb5bd"/>`;
@@ -759,11 +916,12 @@
         s += label(409, BASE + 20, 'mm', 'font-size:10px');
         return s;
       };
-      api.$('cl-cgo').onclick = async () => { if (api.busy || p >= 1) return; api.busy = true; await api.tween(4500, t => p = t); api.busy = false; table(); api.obs(`The solvent front has moved ${F} mm. The dyes have separated: each travels a different distance. Measure from the baseline.`, true); api.draw(); };
+      api.$('cl-cgo').onclick = async () => { if (api.busy || p >= 1) return; api.busy = true; await api.tween(4500, t => p = t); api.busy = false; table(); api.obs(anyErr ? 'The paper has been in the solvent. Look carefully at the chromatogram, then measure from the baseline.' : `The solvent front has moved ${F} mm. The dyes have separated: each travels a different distance. Measure from the baseline.`, true); api.draw(); };
       api.$('cl-cnew').onclick = () => { if (api.busy) return; setup(); table(); api.draw(); api.obs('New ink M. Stand the paper in the solvent.'); ['cl-crr', 'cl-cmr'].forEach(id => api.$(id).textContent = ''); };
       api.$('cl-cshow').onclick = () => { show = true; table(); };
       api.$('cl-crc').onclick = () => {
         const r = api.$('cl-crr'); if (p < 1) { r.className = 'bad'; r.textContent = 'Run the chromatogram first.'; return; }
+        if (has(e, 'above') || noFront) { r.className = 'bad'; r.textContent = noFront ? 'The solvent front was not marked, so the Rf value cannot be calculated.' : 'There is no spot to measure.'; return; }
         const i = api.$('cl-csp').selectedIndex, want = cl.rf(dist(i), F), v = +api.$('cl-crf').value, ok = Math.abs(v - want) <= 0.02;
         if (ok) { got.add(i); table(); }
         r.className = ok ? 'ok' : 'bad'; r.textContent = ok ? `Correct: Rf = ${dist(i)} ÷ ${F} = ${want.toFixed(2)}.` : `Not quite. Rf = distance of spot ÷ distance of solvent front = ${dist(i)} ÷ ${F} = ${want.toFixed(2)}.`;
@@ -773,7 +931,7 @@
         const pick = [...api.ctl.querySelectorAll('[data-d]')].filter(b => b.checked).map(b => +b.dataset.d), ok = pick.join() === inM.join();
         r.className = ok ? 'ok' : 'bad'; r.textContent = ok ? `Correct: M contains ${inM.map(i => DYES[i][0]).join(' and ')}: its spots are level with those dyes (same Rf).` : 'Not quite: a dye is in M if M has a spot at the same height (same Rf) as that dye.';
       };
-      setup(); p = 1; table(); api.obs(`The paper has been in the solvent: the solvent front moved ${F} mm. Read the ruler (from the baseline) and find the Rf values, or New ink to run another.`);
+      setup(); p = 1; table(); api.obs(anyErr ? 'The paper has been in the solvent. Look carefully at the chromatogram, then measure from the baseline, or New ink to run another.' : `The paper has been in the solvent: the solvent front moved ${F} mm. Read the ruler (from the baseline) and find the Rf values, or New ink to run another.`);
       return {
         draw,
         quiz() {
@@ -805,6 +963,9 @@
         .cl-tab table{border-collapse:collapse;width:100%;font-size:14px}.cl-tab th,.cl-tab td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
         .cl-ams ol{margin:.3em 0 .3em 1.2em;padding:0}.cl-wrap summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
         .cl-col{display:flex;flex-direction:column;gap:6px}.cl-wrap input.mono{width:7em}
+        .cl-erow{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;border-bottom:1px solid var(--line)}
+        .cl-erow label,.cl-wrap select{min-height:44px;display:flex;align-items:center;gap:8px}.cl-erow input[type=checkbox]{width:22px;height:22px}
+        .cl-badge{font-weight:800;border-left:6px solid var(--sun);padding:6px 10px}
       </style>
       <div class="cl-wrap">
         <div class="cl-pick" id="cl-pick">${groups.map(g => `<div><b>${g}</b><div class="chips">${Object.entries(P).filter(([, p]) => p.grp === g).map(([k, p]) => `<button class="chip" data-p="${k}">${p.name}</button>`).join('')}</div></div>`).join('')}</div>
@@ -820,20 +981,23 @@
             <radialGradient id="cl-ember"><stop offset="0" stop-color="#fff3bf"/><stop offset=".35" stop-color="#ff922b"/><stop offset="1" stop-color="#e8590c" stop-opacity="0"/></radialGradient>
             <filter id="cl-blur"><feGaussianBlur stdDeviation="3"/></filter><filter id="cl-soft"><feGaussianBlur stdDeviation="1.6"/></filter>
           </defs><g id="cl-g"></g></svg>
-          <p class="cl-obs" id="cl-obs" aria-live="polite"></p></div>
+          <p class="cl-obs" id="cl-obs" aria-live="polite"></p><p class="note cl-badge" id="cl-badge" hidden>Errors may be switched on — can you spot them?</p></div>
           <div class="panel">
             <h3 id="cl-title" style="margin:0 0 6px"></h3>
             <details class="card cl-ams" id="cl-amsw"><summary>Aim, method &amp; safety</summary><div id="cl-ams"></div></details>
+            <details class="card tt-teacher" id="cl-errw"><summary>Set errors (teacher)</summary><p class="note">Switch on mistakes for students to find. Changing them restarts the practical; students only see a badge saying errors may be on.</p><div id="cl-err"></div></details>
             <div id="cl-ctl" class="cl-ctl"></div>
             <div class="scroll cl-tab" id="cl-tab" style="margin-top:8px"></div>
             <div class="card"><b>Challenge</b><p id="cl-q">Press New question.</p><div class="row" id="cl-o"></div><button class="pri" id="cl-new">New question</button><p id="cl-r" aria-live="polite"></p></div>
+            <div class="card"><b>Spot the error</b><p>A mistake is switched on in secret. Do the practical, look at the results and work out what went wrong.</p><div id="cl-sx"></div><button class="pri" id="cl-sgo">New spot the error</button></div>
             <p class="note">For the solubility, reactivity and ion-test rules on one page, see Chemistry rules.</p>
           </div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id);
       // One animation loop per mount: tweens, bubble emitters and an optional live step.
-      let tw = [], em = [], bub = [], live = null, raf = 0, last = 0, cur = null;
+      let tw = [], em = [], bub = [], live = null, raf = 0, last = 0, cur = null, curK = null, hid = null;
+      const errs = {}; // teacher's errors per practical: { practical: { id: size } }
       const api = {
         $, still, busy: false, ctl: $('cl-ctl'), tab: $('cl-tab'),
         obs: (t, fresh, err) => { $('cl-obs').textContent = t; $('cl-obs').className = 'cl-obs' + (err ? ' cl-err' : fresh ? ' cl-new' : ''); },
@@ -856,7 +1020,39 @@
         fin.forEach(a => a.res());
         if (tw.length || em.length || bub.length || live) kick(); else last = 0;
       };
+      // Teacher panel: a toggle (and size) per error, then what each does. Any change restarts the practical.
+      const errPanel = k => {
+        const T = cl.errorTypes[k], on = errs[k] || {}, box = $('cl-err');
+        box.innerHTML = T.list.map(x => `<div class="cl-erow"><label><input type="checkbox" data-e="${x.id}"${has(on, x.id) ? ' checked' : ''}> ${x.name}</label>${x.sizes ? `<label>Size <select data-s="${x.id}">${x.sizes.map((v, i) => `<option value="${v}"${(on[x.id] ?? x.sizes[1]) === v ? ' selected' : ''}>${['small', 'medium', 'large'][i]}: ${v} ${x.unit}</option>`).join('')}</select></label>` : ''}</div>`).join('')
+          + `<div class="row"><button id="cl-eoff">Switch all off</button></div><details class="note"><summary>What these errors do</summary><p>Effect on ${T.result}:</p><ul>${T.list.map(x => `<li><b>${x.name}</b>: ${T.dirs[x.dir]}. ${x.effect} <i>Avoid:</i> ${x.avoid}</li>`).join('')}</ul></details>`;
+        const set = o => { errs[k] = o; hid = null; open(k); };
+        box.querySelectorAll('input,select').forEach(c => c.onchange = () => {
+          const o = {}; box.querySelectorAll('[data-e]').forEach(b => { if (b.checked) { const sz = box.querySelector(`[data-s="${b.dataset.e}"]`); o[b.dataset.e] = sz ? +sz.value : true; } }); set(o);
+        });
+        $('cl-eoff').onclick = () => set({});
+      };
+      // Spot the error: the hidden error is switched on (instead of the teacher's) until answered away or stopped.
+      const spotCard = () => {
+        const h = hid && hid.k === curK ? hid : null, box = $('cl-sx');
+        box.innerHTML = h ? `<p><b>Clue:</b> ${h.clue}</p><p style="font-weight:800">Which mistake explains the results?</p><div class="cl-col" id="cl-se">${h.opts.map((o, i) => `<button data-i="${i}" aria-pressed="false" style="text-align:left">${o}</button>`).join('')}</div>
+          <p style="font-weight:800">Effect on ${cl.errorTypes[curK].result}?</p><div class="cl-col" id="cl-sd">${h.dirOpts.map((o, i) => `<button data-i="${i}" aria-pressed="false" style="text-align:left">${o}</button>`).join('')}</div>
+          <div class="row"><button class="pri" id="cl-sck">Check</button><button id="cl-soff">Stop (switch the mistake off)</button></div><p id="cl-sr" aria-live="polite"></p>
+          <details class="note tt-teacher"><summary>Answer (teacher)</summary>${h.a}: ${h.dirA}.</details>` : '';
+        if (!h) return;
+        const ch = { e: null, d: null };
+        [['cl-se', 'e'], ['cl-sd', 'd']].forEach(([id, f]) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { ch[f] = +b.dataset.i; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
+        $('cl-sck').onclick = () => {
+          const r = $('cl-sr'); if (ch.e == null || ch.d == null) { r.className = 'bad'; r.textContent = 'Choose a mistake and its effect.'; return; }
+          const okE = h.opts[ch.e] === h.a, okD = h.dirOpts[ch.d] === h.dirA;
+          r.className = okE && okD ? 'ok' : 'bad';
+          r.textContent = (okE && okD ? 'Correct! ' : okE ? `Right mistake, but the effect is: ${h.dirA}. ` : `No: the mistake was "${h.a}" (${h.dirA}). `) + h.why;
+        };
+        $('cl-soff').onclick = () => { hid = null; open(curK); };
+      };
       const open = k => {
+        if (hid && hid.k !== k) hid = null;
+        curK = k; api.err = hid ? { [hid.id]: hid.size } : errs[k] || {};
+        $('cl-badge').hidden = !Object.keys(api.err).length; errPanel(k); spotCard();
         const p = P[k]; tw = []; em = []; bub = []; live = null; api.busy = false;
         el.querySelectorAll('#cl-pick .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === k)));
         $('cl-title').textContent = p.name; $('cl-pic').setAttribute('aria-label', `Lab bench: ${p.name}`);
@@ -865,6 +1061,7 @@
         cur = null; api.obs(''); cur = p.start(api); api.draw();
       };
       el.querySelectorAll('#cl-pick .chip').forEach(b => b.onclick = () => open(b.dataset.p));
+      $('cl-sgo').onclick = () => { hid = { k: curK, ...cl.spotChallenge(curK) }; open(curK); };
       $('cl-new').onclick = () => {
         const q = cur.quiz(), opts = TT.shuffle([...new Set([q.a, ...TT.shuffle(q.opts.filter(o => o !== q.a))])].slice(0, 4));
         $('cl-q').textContent = q.q; $('cl-r').textContent = '';

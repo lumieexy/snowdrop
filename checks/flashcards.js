@@ -44,3 +44,6 @@ assert.strictEqual(T.flashAnswer(end, 'got'), end);
 const tool = T.tools.flashcards;
 assert.ok(tool && tool.name === 'Flashcards' && typeof tool.mount === 'function');
 console.log('flashcards ok');
+
+// Picture cards (TT.flashPics) have their own, longer checks.
+require('./flashpics.js');
