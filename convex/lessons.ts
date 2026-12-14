@@ -116,3 +116,14 @@ export const setDisplayName = mutation({
     await ctx.db.patch(me._id, { displayName: args.name.trim().slice(0, 60) });
   },
 });
+
+// Owner: one course's topics (learn cards, examples, tutor notes), for the pre-made lesson plans tab.
+export const courseTopics = query({
+  args: { courseKey: v.string() },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, ["owner"]);
+    const topics = await ctx.db.query("topics").withIndex("by_course", (q) => q.eq("courseKey", args.courseKey)).collect();
+    topics.sort((a, b) => a.order - b.order);
+    return topics.map((t) => ({ id: t.topicId, title: t.title, data: t.data }));
+  },
+});

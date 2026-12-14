@@ -82,6 +82,7 @@ function GoHome() {
 function roleTabs(role: "owner" | "tutor" | "student"): { label: string; node: ReactNode }[] {
   return role === "owner"
     ? [
+        { label: "Pre-made lesson plans", node: <OwnerCourses /> },
         { label: "Lesson sharing", node: <OwnerLessons /> },
         { label: "Lesson plans", node: <OwnerPlans /> },
       ]
@@ -206,6 +207,28 @@ function SharedLessons() {
           {c.topics.map((t) => <TopicView key={t.id} t={t} />)}
         </div>
       ))}
+    </section>
+  );
+}
+
+// Owner: read the pre-made lessons, one course at a time.
+function OwnerCourses() {
+  const courses = useQuery(api.lessons.listCoursesForOwner);
+  const [key, setKey] = useState("");
+  const topics = useQuery(api.lessons.courseTopics, key ? { courseKey: key } : "skip");
+  if (courses === undefined) return <p>Loading…</p>;
+  return (
+    <section>
+      <h2>Pre-made lesson plans</h2>
+      <label>
+        Course
+        <select value={key} onChange={(e) => setKey(e.target.value)}>
+          <option value="">Choose a course</option>
+          {courses.map((c) => <option key={c.key} value={c.key}>{c.subject} · {c.level} ({c.topicCount} topics)</option>)}
+        </select>
+      </label>
+      {key && topics === undefined ? <p>Loading lessons…</p> : null}
+      {topics?.map((t) => <TopicView key={t.id} t={t} />)}
     </section>
   );
 }
