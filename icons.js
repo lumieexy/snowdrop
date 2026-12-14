@@ -396,4 +396,34 @@
     sh(12, 33) + `<rect x="3" y="5" width="30" height="26" rx="2.5" ${F('w')} ${o}/><path d="M3.7 7.5a1.8 1.8 0 0 1 1.8-1.8h25a1.8 1.8 0 0 1 1.8 1.8V10H3.7z" fill="${VIO}"/><path d="M3.7 10H8v20.3H5.5a1.8 1.8 0 0 1-1.8-1.8z" fill="#DCD1FB"/>` +
     ln('M8 10v21M16.5 10v21M25 10v21M3 15.5h30M3 21h30M3 26h30', '#8C8F9F', .7) + T(12.2, 9, 3.8, 'fx') +
     `<g class="ic-pulse"><rect x="16.5" y="21" width="8.5" height="5" fill="${MNT}" fill-opacity=".6" stroke="#2F9A6C" stroke-width="1.2"/>${T(20.75, 25, 4.2, 'Σ')}</g>`);
+  // ---------- rules and labs ----------
+  add('handrules', G('h', 'pink') + G('b', 'ice'),
+    sh(11) + `<path d="M9 29c-2-3-2-9 1-12l5-4c1.5-1.2 3.6-.2 3.6 1.7V18h6.5c2 0 2 3 0 3H20" ${F('h')} ${o}/>` + hl('M11 26c-1-2-1-5 .5-7') +
+    `<g class="ic-pulse">${ln('M15 13V4', '#2F9A6C', 2)}${ln('M12.6 6.4L15 4l2.4 2.4', '#2F9A6C', 2)}</g>` +
+    draw('M25 19.5h7', '#2F54EB', 2) + ln('M29.6 17.1l2.4 2.4-2.4 2.4', '#2F54EB', 2) +
+    draw('M20 21l-6 7', '#E4002B', 2, 'd1') + ln('M14 24.7l0 3.3 3.3-.4', '#E4002B', 2) +
+    T(15, 3.4, 3.6, 'F', '#2F9A6C') + T(33, 17, 3.6, 'B', '#2F54EB'));
+  add('mathrules', G('c', 'ink') + G('a', 'amber'),
+    sh(12) + `<rect x="5" y="4" width="26" height="27" rx="3" ${F('c')} ${o}/><rect x="5" y="4" width="26" height="6" rx="3" fill="${AMB}" ${o}/>` +
+    T(18, 9, 4, 'RULES') + `<g class="ic-pulse">${T(11.5, 18.5, 7, '×')}${T(24.5, 18.5, 7, '÷')}</g>` + `<g class="ic-pulse d1">${T(11.5, 28, 7, '+')}${T(24.5, 28, 7, '−')}</g>` +
+    ln('M18 12v17M7 21h22', '#BDB7B0', .9));
+  add('chemrules', G('t', 'ice') + G('p', 'mint'),
+    sh(9) + `<path d="M12 4h8v21a4 4 0 0 1-8 0z" fill="#fff" fill-opacity=".55" ${o}/><path d="M12.6 16h6.8v9a3.4 3.4 0 0 1-6.8 0z" ${F('t')}/>` +
+    `<g class="ic-fall"><circle cx="16" cy="25" r="1.4" fill="#2F54EB"/><circle cx="14.5" cy="22.6" r="1" fill="#2F54EB"/><circle cx="17.4" cy="21.8" r="1.1" fill="#2F54EB"/></g>` + ln('M10.5 4h11', '#0F1117', 1.6) +
+    `<rect x="23" y="8" width="9" height="20" rx="2" ${F('p')} ${o}/>` + T(27.5, 13, 3.4, 'K') + T(27.5, 18.5, 3.4, 'Mg') + T(27.5, 24, 3.4, 'Cu') + draw('M34 26V10', '#D9952F', 1.4) + ln('M32.8 11.4L34 10l1.2 1.4', '#D9952F', 1.4));
+  add('biorules', G('a', 'violet') + G('b', 'mint'),
+    sh(10) + draw('M10 4c12 6 4 10 16 14S14 28 26 32', '#8A70E0', 2.2) + draw('M26 4C14 10 22 14 10 18s12 10 0 14', '#2F9A6C', 2.2, 'd1') +
+    `<g class="ic-pulse">${ln('M13 7.5h10M15.6 11h4.8M13 22h10M15.4 25.2h5.2', '#E3A1B4', 1.6)}</g>`);
+  add('chemlab', G('l', 'pink') + G('g', 'ice'),
+    sh(12) + `<path d="M14 4h8v9l8 15a2.5 2.5 0 0 1-2.2 3.6H8.2A2.5 2.5 0 0 1 6 28l8-15z" fill="#fff" fill-opacity=".55" ${o}/><path d="M10.4 21h15.2l3.4 6.8a1.6 1.6 0 0 1-1.4 2.4H8.4a1.6 1.6 0 0 1-1.4-2.4z" ${F('l')}/>` +
+    ln('M12.6 4h10.8', '#0F1117', 1.6) + hl('M15.5 6v7') +
+    `<g class="ic-rise"><circle cx="15" cy="25" r="1.2" fill="#fff"/><circle cx="20" cy="23.5" r=".9" fill="#fff"/><circle cx="18" cy="18" r="1" fill="#fff" fill-opacity=".8"/></g>` +
+    `<path d="M24 9l5-5 2.5 2.5-5 5z" fill="${AMB}" ${o} class="ic-glow"/>`);
+  add('physlab', G('s', 'amber') + G('w', 'ink'),
+    sh(12) + ln('M4 5h16', '#0F1117', 1.8) + `<g class="ic-swing" style="--o:12px 5px">${ln('M12 5v17', '#6B6F80', 1.2)}<circle cx="12" cy="24" r="3.6" ${F('s')} ${o}/></g>` +
+    `<circle cx="26" cy="22" r="7" ${F('w')} ${o}/><rect x="24.6" y="12.4" width="2.8" height="2.6" rx=".6" fill="${VIO}" ${o}/>` +
+    `<g class="ic-spin" style="--o:26px 22px">${ln('M26 22v-4.6', '#E4002B', 1.4)}</g>` + `<circle cx="26" cy="22" r="1" fill="${DK}"/>`);
+  add('biolab', G('a', 'ice') + G('b', 'mint') + G('c', 'amber') + G('d', 'pink'),
+    sh(13) + ['a', 'b', 'c', 'd'].map((k, i) => `<path d="M${6 + i * 7} 5h4.6v20a2.3 2.3 0 0 1-4.6 0z" fill="#fff" fill-opacity=".5" ${o}/><path d="M${6.5 + i * 7} 15h3.6v10a1.8 1.8 0 0 1-3.6 0z" ${F(k)} class="ic-pulse d${i}"/>`).join('') +
+    `<rect x="3" y="19" width="30" height="3" rx="1" fill="${VIO}" ${o}/>`);
 })(globalThis.TT = globalThis.TT || {});

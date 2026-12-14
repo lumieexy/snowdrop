@@ -30,11 +30,11 @@ const cfg = z => T.ptConfig(z).text;
 assert.equal(cfg(11), '2.8.1'); assert.equal(cfg(19), '2.8.8.1'); assert.equal(cfg(20), '2.8.8.2'); assert.equal(cfg(24), '2.8.13.1');
 assert.equal(cfg(26), '2.8.14.2'); assert.equal(cfg(29), '2.8.18.1'); assert.equal(cfg(35), '2.8.18.7'); assert.equal(cfg(36), '2.8.18.8');
 assert.equal(T.ptConfig(26).spdf, '1s² 2s² 2p⁶ 3s² 3p⁶ 3d⁶ 4s²');
-assert.equal(T.ptElements.length, 36);
+assert.equal(T.ptElements.length, 118);
 const el = s => T.ptElements.find(e => e.sym === s);
 assert.equal(el('Br').state, 'liquid'); assert.equal(el('Cl').group, 17); assert.equal(el('Fe').period, 4); assert.equal(el('K').cat, 'alkali'); assert.equal(el('Kr').cat, 'noble');
 // Periodic table Ar must agree with the mole calculator's.
-T.ptElements.forEach(e => assert.equal(e.Ar, T.moAR[e.sym], e.sym));
+T.ptElements.filter(e => e.sym in T.moAR).forEach(e => assert.equal(e.Ar, T.moAR[e.sym], e.sym));
 
 // Particles.
 assert.equal(T.paState(-5), 'solid'); assert.equal(T.paState(50), 'liquid'); assert.equal(T.paState(100), 'gas');

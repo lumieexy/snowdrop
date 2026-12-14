@@ -9,6 +9,7 @@
   "dependencies": {
     "@convex-dev/auth": "^2.1.0",
     "convex": "^1.51.2",
+    "pptxgenjs": "^4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

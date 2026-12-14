@@ -43,8 +43,13 @@
             <div class="row">${Object.entries(TT.gens).map(([k, g]) => `<label class="chk"><input type="checkbox" value="${k}" ${['clock', 'equation', 'balance', 'atom', 'circuit'].includes(k) ? 'checked' : ''}> ${TT.esc(g.name)} <small>${TT.esc(g.level)}</small></label>`).join('')}</div>
             <div class="row"><label>How many <input type="number" id="qz-n" min="1" max="40" value="10"></label><button class="pri" id="qz-gen">Add questions</button></div>
           </div>
+          <div class="card">
+            <b>Lesson questions</b>
+            <div class="row"><label>Subject <select id="qz-lc"><option value="">Mixed</option></select></label><label>How many <input type="number" id="qz-ln" min="1" max="20" value="10"></label><button class="pri" id="qz-lgo">Add lesson questions</button></div>
+            <p id="qz-lr" class="note" aria-live="polite"></p>
+          </div>
           <div class="row"><button class="pri lg" id="qz-host">Play with teams</button><button class="pri lg" id="qz-phones">Students' phones</button><button class="lg" id="qz-solo">Play solo</button><button class="lg" id="qz-join">Join a quiz</button><button id="qz-add">Add my own question</button><button id="qz-clear">Remove all</button></div>
-          <ol class="qlist" id="qz-list"></ol>
+          <ol class="qlist tt-teacher" id="qz-list"></ol>
           <details><summary>Save, share or load a quiz</summary>
             <p class="note">Quizzes are kept in this browser. To keep one safe or move it to another computer, download the file or copy the quiz code.</p>
             <div class="row"><button id="qz-dl">Download quiz file</button><label class="btn">Load quiz file<input type="file" id="qz-ul" accept=".json,application/json" hidden></label><button id="qz-cp">Copy quiz code</button><button id="qz-pc">Paste quiz code</button></div>
@@ -77,6 +82,12 @@
         };
         $('qz-add').onclick = () => { quiz.qs.push({ q: 'Type your question', answers: ['Answer A', 'Answer B', 'Answer C', 'Answer D'], correct: 0, time: 20 }); keep(); list(); el.querySelector('.q:last-child .qt').select(); };
         $('qz-clear').onclick = () => { if (confirm('Remove every question?')) { quiz.qs = []; keep(); list(); } };
+        TT.lessonCourses().then(list => { const s = $('qz-lc'); if (s) s.insertAdjacentHTML('beforeend', list.map(c => `<option value="${TT.esc(c.key)}">${TT.esc(c.subject + ' · ' + c.level)}</option>`).join('')); }).catch(() => { });
+        $('qz-lgo').onclick = async () => {
+          $('qz-lr').textContent = 'Loading questions…';
+          try { const got = await TT.lessonQuiz($('qz-lc').value, +$('qz-ln').value || 10); quiz.qs.push(...got.qs); keep(); list(); $('qz-lr').textContent = `Added ${got.qs.length} question${got.qs.length === 1 ? '' : 's'}.`; }
+          catch { $('qz-lr').textContent = 'Could not load questions. Check your connection.'; }
+        };
         $('qz-host').onclick = () => quiz.qs.length && setup();
         $('qz-solo').onclick = () => quiz.qs.length && play(null);
         $('qz-phones').onclick = () => quiz.qs.length && share();
@@ -212,6 +223,9 @@
         } catch { $('qz-err').textContent = 'Could not reach the question bank. Check your connection.'; }
       };
 
+      // Sign-in can arrive after the tool opened: swap the start screen, never a game in progress.
+      const swap = () => { if (!el.isConnected) return removeEventListener('tt-cardsource', swap); if ($(globalThis.TT_TUTOR ? 'qz-start' : 'qz-host')) home(); };
+      addEventListener('tt-cardsource', swap);
       const jm = location.hash.match(/\/join\/(.+)$/);
       // Public site: students can only join with a code. Setting up quizzes is tutor-only.
       jm ? join(jm[1]) : globalThis.TT_TUTOR ? edit() : publicStart();

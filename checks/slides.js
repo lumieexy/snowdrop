@@ -1,0 +1,58 @@
+// Checks for tutor-app/slideDeck.ts (teacher slides): node runs the TypeScript file directly. Synthetic data only.
+const assert = require('assert');
+const { topicSlides, planSlides, runs, isEmpty, MAX } = require('../tutor-app/slideDeck.ts');
+
+const ex = n => ({ q: 'Example ' + n, steps: Array.from({ length: n === 2 ? 7 : 2 }, (_, i) => 'step ' + (i + 1)), answer: 'A' + n });
+const q = (diff, i) => ({ diff, q: diff + ' question ' + i, marks: 2, answer: 'ans ' + diff + i, steps: [['Method', 1], ['Answer', 1]] });
+const topic = { id: 't', title: 'Fractions', data: {
+  hook: 'Would you rather have 1/2 or 3/5 of a pizza?', bigIdea: ['a', 'b'],
+  learn: [{ h: 'Parts', p: 'x^{2} and H_{2}O', svg: '<svg viewBox="0 0 10 10"></svg>' }, { h: '', p: '' }],
+  examples: [ex(1), ex(2), ex(3)],
+  words: Array.from({ length: 12 }, (_, i) => ['term' + i, 'meaning ' + i]),
+  remember: ['r1'], tools: ['fractions', 'barmodel'],
+  tutor: { goals: Array.from({ length: 6 }, (_, i) => 'goal ' + i), mistakes: ['adds denominators'] },
+  questions: ['easy', 'easy', 'medium', 'hard', 'real', 'medium', 'easy', 'hard'].map(q),
+} };
+const s = topicSlides(topic, 'Maths · P4', id => id.toUpperCase());
+
+// Every worked example: a problem slide followed by its solution slide(s), the last carrying the answer.
+for (const n of [1, 2, 3]) {
+  const i = s.findIndex(x => x.kind === 'example' && x.question === 'Example ' + n);
+  assert.ok(i >= 0, 'example ' + n);
+  assert.equal(s[i + 1].kind, 'solution');
+  let j = i + 1; while (s[j + 1] && s[j + 1].kind === 'solution') j++;
+  assert.equal(s[j].answer, 'A' + n);
+}
+assert.equal(s.filter(x => x.kind === 'solution').length, 4, '7 steps split into 5 + 2');
+
+// Questions: each question slide is followed by its answer slide; one of each difficulty is picked first.
+const qi = s.map((x, i) => x.kind === 'question' ? i : -1).filter(i => i >= 0);
+assert.equal(qi.length, 6);
+for (const i of qi) { assert.equal(s[i + 1].kind, 'answer'); assert.equal(s[i + 1].answer, s[i].answer); assert.match(s[i].notes, /Answer:/); }
+assert.deepStrictEqual(qi.slice(0, 4).map(i => s[i].question.split(' ')[0]), ['easy', 'medium', 'hard', 'real']);
+
+// Long lists split; no slide over MAX bullets; nothing empty; tools and the title are there.
+assert.equal(s.filter(x => x.kind === 'words').length, 3, '12 key words over 3 slides');
+assert.equal(s.filter(x => x.title.startsWith('Today we will learn')).length, 2, '6 goals over 2 slides');
+assert.ok(s.every(x => !x.bullets || x.bullets.length <= MAX));
+assert.ok(!s.some(isEmpty), 'no empty slide');
+assert.equal(s[0].kind, 'title'); assert.match(s[0].sub, /Maths · P4/);
+assert.deepStrictEqual(s.filter(x => x.kind === 'tool').map(x => x.title), ['Try it: FRACTIONS', 'Try it: BARMODEL']);
+assert.equal(s.filter(x => x.kind === 'learn').length, 1, 'blank learn card dropped');
+assert.equal(s[s.length - 1].title, 'Exit ticket');
+
+// A bare topic still gives a sensible deck with nothing empty.
+const bare = topicSlides({ title: 'Empty', data: null });
+assert.ok(bare.length >= 2 && !bare.some(isEmpty));
+
+// Plans: steps listed and split, one slide per step, exit check as a question; old shared plans have no keyWords.
+const p = planSlides({ title: 'Plan', subject: 'Maths', level: 'P4', minutes: 60, objectives: ['o1', '', 'o2'],
+  steps: Array.from({ length: 7 }, (_, i) => ({ minutes: 5, activity: 'do ' + i, materials: i ? '' : 'cards' })), exitCheck: 'What is 1/2 + 1/4?', notes: 'n' });
+assert.equal(p.filter(x => x.title.startsWith('Lesson plan')).length, 2);
+assert.equal(p.filter(x => x.title.startsWith('Step ')).length, 7);
+assert.equal(p[p.length - 1].kind, 'question');
+assert.ok(p.every(x => !x.bullets || x.bullets.length <= MAX) && !p.some(isEmpty));
+assert.ok(!planSlides({ title: 'x' }).some(isEmpty));
+
+// Markup becomes runs, never HTML.
+assert.deepStrictEqual(runs('**H**_{2}O x^{2} *i* <b>'), [{ text: 'H', b: true }, { text: '2', sub: true }, { text: 'O x' }, { text: '2', sup: true }, { text: ' ' }, { text: 'i', i: true }, { text: ' <b>' }]);

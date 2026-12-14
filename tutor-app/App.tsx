@@ -6,6 +6,8 @@ import { api } from "../convex/_generated/api";
 import { useQuery, useMutation, useAction, useConvex } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { OwnerFeedback } from "./Feedback";
+import { SlideButtons } from "./Slides";
+import { cleanSvg, planSlides, topicSlides, PlanLike } from "./slideDeck";
 
 // The snowdrop mark shown above the sign-in forms.
 function Brand() {
@@ -123,6 +125,8 @@ export function HomeRoom() {
   useEffect(() => {
     const T = (window as unknown as { TT?: Record<string, unknown> }).TT;
     if (!T) return;
+    // Staff get the tutor side of tools such as Quiz battle (host with a code, write questions).
+    (window as unknown as { TT_TUTOR?: boolean }).TT_TUTOR = staff;
     if (staff) {
       T.cardSource = {
         sources: () => convex.query(api.flashcards.sources, {}),
@@ -188,13 +192,10 @@ function TutorSettings() {
 
 // One lesson topic: the hook, learn cards, worked examples and tutor notes.
 type Topic = { id: string; title: string; data: any };
-// Lesson pictures are inline SVG from the imported lessons; strip anything that could run.
-const cleanSvg = (svg: unknown) =>
-  String(svg ?? "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/(href|xlink:href)\s*=\s*("|')\s*javascript:[^"']*\2/gi, "");
+// Tool names for slides, from the toolkit already loaded on the page (window.TT).
+const toolName = (id: string) => (window as unknown as { TT?: { tools?: Record<string, { name?: string }> } }).TT?.tools?.[id]?.name ?? id;
+// Slides and PowerPoint buttons for one lesson plan.
+const PlanSlides = ({ p }: { p: PlanLike }) => <SlideButtons name={p.title} make={() => planSlides(p)} />;
 
 function Pic({ svg, cap }: { svg?: unknown; cap?: unknown }) {
   if (typeof svg !== "string" || !svg.trim().startsWith("<svg")) return null;
@@ -238,12 +239,13 @@ function LessonTool({ id }: { id: string }) {
   );
 }
 
-function TopicView({ t }: { t: Topic }) {
+function TopicView({ t, course = "" }: { t: Topic; course?: string }) {
   const d = t.data ?? {};
   const list = (xs: unknown) => (Array.isArray(xs) ? xs : []);
   return (
     <details>
       <summary>{t.title}</summary>
+      <p><SlideButtons name={t.title} make={() => topicSlides(t, course, toolName)} /></p>
       {d.hook ? <p><em>{String(d.hook)}</em></p> : null}
       {list(d.bigIdea).length ? <><h4>Big ideas</h4><ul>{list(d.bigIdea).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
       {list(d.learn).map((c: any, i: number) => (
@@ -271,7 +273,7 @@ function SharedLessons() {
       {courses.map((c) => (
         <div key={c.key}>
           <h3>{c.subject} · {c.level}</h3>
-          {c.topics.map((t) => <TopicView key={t.id} t={t} />)}
+          {c.topics.map((t) => <TopicView key={t.id} t={t} course={c.subject + " · " + c.level} />)}
         </div>
       ))}
     </section>
@@ -284,6 +286,7 @@ function OwnerCourses() {
   const [key, setKey] = useState("");
   const topics = useQuery(api.lessons.courseTopics, key ? { courseKey: key } : "skip");
   if (courses === undefined) return <p>Loading…</p>;
+  const c = courses.find((x) => x.key === key);
   return (
     <section>
       <h2>Pre-made lesson plans</h2>
@@ -295,7 +298,7 @@ function OwnerCourses() {
         </select>
       </label>
       {key && topics === undefined ? <p>Loading lessons…</p> : null}
-      {topics?.map((t) => <TopicView key={t.id} t={t} />)}
+      {topics?.map((t) => <TopicView key={t.id} t={t} course={c ? c.subject + " · " + c.level : ""} />)}
     </section>
   );
 }
@@ -445,6 +448,7 @@ function SharedPlans() {
           <ol>{p.steps.map((st, i) => <li key={i}>{st.minutes} min · {st.activity}{st.materials ? " (" + st.materials + ")" : ""}</li>)}</ol>
           {p.exitCheck ? <p>Exit check: {p.exitCheck}</p> : null}
           {p.notes ? <p>Notes: {p.notes}</p> : null}
+          <p><PlanSlides p={p} /></p>
         </details>
       ))}
     </section>
@@ -802,7 +806,8 @@ function PlansPanel() {
           <li key={p._id}>
             <b>{p.title}</b> <small>{p.subject} · {p.level} · {p.minutes} min · {p.steps.length} steps</small>{" "}
             <button type="button" onClick={() => setDraft({ id: p._id, title: p.title, subject: p.subject, level: p.level, minutes: p.minutes, objectives: p.objectives.join("\n"), steps: p.steps, exitCheck: p.exitCheck, notes: p.notes, keyWords: wordsText(p.keyWords) })}>Edit</button>{" "}
-            <button type="button" onClick={() => void deletePlan({ id: p._id })}>Delete</button>
+            <button type="button" onClick={() => void deletePlan({ id: p._id })}>Delete</button>{" "}
+            <PlanSlides p={p} />
           </li>
         ))}
       </ul>

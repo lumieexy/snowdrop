@@ -1,0 +1,98 @@
+// Checks for the Chemistry rules tool: node checks/chemrules.js
+const assert = require('assert'), path = require('path');
+['app.js', 'balance.js', 'tools/chemrules.js'].forEach(f => require(path.join(__dirname, '..', f)));
+const cr = globalThis.TT.cr;
+
+// ---- 1. Solubility: every rule and its exceptions ----
+const s = (c, a) => cr.soluble(c, a).s;
+for (const c of ['Na+', 'K+', 'NH4+']) for (const a of ['NO3-', 'Cl-', 'SO42-', 'CO32-']) assert.equal(s(c, a), 'soluble', `${c} ${a}: Na/K/NH4 salts all soluble`);
+for (const c of Object.keys(cr.cations)) assert.equal(s(c, 'NO3-'), 'soluble', c + ' nitrate soluble');
+for (const c of Object.keys(cr.cations)) assert.equal(s(c, 'Cl-'), ['Ag+', 'Pb2+'].includes(c) ? 'insoluble' : 'soluble', c + ' chloride');
+for (const c of Object.keys(cr.cations)) assert.equal(s(c, 'SO42-'), ['Ba2+', 'Pb2+'].includes(c) ? 'insoluble' : c === 'Ca2+' ? 'slightly' : 'soluble', c + ' sulfate');
+for (const c of ['Ca2+', 'Ba2+', 'Mg2+', 'Zn2+', 'Fe2+', 'Pb2+', 'Cu2+', 'Ag+']) assert.equal(s(c, 'CO32-'), 'insoluble', c + ' carbonate insoluble');
+assert.equal(s('Al3+', 'CO32-'), null); assert.equal(s('Fe3+', 'CO32-'), null);
+for (const c of ['Mg2+', 'Al3+', 'Zn2+', 'Fe2+', 'Fe3+', 'Pb2+', 'Cu2+']) for (const a of ['OH-', 'O2-']) assert.equal(s(c, a), 'insoluble', c + ' ' + a);
+for (const a of ['OH-', 'O2-']) { assert.equal(s('Na+', a), 'soluble'); assert.equal(s('K+', a), 'soluble'); assert.equal(s('Ca2+', a), 'slightly'); assert.equal(s('NH4+', a), null); }
+assert.equal(s('Ag+', 'O2-'), 'insoluble'); assert.equal(s('Ag+', 'OH-'), null);
+// Formulae
+assert.equal(cr.formula('Fe3+', 'SO42-'), 'Fe2(SO4)3'); assert.equal(cr.formula('NH4+', 'SO42-'), '(NH4)2SO4');
+assert.equal(cr.formula('Al3+', 'O2-'), 'Al2O3'); assert.equal(cr.formula('Ca2+', 'OH-'), 'Ca(OH)2'); assert.equal(cr.formula('Ag+', 'Cl-'), 'AgCl');
+// Preparation method follows from solubility
+const m = (c, a) => cr.prep(c, a).method;
+assert.equal(m('Na+', 'Cl-'), 'titration'); assert.equal(m('K+', 'NO3-'), 'titration'); assert.equal(m('NH4+', 'SO42-'), 'titration');
+assert.equal(m('Cu2+', 'SO42-'), 'excess'); assert.equal(m('Zn2+', 'Cl-'), 'excess'); assert.equal(m('Mg2+', 'NO3-'), 'excess'); assert.equal(m('Pb2+', 'NO3-'), 'excess');
+assert.match(cr.prep('Zn2+', 'Cl-').how, /zinc metal/); assert.doesNotMatch(cr.prep('Cu2+', 'SO42-').how, /copper metal/);
+assert.equal(m('Ag+', 'Cl-'), 'precipitation'); assert.equal(m('Ba2+', 'SO42-'), 'precipitation'); assert.equal(m('Pb2+', 'Cl-'), 'precipitation'); assert.equal(m('Cu2+', 'CO32-'), 'precipitation');
+assert.equal(m('Na+', 'OH-'), null); assert.equal(m('Na+', 'CO32-'), null);
+for (const c in cr.cations) for (const a in cr.anions) { const r = cr.soluble(c, a); assert.ok(r.rule.length > 20 && cr.prep(c, a).how.length > 20, c + a); }
+
+// ---- 2. Reactivity series ----
+assert.deepEqual(cr.series, ['K', 'Na', 'Ca', 'Mg', 'Al', 'C', 'Zn', 'Fe', 'Pb', 'H', 'Cu', 'Ag', 'Au']);
+const M = cr.series.filter(x => x !== 'C');
+for (const a of M) for (const b of M) assert.equal(cr.displaces(a, b), M.indexOf(a) < M.indexOf(b), `${a} displaces ${b}`);
+assert.ok(cr.displaces('Zn', 'Cu')); assert.ok(!cr.displaces('Cu', 'Zn')); assert.ok(cr.displaces('Cu', 'Ag')); assert.ok(!cr.displaces('Fe', 'Fe'));
+assert.ok(cr.displaces('Fe', 'H')); assert.ok(!cr.displaces('Cu', 'H')); assert.ok(cr.displaces('Mg', 'Al'));
+assert.throws(() => cr.displaces('C', 'Cu'));
+for (const x of ['K', 'Na', 'Ca', 'Mg', 'Al']) assert.equal(cr.extraction(x), 'electrolysis', x);
+for (const x of ['Zn', 'Fe', 'Pb', 'Cu']) assert.equal(cr.extraction(x), 'carbon', x);
+for (const x of ['Ag', 'Au']) assert.equal(cr.extraction(x), 'native', x);
+assert.equal(cr.displaceEq('Zn', 'Cu'), 'Zn + Cu²⁺ → Zn²⁺ + Cu'); assert.equal(cr.displaceEq('Al', 'Cu'), '2Al + 3Cu²⁺ → 2Al³⁺ + 3Cu'); assert.equal(cr.displaceEq('Cu', 'Ag'), 'Cu + 2Ag⁺ → Cu²⁺ + 2Ag');
+assert.equal(cr.mnemonic.length, cr.series.length);
+
+// ---- 3. Oxidation states ----
+const os = (f, e) => cr.oxidationState(f, e);
+const near = (f, e, v) => assert.ok(Math.abs(os(f, e).value - v) < 1e-9, `${e} in ${f}: ${os(f, e).value} ≠ ${v}`);
+near('KMnO4', 'Mn', 7); near('Cr2O7^2-', 'Cr', 6); near('Cr2O7^2−', 'Cr', 6); near('Cr₂O₇²⁻', 'Cr', 6); near('K2Cr2O7', 'Cr', 6);
+near('SO4^2-', 'S', 6); near('SO4 2-', 'S', 6); near('NH4^+', 'N', -3); near('NH4+', 'N', -3); near('Fe3O4', 'Fe', 8 / 3);
+near('H2O2', 'O', -1); near('NaH', 'H', -1); near('CaH2', 'H', -1); near('H2O', 'H', 1); near('NO3-', 'N', 5); near('H2SO4', 'S', 6);
+near('SO2', 'S', 4); near('MnO2', 'Mn', 4); near('Fe2O3', 'Fe', 3); near('CO', 'C', 2); near('CO2', 'C', 4); near('NH3', 'N', -3);
+near('Cl2', 'Cl', 0); near('Fe^3+', 'Fe', 3); near('ClO3^-', 'Cl', 5); near('S2O3^2-', 'S', 2); near('MnO4^-', 'Mn', 7); near('KI', 'I', -1);
+near('FeSO4', 'Fe', 2); near('Fe2(SO4)3', 'Fe', 3); near('CuSO4', 'Cu', 2); near('(NH4)2SO4', 'S', 6); near('Cu(NO3)2', 'Cu', 2); near('NaCl', 'Na', 1);
+assert.equal(os('Fe3O4', 'Fe').text, '+8/3'); assert.equal(os('KMnO4', 'Mn').text, '+7'); assert.equal(os('NH4^+', 'N').text, '−3'); assert.equal(os('O2', 'O').text, '0');
+assert.match(os('KMnO4', 'Mn').steps.at(-1), /Mn = \+7/);
+// Charges typed without ^, as tutors will: digits before the sign.
+near('Fe3+', 'Fe', 3); near('Cu2+', 'Cu', 2); near('SO42-', 'S', 6); near('Cr2O72-', 'Cr', 6); near('CO32-', 'C', 4); near('SO4-2', 'S', 6);
+near('NO3-', 'N', 5); near('MnO4-', 'Mn', 7); near('H2PO4-', 'P', 5); near('Fe3O4', 'Fe', 8 / 3);
+assert.throws(() => os('SO4^9-', 'S'), /\^/);
+assert.doesNotMatch(cr.prep('Mg2+', 'NO3-').how, /metal/); assert.match(cr.prep('Mg2+', 'SO42-').how, /magnesium metal/);
+assert.doesNotMatch(cr.prep('Ca2+', 'Cl-').how, /oxide/); assert.match(cr.prep('Al3+', 'SO42-').how, /oxide is insoluble/);
+assert.throws(() => os('CuSO4', 'S'), /Two unknowns/); assert.throws(() => os('KMnO4', 'Cr'), /not in/); assert.throws(() => os('h2o', 'H'));
+assert.deepEqual(cr.parseIon('SO₄²⁻'), { core: 'SO4', charge: -2 }); assert.deepEqual(cr.parseIon('NO3-'), { core: 'NO3', charge: -1 });
+assert.equal(cr.pretty('Cr2O7^2-'), 'Cr₂O₇²⁻'); assert.equal(cr.pretty('NH4^+'), 'NH₄⁺');
+// Oxidised / reduced in reactions, computed from oxidation states
+const rx = i => Object.fromEntries(cr.redox(cr.reactions[i]).map(c => [c.el, c.change]));
+assert.deepEqual(rx(0), { Zn: 'oxidised', Cu: 'reduced' }); assert.deepEqual(rx(1), { Mg: 'oxidised', O: 'reduced' });
+assert.deepEqual(rx(2), { Cu: 'reduced', H: 'oxidised' }); assert.deepEqual(rx(3), { Cl: 'reduced', I: 'oxidised' });
+assert.deepEqual(rx(4), { Fe: 'reduced', C: 'oxidised' }); assert.deepEqual(rx(5), { Fe: 'oxidised', Cl: 'reduced' }); assert.deepEqual(rx(6), { Mn: 'reduced', Fe: 'oxidised' });
+cr.reactions.forEach(r => { const ch = cr.redox(r).map(c => c.change).sort(); assert.deepEqual(ch, ['oxidised', 'reduced'], r.eq); });
+
+// ---- 4. Qualitative analysis: every listed result ----
+const t = (i, r) => cr.testResult(i, r);
+const cat = (i, r, ppt, excess, sol) => { const x = t(i, r); assert.equal(x.ppt, ppt, i + r); if (ppt) assert.equal(x.excess, excess, i + r); if (sol) assert.equal(x.sol, sol, i + r); };
+cat('Cu2+', 'NaOH', 'light blue', 'insoluble'); cat('Cu2+', 'NH3', 'light blue', 'soluble', 'dark blue');
+cat('Fe2+', 'NaOH', 'green', 'insoluble'); cat('Fe2+', 'NH3', 'green', 'insoluble');
+cat('Fe3+', 'NaOH', 'red-brown', 'insoluble'); cat('Fe3+', 'NH3', 'red-brown', 'insoluble');
+cat('Zn2+', 'NaOH', 'white', 'soluble', 'colourless'); cat('Zn2+', 'NH3', 'white', 'soluble', 'colourless');
+cat('Al3+', 'NaOH', 'white', 'soluble', 'colourless'); cat('Al3+', 'NH3', 'white', 'insoluble');
+cat('Ca2+', 'NaOH', 'white', 'insoluble'); cat('Ca2+', 'NH3', null);
+cat('NH4+', 'NaOH', null); assert.equal(t('NH4+', 'NaOH').gas, 'NH3'); assert.match(t('NH4+', 'NaOH').obs, /red litmus paper blue/);
+assert.equal(t('Zn2+', 'NaOH').obs, 'White precipitate, soluble in excess, giving a colourless solution.');
+// Each cation's pair of results is unique, so "identify the unknown" always has one answer.
+const sig = i => JSON.stringify(['NaOH', 'NH3'].map(r => { const x = t(i, r); return [x.ppt, x.excess, x.sol, x.gas]; }));
+assert.equal(new Set(cr.qaCations.map(sig)).size, cr.qaCations.length);
+assert.equal(t('CO32-', 'test').gas, 'CO2'); assert.match(t('CO32-', 'test').obs, /limewater/);
+assert.equal(t('Cl-', 'test').ppt, 'white'); assert.match(t('Cl-', 'test').how, /nitric acid.*silver nitrate/);
+assert.equal(t('I-', 'test').ppt, 'yellow'); assert.match(t('I-', 'test').how, /silver nitrate/);
+assert.equal(t('SO42-', 'test').ppt, 'white'); assert.match(t('SO42-', 'test').how, /barium nitrate/);
+assert.equal(t('NO3-', 'test').gas, 'NH3'); assert.match(t('NO3-', 'test').how, /aluminium/);
+assert.match(t('H2', 'test').obs, /pop/); assert.match(t('O2', 'test').obs, /relights/); assert.match(t('CO2', 'test').obs, /limewater/);
+assert.match(t('NH3', 'test').obs, /red litmus paper turns blue/); assert.match(t('Cl2', 'test').obs, /bleaches/); assert.match(t('SO2', 'test').obs, /purple to colourless/);
+assert.match(t('SO2', 'test').how, /manganate\(VII\)/);
+assert.equal(new Set(cr.qaAnions.map(a => t(a, 'test').how + t(a, 'test').see)).size, cr.qaAnions.length);
+assert.throws(() => t('Cu2+', 'test')); assert.throws(() => t('Xx', 'NaOH'));
+
+// ---- 5. Haber ----
+assert.match(cr.haber.catalyst, /iron/); assert.match(cr.haber.temp, /450/);
+
+assert.ok(globalThis.TT.tools.chemrules.mount);
+console.log('chemrules checks passed');

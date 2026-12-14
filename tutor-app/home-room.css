@@ -60,3 +60,51 @@
 #room-root .fb-list li{border:1px solid #2c3140;border-radius:14px;padding:12px 14px;margin:10px 0}
 #room-root .fb-list b{color:#F2C46D}
 #room-root .fb-list p{white-space:pre-wrap}
+
+/* Teacher slides (Slides.tsx): portalled to <body>, so outside #room-root; always light, sized in container units of the 16:9 slide. */
+.sd-pres{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:#e9ecf3;color:#16181f;font-family:"Hanken Grotesk",system-ui,sans-serif;color-scheme:light;user-select:none;-webkit-user-select:none}
+.sd-pres:fullscreen{width:100%;height:100%}
+.sd-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;container-type:size}
+.sd-stage .sd-slide{width:min(100cqw,100cqh * 16 / 9);box-shadow:0 10px 40px rgba(22,24,31,.18)}
+.sd-slide{position:relative;aspect-ratio:16/9;container-type:inline-size;background:#fff;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;text-align:left}
+.sd-slide::before{content:"";position:absolute;left:0;top:0;right:0;height:1.1cqw;background:linear-gradient(90deg,#5f3dc4,#1971c2)}
+.sd-band{display:flex;align-items:baseline;gap:2cqw;padding:3.2cqw 5cqw 1.6cqw;background:#f2f4f8;border-bottom:.2cqw solid #d5d9e3}
+.sd-band h2{margin:0;flex:1;font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:3.6cqw;line-height:1.15;color:#16181f;letter-spacing:-.01em}
+.sd-sub{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:1.6cqw;color:#5f3dc4;letter-spacing:.06em;text-transform:uppercase}
+.sd-body{flex:1;min-height:0;display:flex;gap:3cqw;padding:3cqw 5cqw 6cqw;overflow:hidden}
+.sd-text{flex:1;min-width:0;font-size:2.6cqw;line-height:1.4}
+.sd-text p{margin:0 0 1.4cqw;font-size:inherit}
+.sd-text ul,.sd-text ol{margin:0;padding-left:3.4cqw}
+.sd-text li{margin:0 0 1.2cqw;font-size:inherit}
+.sd-text ul li::marker{color:#5f3dc4}
+.sd-text ol li::marker{color:#5f3dc4;font-weight:700}
+.sd-q{font-size:3cqw!important;font-weight:500}
+.sd-ans{display:inline-block;background:#e6f6ee;color:#0b7a4b;border-radius:1cqw;padding:1cqw 2cqw;font-size:2.8cqw!important}
+.sd-hidden{display:inline-block;border:.2cqw dashed #b9bfcc;color:#4b5163;border-radius:1cqw;padding:1cqw 2cqw;font-size:2cqw!important}
+.sd-marks li{color:#4b5163;font-size:2cqw!important}
+.sd-two .sd-text{flex:1.3}
+.sd-pic{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+.sd-pic svg{width:100%;height:100%;max-height:100%}
+.sd-title .sd-body,.sd-hook .sd-body{align-items:center;padding:6cqw 8cqw}
+.sd-title h1{margin:0 0 2cqw;font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:6.4cqw;line-height:1.05;letter-spacing:-.02em;color:#16181f}
+.sd-lead{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:2cqw!important;letter-spacing:.08em;text-transform:uppercase;color:#5f3dc4}
+.sd-kicker{display:block;margin-bottom:2cqw;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:1.8cqw;letter-spacing:.1em;text-transform:uppercase;color:#5f3dc4}
+.sd-hook .sd-hook{font-family:"Fraunces",Georgia,serif;font-size:4.6cqw!important;line-height:1.2;font-style:italic}
+.sd-open{font:inherit;font-size:2.4cqw;font-weight:600;padding:1.2cqw 3cqw;border-radius:999px;border:0;background:#5f3dc4;color:#fff;cursor:pointer;min-height:44px}
+.sd-logo{position:absolute;left:2.4cqw;bottom:2cqw;width:3.4cqw;height:3.4cqw}
+.sd-num{position:absolute;right:2.6cqw;bottom:2.2cqw;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:1.5cqw;color:#4b5163}
+.sd-bar{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d5d9e3}
+.sd-bar button{font:inherit;font-weight:600;font-size:15px;min-width:44px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #16181f;background:#fff;color:#16181f;cursor:pointer}
+.sd-bar button[aria-label]{font-size:26px;line-height:1;padding:0 14px}
+.sd-bar button[aria-pressed="true"],.sd-bar .sd-reveal{background:#5f3dc4;border-color:#5f3dc4;color:#fff}
+.sd-bar button:disabled{opacity:.35;cursor:default}
+.sd-bar button:focus-visible,.sd-grid button:focus-visible,.sd-open:focus-visible{outline:3px solid #1971c2;outline-offset:2px}
+.sd-gap{flex:1}
+.sd-notes{max-height:22vh;overflow:auto;padding:10px 16px;background:#fffbe6;border-top:1px solid #e8dca0;font-size:15px;line-height:1.45}
+.sd-notes p{margin:0 0 4px}
+.sd-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;padding:16px;align-content:start}
+.sd-grid button{display:block;padding:0;border:3px solid transparent;border-radius:10px;background:none;cursor:pointer}
+.sd-grid button.on{border-color:#5f3dc4}
+.sd-grid .sd-slide{width:100%;pointer-events:none}
+.sd-btns{display:inline}
+.sd-pres:focus{outline:none}

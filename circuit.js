@@ -17,50 +17,194 @@
     }
   };
 
+  // Resistor networks: comps = [{ R, par }]. The par ones form one parallel bank, in series with the rest.
+  TT.seriesR = rs => rs.reduce((a, r) => a + r, 0);
+  TT.parallelR = rs => rs.reduce((a, r) => a * r / (a + r)); // pairwise fold: exact 5 for 10 ∥ 10 (1/Σ(1/r) can drift)
+  TT.ciSolve = (comps, V, closed = true) => {
+    const bank = comps.filter(c => c.par).map(c => c.R), Rb = bank.length ? TT.parallelR(bank) : 0;
+    const R = TT.seriesR(comps.filter(c => !c.par).map(c => c.R)) + Rb;
+    if (!closed) return { R: Infinity, I: 0, Vbank: 0, Rbank: Rb, parts: comps.map(() => ({ V: 0, I: 0, P: 0 })) };
+    const I = V / R, Vb = I * Rb;
+    return { R, I, Vbank: Vb, Rbank: Rb, parts: comps.map(c => { const v = c.par ? Vb : I * c.R, i = c.par ? Vb / c.R : I; return { V: v, I: i, P: v * i }; }) };
+  };
+  // Random resistor network question; answer rounded to 2 d.p.
+  TT.ciChallenge = () => {
+    const r = () => TT.pick([2, 3, 4, 5, 6, 8, 10, 12]), pair = TT.pick([[3, 6], [4, 4], [6, 12], [10, 10], [4, 12], [6, 6], [12, 12], [2, 2]]);
+    const k = TT.rint(0, 2), V = TT.pick([3, 6, 9, 12]);
+    const comps = (k === 0 ? [r(), r(), ...(TT.rint(0, 1) ? [r()] : [])].map(R => ({ R, par: false }))
+      : k === 1 ? (TT.rint(0, 1) ? pair : [r(), r(), r()]).map(R => ({ R, par: true }))
+        : [{ R: r(), par: false }, ...pair.map(R => ({ R, par: true }))]).map(c => ({ ...c, kind: 'res' }));
+    const n = TT.ciSolve(comps, V), ask = TT.pick(['R', 'I', 'V']), j = TT.rint(0, comps.length - 1);
+    const answer = +(ask === 'R' ? n.R : ask === 'I' ? n.I : n.parts[j].V).toFixed(2);
+    const q = ask === 'R' ? 'What is the total (effective) resistance?' : ask === 'I' ? 'What does the ammeter read?' : `The voltmeter is across R${j + 1}. What does it read?`;
+    return { V, comps, ask, j, answer, unit: { R: 'Ω', I: 'A', V: 'V' }[ask], q };
+  };
+  TT.ciCheck = (guess, answer) => Number.isFinite(guess) && Math.abs(guess - answer) <= Math.max(0.011, Math.abs(answer) * 0.01);
+
   TT.tools.circuit = {
-    name: 'Circuit lab', subject: 'Physics', level: 'Sec 3–4', blurb: 'Series and parallel bulbs, a switch and meters. Change the voltage and watch the bulbs.',
+    name: 'Circuit lab', subject: 'Physics', level: 'Sec 3–4', blurb: 'Bulbs and resistors in series or parallel, a switch and meters. Change the voltage and resistances and watch the current.',
     mount(el) {
-      const s = { mode: 'series', V: 6, R1: 4, R2: 8, closed: true };
-      const sl = (k, label, min, max, step, unit) => `<label for="ci-${k}">${label} <b id="ci-${k}v"></b> ${unit}</label><input type="range" id="ci-${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}">`;
+      const MAX = 6;
+      const s = { mode: 'series', V: 6, closed: true, vm: 0, comps: [{ kind: 'bulb', R: 4, p: false }, { kind: 'res', R: 10, p: true }, { kind: 'res', R: 10, p: true }] };
       el.innerHTML = `
+      <style>.ci-res{fill:var(--bg);stroke:var(--ink);stroke-width:3}.ci-flow{fill:none;stroke:var(--blue);stroke-width:6;stroke-linecap:round;stroke-dasharray:0 18}
+      .ci-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.ci-row input{width:4.5em;font-size:18px}.ci-nm{min-width:4.2em;font-weight:800}</style>
       <div class="split">
-        <svg id="ci-svg" viewBox="0 0 420 300" class="circ" role="img" aria-label="Circuit diagram"></svg>
+        <svg id="ci-svg" class="circ" role="img" aria-label="Circuit diagram"></svg>
         <div class="panel">
-          <div class="seg" role="group" aria-label="Circuit type">${['one', 'series', 'parallel'].map(m => `<button data-m="${m}">${{ one: 'One bulb', series: 'Series', parallel: 'Parallel' }[m]}</button>`).join('')}</div>
-          ${sl('V', 'Battery', 1.5, 12, 1.5, 'V')}${sl('R1', 'Bulb A', 1, 20, 1, 'Ω')}<div id="ci-r2">${sl('R2', 'Bulb B', 1, 20, 1, 'Ω')}</div>
-          <button id="ci-sw" class="pri"></button>
+          <div class="seg" role="group" aria-label="How the parts are joined">${['series', 'parallel', 'mixed'].map(m => `<button data-m="${m}">${{ series: 'Series', parallel: 'Parallel', mixed: 'Mixed' }[m]}</button>`).join('')}</div>
+          <label for="ci-V">Battery <b id="ci-Vv"></b> V</label><input type="range" id="ci-V" min="1.5" max="12" step="1.5" value="${s.V}">
+          <div id="ci-list"></div>
+          <div class="row"><button id="ci-addr">+ Add resistor</button><button id="ci-addb">+ Add bulb</button><button id="ci-sw" class="pri"></button></div>
+          <p class="note" style="margin-bottom:4px">Voltmeter across:</p><div class="seg" id="ci-vm" role="group" aria-label="Voltmeter across"></div>
           <div class="scroll"><table id="ci-tab"></table></div>
+          <ol class="steps" id="ci-work"></ol>
           <p class="note" id="ci-rule"></p>
         </div>
+      </div>
+      <div class="card"><b>Challenge</b>
+        <svg id="ci-qsvg" class="circ" role="img"></svg>
+        <p id="ci-q"></p>
+        <div class="row"><label for="ci-ans">Answer <span id="ci-unit"></span></label><input id="ci-ans" type="number" inputmode="decimal" step="any" style="width:7em;font-size:18px">
+          <button id="ci-chk" class="pri">Check</button><button id="ci-new">New question</button></div>
+        <p id="ci-fb" aria-live="polite"></p>
       </div>`;
       const $ = id => el.querySelector('#' + id), f = x => +x.toFixed(2);
-      const bulb = (x, y, P, name) => { const g = Math.min(1, P / 9); return `<g transform="translate(${x},${y})"><circle r="${16 + 22 * g}" fill="#ffd23f" opacity="${g * .55}"/><circle r="16" class="bulb" style="fill:${g ? `rgb(255,${200 + 40 * g | 0},${60 + 80 * (1 - g) | 0})` : ''}"/><path d="M-9 -9 L9 9 M9 -9 L-9 9" class="wire"/><text y="34" class="lbl">${name}</text></g>`; };
-      const draw = () => {
-        const r = TT.circuit(s.mode, s.V, s.R1, s.R2, s.closed), two = s.mode !== 'one';
-        ['V', 'R1', 'R2'].forEach(k => $('ci-' + k + 'v').textContent = s[k]);
-        $('ci-r2').hidden = !two;
-        el.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === s.mode));
-        $('ci-sw').textContent = s.closed ? 'Open the switch' : 'Close the switch';
-        // Loop: battery left, switch top, bulbs right; parallel splits into two branches.
-        let g = `<path d="M60 150 V40 H360 V260 H60 V150" class="wire${s.closed ? ' live' : ''}"/>`;
-        g += `<g transform="translate(60,150)"><rect x="-22" y="-14" width="44" height="28" class="bg"/><line x1="-18" y1="-6" x2="18" y2="-6" class="wire" stroke-width="4"/><line x1="-10" y1="6" x2="10" y2="6" class="wire" stroke-width="8"/><text x="-30" y="5" class="lbl" text-anchor="end">${s.V} V</text></g>`;
-        g += `<g transform="translate(170,40)"><rect x="-26" y="-10" width="52" height="20" class="bg"/><circle cx="-20" r="4" class="dot"/><circle cx="20" r="4" class="dot"/><line x1="-20" x2="${s.closed ? 20 : 12}" y2="${s.closed ? 0 : -16}" class="wire"/></g>`;
-        g += `<g transform="translate(260,40)"><circle r="15" class="meter"/><text y="5" class="lbl">A</text><text y="-22" class="lbl">${f(r.I)} A</text></g>`;
-        if (s.mode === 'one') g += bulb(360, 150, r.b[0].P, 'A');
-        else if (s.mode === 'series') g += bulb(360, 105, r.b[0].P, 'A') + bulb(360, 200, r.b[1].P, 'B');
-        else g += `<path d="M360 80 H280 V220 H360" class="wire${s.closed ? ' live' : ''}"/>` + bulb(360, 150, r.b[0].P, 'A') + bulb(280, 150, r.b[1].P, 'B');
-        $('ci-svg').innerHTML = g;
-        const rows = r.b.map((b, i) => `<tr><td>Bulb ${'AB'[i]}</td><td>${s[i ? 'R2' : 'R1']} Ω</td><td>${f(b.V)} V</td><td>${f(b.I)} A</td><td>${f(b.P)} W</td></tr>`).join('');
-        $('ci-tab').innerHTML = `<thead><tr><th></th><th>Resistance</th><th>Voltage</th><th>Current</th><th>Power</th></tr></thead><tbody>${rows}<tr><td><b>Whole circuit</b></td><td>${s.closed ? f(r.R) + ' Ω' : 'open'}</td><td>${s.V} V</td><td>${f(r.I)} A</td><td>${f(r.b.reduce((a, b) => a + b.P, 0))} W</td></tr></tbody>`;
-        $('ci-rule').textContent = !s.closed ? 'The switch is open, so there is a gap: no current flows and the bulbs are off.'
-          : s.mode === 'series' ? 'Series: the same current flows through both bulbs. The voltages add up to the battery voltage. Total R = R₁ + R₂.'
-            : s.mode === 'parallel' ? 'Parallel: each bulb gets the full battery voltage. The currents add up. 1/R = 1/R₁ + 1/R₂, so the total is less than either bulb.'
-              : 'Ohm\'s law: current = voltage ÷ resistance (I = V/R).';
+      const names = comps => { let b = 0, r = 0; return comps.map(c => c.kind === 'bulb' ? 'Bulb ' + 'ABCDEF'[b++] : 'R' + ++r); };
+      const live = () => s.comps.map(c => ({ ...c, par: s.mode === 'parallel' || (s.mode === 'mixed' && c.p) }));
+
+      // Diagram: cell left, switch and ammeter on top, series parts along the bottom, the parallel bank as vertical branches on the right.
+      const svgNet = (comps, nm, V, closed, n, vm, hide) => {
+        const LX = 50, TY = 40, BY = 270, MY = 155, pos = [];
+        const ser = comps.map((c, i) => i).filter(i => !comps[i].par), par = comps.map((c, i) => i).filter(i => comps[i].par);
+        const xL = Math.max(260, ser.length ? 110 + ser.length * 70 : 0), xR = par.length ? xL + (par.length - 1) * 100 : xL, W = xR + 70;
+        ser.forEach((i, k) => pos[i] = [110 + k * 70, BY, 0]);
+        par.forEach((i, k) => pos[i] = [xL + k * 100, MY, 1]);
+        let g = `<path class="wire" d="M${LX} ${MY} V${TY} H${xR} ${par.length ? par.map(i => `M${pos[i][0]} ${TY} V${BY}`).join(' ') : `V${BY}`} M${xR} ${BY} H${LX} V${MY}"/>`;
+        const flow = (d, I) => closed && I > 1e-9 ? `<path class="ci-flow" data-s="${Math.min(300, 30 * I)}" d="${d}"/>` : '';
+        if (!par.length) g += flow(`M${LX} ${MY} V${TY} H${xR} V${BY} H${LX} V${MY}`, n.I);
+        else {
+          const bx = par.map(i => pos[i][0]), bi = par.map(i => n.parts[i].I);
+          g += flow(`M${LX} ${MY} V${TY} H${bx[0]}`, n.I) + flow(`M${bx[0]} ${BY} H${LX} V${MY}`, n.I);
+          bx.forEach((x, k) => {
+            g += flow(`M${x} ${TY} V${BY}`, bi[k]);
+            if (k) { const rest = TT.seriesR(bi.slice(k)); g += flow(`M${bx[k - 1]} ${TY} H${x}`, rest) + flow(`M${x} ${BY} H${bx[k - 1]}`, rest); }
+          });
+          if (par.length > 1) bx.slice(0, -1).forEach(x => g += `<circle cx="${x}" cy="${TY}" r="5" class="dot"/><circle cx="${x}" cy="${BY}" r="5" class="dot"/>`);
+        }
+        g += `<g transform="translate(${LX},${MY})"><rect x="-22" y="-14" width="44" height="28" class="bg"/><line x1="-18" y1="-6" x2="18" y2="-6" class="wire" stroke-width="4"/><line x1="-10" y1="6" x2="10" y2="6" class="wire" stroke-width="8"/><text x="26" y="5" class="lbl" text-anchor="start">${V} V</text></g>`;
+        g += `<g transform="translate(110,${TY})"><rect x="-26" y="-10" width="52" height="20" class="bg"/><circle cx="-20" r="4" class="dot"/><circle cx="20" r="4" class="dot"/><line x1="-20" x2="${closed ? 20 : 12}" y2="${closed ? 0 : -16}" class="wire"/></g>`;
+        g += `<g transform="translate(190,${TY})"><circle r="15" class="meter"/><text y="5" class="lbl">A</text><text y="-22" class="lbl">${hide ? '?' : f(n.I)} A</text></g>`;
+        comps.forEach((c, i) => {
+          const [x, y, v] = pos[i], gl = c.kind === 'bulb' ? Math.min(1, n.parts[i].P / 9) : 0;
+          const sym = c.kind === 'bulb' ? `<circle r="${16 + 22 * gl}" fill="#ffd23f" opacity="${gl * .55}"/><circle r="15" class="bulb" style="fill:${gl ? `rgb(255,${200 + 40 * gl | 0},${60 + 80 * (1 - gl) | 0})` : ''}"/><path d="M-10.6 -10.6 L10.6 10.6 M10.6 -10.6 L-10.6 10.6" class="wire"/>`
+            : v ? '<rect x="-9" y="-21" width="18" height="42" class="ci-res"/>' : '<rect x="-21" y="-9" width="42" height="18" class="ci-res"/>';
+          const lab = v ? `<text x="22" y="0" class="lbl" text-anchor="start">${nm[i]}</text><text x="22" y="16" class="lbl" text-anchor="start">${c.R} Ω</text>` : `<text y="-26" class="lbl">${nm[i]}: ${c.R} Ω</text>`;
+          g += `<g transform="translate(${x},${y})">${sym}${lab}</g>`;
+        });
+        if (vm >= 0 && vm < comps.length) {
+          const [x, y, v] = pos[vm], rd = `${hide ? '?' : f(n.parts[vm].V)} V`;
+          g += v ? `<path class="wire" d="M${x} ${y - 34} H${x - 38} V${y - 13} M${x - 38} ${y + 13} V${y + 34} H${x}"/><g transform="translate(${x - 38},${y})"><circle r="13" class="meter"/><text y="5" class="lbl">V</text><text y="32" class="lbl">${rd}</text></g>`
+            : `<path class="wire" d="M${x - 30} ${y} V${y + 36} H${x - 13} M${x + 13} ${y + 36} H${x + 30} V${y}"/><g transform="translate(${x},${y + 36})"><circle r="13" class="meter"/><text y="5" class="lbl">V</text><text x="18" y="5" class="lbl" text-anchor="start">${rd}</text></g>`;
+        }
+        return { g, W, H: 330 };
       };
-      el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { s.mode = b.dataset.m; draw(); });
-      ['V', 'R1', 'R2'].forEach(k => $('ci-' + k).oninput = e => { s[k] = +e.target.value; draw(); });
+      const paint = (svg, net) => { svg.setAttribute('viewBox', `0 0 ${net.W} ${net.H}`); svg.innerHTML = net.g; };
+      const describe = (comps, nm) => {
+        const one = i => `${nm[i]} = ${comps[i].R} Ω`, ser = comps.map((c, i) => i).filter(i => !comps[i].par), par = comps.map((c, i) => i).filter(i => comps[i].par);
+        return [ser.length ? ser.map(one).join(', ') + (ser.length > 1 || par.length ? ' in series' : '') : '', par.length > 1 ? par.map(one).join(', ') + ' in parallel' : par.map(one).join('')].filter(Boolean).join(par.length && ser.length ? ' with ' : '');
+      };
+
+      const list = () => {
+        const nm = names(s.comps);
+        $('ci-list').innerHTML = s.comps.map((c, i) => `<div class="ci-row"><label class="ci-nm" for="ci-r${i}">${nm[i]}</label>
+          <button data-a="dn" data-i="${i}" aria-label="Less resistance for ${nm[i]}">−</button><input id="ci-r${i}" data-i="${i}" type="number" min="1" max="100" step="1" value="${c.R}"> Ω
+          <button data-a="up" data-i="${i}" aria-label="More resistance for ${nm[i]}">+</button>
+          ${s.mode === 'mixed' ? `<button data-a="p" data-i="${i}" aria-pressed="${c.p}">${c.p ? 'In parallel' : 'In series'}</button>` : ''}
+          <button data-a="x" data-i="${i}" aria-label="Remove ${nm[i]}" ${s.comps.length < 2 ? 'disabled' : ''}>✕</button></div>`).join('');
+        $('ci-vm').innerHTML = nm.map((n, i) => `<button data-v="${i}" aria-pressed="${s.vm === i}">${n}</button>`).join('');
+        $('ci-addr').disabled = $('ci-addb').disabled = s.comps.length >= MAX;
+        el.querySelectorAll('.seg button[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === s.mode));
+      };
+
+      const draw = () => {
+        const comps = live(), nm = names(comps), n = TT.ciSolve(comps, s.V, s.closed);
+        $('ci-Vv').textContent = s.V;
+        $('ci-sw').textContent = s.closed ? 'Open the switch' : 'Close the switch';
+        paint($('ci-svg'), svgNet(comps, nm, s.V, s.closed, n, s.vm, false));
+        $('ci-svg').setAttribute('aria-label', `Circuit diagram: ${s.V} V cell, switch ${s.closed ? 'closed' : 'open'}, ammeter, ${describe(comps, nm)}`);
+        const rows = comps.map((c, i) => { const p = n.parts[i]; return `<tr><td>${nm[i]}</td><td>${c.R} Ω</td><td>${f(p.V)} V</td><td>${f(p.I)} A</td><td>${f(p.P)} W</td></tr>`; }).join('');
+        const Rt = TT.ciSolve(comps, s.V).R; // the resistance is there even with the switch open
+        $('ci-tab').innerHTML = `<thead><tr><th></th><th>Resistance</th><th>Voltage</th><th>Current</th><th>Power</th></tr></thead><tbody>${rows}<tr><td><b>Whole circuit</b></td><td>${f(Rt)} Ω</td><td>${s.V} V</td><td>${f(n.I)} A</td><td>${f(TT.seriesR(n.parts.map(p => p.P)))} W</td></tr></tbody>`;
+        // Worked lines.
+        const ser = comps.map((c, i) => i).filter(i => !comps[i].par), par = comps.map((c, i) => i).filter(i => comps[i].par), w = [];
+        const Rb = par.length ? TT.parallelR(par.map(i => comps[i].R)) : 0, bankName = ser.length ? 'R(parallel part)' : 'R';
+        if (par.length > 1) w.push(`1/${bankName} = ${par.map(i => `1/${comps[i].R}`).join(' + ')} = ${f(1 / Rb)}, so ${bankName} = ${f(Rb)} Ω`);
+        const terms = ser.map(i => comps[i].R).concat(par.length ? [f(Rb)] : []);
+        if (terms.length > 1) w.push(`R = ${terms.join(' + ')} = ${f(Rt)} Ω`); else if (par.length < 2) w.push(`R = ${f(Rt)} Ω`);
+        if (!s.closed) w.push('The switch is open: no complete loop, so I = 0 A and every reading is 0.');
+        else {
+          w.push(`I = V ÷ R = ${s.V} ÷ ${f(Rt)} = ${f(n.I)} A (the ammeter reading)`);
+          ser.forEach(i => w.push(`V across ${nm[i]} = I × R = ${f(n.I)} × ${comps[i].R} = ${f(n.parts[i].V)} V`));
+          if (par.length) {
+            if (ser.length) w.push(`V across the parallel part = I × ${f(Rb)} = ${f(n.Vbank)} V, the same for each branch`);
+            par.forEach(i => w.push(`I in ${nm[i]} = V ÷ R = ${f(n.Vbank)} ÷ ${comps[i].R} = ${f(n.parts[i].I)} A`));
+          }
+          if (ser.length + (par.length ? 1 : 0) > 1) w.push(`Check: ${ser.map(i => f(n.parts[i].V)).concat(par.length ? [f(n.Vbank)] : []).join(' + ')} = ${f(s.V)} V, the battery voltage`);
+          if (par.length > 1) w.push(`Check: branch currents ${par.map(i => f(n.parts[i].I)).join(' + ')} = ${f(n.I)} A, the total current`);
+        }
+        $('ci-work').innerHTML = w.map(x => `<li>${x}</li>`).join('');
+        $('ci-rule').textContent = !s.closed ? 'The switch is open, so there is a gap: no current flows and the bulbs are off.'
+          : s.mode === 'series' || !par.length ? 'Series: the same current flows through every part. The voltages add up to the battery voltage, shared in proportion to resistance. R = R₁ + R₂ + …'
+            : !ser.length ? 'Parallel: each branch gets the full battery voltage. The branch currents add up to the total. 1/R = 1/R₁ + 1/R₂ + …, so the total is less than the smallest branch.'
+              : 'Mixed: first find the parallel part\'s resistance, then add the series parts. The series parts and the parallel part share the battery voltage.';
+      };
+      const redo = () => { list(); draw(); };
+
+      el.querySelectorAll('.seg button[data-m]').forEach(b => b.onclick = () => { s.mode = b.dataset.m; redo(); });
+      $('ci-V').oninput = e => { s.V = +e.target.value; draw(); };
       $('ci-sw').onclick = () => { s.closed = !s.closed; draw(); };
-      draw();
+      const add = kind => { if (s.comps.length < MAX) { s.comps.push({ kind, R: kind === 'bulb' ? 4 : 10, p: true }); redo(); } };
+      $('ci-addr').onclick = () => add('res');
+      $('ci-addb').onclick = () => add('bulb');
+      $('ci-vm').onclick = e => { const b = e.target.closest('button'); if (b) { s.vm = +b.dataset.v; redo(); } };
+      $('ci-list').onclick = e => {
+        const b = e.target.closest('button[data-a]'); if (!b) return;
+        const i = +b.dataset.i, c = s.comps[i], a = b.dataset.a;
+        if (a === 'up' || a === 'dn') { c.R = Math.min(100, Math.max(1, c.R + (a === 'up' ? 1 : -1))); $('ci-r' + i).value = c.R; return draw(); }
+        if (a === 'p') c.p = !c.p;
+        if (a === 'x' && s.comps.length > 1) { s.comps.splice(i, 1); if (s.vm >= s.comps.length) s.vm = s.comps.length - 1; }
+        redo();
+      };
+      $('ci-list').oninput = e => { const v = +e.target.value; if (e.target.dataset.i && v >= 1 && v <= 100) { s.comps[+e.target.dataset.i].R = v; draw(); } };
+      $('ci-list').onchange = e => { if (e.target.dataset.i) e.target.value = s.comps[+e.target.dataset.i].R; }; // snap bad input back
+
+      // Moving dots: one loop for the tool's life, speed ∝ the current in each wire.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const tick = t => { if (!el.isConnected) return; el.querySelectorAll('.ci-flow').forEach(p => p.style.strokeDashoffset = -(t / 1000 * p.dataset.s) % 18); requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      }
+
+      let ch, tries;
+      const newQ = () => {
+        ch = TT.ciChallenge(); tries = 0;
+        const nm = names(ch.comps), n = TT.ciSolve(ch.comps, ch.V);
+        paint($('ci-qsvg'), svgNet(ch.comps, nm, ch.V, true, n, ch.ask === 'V' ? ch.j : -1, true));
+        $('ci-qsvg').setAttribute('aria-label', `Challenge circuit: ${ch.V} V cell, ${describe(ch.comps, nm)}`);
+        $('ci-q').textContent = `A ${ch.V} V battery with ${describe(ch.comps, nm)}. ${ch.q}`;
+        $('ci-unit').textContent = `(${ch.unit})`; $('ci-ans').value = ''; $('ci-fb').textContent = ''; $('ci-fb').className = '';
+      };
+      $('ci-new').onclick = newQ;
+      $('ci-chk').onclick = () => {
+        const g = parseFloat($('ci-ans').value), fb = $('ci-fb');
+        if (!Number.isFinite(g)) { fb.className = 'bad'; fb.textContent = 'Type a number first.'; return; }
+        const ok = TT.ciCheck(g, ch.answer); tries++;
+        fb.className = ok ? 'ok' : 'bad';
+        fb.textContent = ok ? `Correct: ${ch.answer} ${ch.unit}.` : tries < 2 ? `Not quite. ${ch.ask === 'R' ? 'Work out any parallel part first (1/R = 1/R₁ + 1/R₂), then add series parts.' : ch.ask === 'I' ? 'Find the total resistance first, then I = V ÷ R.' : 'Find the current first. Series: V = I × R. Parallel branches share the same voltage.'} Try again.`
+          : `Not quite. The answer is ${ch.answer} ${ch.unit}.`;
+      };
+
+      redo(); newQ();
     }
   };
 })(globalThis.TT = globalThis.TT || {});

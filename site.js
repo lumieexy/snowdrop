@@ -14,14 +14,14 @@
     quiz: '<rect x="4" y="4" width="13" height="13" rx="3" fill="#e4002b"/><rect x="19" y="4" width="13" height="13" rx="3" fill="#2f54eb"/><rect x="4" y="19" width="13" height="13" rx="3" fill="#e8a400"/><rect x="19" y="19" width="13" height="13" rx="3" fill="#0a8754"/>'
   };
   const icon = (k, t) => (T.icons && T.icons[k]) || IC[k] || `<text x="18" y="25" text-anchor="middle" font-family="Fredoka" font-size="20" font-weight="600" fill="#14161f">${T.esc(t.name[0])}</text>`;
-  const SUBJ = { All: () => true, Classroom: s => s === 'All subjects', Maths: s => s === 'Maths', Science: s => /Physics|Chemistry|Science|Biology/.test(s), Physics: s => s === 'Physics', Chemistry: s => s === 'Chemistry', Biology: s => s === 'Biology', Computing: s => s === 'Computing' };
+  const SUBJ = { All: () => true, Classroom: s => s === 'All subjects', Labs: (s, k) => /^(chemlab|physlab|biolab|circuit)$/.test(k), Maths: s => s === 'Maths', Science: s => /Physics|Chemistry|Science|Biology/.test(s), Physics: s => s === 'Physics', Chemistry: s => s === 'Chemistry', Biology: s => s === 'Biology', Computing: s => s === 'Computing' };
   const LEVEL = { All: () => true, Primary: l => /^P|All/.test(l), Secondary: l => /Sec|All/.test(l) };
   const pinned = ['lessons', 'paper', 'quiz'];
   let fs = 'All', fl = 'All', fq = '';
   const cards = () => {
     if (!$('grid')) return;
     const rank = k => pinned.includes(k) ? pinned.indexOf(k) : 99, ks = Object.keys(T.tools).sort((a, b) => rank(a) - rank(b) || T.tools[a].name.localeCompare(T.tools[b].name));
-    const shown = ks.filter(k => { const t = T.tools[k]; return SUBJ[fs](t.subject) && LEVEL[fl](t.level) && (!fq || `${t.name} ${t.subject} ${t.level} ${t.blurb}`.toLowerCase().includes(fq)); });
+    const shown = ks.filter(k => { const t = T.tools[k]; return SUBJ[fs](t.subject, k) && LEVEL[fl](t.level) && (!fq || `${t.name} ${t.subject} ${t.level} ${t.blurb}`.toLowerCase().includes(fq)); });
     $('grid').innerHTML = shown.map(k => { const t = T.tools[k]; return `<a class="toolcard" href="#t/${k}"><span class="ic"><svg viewBox="0 0 36 36" aria-hidden="true">${icon(k, t)}</svg></span><b>${T.esc(t.name)}</b><span class="meta">${T.esc(t.subject)} · ${T.esc(t.level)}</span><span>${T.esc(t.blurb)}</span></a>`; }).join('');
     $('flt').innerHTML = Object.keys(SUBJ).map(s => `<button aria-pressed="${s === fs}" data-s="${s}">${s}</button>`).join('') + '<span class="gap"></span>' + Object.keys(LEVEL).map(s => `<button aria-pressed="${s === fl}" data-l="${s}">${s === 'All' ? 'All levels' : s}</button>`).join('');
     $('count').textContent = `${shown.length} of ${ks.length} tools`;
@@ -44,6 +44,8 @@
     if (!/^#t\/[\w-]+\/.+\/./.test(location.hash)) scrollTo(0, 0);
   };
   // Teacher-only parts (class tt-teacher) hide while presenting; "Hide my panel" toggles them by hand.
+  // Tools that change screens (quiz, worksheets) add teacher parts later, so keep checking.
+  new MutationObserver(() => teach()).observe($('vb'), { childList: true, subtree: true });
   const teach = () => {
     const has = !!$('vb').querySelector('.tt-teacher');
     $('vteach').hidden = !has;

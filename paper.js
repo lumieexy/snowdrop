@@ -59,7 +59,7 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;border-bottom:2px solid #000;
       const label = k => { for (const [g, lv, s] of TT.levels) for (const l of lv) if (TT.courseKey(l, s) === k) return `${l} ${g.replace(/ \(G3\)/, '')}`; return k; };
       el.innerHTML = `
       <div class="paperui">
-        <div class="panel">
+        <div class="panel tt-teacher">
           <div class="seg" role="group" aria-label="Paper type"><button data-ty="worksheet">Worksheet</button><button data-ty="test">Test paper</button></div>
           <label for="pp-c">Level and subject</label>
           <select id="pp-c">${keys.map(k => `<option value="${k}">${TT.esc(label(k))}</option>`).join('')}</select>
@@ -110,11 +110,11 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;border-bottom:2px solid #000;
         if (!r.count) { $('pp-out').innerHTML = '<p class="bad">Set at least one question.</p>'; return; }
         st.out = { title, ...r };
         $('pp-out').innerHTML = `
-          <div class="row"><button class="pri" id="pp-dl">Download paper</button><button class="pri" id="pp-dk">Download answer key</button><button id="pp-pp">Print paper</button><button id="pp-pk">Print answer key</button><button id="pp-re">New questions</button></div>
+          <div class="tt-teacher"><div class="row"><button class="pri" id="pp-dl">Download paper</button><button class="pri" id="pp-dk">Download answer key</button><button id="pp-pp">Print paper</button><button id="pp-pk">Print answer key</button><button id="pp-re">New questions</button></div>
           <p class="note">${r.count} questions, ${r.total} marks.${short.length ? ' Not enough questions in the bank for ' + short.join(', ') + ', so the paper has fewer.' : ''} Downloads are web pages that open in any browser or Word and print cleanly.</p>
-          <div class="seg" role="group" aria-label="Show"><button data-v="paper" aria-pressed="true">Paper</button><button data-v="key" aria-pressed="false">Answer key</button></div>
+          <div class="seg" role="group" aria-label="Show"><button data-v="paper" aria-pressed="true">Paper</button><button data-v="key" aria-pressed="false">Answer key</button></div></div>
           <div class="sheet" id="pp-sheet"></div>`;
-        const view = v => { $('pp-sheet').innerHTML = st.out[v]; el.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
+        const view = v => { $('pp-sheet').innerHTML = st.out[v]; $('pp-sheet').classList.toggle('tt-teacher', v === 'key'); el.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
         el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v)); view('paper');
         const fn = s => title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + s + '.html';
         $('pp-dl').onclick = () => TT.saveFile(fn(''), TT.paperDoc(title, r.paper));
