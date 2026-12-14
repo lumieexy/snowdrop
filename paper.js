@@ -51,7 +51,7 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;border-bottom:2px solid #000;
   };
 
   TT.tools.paper = {
-    name: 'Worksheets and tests', subject: 'All subjects', level: 'P1–JC1', blurb: 'Pick topics and difficulty; get a printable paper with an answer key and marks.',
+    name: 'Worksheets and tests', subject: 'All subjects', level: 'P1–JC2', blurb: 'Pick topics and difficulty; get a printable paper with an answer key and marks.',
     mount(el) {
       const keys = (TT.contentKeys || []).slice();
       const [, , k0, t0] = location.hash.split('/');

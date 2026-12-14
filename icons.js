@@ -448,6 +448,25 @@
     `<rect x="9" y="3" width="18" height="2.6" rx="1" fill="${INK}" opacity=".7"/>` +
     `<g class="ic-bob">${ln('M18 5.6v1.6l-4 1.4 8 2-8 2 8 2-8 2 4 1.4v1.6', INK, 1.3)}<rect x="12" y="20" width="12" height="9" rx="2.5" ${F('m')} ${o}/>${hl('M14 22.5h4')}</g>` +
     draw('M2 24.5q2-6 4 0t4 0', VIO, 1.4) + draw('M26 24.5q2-6 4 0t4 0', PNK, 1.4));
+
+  add('complex', R('p', 'amber'),
+    ln('M3 20h30M14 33V3', INK, 1.1, 'opacity=".55"') + `<circle cx="14" cy="20" r="11" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="2 2" opacity=".6"/>` +
+    `<g class="ic-pop" style="--dx:1px;--dy:-1px">${ln('M14 20L22 12', VIO, 2)}<path d="M23.8 10.2l-.8 4.2-3.4-3.4z" fill="${VIO}"/></g>` + ln('M14 20L22 28', PNK, 1.6, 'stroke-dasharray="2 2"') +
+    `<circle cx="22" cy="12" r="2.6" ${F('p')} ${o} class="ic-pulse"/><circle cx="22" cy="28" r="2" fill="${PNK}" ${o}/>` + T(29, 9, 7, 'z', INK));
+
+  add('normaldist', G('t', 'ice'),
+    sh(13) + `<path d="M24 31V17.5c2 3.6 4 8 9 10.5V31z" ${F('t')} class="ic-grow"/>` + ln('M3 31h30', INK, 1.2) +
+    draw('M3 30c5 0 7-1.5 9-8s3-16 6-16 4 9.5 6 16 4 8 9 8', AMB, 1.8) + ln('M24 31V17', PNK, 1.4) + ln('M18 6v25', INK, .9, 'stroke-dasharray="1.5 1.5" opacity=".6"'));
+
+  add('ecell', G('a', 'ice') + G('b', 'mint'),
+    sh(15) + `<path d="M3 17v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V17" fill="none" stroke="${INK}" stroke-width="1.3"/><rect x="3.6" y="21" width="10.8" height="9.4" rx="1.5" ${F('a')}/>` +
+    `<path d="M21 17v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V17" fill="none" stroke="${INK}" stroke-width="1.3"/><rect x="21.6" y="21" width="10.8" height="9.4" rx="1.5" ${F('b')}/>` +
+    `<rect x="7.6" y="11" width="2.8" height="16" fill="#9aa0a6" ${o}/><rect x="25.6" y="11" width="2.8" height="16" fill="#C87533" ${o}/>` + ln('M12 25v-6h12v6', VIO, 2.2, 'opacity=".8"') +
+    ln('M9 11V5h7M20 5h7v6', INK, 1.2) + `<circle cx="18" cy="5" r="3" fill="${AMB}" ${o} class="ic-pulse"/>` + T(18, 7, 4.5, 'V'));
+
+  add('quantum', '',
+    ln('M4 29h17M4 17h17M4 10.5h17M4 7.5h17', INK, 1.4) + `<g class="ic-pop" style="--dx:0px;--dy:1.5px">${ln('M12 10.5v16', PNK, 2)}<path d="M12 29l-2.2-3.6h4.4z" fill="${PNK}"/></g>` +
+    draw('M14 20q1.5-3 3 0t3 0 3 0 3 0 3 0 3 0', AMB, 1.6) + `<path d="M33.5 20l-3.4 2v-4z" fill="${AMB}"/>`);
   // ---------- JC chemistry and biology (energetics, equilibrium, vsepr, celldivision, dnaprotein) ----------
   add('energetics', G('r', 'ice') + G('p', 'mint'),
     ln('M5 4v27h27', INK, 1.3) + `<rect x="6.5" y="13" width="8" height="2.6" rx="1" ${F('r')} ${o}/><rect x="22.5" y="24" width="8.5" height="2.6" rx="1" ${F('p')} ${o}/>` +

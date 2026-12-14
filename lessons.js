@@ -13,14 +13,14 @@
     ['Pure Biology (G3)', ['Sec 3', 'Sec 4'], 'bio'],
     ['Combined Science (G3)', ['Sec 3', 'Sec 4'], 'csci'],
     ['Computing (G3)', ['Sec 3', 'Sec 4'], 'computing'],
-    ['H2 Mathematics (A-Level)', ['JC1'], 'h2maths'],
-    ['H1 Mathematics (A-Level)', ['JC1'], 'h1maths'],
-    ['H2 Physics (A-Level)', ['JC1'], 'h2phys'],
-    ['H1 Physics (A-Level)', ['JC1'], 'h1phys'],
-    ['H2 Chemistry (A-Level)', ['JC1'], 'h2chem'],
-    ['H1 Chemistry (A-Level)', ['JC1'], 'h1chem'],
-    ['H2 Biology (A-Level)', ['JC1'], 'h2bio'],
-    ['H1 Biology (A-Level)', ['JC1'], 'h1bio']
+    ['H2 Mathematics (A-Level)', ['JC1', 'JC2'], 'h2maths'],
+    ['H1 Mathematics (A-Level)', ['JC1', 'JC2'], 'h1maths'],
+    ['H2 Physics (A-Level)', ['JC1', 'JC2'], 'h2phys'],
+    ['H1 Physics (A-Level)', ['JC1', 'JC2'], 'h1phys'],
+    ['H2 Chemistry (A-Level)', ['JC1', 'JC2'], 'h2chem'],
+    ['H1 Chemistry (A-Level)', ['JC1', 'JC2'], 'h1chem'],
+    ['H2 Biology (A-Level)', ['JC1', 'JC2'], 'h2bio'],
+    ['H1 Biology (A-Level)', ['JC1', 'JC2'], 'h1bio']
   ];
   TT.courseKey = (lv, s) => lv.toLowerCase().replace(/\s+/g, '') + '-' + s;
   TT.hasCourse = k => (TT.contentKeys || []).includes(k);
@@ -37,7 +37,7 @@
   TT.svgSafe = s => /^<svg[\s>]/.test((s || '').trim()) && !/<script|on\w+\s*=|href|<image|<foreignObject/i.test(s) ? s : '';
 
   TT.tools.lessons = {
-    name: 'Lessons', subject: 'All subjects', level: 'P1–JC1', blurb: 'Lesson plans by level and topic, with examples, tools and practice.',
+    name: 'Lessons', subject: 'All subjects', level: 'P1–JC2', blurb: 'Lesson plans by level and topic, with examples, tools and practice.',
     mount(el) {
       const [, , k, tid] = location.hash.split('/');
       if (!k) return levels(el);

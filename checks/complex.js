@@ -1,0 +1,42 @@
+// Checks for complex numbers: node checks/complex.js
+const assert = require('assert');
+require('../app.js');
+require('../tools/complex.js');
+const C = globalThis.TT.cx, P = Math.PI;
+const near = (a, b, tol = 1e-12) => assert.ok(Math.abs(a - b) <= tol, `${a} is not ${b}`);
+const nearZ = (z, w) => { near(z[0], w[0]); near(z[1], w[1]); };
+
+// ---- Arithmetic, worked by hand: z = 3 + 4i, w = 1 − i
+nearZ(C.add([3, 4], [1, -1]), [4, 3]);
+nearZ(C.mul([3, 4], [1, -1]), [7, 1]);                 // 3 − 3i + 4i − 4i² = 7 + i
+nearZ(C.div([3, 4], [1, -1]), [-0.5, 3.5]);            // (3 + 4i)(1 + i)/2 = (−1 + 7i)/2
+nearZ(C.conj([3, 4]), [3, -4]);
+assert.equal(C.div([1, 1], [0, 0]), null);
+near(C.mod([3, 4]), 5); near(C.mod(C.mul([3, 4], [1, -1])), 5 * Math.SQRT2);   // |zw| = |z||w|
+
+// ---- Principal argument in (−π, π]
+near(C.arg([-1, 0]), P); near(C.arg([-1, -0]), P);    // −0 must not give −π
+near(C.arg(C.conj([-1, 0])), P);
+near(C.arg([-1, -1]), -3 * P / 4); near(C.arg([0, -2]), -P / 2); near(C.arg([1, Math.sqrt(3)]), P / 3);
+assert.equal(C.arg([0, 0]), null);
+assert.equal(C.piFrac(P), 'π'); assert.equal(C.piFrac(-3 * P / 4), '−3π/4'); assert.equal(C.piFrac(P / 6), 'π/6'); assert.equal(C.piFrac(5 * P / 12), '5π/12');
+assert.equal(C.piFrac(0), '0'); assert.equal(C.piFrac(Math.atan2(4, 3)), null);
+assert.equal(C.surd([1, -1]), '√2'); assert.equal(C.surd([3, 4]), null); assert.equal(C.surd([1, 2]), '√5');
+
+// ---- Text forms
+assert.equal(C.show([3, -4]), '3 − 4i'); assert.equal(C.show([0, -1]), '−i'); assert.equal(C.show([2, 0]), '2'); assert.equal(C.show([0, 0]), '0'); assert.equal(C.show([-0.5, 3.5]), '−0.5 + 3.5i');
+assert.equal(C.polar([1, 1]), '√2(cos(π/4) + i sin(π/4)) = √2e^(iπ/4)');
+assert.equal(C.polar([0, -2]), '2(cos(−π/2) + i sin(−π/2)) = 2e^(i(−π/2))');
+
+// ---- Roots: z³ = 8 gives 2 and 2e^(±2πi/3)
+const r3 = C.roots([8, 0], 3);
+assert.deepEqual(r3.map(r => C.piFrac(r.th)), ['−2π/3', '0', '2π/3']);
+r3.forEach(r => { near(C.mod(r.z), 2); let p = [1, 0]; for (let i = 0; i < 3; i++) p = C.mul(p, r.z); nearZ(p, [8, 0]); });
+// z⁴ = −16: 2e^(±iπ/4), 2e^(±3iπ/4); roots of zⁿ = a add to 0 and all args are principal
+assert.deepEqual(C.roots([-16, 0], 4).map(r => C.piFrac(r.th)), ['−3π/4', '−π/4', 'π/4', '3π/4']);
+for (let n = 2; n <= 8; n++) for (const a of [[8, 0], [-16, 0], [1, 1], [0, -3], [-2, -5]]) {
+  const R = C.roots(a, n); assert.equal(R.length, n);
+  const sum = R.reduce((s, r) => C.add(s, r.z), [0, 0]); near(sum[0], 0, 1e-9); near(sum[1], 0, 1e-9);
+  R.forEach(r => { assert.ok(r.th > -P && r.th <= P + 1e-12); let p = [1, 0]; for (let i = 0; i < n; i++) p = C.mul(p, r.z); near(p[0], a[0], 1e-9); near(p[1], a[1], 1e-9); });
+}
+console.log('complex ok');
