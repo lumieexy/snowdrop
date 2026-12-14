@@ -134,3 +134,37 @@ for (const pid of PIDS) {
 assert.throws(() => B.spotData('nope'));
 
 console.log('biolab checks passed');
+
+// Challenge levels: 300 questions per practical and level; right answer first, options distinct, no NaN/undefined.
+const badTxt = x => /NaN|undefined|Infinity|null/.test(String(x));
+for (const lvl of [1, 2, 3]) for (const pid of B.QIDS) for (let i = 0; i < 300; i++) {
+  const [q, a, why] = B.makeQ(pid, lvl), tag = `${pid} L${lvl}: ${q} [${a}]`;
+  assert.ok(q && why && !badTxt(q) && !badTxt(why) && a.every(o => o && !badTxt(o)), tag);
+  assert.equal(new Set(a).size, a.length, 'distinct options ' + tag);
+  assert.ok(lvl === 1 ? a.length === 2 : a.length >= 3, tag);
+}
+// Hard answers worked out by hand for fixed cases (TT.pick / TT.rint / TT.shuffle draw from Math.random).
+const fixed = (seq, f) => { const r = Math.random; let i = 0; Math.random = () => seq[i++ % seq.length]; try { return f(); } finally { Math.random = r; } };
+const H = B.HARD;
+let h = fixed([.5, 0], H.temp[0]); assert.ok(/20 °C .*240 s.*30 °C it took 120 s/.test(h[0]), h[0]); assert.equal(h[1][0], '2.0 times'); // 240 ÷ 120
+h = fixed([0, 0, .4], H.potato[0]); assert.ok(/2\.20 g.*1\.98 g/.test(h[0]), h[0]); assert.equal(h[1][0], '−10.0%');
+h = fixed([0, .5, .5], H.potato[2]); assert.ok(/0\.2 mol\/dm³ sucrose changed mass by \+6\.0%.*0\.4 mol\/dm³ changed by −7\.0%/.test(h[0]), h[0]); assert.equal(h[1][0], '0.29'); // 0.2 + 0.2 × 6/13
+h = fixed([0], H.pondweed[0]); assert.ok(/from 15 cm to 20 cm/.test(h[0]), h[0]); assert.equal(h[1][0], '× 9/16');
+h = fixed([.99, 0, .99], H.poto[0]); assert.ok(/radius of 1 mm.*15 mm in 10 min/.test(h[0]), h[0]); assert.equal(h[1][0], '4.7 mm³/min'); // π × 1² × 15 ÷ 10
+h = fixed([.4, .5], H.co2[1]); assert.ok(/500 cm³.*16 times/.test(h[0]), h[0]); assert.equal(h[1][0], '320 cm³'); // 4% of 500 × 16
+h = fixed([0], H.leaf[0]); assert.ok(/soda lime/.test(h[0])); assert.equal(h[1][0], 'No part of the leaf');
+// Potometer distance: recompute from the numbers in every question.
+for (let i = 0; i < 300; i++) {
+  const [q, a] = H.poto[1](), [, R, r, t] = q.match(/at ([\d.]+) mm³\/min.*radius of ([\d.]+) mm.*in (\d+) min/).map(Number);
+  assert.equal(a[0], Math.round(R * t / (Math.PI * r * r)) + ' mm', q);
+}
+// Food-test unknowns: Easy is one substance, Hard a 2–3 part mixture; every unknown can be tested.
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const u = B.makeUnk(lvl);
+  assert.ok(u.name && !badTxt(u.name), JSON.stringify(u));
+  if (lvl === 1) assert.ok(!u.name.includes('+') && Object.values(B.FOODS).some(f => f.name === u.name), u.name);
+  if (lvl === 3) assert.ok([2, 3].includes(u.name.split(' + ').length), u.name);
+  for (const t of ['iodine', 'benedict', 'biuret', 'ethanol']) assert.equal(typeof B.foodTest(u, t).positive, 'boolean');
+}
+assert.ok(!B.foodTest({ name: 'starch + sucrose', s: 1, su: 1 }, 'benedict').positive, 'sucrose in a Hard unknown stays Benedict-negative');
+console.log('biolab challenge levels: ok');

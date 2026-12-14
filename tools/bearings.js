@@ -17,6 +17,43 @@
   // Where you end up after walking d on bearing b from A.
   TT.brgMove = (A, b, d) => ({ x: A.x + d * Math.sin(b * Math.PI / 180), y: A.y + d * Math.cos(b * Math.PI / 180) });
 
+  // A challenge at lv 1 Easy, 2 Medium (today's), 3 Hard: {t, label, ans, deg?, why}. Places P, Q are passed in for the text.
+  const nTxt = n => n.toLocaleString('en-GB').replace(/,/g, ' ');
+  TT.brgQ = (lv = 2, P = 'the school', Q = 'the jetty') => {
+    const r = TT.rint, Pc = P[0].toUpperCase() + P.slice(1);
+    if (lv === 3) { const i = r(0, TT.brgHard.length - 1); return { ...TT.brgHard[i](P, Q), kind: i }; }
+    if (lv === 1) {
+      const kind = r(0, 2);
+      if (kind === 0) { const b = r(1, 17) * 10; return { ans: TT.brgBack(b), deg: true, label: 'Bearing in degrees', t: `The bearing of ${Q} from ${P} is ${TT.brgText(b)}. Find the bearing of ${P} from ${Q}.`, why: `${TT.brgText(b)} + 180° = ${TT.brgText(b + 180)}` }; }
+      if (kind === 1) { const [w, b] = TT.pick([['east', 90], ['south', 180], ['west', 270], ['north-east', 45], ['south-east', 135], ['south-west', 225], ['north-west', 315]]); return { ans: b, deg: true, label: 'Bearing in degrees', t: `${Q[0].toUpperCase() + Q.slice(1)} is due ${w} of ${P}. What is the three-figure bearing of ${Q} from ${P}?`, why: `Turn clockwise from north to ${w}: ${TT.brgText(b)}` }; }
+      const k = TT.pick([1, 2]), cm = r(2, 9); return { ans: TT.brgToReal(cm, k), label: 'Distance in km', t: `On a map of scale 1 cm : ${k} km, ${P} and ${Q} are ${cm} cm apart. How far apart are they really, in km?`, why: `${cm} cm × ${k} km = ${TT.brgToReal(cm, k)} km` };
+    }
+    const kind = TT.rint(0, 2);
+    if (kind === 0) { const b = TT.rint(1, 71) * 5; return { ans: TT.brgBack(b), deg: true, label: 'Bearing in degrees', t: `The bearing of ${Q} from ${P} is ${TT.brgText(b)}. Find the bearing of ${P} from ${Q}.`, why: b < 180 ? `${TT.brgText(b)} + 180° = ${TT.brgText(b + 180)}` : `${TT.brgText(b)} − 180° = ${TT.brgText(b - 180)}` }; }
+    if (kind === 1) { const k = TT.pick([1, 2, 5]), cm = TT.rint(5, 19) / 2; return { ans: TT.brgToReal(cm, k), label: 'Distance in km', t: `On a map of scale 1 cm : ${k} km, ${P} and ${Q} are ${cm} cm apart. How far apart are they really, in km?`, why: `${cm} cm × ${k} km = ${TT.brgToReal(cm, k)} km` }; }
+    const n = TT.pick([25000, 50000, 200000]), km = n / 100000 * TT.rint(4, 30) / 2;
+    return { ans: TT.brgToMap(km, n / 100000), label: 'Map length in cm', t: `A map has scale 1 : ${nTxt(n)}. ${Pc} is ${km} km from ${Q}. How long is the line on the map, in cm?`, why: `1 : ${nTxt(n)} means 1 cm : ${n / 100000} km, so ${km} ÷ ${n / 100000} = ${TT.brgToMap(km, n / 100000)} cm` };
+  };
+  // Hard kinds from explicit numbers.
+  TT.brgHardQ = {
+    // Angle ABC from the bearing of B from A (x) and of C from B (y).
+    angle: (x, y) => { const back = TT.brgBack(x); let d = Math.abs(back - y); if (d > 180) d = 360 - d; return { ans: d, deg: true, label: 'Angle in degrees', t: `The bearing of B from A is ${TT.brgText(x)}. The bearing of C from B is ${TT.brgText(y)}. Find angle ABC.`, why: `The bearing of A from B is ${TT.brgText(back)}. Angle ABC is the gap between ${TT.brgText(back)} and ${TT.brgText(y)}: ${d}°` }; },
+    area: (n, cm2) => { const k = n / 100000, a = +(cm2 * k * k).toFixed(6); return { ans: a, tol: 0.001, label: 'Area in km²', t: `A map has scale 1 : ${nTxt(n)}. A park covers ${cm2} cm² on the map. What is its real area, in km²?`, why: `1 cm : ${k} km, so 1 cm² : ${k} × ${k} = ${+(k * k).toFixed(6)} km². ${cm2} × ${+(k * k).toFixed(6)} = ${a} km²` }; },
+    walk: (n, e, P) => { const d = Math.hypot(n, e); return { ans: d, label: 'Distance in km', t: `A hiker walks ${n} km due north from ${P}, then ${e} km due east. How far is she from ${P} now, in km?`, why: `Pythagoras: √(${n}² + ${e}²) = √${n * n + e * e} = ${d} km` }; },
+    walkB: (n, e, P) => { const b = Math.round(TT.brgFromTo({ x: 0, y: 0 }, { x: e, y: -n })); return { ans: b, deg: true, label: 'Bearing in degrees', t: `A boat sails ${n} km due south from ${P}, then ${e} km due east. Find the bearing of the boat from ${P}, to the nearest degree.`, why: `tan θ = ${e}/${n}, θ = ${(Math.atan(e / n) * 180 / Math.PI).toFixed(1)}° east of south, so the bearing is 180° − ${(Math.atan(e / n) * 180 / Math.PI).toFixed(1)}° ≈ ${TT.brgText(b)}` }; }
+  };
+  TT.brgHard = [
+    () => { const x = TT.rint(2, 16) * 5, y = TT.rint(x / 5 + 40, x / 5 + 60) * 5 % 360; return TT.brgHardQ.angle(x, y); },
+    () => { const n = TT.pick([20000, 50000, 200000, 250000]); return TT.brgHardQ.area(n, TT.rint(2, 24)); },
+    (P) => { const [a, b] = TT.pick([[3, 4], [6, 8], [5, 12], [8, 15], [9, 12], [7, 24]]), sw = Math.random() < .5; return TT.brgHardQ.walk(sw ? b : a, sw ? a : b, P); },
+    (P) => TT.brgHardQ.walkB(TT.rint(2, 12), TT.rint(2, 12), P)
+  ];
+  // {ok, msg} for a typed answer.
+  TT.brgCheck = (ch, raw) => {
+    const v = parseFloat(String(raw)), ok = ch.deg ? Math.round(v) % 360 === ch.ans : Math.abs(v - ch.ans) < (ch.tol || 0.011);
+    return { ok, msg: (ok ? 'Correct! ' : 'Not yet. ') + ch.why + '.' };
+  };
+
   TT.tools.bearings = {
     name: 'Bearings & scale drawing', subject: 'Maths', level: 'Sec 1–3',
     blurb: 'Drag a point on a scale map to read its three-figure bearing, the back bearing and the real distance.',
@@ -42,7 +79,7 @@
           <ul class="facts" id="br-d"></ul>
           <div class="card"><b>Challenge</b><p id="br-q"></p>
             <label for="br-a" id="br-al">Your answer</label><input id="br-a" inputmode="decimal" autocomplete="off">
-            <div class="row"><button class="pri" id="br-new">New challenge</button><button id="br-chk">Check</button></div><p id="br-r" aria-live="polite"></p></div>
+            <div class="row"><button class="pri" id="br-new">New challenge</button>${TT.levelSel('br')}<button id="br-chk">Check</button></div><p id="br-r" aria-live="polite"></p></div>
         </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('br-s');
       // Map coordinates in cm, origin at the bottom-left of the grid.
@@ -109,20 +146,16 @@
       let ch = null;
       const PL = ['the school', 'the MRT station', 'the hawker centre', 'the lighthouse', 'the jetty', 'the camp site'];
       $('br-new').onclick = () => {
-        const kind = TT.rint(0, 2), [P, Q] = TT.shuffle(PL);
-        if (kind === 0) { const b = TT.rint(1, 71) * 5; ch = { ans: TT.brgBack(b), deg: true, why: b < 180 ? `${TT.brgText(b)} + 180° = ${TT.brgText(b + 180)}` : `${TT.brgText(b)} − 180° = ${TT.brgText(b - 180)}` };
-          $('br-q').textContent = `The bearing of ${Q} from ${P} is ${TT.brgText(b)}. Find the bearing of ${P} from ${Q}.`; $('br-al').textContent = 'Bearing in degrees'; }
-        else if (kind === 1) { const k = TT.pick([1, 2, 5]), cm = TT.rint(5, 19) / 2; ch = { ans: TT.brgToReal(cm, k), why: `${cm} cm × ${k} km = ${TT.brgToReal(cm, k)} km` };
-          $('br-q').textContent = `On a map of scale 1 cm : ${k} km, ${P} and ${Q} are ${cm} cm apart. How far apart are they really, in km?`; $('br-al').textContent = 'Distance in km'; }
-        else { const n = TT.pick([25000, 50000, 200000]), km = n / 100000 * TT.rint(4, 30) / 2; ch = { ans: TT.brgToMap(km, n / 100000), why: `1 : ${n.toLocaleString('en-GB').replace(/,/g, ' ')} means 1 cm : ${n / 100000} km, so ${km} ÷ ${n / 100000} = ${TT.brgToMap(km, n / 100000)} cm` };
-          $('br-q').textContent = `A map has scale 1 : ${n.toLocaleString('en-GB').replace(/,/g, ' ')}. ${P[0].toUpperCase() + P.slice(1)} is ${km} km from ${Q}. How long is the line on the map, in cm?`; $('br-al').textContent = 'Map length in cm'; }
+        const [P, Q] = TT.shuffle(PL);
+        ch = TT.brgQ(TT.level('br'), P, Q);
+        $('br-q').textContent = ch.t; $('br-al').textContent = ch.label;
         $('br-a').value = ''; $('br-r').textContent = '';
       };
       $('br-chk').onclick = () => {
         if (!ch) return;
-        const v = parseFloat($('br-a').value), ok = ch.deg ? Math.round(v) % 360 === ch.ans : Math.abs(v - ch.ans) < 0.011;
-        $('br-r').className = ok ? 'ok' : 'bad';
-        $('br-r').textContent = (ok ? 'Correct! ' : 'Not yet. ') + ch.why + '.';
+        const res = TT.brgCheck(ch, $('br-a').value);
+        $('br-r').className = res.ok ? 'ok' : 'bad';
+        $('br-r').textContent = res.msg;
       };
       update(); $('br-new').click();
     }

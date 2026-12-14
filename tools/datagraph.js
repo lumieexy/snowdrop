@@ -24,6 +24,52 @@
     return f >= 1 - 1e-9 ? face : `<clipPath id="dg-c${id}"><rect x="${cx - r}" y="${cy - r}" width="${d * f}" height="${d}"/></clipPath><g clip-path="url(#dg-c${id})">${face}</g>`;
   };
 
+  // Challenge questions about the graph state st: lvl 1 Easy, 2 Medium (the original set), 3 Hard.
+  // q.t text, q.a answer (number, or a string; frac questions keep q.n/q.d), q.h hint, q.tol tolerance.
+  TT.dgQ = {
+    make(lvl, st) {
+      const R = st.rows, V = R.map(r => r.value), n = R.length, T = V.reduce((a, b) => a + b, 0), i = TT.rint(0, n - 1), nm = k => R[k].label || '?', u = st.unit || '';
+      let j = TT.rint(0, n - 2); if (j >= i) j++;
+      const mx = Math.max(...V), mn = Math.min(...V), [hi, lo] = V[i] > V[j] ? [i, j] : [j, i];
+      const one = v => V.filter(x => x === v).length === 1;
+      const value = { k: 'value', t: `What is the value for ${nm(i)}?` + (st.mode === 'pic' ? ` Each picture stands for ${st.key}.` : ''), a: V[i], h: st.mode === 'pic' ? 'Count whole and half pictures, then multiply by the key.' : 'Tap it and read across to the scale.' };
+      const most = { k: 'most', t: 'Which category has the most?', a: nm(V.indexOf(mx)), h: 'Look for the tallest bar, longest row, highest point or biggest slice.' };
+      if (lvl === 1) {
+        const kinds = [value, value];
+        if (one(mx)) kinds.push(most);
+        if (one(mn)) kinds.push({ k: 'least', t: 'Which category has the least?', a: nm(V.indexOf(mn)), h: 'Look for the shortest bar, shortest row, lowest point or smallest slice.' });
+        return TT.pick(kinds);
+      }
+      const parts = st.mode !== 'line'; // a line graph's readings (e.g. °C over a day) are not parts of a whole: no total, share or angle
+      if (lvl !== 3) {
+        const kinds = ['value', 'value']; if (parts) kinds.push('total');
+        if (V[i] !== V[j]) kinds.push('diff');
+        if (one(mx)) kinds.push('most');
+        if (st.mode === 'pie' && T) kinds.push('pct', 'pct');
+        return { value, most,
+          total: { k: 'total', t: 'What is the total of all the categories?', a: T, h: 'Read every value, then add them all.' },
+          diff: { k: 'diff', t: `How many more ${u} does ${nm(hi)} have than ${nm(lo)}?`, a: V[hi] - V[lo], h: 'Read both values, then subtract the smaller from the larger.' },
+          pct: { k: 'pct', t: `What percentage of the whole is ${nm(i)}? (to 1 d.p. if needed)`, a: V[i] / T * 100, tol: .05, h: `Percentage = value ÷ total × 100%. The total is ${fx(T)}.` }
+        }[TT.pick(kinds)];
+      }
+      const kinds = [{ k: 'avg', t: `What is the average (mean) value of the ${n} categories? (to 1 d.p. if needed)`, a: T / n, tol: .05, h: `Average = total ÷ number of categories. Read and add every value, then divide by ${n}.` }];
+      if (T && parts) kinds.push({ k: 'angle', t: `If this data were drawn as a pie chart, what angle would ${nm(i)} take? (to 1 d.p. if needed)`, a: V[i] / T * 360, tol: .05, h: 'Angle = value ÷ total × 360°.' },
+        { k: 'pct', t: `What percentage of the total is ${nm(i)}? (to 1 d.p. if needed)`, a: V[i] / T * 100, tol: .05, h: 'Percentage = value ÷ total × 100%. Read every value to find the total first.' });
+      if (T && parts && Number.isInteger(V[i]) && Number.isInteger(T) && V[i]) { const g = gcd(V[i], T);
+        kinds.push({ k: 'frac', t: `What fraction of the total is ${nm(i)}? Give it in its simplest form, like 3/8.`, a: `${V[i] / g}/${T / g}`, n: V[i] / g, d: T / g, h: 'Fraction = value ÷ total. Divide top and bottom by their HCF.' }); }
+      if (parts && V[lo] > 0 && V[hi] !== V[lo]) kinds.push({ k: 'pctmore', t: `${nm(hi)} is what percentage more than ${nm(lo)}? (to 1 d.p. if needed)`, a: (V[hi] - V[lo]) / V[lo] * 100, tol: .05, h: `Percentage more = difference ÷ ${nm(lo)} × 100%. Compare with the smaller one, ${nm(lo)}.` });
+      if (parts && n >= 3) { const o = [...Array(n).keys()].filter(x => x !== i && x !== j), z = TT.pick(o), need = V[i] + V[j] - V[z];
+        if (need > 0) kinds.push({ k: 'combine', t: `How many more ${u} would ${nm(z)} need to have as many as ${nm(i)} and ${nm(j)} together?`, a: need, h: `Add ${nm(i)} and ${nm(j)}, then subtract ${nm(z)}.` }); }
+      return TT.pick(kinds);
+    },
+    // Numbers within tol (a trailing % is fine); fractions by value; words ignore case.
+    isRight(q, s) {
+      const x = String(s).trim().replace(/%$/, '').trim();
+      if (q.k === 'frac') { const m = x.match(/^(\d+)\s*\/\s*(\d+)$/); return !!m && +m[2] > 0 && +m[1] * q.d === +m[2] * q.n; }
+      return typeof q.a === 'number' ? x !== '' && Number.isFinite(+x) && Math.abs(+x - q.a) <= (q.tol || 1e-9) : x.toLowerCase() === q.a.trim().toLowerCase();
+    }
+  };
+
   TT.tools.datagraph = {
     name: 'Data and graphs', subject: 'Maths', level: 'P1–P6', blurb: 'Type a small table and see it as a picture graph, bar graph, line graph or pie chart, then read it.',
     mount(el) {
@@ -53,7 +99,7 @@
             <b>Challenge</b>
             <p id="dg-q">Press New challenge for a question about the graph on the left.</p>
             <div class="row"><input id="dg-ans" aria-label="Your answer" placeholder="Your answer"><button id="dg-chk">Check</button></div>
-            <button class="pri" id="dg-new">New challenge</button>
+            <button class="pri" id="dg-new">New challenge</button>${TT.levelSel('dg')}
             <p id="dg-r" aria-live="polite"></p>
           </div>
         </div>
@@ -134,26 +180,12 @@
       const key = d => { st.key = KEYS[Math.max(0, Math.min(KEYS.length - 1, KEYS.indexOf(st.key) + d))]; draw(); };
       $('dg-km').onclick = () => key(-1); $('dg-kp').onclick = () => key(1);
       $('dg-new').onclick = () => {
-        const R = st.rows, V = R.map(r => r.value), n = R.length, T = V.reduce((a, b) => a + b, 0), i = TT.rint(0, n - 1), nm = k => R[k].label || '?', u = st.unit || '';
-        let j = TT.rint(0, n - 2); if (j >= i) j++;
-        const kinds = ['value', 'value', 'total'], mx = Math.max(...V);
-        if (V[i] !== V[j]) kinds.push('diff');
-        if (V.filter(v => v === mx).length === 1) kinds.push('most');
-        if (st.mode === 'pie' && T) kinds.push('pct', 'pct');
-        const k = TT.pick(kinds), [hi, lo] = V[i] > V[j] ? [i, j] : [j, i];
-        q = {
-          value: { t: `What is the value for ${nm(i)}?` + (st.mode === 'pic' ? ` Each picture stands for ${st.key}.` : ''), a: V[i], h: st.mode === 'pic' ? 'Count whole and half pictures, then multiply by the key.' : 'Tap it and read across to the scale.' },
-          total: { t: 'What is the total of all the categories?', a: T, h: 'Read every value, then add them all.' },
-          diff: { t: `How many more ${u} does ${nm(hi)} have than ${nm(lo)}?`, a: V[hi] - V[lo], h: 'Read both values, then subtract the smaller from the larger.' },
-          most: { t: 'Which category has the most?', a: nm(V.indexOf(mx)), h: 'Look for the tallest bar, longest row, highest point or biggest slice.' },
-          pct: { t: `What percentage of the whole is ${nm(i)}? (to 1 d.p. if needed)`, a: V[i] / T * 100, tol: .05, h: `Percentage = value ÷ total × 100%. The total is ${fx(T)}.` }
-        }[k];
+        q = TT.dgQ.make(TT.level('dg'), st);
         sel = null; draw(); $('dg-q').textContent = q.t; $('dg-ans').value = ''; $('dg-r').textContent = '';
       };
       $('dg-chk').onclick = () => {
         if (!q) return;
-        const x = $('dg-ans').value.trim().replace(/%$/, '');
-        const ok = typeof q.a === 'number' ? x !== '' && Math.abs(+x - q.a) <= (q.tol || 1e-9) : x.toLowerCase() === q.a.trim().toLowerCase();
+        const ok = TT.dgQ.isRight(q, $('dg-ans').value);
         $('dg-r').textContent = ok ? `Correct! The answer is ${typeof q.a === 'number' ? fx(q.a) : q.a}.` : 'Not yet. ' + q.h;
         $('dg-r').className = ok ? 'ok' : 'bad';
         if (ok) { q = null; draw(); }

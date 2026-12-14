@@ -1,0 +1,33 @@
+// Checks for moments & levers: node checks/moments.js
+const assert = require('assert');
+require('../app.js');
+require('../tools/moments.js');
+const T = globalThis.TT, near = (a, b, tol, msg = '') => assert.ok(Math.abs(a - b) <= tol, `${msg} ${a} is not ${b} (±${tol})`);
+
+// 2 kg at 30 cm left = 6 N m anticlockwise; 1 kg at 20 cm + 1 kg at 40 cm right = 6 N m clockwise → balanced
+assert.deepEqual(T.mmMoments([{ m: 2, d: -0.3 }, { m: 1, d: 0.2 }, { m: 1, d: 0.4 }]), { cw: 6, acw: 6, net: 0 });
+assert.equal(T.mmBalanceDist([{ m: 2, d: -0.3 }], 1), null);   // would need 60 cm: off the 50 cm half-beam
+
+// ---- Challenge: 300 per level, finite, own answer accepted, wrong one rejected, every mass drawn on the beam
+for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = T.mmQ(lv);
+  assert.ok(!/NaN|undefined|Infinity/.test(q.q + q.a + q.work + q.unit), JSON.stringify(q));
+  assert.ok(Number.isFinite(q.a) && q.a > 0, JSON.stringify(q));
+  assert.ok(T.mmQ.check(q, String(q.a)), 'own answer rejected ' + JSON.stringify(q));
+  assert.ok(!T.mmQ.check(q, String(q.a * 1.1 + 0.1)), 'wrong answer accepted ' + JSON.stringify(q));
+  assert.ok(q.ws.every(w => [0.5, 1, 2].includes(w.m) && Math.abs(w.d) <= 0.5 && w.d), JSON.stringify(q.ws));
+  if (lv === 3 && q.unit !== 'kg') assert.ok(T.mmQ.check(q, q.a.toFixed(1)), 'rounded answer rejected ' + q.q);
+}
+// Hard, worked independently from the numbers in each question (g = 10 N/kg)
+const seen = new Set();
+for (let i = 0; i < 400; i++) {
+  const q = T.mmQ(3), n = q.q.match(/\d+(\.\d+)?/g).map(Number);
+  if (/third mass hung/.test(q.q)) { seen.add('R'); const m3 = (n[0] * n[1] + n[2] * n[3]) / n[4]; near(q.a, (n[0] + n[2] + m3) * 10, 1e-6); }
+  else if (/What mass/.test(q.q)) { seen.add('m'); near(q.a, (n[0] * n[1] + n[2] * n[3]) / n[4], 1e-6); }
+  else { seen.add('d'); near(q.a, Math.abs(n[0] * n[1] - n[2] * n[3]) / n[4], 1e-6); }   // distances in cm, so the 10s cancel
+}
+assert.equal(seen.size, 3);
+for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) { const q = T.mmQ(lv); if (q.unit === 'N') assert.ok(/g = 10 N\/kg/.test(q.q), 'a force answer needs g stated: ' + q.q); }
+// Fixed cases: 2 kg at 30 cm + 1 kg at 50 cm left, unknown at 40 cm right → (60 + 50) ÷ 40 = 2.75 kg, pivot force 30 + 27.5 = 57.5 N
+near((2 * 30 + 1 * 50) / 40, 2.75, 1e-12); near((2 + 1 + 2.75) * 10, 57.5, 1e-12);
+console.log('moments ok');

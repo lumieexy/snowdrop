@@ -66,3 +66,20 @@ Object.entries(B.CASES).forEach(([k, rows]) => {
   for (let i = 1; i < v.length; i++) assert.ok(v[i - 1] <= v[i], `${k}: case counts ${v}`);
 });
 console.log('bigo cases ok');
+// ---- Challenge levels: 300 questions per level, clean text, the stored answer passes the checker
+for (const lv of [1, 2, 3]) {
+  const r = B.rng(lv * 31);
+  for (let i = 0; i < 300; i++) {
+    const q = B.makeQ(lv, r);
+    assert.ok(Number.isFinite(q.ans) && !/NaN|undefined|Infinity/.test(q.text + q.ans + (q.why || '')), JSON.stringify(q));
+    assert.ok(B.check(q, q.ans.toLocaleString('en-GB')) && !B.check(q, q.ans + 1), JSON.stringify(q));
+  }
+}
+// Hard answers checked against the real counters
+assert.equal(B.count('merge', B.data(16, 'sorted')), 16 * 4 / 2);           // sorted merge sort: 4 levels × 8
+assert.equal(B.count('merge', B.data(64, 'sorted')), 64 * 6 / 2);
+assert.equal(B.count('quick', B.data(10, 'sorted')), 45);                   // 9 + 8 + … + 1
+assert.equal(B.count('insertion', B.data(12, 'reversed')), 66);             // 11 × 12 / 2
+let c = 0; for (let i = 0; i < 9; i++) for (let j = i; j < 9; j++) c++; assert.equal(c, 45);   // range(i, 9): 9 × 10 / 2
+assert.equal(3 * 2 ** 10 * 20 / 10, 6144);                                   // O(n log n): 3 ms at 2^10 → 2^20 is ×2048
+console.log('bigo levels ok');

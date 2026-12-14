@@ -170,6 +170,55 @@
     },
   };
 
+  // One challenge {q, a, o, why?} at level 1 Easy, 2 Medium (the original), 3 Hard. The right button is the option equal to a.
+  const uniq = a => a.map(String).filter((x, i, o) => o.indexOf(x) === i);
+  const bestQ = keys => {
+    const mix = TT.pick(keys), best = TT.spBest(mix), a = TT.spMethods[TT.pick(best)].name;
+    const others = TT.shuffle(Object.keys(TT.spMethods).filter(k => !best.includes(k) && TT.spSuit(mix, k).verdict === 'unsuitable')).slice(0, 3).map(k => TT.spMethods[k].name);
+    return { q: `Which method is best to separate ${TT.spMixes[mix].name.toLowerCase()}?`, a, o: uniq([a, ...others]) };
+  };
+  TT.spQ = lv => {
+    if (lv === 1) {
+      if (Math.random() < 0.35) { const d = TT.rint(1, 9), a = TT.spRf(d, 10).rf; return { q: `A dye moves ${d} cm and the solvent front moves 10 cm from the baseline. What is the Rf value?`, a: String(a), o: uniq([a, +(10 / d).toFixed(2), 10 - d, d]).slice(0, 4), why: `Rf = ${d} ÷ 10 = ${a}.` }; }
+      return bestQ(['sandWater', 'ironSulfur', 'oilWater', 'ink']);
+    }
+    if (lv === 2) {
+      if (Math.random() < 0.35) {
+        const f = TT.pick([5, 6, 8, 10]), d = +(f * TT.pick([0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 0.8])).toFixed(1), a = TT.spRf(d, f).rf;
+        return { q: `A dye moves ${d} cm and the solvent front moves ${f} cm from the baseline. What is the Rf value?`, a: String(a), o: uniq([a, +(f / d).toFixed(2), +(f - d).toFixed(1), +(d * f).toFixed(1), +(a / 2).toFixed(2)]).slice(0, 4) };
+      }
+      return bestQ(Object.keys(TT.spMixes).filter(k => k !== 'sandSalt'));
+    }
+    const k = TT.pick(['dist', 'match', 'order', 'pure', 'purpose']);
+    if (k === 'dist') {
+      const f = TT.pick([6.0, 8.0, 9.0, 12.0]), rf = TT.pick([0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.85]), d = +(rf * f).toFixed(2), u = x => +(+x).toFixed(2) + ' cm';
+      return { q: `A dye has an Rf value of ${rf} in this solvent. The solvent front moved ${f.toFixed(1)} cm from the baseline. How far did the dye move?`, a: u(d), o: uniq([u(d), u(f / rf), u(f - d), u(rf + f)]), why: `Distance = Rf × front = ${rf} × ${f.toFixed(1)} = ${u(d)}.` };
+    }
+    if (k === 'match') {
+      const R = TT.shuffle([0.2, 0.35, 0.5, 0.65, 0.8]).slice(0, 3).sort((x, y) => x - y), L = ['A', 'B', 'C'], i = TT.rint(0, 2), f = TT.pick([4, 5, 8, 10]), d = +(R[i] * f).toFixed(2);
+      return { q: `An unknown dye moves ${d} cm when the solvent front moves ${f} cm. Pure dyes in the same solvent have Rf values A = ${R[0]}, B = ${R[1]}, C = ${R[2]}. Which dye is it?`, a: 'dye ' + L[i], o: L.map(x => 'dye ' + x).concat('none of them'), why: `Rf = ${d} ÷ ${f} = ${R[i]}, which matches dye ${L[i]}.` };
+    }
+    if (k === 'order') {
+      const [q, a, w, why] = TT.pick([['How do you get pure, dry salt from a mixture of sand and salt?', 'add water and stir, filter, evaporate the filtrate', ['filter, add water and stir, evaporate the residue', 'add water and stir, evaporate, then filter', 'heat the mixture until the salt melts, then filter'], 'Salt must be dissolved first so the sand can be filtered off; the salt is in the filtrate.'],
+        ['How do you get pure blue crystals of copper(II) sulfate from its solution?', 'heat to a saturated solution, cool, filter, dry between filter papers', ['evaporate to dryness', 'filter the solution, then dry the filter paper', 'heat to a saturated solution, cool, then heat the crystals strongly to dry them'], 'Heating to dryness or strongly drives off the water of crystallisation and the crystals turn white.'],
+        ['How do you get pure water from a mixture of sand and seawater?', 'filter, then simple distillation of the filtrate', ['simple distillation, then filter the distillate', 'evaporate the filtrate to dryness', 'use a separating funnel, then filter'], 'Filtration removes the sand; distilling the filtrate collects pure water and leaves the salt behind.']]);
+      return { q, a, o: [a, ...w], why };
+    }
+    if (k === 'pure') {
+      const [q, a, w, why] = TT.pick([['Pure aspirin melts at 136 °C. A sample melts over the range 128–133 °C. What does this show?', 'it is impure', ['it is pure', 'it is impure', 'it has been overheated'], 'Impurities lower the melting point and make it melt over a range of temperatures.'],
+        ['A liquid boils at exactly 100 °C at standard pressure, and its boiling point does not change as it boils. It is most likely…', 'pure water', ['pure water', 'salt solution', 'a mixture of ethanol and water'], 'A pure substance has a fixed boiling point; dissolved salt would raise it.'],
+        ['A food colouring gives a single spot in three different solvents. What can you conclude?', 'it is most likely a pure substance', ['it is most likely a pure substance', 'it is a mixture of three dyes', 'it is insoluble in all three solvents'], 'A mixture would usually split into several spots in at least one solvent.'],
+        ['Amino acids are colourless. How can their spots on a chromatogram be seen?', 'spray the paper with a locating agent', ['spray the paper with a locating agent', 'use a longer piece of paper', 'draw the baseline in ink'], 'A locating agent reacts with the colourless spots to make them visible.']]);
+      return { q, a, o: w.includes(a) ? w.slice() : [a, ...w], why };
+    }
+    const [q, a, w, why] = TT.pick([['Which method separates petrol from crude oil?', 'Fractional distillation', ['Simple distillation', 'Filtration', 'Separating funnel'], 'Crude oil is a mixture of miscible liquids with different boiling points.'],
+      ['Which method gets pure water from seawater?', 'Simple distillation', ['Filtration', 'Evaporation to dryness', 'Paper chromatography'], 'Water boils off and is condensed; the dissolved salts stay behind.'],
+      ['Which method separates paraffin from water? (Paraffin is less dense and does not mix with water.)', 'Separating funnel', ['Filtration', 'Fractional distillation', 'Magnet'], 'Immiscible liquids form two layers; run off the bottom (water) layer and the paraffin stays in the funnel.'],
+      ['Which method checks whether a sweet contains a banned food dye?', 'Paper chromatography', ['Filtration', 'Crystallisation', 'Simple distillation'], 'Compare spots and Rf values with the pure banned dye.'],
+      ['Which method removes iron filings from a mixture of iron filings and sand?', 'Magnet', ['Filtration', 'Separating funnel', 'Evaporation to dryness'], 'Iron is magnetic; sand is not.']]);
+    return { q, a, o: [a, ...w], why };
+  };
+
   TT.tools.separation = {
     name: 'Separation techniques', subject: 'Chemistry', level: 'Sec 1–4',
     blurb: 'Pick a mixture and a method, watch the apparatus work and find out whether the method suits the mixture; work out Rf values.',
@@ -207,7 +256,7 @@
             <label for="sp-d">Distance moved by the spot (cm)</label><input type="number" id="sp-d" min="0" step="0.1" value="3.9">
             <label for="sp-f">Distance moved by the solvent front (cm)</label><input type="number" id="sp-f" min="0" step="0.1" value="5.0">
             <p class="big" id="sp-rf"></p><p class="note">Measure both from the pencil baseline. Rf is always between 0 and 1 and has no units. The same substance has the same Rf in the same solvent.</p></div>
-          <div class="card"><b>Challenge</b><p id="sp-q">Press New question.</p><div class="row" id="sp-o"></div><button class="pri" id="sp-new">New question</button><p id="sp-r" aria-live="polite"></p></div>
+          <div class="card"><b>Challenge</b><p id="sp-q">Press New question.</p><div class="row" id="sp-o"></div><div class="row"><button class="pri" id="sp-new">New question</button>${TT.levelSel('sp')}</div><p id="sp-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id);
@@ -226,19 +275,10 @@
       $('sp-mix').onchange = e => { s.mix = e.target.value; draw(); };
       el.querySelectorAll('#sp-meth button').forEach(b => b.onclick = () => { s.method = b.dataset.k; draw(); });
       $('sp-run').onclick = draw; $('sp-d').oninput = rf; $('sp-f').oninput = rf;
-      const ask = (q, a, opts) => {
-        quiz = a; $('sp-q').textContent = q; $('sp-r').textContent = '';
-        $('sp-o').innerHTML = TT.shuffle([...new Set(opts)]).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
-        $('sp-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz; $('sp-r').textContent = ok ? 'Correct!' : `No: ${quiz}.`; $('sp-r').className = ok ? 'ok' : 'bad'; });
-      };
       $('sp-new').onclick = () => {
-        if (Math.random() < 0.35) { // Rf from distances
-          const f = TT.pick([5, 6, 8, 10]), d = +(f * TT.pick([0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 0.8])).toFixed(1), a = TT.spRf(d, f).rf;
-          return ask(`A dye moves ${d} cm and the solvent front moves ${f} cm from the baseline. What is the Rf value?`, String(a), [a, +(f / d).toFixed(2), +(f - d).toFixed(1), +(d * f).toFixed(1), +(a / 2).toFixed(2)].map(String).filter((x, i, o) => o.indexOf(x) === i).slice(0, 4));
-        }
-        const keys = Object.keys(TT.spMixes).filter(k => k !== 'sandSalt'), mix = TT.pick(keys), best = TT.spBest(mix), a = TT.spMethods[TT.pick(best)].name;
-        const others = TT.shuffle(Object.keys(TT.spMethods).filter(k => !best.includes(k) && TT.spSuit(mix, k).verdict === 'unsuitable')).slice(0, 3).map(k => TT.spMethods[k].name);
-        ask(`Which method is best to separate ${TT.spMixes[mix].name.toLowerCase()}?`, a, [a, ...others]);
+        quiz = TT.spQ(TT.level('sp')); $('sp-q').textContent = quiz.q; $('sp-r').textContent = '';
+        $('sp-o').innerHTML = TT.shuffle(quiz.o).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('sp-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz.a; $('sp-r').textContent = (ok ? 'Correct!' : `No: ${quiz.a}.`) + (quiz.why ? ' ' + quiz.why : ''); $('sp-r').className = ok ? 'ok' : 'bad'; });
       };
       draw(); rf();
     }

@@ -78,14 +78,27 @@ self.onmessage = async e => {
     'Find the bug': ['# This program has a bug. Press Run and read the explanation.\nprices = [2.50, 1.20, 3.00]\ntotal = 0\nfor p in prices:\n    total = total + p\nprint("Total:", Total)\n', '']
   };
 
+  // lv: 1 Easy, 2 Medium (the original six), 3 Hard. model = one correct program, out = its output lines (used by checks/code.js).
   TT.pyChallenges = [
-    { task: 'Print the numbers 1 to 5, one on each line, using a loop.', input: '', ok: (o, c) => o.join() === '1,2,3,4,5' && /\b(for|while)\b/.test(c) },
-    { task: 'Use a loop to add up 1 + 2 + 3 + … + 100 and print the total.', input: '', ok: (o, c) => o[o.length - 1] === '5050' && /\b(for|while)\b/.test(c) },
-    { task: 'The Input box has a number of seconds (200). Print it as minutes and seconds, exactly like: 3 min 20 s  (hint: // and %).', input: '200', ok: o => o[o.length - 1] === '3 min 20 s' },
-    { task: 'Write a function is_even(n) that returns True or False. Then print(is_even(7)) and print(is_even(10)).', input: '', ok: (o, c) => o.slice(-2).join() === 'False,True' && /def\s+is_even/.test(c) },
-    { task: 'marks = [56, 78, 91, 45]. Print the highest mark using a loop, without using max().', input: '', ok: (o, c) => o[o.length - 1] === '91' && !/max\s*\(/.test(c) && /\bfor\b/.test(c) },
-    { task: 'Read a word from the Input box (python) and print it backwards.', input: 'python', ok: o => o[o.length - 1] === 'nohtyp' }
+    { task: 'Print the numbers 1 to 5, one on each line, using a loop.', input: '', ok: (o, c) => o.join() === '1,2,3,4,5' && /\b(for|while)\b/.test(c), model: 'for i in range(1, 6):\n    print(i)', out: ['1', '2', '3', '4', '5'] },
+    { task: 'Use a loop to add up 1 + 2 + 3 + … + 100 and print the total.', input: '', ok: (o, c) => o[o.length - 1] === '5050' && /\b(for|while)\b/.test(c), model: 't = 0\nfor i in range(1, 101):\n    t = t + i\nprint(t)', out: ['5050'] },
+    { task: 'The Input box has a number of seconds (200). Print it as minutes and seconds, exactly like: 3 min 20 s  (hint: // and %).', input: '200', ok: o => o[o.length - 1] === '3 min 20 s', model: 's = int(input())\nprint(s // 60, "min", s % 60, "s")', out: ['3 min 20 s'] },
+    { task: 'Write a function is_even(n) that returns True or False. Then print(is_even(7)) and print(is_even(10)).', input: '', ok: (o, c) => o.slice(-2).join() === 'False,True' && /def\s+is_even/.test(c), model: 'def is_even(n):\n    return n % 2 == 0\nprint(is_even(7))\nprint(is_even(10))', out: ['False', 'True'] },
+    { task: 'marks = [56, 78, 91, 45]. Print the highest mark using a loop, without using max().', input: '', ok: (o, c) => o[o.length - 1] === '91' && !/max\s*\(/.test(c) && /\bfor\b/.test(c), model: 'marks = [56, 78, 91, 45]\nbest = marks[0]\nfor m in marks:\n    if m > best:\n        best = m\nprint(best)', out: ['91'] },
+    { task: 'Read a word from the Input box (python) and print it backwards.', input: 'python', ok: o => o[o.length - 1] === 'nohtyp', model: 'print(input()[::-1])', out: ['nohtyp'] },
+    { lv: 1, task: 'Print exactly: Hello, world!', input: '', ok: o => o[o.length - 1] === 'Hello, world!', model: 'print("Hello, world!")', out: ['Hello, world!'] },
+    { lv: 1, task: 'The Input box has a name (Sam). Read it with input() and print: Hello Sam', input: 'Sam', ok: (o, c) => /^Hello,? Sam!?$/.test(o[o.length - 1] || '') && /input\s*\(/.test(c), model: 'name = input()\nprint("Hello", name)', out: ['Hello Sam'] },
+    { lv: 1, task: 'The Input box has a number (7). Read it, turn it into a whole number with int(), and print double it.', input: '7', ok: (o, c) => o[o.length - 1] === '14' && /int\s*\(/.test(c), model: 'n = int(input())\nprint(n * 2)', out: ['14'] },
+    { lv: 1, task: 'Use a for loop to print the 3 times table from 3 to 15, one number on each line.', input: '', ok: (o, c) => o.join() === '3,6,9,12,15' && /\bfor\b/.test(c), model: 'for i in range(1, 6):\n    print(i * 3)', out: ['3', '6', '9', '12', '15'] },
+    { lv: 3, task: 'The Input box has 5 marks on one line: 56 78 91 45 62. Read them, then print their mean rounded to 1 decimal place.', input: '56 78 91 45 62', ok: o => o[o.length - 1] === '66.4', model: 'marks = [int(x) for x in input().split()]\nprint(round(sum(marks) / len(marks), 1))', out: ['66.4'] },
+    { lv: 3, task: 'Validation: keep reading a mark with input() until it is from 0 to 100, then print: Valid: 85. (The Input box has -5, 120 and 85 on separate lines.)', input: '-5\n120\n85', ok: (o, c) => o[o.length - 1] === 'Valid: 85' && /\bwhile\b/.test(c), model: 'mark = int(input())\nwhile mark < 0 or mark > 100:\n    mark = int(input())\nprint("Valid:", mark)', out: ['Valid: 85'] },
+    { lv: 3, task: 'Read a word from the Input box (programming) and use a loop to count its vowels (a, e, i, o, u). Print the count.', input: 'programming', ok: (o, c) => o[o.length - 1] === '3' && /\b(for|while)\b/.test(c), model: 'n = 0\nfor ch in input():\n    if ch in "aeiou":\n        n = n + 1\nprint(n)', out: ['3'] },
+    { lv: 3, task: 'Write a function is_prime(n) that returns True or False. Use it to print every prime number below 30.', input: '', ok: (o, c) => o.join(' ').split(/[\s,]+/).join(' ') === '2 3 5 7 11 13 17 19 23 29' && /def\s+is_prime/.test(c), model: 'def is_prime(n):\n    if n < 2:\n        return False\n    for d in range(2, n):\n        if n % d == 0:\n            return False\n    return True\nfor n in range(30):\n    if is_prime(n):\n        print(n)', out: ['2', '3', '5', '7', '11', '13', '17', '19', '23', '29'] },
+    { lv: 3, task: 'names = ["Ali", "Ben", "Chen", "Dina"]. Read a name from the Input box (Chen). Use a loop (not .index() or in) to print its position counting from 0, or -1 if it is not in the list.', input: 'Chen', ok: (o, c) => o[o.length - 1] === '2' && /\b(for|while)\b/.test(c) && !/\.index\s*\(/.test(c), model: 'names = ["Ali", "Ben", "Chen", "Dina"]\nt = input()\npos = -1\nfor i in range(len(names)):\n    if names[i] == t:\n        pos = i\nprint(pos)', out: ['2'] },
+    { lv: 3, task: 'FizzBuzz: print the numbers 1 to 15, one per line, but print Fizz for multiples of 3, Buzz for multiples of 5 and FizzBuzz for multiples of both.', input: '', ok: o => o.join() === '1,2,Fizz,4,Buzz,Fizz,7,8,Fizz,Buzz,11,Fizz,13,14,FizzBuzz', model: 'for i in range(1, 16):\n    if i % 15 == 0:\n        print("FizzBuzz")\n    elif i % 3 == 0:\n        print("Fizz")\n    elif i % 5 == 0:\n        print("Buzz")\n    else:\n        print(i)', out: '1,2,Fizz,4,Buzz,Fizz,7,8,Fizz,Buzz,11,Fizz,13,14,FizzBuzz'.split(',') }
   ];
+  // A random challenge at this level, not the same as the last one.
+  TT.pyPick = (level = 2, prev = null, rnd = Math.random) => { const c = TT.pyChallenges.filter(x => (x.lv || 2) === level && x !== prev); return c[Math.floor(rnd() * c.length)]; };
 
   TT.tools.code = {
     name: 'Python lab', subject: 'Computing', level: 'Sec 3–4', blurb: 'Write and run real Python in the browser, with input, examples and errors explained in plain English.',
@@ -119,7 +132,7 @@ self.onmessage = async e => {
           <pre class="py-out" id="py-out" aria-live="polite" aria-label="Output"></pre>
           <div class="card" id="py-why" hidden></div>
           <div class="card"><b>Challenge</b><p id="py-q"></p>
-            <div class="row"><button class="pri" id="py-new">New challenge</button><button id="py-chk">Check my program</button></div>
+            <div class="row"><button class="pri" id="py-new">New challenge</button><button id="py-chk">Check my program</button>${TT.levelSel('py')}</div>
             <p id="py-r" aria-live="polite"></p></div>
         </div>
       </div>`;
@@ -205,7 +218,7 @@ self.onmessage = async e => {
         const r = new FileReader(); r.onload = () => { ta.value = loaded = String(r.result).replace(/\r\n/g, '\n').replace(/\t/g, '    '); gutter(); status('Opened ' + f.name); }; r.readAsText(f); e.target.value = '';
       };
 
-      const newChal = () => { chal = TT.pick(TT.pyChallenges.filter(c => c !== chal)); $('py-q').textContent = chal.task; $('py-r').textContent = ''; };
+      const newChal = () => { chal = TT.pyPick(TT.level('py'), chal); $('py-q').textContent = chal.task; $('py-r').textContent = ''; };
       $('py-new').onclick = newChal;
       $('py-chk').onclick = () => {
         const c = chal; $('py-in').value = c.input; $('py-r').textContent = 'Running your program…'; $('py-r').className = '';

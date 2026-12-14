@@ -20,8 +20,64 @@
       for (const s of stops) { const nx = Math.min(paid, Math.ceil(at / s) * s); if (nx > at) { out.push([at, nx]); at = nx; } }
       if (at < paid) out.push([at, paid]);
       return out;
+    },
+    // A task for mode k ('make' | 'count' | 'change') at lv 1 Easy, 2 Medium (today's), 3 Hard.
+    // t = question; want = answer in cents; mat = coins to show (count). key = the typed answer that is accepted.
+    makeQ(k, lv = 2) {
+      const r = TT.rint, M = TT.mn, P = TT.pick;
+      let q;
+      if (lv === 3) { const i = r(0, M.hard[k].length - 1); q = { ...M.hard[k][i](), kind: i }; }
+      else if (k === 'make') { q = { k, want: lv === 1 ? r(1, 20) * 50 : r(2, 400) * 5 }; q.t = `Put exactly ${M.dollars(q.want)} on the mat.`; }
+      else if (k === 'count') { const n = lv === 1 ? r(2, 4) : r(3, 8), mat = Array.from({ length: n }, () => P(lv === 1 ? DEN.slice(2, -1) : DEN.slice(2))); q = { k, mat, want: M.total(mat), t: 'How much money is on the mat?' }; }
+      else {
+        const cost = lv === 1 ? r(1, 9) * 100 + P([0, 50]) : r(20, 1900) * 5, paid = lv === 1 ? 1000 : DEN.slice(0, 5).reverse().find(d => d > cost);
+        q = { k, cost, paid, want: paid - cost, t: `A book costs ${M.dollars(cost)}. You pay with a ${M.fmt(paid)} note. Put the change on the mat.` };
+      }
+      q.key = (q.want / 100).toFixed(2);
+      return q;
+    },
+    // Hard kinds from explicit cents; every answer is a multiple of 5¢.
+    hardQ: {
+      left: (has, spent) => ({ k: 'make', want: has - spent, t: `Ali has ${TT.mn.dollars(has)}. He buys a pen for ${TT.mn.dollars(spent)}. Put the money he has left on the mat.`, why: `${TT.mn.dollars(has)} − ${TT.mn.dollars(spent)} = ${TT.mn.dollars(has - spent)}` }),
+      times: (n, each) => ({ k: 'make', want: n * each, t: `One pencil costs ${TT.mn.dollars(each)}. Put the cost of ${n} pencils on the mat.`, why: `${n} × ${TT.mn.dollars(each)} = ${TT.mn.dollars(n * each)}` }),
+      share: (n, each) => ({ k: 'make', want: each, t: `${TT.mn.dollars(n * each)} is shared equally among ${n} children. Put one child's share on the mat.`, why: `${TT.mn.dollars(n * each)} ÷ ${n} = ${TT.mn.dollars(each)}` }),
+      count: mat => ({ k: 'count', mat, want: TT.mn.total(mat), t: 'How much money is on the mat?' }),
+      more: (mat, goal) => ({ k: 'count', mat, want: goal - TT.mn.total(mat), t: `How much more money is needed to make ${TT.mn.dollars(goal)}?`, why: `${TT.mn.dollars(goal)} − ${TT.mn.dollars(TT.mn.total(mat))} = ${TT.mn.dollars(goal - TT.mn.total(mat))}` }),
+      multi: (n, each, pen, paid) => ({ k: 'change', want: paid - n * each - pen, t: `You buy ${n} books at ${TT.mn.dollars(each)} each and a pen at ${TT.mn.dollars(pen)}. You pay with a ${TT.mn.fmt(paid)} note. Put the change on the mat.`, why: `Cost ${n} × ${TT.mn.dollars(each)} + ${TT.mn.dollars(pen)} = ${TT.mn.dollars(n * each + pen)}; change ${TT.mn.dollars(paid)} − ${TT.mn.dollars(n * each + pen)} = ${TT.mn.dollars(paid - n * each - pen)}` }),
+      price: (paid, change) => ({ k: 'change', want: paid - change, t: `Mei paid for a toy with a ${TT.mn.fmt(paid)} note and got ${TT.mn.dollars(change)} change. Put the price of the toy on the mat.`, why: `${TT.mn.dollars(paid)} − ${TT.mn.dollars(change)} = ${TT.mn.dollars(paid - change)}` })
+    },
+    // {ok, msg}: raw is the typed total (count), onMat the cents on the mat (make, change).
+    checkQ(q, raw, onMat) {
+      const M = TT.mn, why = q.why ? ` ${q.why}.` : '';
+      if (q.k === 'count') {
+        const v = Math.round(parseFloat(String(raw).replace(/[$,\s]/g, '')) * 100), ok = v === q.want;
+        return { ok, msg: ok ? `Correct! ${M.dollars(q.want)}.` + why : q.why ? 'Not yet. Find the total on the mat first.' : 'Not yet. Add the notes, then the coins.' };
+      }
+      const t = onMat, ok = t === q.want;
+      if (q.why) return { ok, msg: ok ? `Correct! ${M.dollars(t)}.` + why : `You have ${M.dollars(t)} on the mat. You need ${t < q.want ? 'more' : 'less'}.` };
+      if (q.k === 'make') return { ok, msg: ok ? `Correct! That makes ${M.dollars(t)}.` : `You have ${M.dollars(t)}. You need ${t < q.want ? 'more' : 'less'}.` };
+      const steps = M.countUp(q.cost, q.paid).map(([a, b]) => `${M.dollars(a)} → ${M.dollars(b)} (+${M.fmt(b - a)})`).join(', ');
+      return { ok, msg: ok ? `Correct! ${M.dollars(q.paid)} − ${M.dollars(q.cost)} = ${M.dollars(q.want)}. Count up: ${steps}.` : `You gave ${M.dollars(t)}. Count up from the price: ${steps}.` };
     }
   };
+  {
+    const r = TT.rint, P = TT.pick, H = TT.mn.hardQ;
+    TT.mn.hard = {
+      make: [
+        () => { const has = r(800, 2000) * 5, spent = r(60, has / 5 - 20) * 5; return H.left(has, spent); },
+        () => H.times(r(3, 9), r(9, 60) * 5),
+        () => H.share(P([3, 4, 5, 6]), r(30, 400) * 5)
+      ],
+      count: [
+        () => H.count(Array.from({ length: r(8, 14) }, () => P(DEN))),
+        () => { const mat = Array.from({ length: r(4, 7) }, () => P(DEN.slice(3))), t = TT.mn.total(mat); return H.more(mat, (Math.floor(t / 1000) + 1 + r(0, 2)) * 1000); }
+      ],
+      change: [
+        () => { const n = r(2, 4), each = r(100, 400) * 5, pen = r(10, 99) * 5, paid = [5000, 10000].find(d => d > n * each + pen); return H.multi(n, each, pen, paid); },
+        () => { const paid = P([1000, 5000, 10000]); return H.price(paid, r(1, paid / 5 - 1) * 5); }
+      ]
+    };
+  }
   const isNote = d => d >= 200;
   const pic = d => {
     const t = TT.mn.fmt(d);
@@ -62,7 +118,7 @@
             <div class="seg" id="mn-k"><button data-k="make">Make an amount</button><button data-k="count">Count money</button><button data-k="change">Give change</button></div>
             <p id="mn-q">Pick a challenge.</p>
             <div class="row" id="mn-in" style="display:none"><label for="mn-a" style="margin:0">Total ($)</label><input id="mn-a" inputmode="decimal" placeholder="e.g. 7.85"></div>
-            <div class="row"><button class="pri" id="mn-chk">Check</button></div>
+            <div class="row"><button class="pri" id="mn-chk">Check</button>${TT.levelSel('mn')}</div>
             <p id="mn-r" aria-live="polite"></p>
           </div>
         </div>
@@ -108,33 +164,18 @@
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
       $('mn-tidy').onclick = () => { mat = (M.make(M.total(mat)) || []).flatMap(([d, n]) => Array(n).fill(d)); draw(); };
       $('mn-clr').onclick = () => { mat = []; draw(); };
-      const r = TT.rint;
       el.querySelectorAll('#mn-k button').forEach(b => b.onclick = () => {
         const k = b.dataset.k;
         el.querySelectorAll('#mn-k button').forEach(x => x.setAttribute('aria-pressed', x === b));
-        if (k === 'make') { task = { k, want: r(2, 400) * 5 }; mat = []; $('mn-q').textContent = `Put exactly ${M.dollars(task.want)} on the mat.`; }
-        if (k === 'count') { const n = r(3, 8); mat = Array.from({ length: n }, () => TT.pick(DEN.slice(2))); task = { k, want: M.total(mat) }; $('mn-q').textContent = 'How much money is on the mat?'; }
-        if (k === 'change') {
-          const cost = r(20, 1900) * 5, paid = DEN.slice(0, 5).reverse().find(d => d > cost);
-          task = { k, cost, paid, want: paid - cost }; mat = [];
-          $('mn-q').textContent = `A book costs ${M.dollars(cost)}. You pay with a ${M.fmt(paid)} note. Put the change on the mat.`;
-        }
+        task = M.makeQ(k, TT.level('mn')); mat = task.mat ? [...task.mat] : [];
+        $('mn-q').textContent = task.t;
         $('mn-in').style.display = k === 'count' ? '' : 'none'; $('mn-a').value = ''; $('mn-r').textContent = ''; draw();
       });
       $('mn-chk').onclick = () => {
         if (!task) return;
-        const out = (ok, m) => { $('mn-r').textContent = m; $('mn-r').className = ok ? 'ok' : 'bad'; };
-        if (task.k === 'count') {
-          const v = Math.round(parseFloat($('mn-a').value.replace(/[$,\s]/g, '')) * 100);
-          const ok = v === task.want;
-          out(ok, ok ? `Correct! ${M.dollars(task.want)}.` : 'Not yet. Add the notes, then the coins.');
-          if (ok) { task = null; draw(); }
-          return;
-        }
-        const t = M.total(mat), ok = t === task.want;
-        if (task.k === 'make') return out(ok, ok ? `Correct! That makes ${M.dollars(t)}.` : `You have ${M.dollars(t)}. You need ${t < task.want ? 'more' : 'less'}.`);
-        const steps = M.countUp(task.cost, task.paid).map(([a, b]) => `${M.dollars(a)} → ${M.dollars(b)} (+${M.fmt(b - a)})`).join(', ');
-        out(ok, ok ? `Correct! ${M.dollars(task.paid)} − ${M.dollars(task.cost)} = ${M.dollars(task.want)}. Count up: ${steps}.` : `You gave ${M.dollars(t)}. Count up from the price: ${steps}.`);
+        const res = M.checkQ(task, $('mn-a').value, M.total(mat));
+        $('mn-r').textContent = res.msg; $('mn-r').className = res.ok ? 'ok' : 'bad';
+        if (res.ok && task.k === 'count') { task = null; draw(); }
       };
       draw();
     }

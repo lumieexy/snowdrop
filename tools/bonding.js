@@ -48,6 +48,63 @@
   TT.boAnions = [['Cl', -1, 'chloride'], ['Br', -1, 'bromide'], ['I', -1, 'iodide'], ['OH', -1, 'hydroxide'], ['NO3', -1, 'nitrate'], ['O', -2, 'oxide'], ['S', -2, 'sulfide'], ['SO4', -2, 'sulfate'], ['CO3', -2, 'carbonate'], ['N', -3, 'nitride'], ['PO4', -3, 'phosphate']];
   const ionText = (x, q) => sub(x) + TT.boCharge(q);
 
+  // One challenge {q, a, o, why?} at level 1 Easy, 2 Medium (the original), 3 Hard. The right button is the option equal to a (all strings).
+  const mcq = (q, a, opts, why) => ({ q, a: String(a), o: [...new Set(opts.map(String))], why });
+  const formulaQ = (cats, ans) => {
+    const [c, qc, cn] = TT.pick(cats), [a, qa, an] = TT.pick(ans), F = TT.boFormula(c, qc, a, qa);
+    const raw = (n1, n2) => { const p = (x, n) => n === 1 ? sub(x) : (/[A-Z].*[A-Z]|\d/.test(x) ? `(${sub(x)})` : sub(x)) + sub(n); return p(c, n1) + p(a, n2); };
+    // unsimplified, swapped, missing brackets, no numbers, then near misses so there are always 3 wrong answers
+    const cand = [raw(Math.abs(qa), qc), raw(qc, Math.abs(qa)), F.text.replace(/[()]/g, ''), sub(c) + sub(a), raw(F.nc + 1, F.na), raw(F.nc, F.na + 1), raw(2 * F.nc, 2 * F.na)];
+    const wrong = [...new Set(cand)].filter(x => x !== F.text).slice(0, 3);
+    return mcq(`What is the formula of ${cn} ${an} (${ionText(c, qc)} and ${ionText(a, qa)})?`, F.text, [F.text, ...wrong]);
+  };
+  const Z = { H: 1, N: 7, O: 8, F: 9, Na: 11, Mg: 12, Al: 13, S: 16, Cl: 17, K: 19, Ca: 20 };
+  TT.boQ = lv => {
+    if (lv === 1) {
+      const r = Math.random();
+      if (r < 0.4) {
+        const [q, ion, atom] = TT.pick([[1, 'sodium', 'Sodium'], [1, 'potassium', 'Potassium'], [2, 'magnesium', 'Magnesium'], [2, 'calcium', 'Calcium'], [-1, 'chloride', 'Chlorine'], [-2, 'oxide', 'Oxygen']]), ch = v => (Math.abs(v) === 1 ? '' : Math.abs(v)) + (v > 0 ? '+' : '−');
+        return mcq(`What is the charge on a ${ion} ion?`, ch(q), ['+', '2+', '−', '2−'], `${atom} ${q > 0 ? 'loses' : 'gains'} ${Math.abs(q)} electron${Math.abs(q) > 1 ? 's' : ''} to get a full outer shell.`);
+      }
+      if (r < 0.7) return formulaQ(TT.boCations.filter(c => c[1] === 1 && c[0] !== 'NH4'), TT.boAnions.filter(a => a[1] === -1 && a[0].length < 3 && a[0] !== 'OH'));
+      const [f, t] = TT.pick([['NaCl', 'ionic'], ['MgO', 'ionic'], ['CaCl₂', 'ionic'], ['H₂O', 'covalent'], ['CO₂', 'covalent'], ['CH₄', 'covalent'], ['NH₃', 'covalent']]);
+      return mcq(`Is ${f} an ionic or a covalent compound?`, t, ['ionic', 'covalent'], t === 'ionic' ? 'A metal joined to a non-metal: electrons are transferred.' : 'Only non-metals: electrons are shared.');
+    }
+    if (lv === 2) {
+      const r = Math.random();
+      if (r < 0.45) return formulaQ(TT.boCations, TT.boAnions);
+      if (r < 0.75) { const k = TT.pick(Object.keys(TT.boMols)), M = TT.boMols[k], C = TT.boCount(k); return mcq(`How many shared pairs of electrons are there in one molecule of ${M.name.toLowerCase()}, ${M.f}?`, C.pairs, [1, 2, 3, 4, 6].filter(x => x !== C.pairs).slice(0, 3).concat(C.pairs)); }
+      const k = TT.pick(Object.keys(TT.boMols).filter(x => x !== 'H2' && x !== 'CH4')), M = TT.boMols[k], C = TT.boCount(k), nl = C.lone.reduce((a, b) => a + b, 0);
+      return mcq(`How many lone pairs (non-bonding pairs) are there altogether in ${M.f}?`, nl, [0, 1, 2, 3, 4, 6].filter(x => x !== nl).slice(0, 3).concat(nl));
+    }
+    const k = TT.pick(['charge', 'transfer', 'ionE', 'shared', 'why']);
+    if (k === 'charge') {
+      const qc = TT.pick([1, 2, 3]), [a, qa, an] = TT.pick(TT.boAnions), F = TT.boFormula('M', qc, a, qa), ch = v => v + '+';
+      return mcq(`Metal M forms a compound with formula ${F.text} with ${an} ions (${ionText(a, qa)}). What is the charge on the M ion?`, ch(qc), ['1+', '2+', '3+', '4+'], `${F.na} × ${Math.abs(qa)}− = ${F.na * Math.abs(qa)}− must be balanced by ${F.nc} M ion${F.nc > 1 ? 's' : ''}, so each is ${ch(qc)}.`);
+    }
+    if (k === 'transfer') {
+      const [c, qc, cn] = TT.pick([['Na', 1, 'sodium'], ['K', 1, 'potassium'], ['Mg', 2, 'magnesium'], ['Ca', 2, 'calcium'], ['Al', 3, 'aluminium']]), [a, qa, an] = TT.pick([['Cl', -1, 'chloride'], ['O', -2, 'oxide'], ['S', -2, 'sulfide'], ['N', -3, 'nitride']]), F = TT.boFormula(c, qc, a, qa), e = F.nc * qc;
+      return mcq(`How many electrons are transferred from metal atoms to non-metal atoms to make one formula unit of ${cn} ${an}, ${F.text}?`, e, [e, qc, Math.abs(qa), e * 2, e + 1, e + 2], `${F.nc} ${c} atom${F.nc > 1 ? 's' : ''} each lose ${qc}: ${F.nc} × ${qc} = ${e}.`);
+    }
+    if (k === 'ionE') {
+      const [x, q] = TT.pick([['Na', 1], ['Mg', 2], ['Al', 3], ['K', 1], ['Ca', 2], ['O', -2], ['F', -1], ['N', -3], ['S', -2], ['Cl', -1]]), e = Z[x] - q;
+      return mcq(`How many electrons does one ${sub(x)}${TT.boCharge(q)} ion have?`, e, [e, Z[x], Z[x] + q, e + 1, e - 1], `${x} has ${Z[x]} protons; ${q > 0 ? `losing ${q}` : `gaining ${-q}`} electron${Math.abs(q) > 1 ? 's' : ''} gives ${e}.`);
+    }
+    if (k === 'shared') {
+      const key = TT.pick(Object.keys(TT.boMols)), M = TT.boMols[key], C = TT.boCount(key);
+      return TT.rint(0, 1)
+        ? mcq(`How many electrons (not pairs) are shared altogether in one molecule of ${M.f}?`, 2 * C.pairs, [2 * C.pairs, C.pairs, 4 * C.pairs, C.total], `${C.pairs} shared pair${C.pairs > 1 ? 's' : ''} × 2 = ${2 * C.pairs} electrons.`)
+        : mcq(`How many outer-shell electrons do all the atoms in one ${M.f} molecule have altogether, before bonding?`, C.total, [C.total, C.total + 2, C.total - 2, 2 * C.pairs].filter(x => x > 0), `Add each atom's valence electrons: ${M.atoms.map(([s]) => TT.boValence(s)).join(' + ')} = ${C.total}.`);
+    }
+    const [q, a, w, why] = TT.pick([['Why does magnesium oxide have a much higher melting point than sodium chloride?', 'Mg²⁺ and O²⁻ have higher charges, so the electrostatic attraction between the ions is stronger', ['MgO has covalent bonds', 'MgO has more electrons that are free to move', 'magnesium is a heavier atom than sodium'], 'Both are giant ionic lattices; doubling both charges makes the attraction much stronger.'],
+      ['Why does solid sodium chloride not conduct electricity, but molten sodium chloride does?', 'in the molten state the ions are free to move', ['in the molten state electrons are free to move', 'the solid has covalent bonds', 'heating creates new ions'], 'In the solid the ions are held in fixed positions in the lattice.'],
+      ['Methane has a very low boiling point. Why?', 'only weak forces between molecules need to be overcome', ['its covalent bonds are weak', 'it is an ionic compound', 'it has free electrons'], 'Boiling separates the molecules; the strong C–H covalent bonds do not break.'],
+      ['Why can graphite conduct electricity although diamond cannot?', 'each carbon in graphite has one delocalised electron that can move along the layers', ['graphite contains ions', 'graphite has weaker covalent bonds', 'diamond has no electrons'], 'In diamond all 4 outer electrons are used in bonds.'],
+      ['Why are metals malleable?', 'the layers of positive ions can slide over each other without breaking the metallic bond', ['metal atoms are soft', 'the covalent bonds bend', 'the electrons stay in fixed positions'], 'The sea of delocalised electrons keeps holding the ions together as the layers slide.'],
+      ['Why is a solution of sugar in water a poor conductor, but a solution of salt in water a good one?', 'sugar is a covalent molecule and does not form ions in water', ['sugar does not dissolve', 'sugar molecules are too large to move', 'salt solution contains free electrons'], 'Conduction in solutions needs mobile ions.']]);
+    return mcq(q, a, [a, ...w], why);
+  };
+
   const COL = { H: ['#ffffff', '#adb5bd', '#14161f'], C: ['#868e96', '#343a40', '#fff'], N: ['#91a7ff', '#3b5bdb', '#fff'], O: ['#ff8787', '#c92a2a', '#fff'], Cl: ['#8ce99a', '#2b8a3e', '#fff'], Na: ['#b197fc', '#6741d9', '#fff'], Mg: ['#66d9e8', '#0b7285', '#fff'], Ca: ['#ffc078', '#d9480f', '#fff'] };
   const MARK = { dot: '#1c3d8f', cross: '#d6336c' };
 
@@ -80,7 +137,7 @@
             <label for="bo-c">Positive ion</label><select id="bo-c">${TT.boCations.map(([x, q, n], i) => `<option value="${i}">${n} ${ionText(x, q)}</option>`).join('')}</select>
             <label for="bo-a">Negative ion</label><select id="bo-a">${TT.boAnions.map(([x, q, n], i) => `<option value="${i}">${n} ${ionText(x, q)}</option>`).join('')}</select>
             <p class="bo-f" id="bo-fx"></p><ol class="steps" id="bo-fs"></ol></div>
-          <div class="card"><b>Challenge</b><p id="bo-q">Press New question.</p><div class="row" id="bo-o"></div><button class="pri" id="bo-new">New question</button><p id="bo-r" aria-live="polite"></p></div>
+          <div class="card"><b>Challenge</b><p id="bo-q">Press New question.</p><div class="row" id="bo-o"></div><div class="row"><button class="pri" id="bo-new">New question</button>${TT.levelSel('bo')}</div><p id="bo-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id);
@@ -212,24 +269,10 @@
       };
       $('bo-c').onchange = formula; $('bo-a').onchange = formula;
 
-      const ask = (q, a, opts) => {
-        quiz = String(a); $('bo-q').textContent = q; $('bo-r').textContent = '';
-        $('bo-o').innerHTML = TT.shuffle([...new Set(opts.map(String))]).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
-        $('bo-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz; $('bo-r').textContent = ok ? 'Correct!' : `No: ${quiz}.`; $('bo-r').className = ok ? 'ok' : 'bad'; });
-      };
       $('bo-new').onclick = () => {
-        const r = Math.random();
-        if (r < 0.45) {
-          const [c, qc, cn] = TT.pick(TT.boCations), [a, qa, an] = TT.pick(TT.boAnions), F = TT.boFormula(c, qc, a, qa);
-          const raw = (n1, n2) => { const p = (x, n) => n === 1 ? sub(x) : (/[A-Z].*[A-Z]|\d/.test(x) ? `(${sub(x)})` : sub(x)) + sub(n); return p(c, n1) + p(a, n2); };
-          // unsimplified, swapped, missing brackets, no numbers, then near misses so there are always 3 wrong answers
-          const cand = [raw(Math.abs(qa), qc), raw(qc, Math.abs(qa)), F.text.replace(/[()]/g, ''), sub(c) + sub(a), raw(F.nc + 1, F.na), raw(F.nc, F.na + 1), raw(2 * F.nc, 2 * F.na)];
-          const wrong = [...new Set(cand)].filter(x => x !== F.text).slice(0, 3);
-          return ask(`What is the formula of ${cn} ${an} (${ionText(c, qc)} and ${ionText(a, qa)})?`, F.text, [F.text, ...wrong]);
-        }
-        if (r < 0.75) { const k = TT.pick(Object.keys(TT.boMols)), M = TT.boMols[k], C = TT.boCount(k); return ask(`How many shared pairs of electrons are there in one molecule of ${M.name.toLowerCase()}, ${M.f}?`, C.pairs, [1, 2, 3, 4, 6].filter(x => x !== C.pairs).slice(0, 3).concat(C.pairs)); }
-        const k = TT.pick(Object.keys(TT.boMols).filter(x => x !== 'H2' && x !== 'CH4')), M = TT.boMols[k], C = TT.boCount(k), nl = C.lone.reduce((a, b) => a + b, 0);
-        ask(`How many lone pairs (non-bonding pairs) are there altogether in ${M.f}?`, nl, [0, 1, 2, 3, 4, 6].filter(x => x !== nl).slice(0, 3).concat(nl));
+        quiz = TT.boQ(TT.level('bo')); $('bo-q').textContent = quiz.q; $('bo-r').textContent = '';
+        $('bo-o').innerHTML = TT.shuffle(quiz.o).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('bo-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz.a; $('bo-r').textContent = (ok ? 'Correct!' : `No: ${quiz.a}.`) + (quiz.why ? ' ' + quiz.why : ''); $('bo-r').className = ok ? 'ok' : 'bad'; });
       };
       formula(); pick('NaCl');
     }

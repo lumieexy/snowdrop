@@ -111,6 +111,36 @@
       d: N('decision', 'i <= n ?', 260, 270, { yes: 'p2', no: 'o' }), p2: N('process', 'total ← total + i', 260, 365, { next: 'p3' }), p3: N('process', 'i ← i + 1', 260, 440, { next: 'd' }),
       o: N('io', 'OUTPUT total', 445, 365, { next: 'e' }), e: N('end', 'END', 445, 440) } }
   };
+  // Loop charts used only by Hard challenges, laid out like "Sum 1 to n".
+  const loop = (name, init, test, a, b, out) => ({ name, inputs: '', h: 500, start: 's', nodes: {
+    s: N('start', 'START', 260, 36, { next: 'i' }), i: N('io', 'INPUT n', 260, 110, { next: 'p1' }), p1: N('process', init, 260, 185, { next: 'd' }),
+    d: N('decision', test, 260, 270, { yes: 'p2', no: 'o' }), p2: N('process', a, 260, 365, { next: 'p3' }), p3: N('process', b, 260, 440, { next: 'd' }),
+    o: N('io', out, 445, 365, { next: 'e' }), e: N('end', 'END', 445, 440) } });
+  TT.FC_HARD = {
+    digits: loop('Digit sum', 's ← 0', 'n > 0 ?', 's ← s + n MOD 10', 'n ← n DIV 10', 'OUTPUT s'),
+    doubling: loop('Doubling count', 'p ← 1; c ← 0', 'p < n ?', 'p ← p * 2', 'c ← c + 1', 'OUTPUT c')
+  };
+  // Challenge for level 1 Easy, 2 Medium (the original), 3 Hard. Returns {kind, text, answer, explain, chart (a preset or FC_HARD key), ins}.
+  TT.fcMakeQ = (level = 2, rng = Math.random) => {
+    const int = (a, b) => a + Math.floor(rng() * (b - a + 1)), pick = a => a[Math.floor(rng() * a.length)];
+    const run = (k, ins) => TT.fcRun(TT.FC_PRESETS[k] || TT.FC_HARD[k], ins.map(String)).outputs.join(' ');
+    const Q = (kind, chart, ins, text, answer, explain = '') => ({ kind, chart, ins, text, answer: String(answer), explain });
+    if (level === 1) {
+      const k = pick(['larger', 'evenodd']), ins = k === 'larger' ? [int(1, 10), int(1, 10)] : [int(1, 20)];
+      return Q('easy', k, ins, `Trace the "${TT.FC_PRESETS[k].name}" flowchart with input ${ins.join(', ')}. At the diamond, follow Yes if the question is true, No if it is false. What does it output?`, run(k, ins));
+    }
+    if (level === 3) {
+      const kind = pick(['hdigits', 'hdouble', 'hreverse', 'hcount']);
+      if (kind === 'hdigits') { const n = int(100, 99999); return Q(kind, 'digits', [n], `Trace the "Digit sum" flowchart with input ${n}. MOD 10 gives the last digit and DIV 10 removes it. What does it output?`, run('digits', [n]), `It adds the digits of ${n}: ${String(n).split('').join(' + ')} = ${run('digits', [n])}.`); }
+      if (kind === 'hdouble') { const n = int(20, 1000); return Q(kind, 'doubling', [n], `Trace the "Doubling count" flowchart with input ${n}. What does it output?`, run('doubling', [n]), `p goes 1, 2, 4, 8, … and stops at the first power of 2 that is ${n} or more, ${2 ** +run('doubling', [n])}. c counts the doublings: ${run('doubling', [n])}.`); }
+      const n = int(4, 20);
+      if (kind === 'hreverse') return Q(kind, 'sum', [], `The "Sum 1 to n" flowchart output ${n * (n + 1) / 2}. What number was input?`, n, `1 + 2 + … + ${n} = ${n * (n + 1) / 2}, so the input was ${n}.`);
+      return Q(kind, 'sum', [n], `The "Sum 1 to n" flowchart runs with input ${n}. How many times is the decision "i <= n ?" checked altogether?`, n + 1, `It is TRUE for i = 1 to ${n} (${n} times), then FALSE once when i = ${n + 1}: ${n + 1} checks.`);
+    }
+    const k = pick(Object.keys(TT.FC_PRESETS)), ins = k === 'larger' ? [int(1, 40), int(1, 40)] : k === 'evenodd' ? [int(1, 99)] : [int(3, 12)];
+    return Q('trace', k, ins, `Trace the "${TT.FC_PRESETS[k].name}" flowchart in your head with input ${ins.join(', ')}. What does it output?`, run(k, ins));
+  };
+  TT.fcCheck = (q, input) => String(input).trim().replace(/^["']|["']$/g, '').toLowerCase() === q.answer.toLowerCase();
 
   TT.tools.flowchart = {
     name: 'Flowchart builder', subject: 'Computing', level: 'Sec 3–4',
@@ -150,7 +180,7 @@
             <label for="fc-t" id="fc-tl">Text</label><input id="fc-t" autocomplete="off" spellcheck="false">
             <p class="note">Process: <code>x ← x + 1</code> (use ; for two). Decision: <code>a &gt; b</code>, <code>n MOD 2 = 0</code>, AND, OR, NOT. Input/output: <code>INPUT a, b</code>, <code>OUTPUT "Hi", x</code>.</p></div>
           <div class="card"><b>Challenge</b><p id="fc-q">Press New challenge.</p><label for="fc-a">Predicted output</label><input id="fc-a" autocomplete="off">
-            <div class="row"><button class="pri" id="fc-new">New challenge</button><button id="fc-chk">Check</button></div><p id="fc-r" aria-live="polite"></p></div>
+            <div class="row"><button class="pri" id="fc-new">New challenge</button><button id="fc-chk">Check</button>${TT.levelSel('fc')}</div><p id="fc-r" aria-live="polite"></p></div>
         </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('fc-s');
       const shape = (t, w, h) => {
@@ -205,7 +235,7 @@
         if (st.done) auto = 0;
         draw(); return !st.done && !err;
       };
-      const load = k => { key = k; ch = clone(TT.FC_PRESETS[k]); $('fc-in').value = ch.inputs; sel = Object.keys(ch.nodes).find(i => ch.nodes[i].type === 'decision'); reset(); };
+      const load = k => { key = k; ch = clone(TT.FC_PRESETS[k] || TT.FC_HARD[k]); $('fc-in').value = ch.inputs; sel = Object.keys(ch.nodes).find(i => ch.nodes[i].type === 'decision'); reset(); };
       $('fc-step').onclick = step;
       $('fc-reset').onclick = reset;
       $('fc-run').onclick = () => {
@@ -221,19 +251,18 @@
       $('fc-t').oninput = e => { if (ch.nodes[sel]) { ch.nodes[sel].text = e.target.value; key = ''; reset(); } };
       el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => load(b.dataset.p));
 
-      let ans = null;
+      let cq = null;
       $('fc-new').onclick = () => {
-        const k = TT.pick(Object.keys(TT.FC_PRESETS)); load(k);
-        const ins = k === 'larger' ? [TT.rint(1, 40), TT.rint(1, 40)] : k === 'evenodd' ? [TT.rint(1, 99)] : [TT.rint(3, 12)];
-        $('fc-in').value = ins.join(', '); reset();
-        ans = TT.fcRun(ch, ins.map(String)).outputs.join(' ');
-        $('fc-q').textContent = `Trace the "${TT.FC_PRESETS[k].name}" flowchart in your head with input ${ins.join(', ')}. What does it output?`;
+        cq = TT.fcMakeQ(TT.level('fc')); load(cq.chart);
+        $('fc-in').value = cq.ins.join(', '); reset();
+        $('fc-q').textContent = cq.text;
         $('fc-a').value = ''; $('fc-r').textContent = '';
       };
+      $('fc-lvl').onchange = () => $('fc-new').onclick();
       $('fc-chk').onclick = () => {
-        if (ans == null) return;
-        const ok = $('fc-a').value.trim().replace(/^["']|["']$/g, '').toLowerCase() === ans.toLowerCase();
-        $('fc-r').className = ok ? 'ok' : 'bad'; $('fc-r').textContent = ok ? `Correct: it outputs ${ans}. Press Run to watch it.` : 'Not yet. Press Trace step to follow it one box at a time and watch the variable table.';
+        if (cq == null) return;
+        const ok = TT.fcCheck(cq, $('fc-a').value);
+        $('fc-r').className = ok ? 'ok' : 'bad'; $('fc-r').textContent = ok ? `Correct: ${/^h(reverse|count)$/.test(cq.kind) ? 'the answer is' : 'it outputs'} ${cq.answer}. ${cq.explain || 'Press Run to watch it.'}` : `Not yet. ${cq.kind === 'hreverse' ? 'Type a guess for n in the input box and Run it, or work backwards from the total.' : 'Press Trace step to follow it one box at a time and watch the variable table.'}`;
       };
       load('larger');
     }

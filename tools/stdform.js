@@ -49,6 +49,68 @@
     return { result: (neg ? '-' : '') + out, plain, keep: K >= 1 ? at(K - 1) : -1, decide: K < n.dig.length ? at(K) : -1, decideDigit: decide, up: decide >= 5, first: at(first) };
   };
 
+  // ---- Challenges for the to / from / round modes. lvl 1 Easy, 2 Medium (the original sets), 3 Hard.
+  // { t: 'std' | 'num' | 'round', q, a, why }: 'std' wants standard form, 'num' an ordinary number, 'round' keeps the digits shown.
+  const pretty = t => TT.sfGroup(t).replace('-', '−');
+  const eqNum = (u, a) => { const x = TT.sfParse(u), y = TT.sfParse(a); return !!x && !!y && TT.sfPlain(x) === TT.sfPlain(y); };
+  const stdOf = (digits, e) => TT.sfStd(TT.sfParse(`${digits}e${e}`));   // exact: digits × 10^e
+  const X = (A, e) => `${A} × 10${TT.sfSup(e)}`;
+  const roundQ = (x, k, m) => { const R = TT.sfRound(x, k, m);
+    return { t: 'round', q: `Round ${pretty(x)} to ${k} ${m === 'sf' ? 'significant figure' : 'decimal place'}${k === 1 ? '' : 's'}.`, a: R.result, why: `${pretty(x)} ≈ ${pretty(R.result)}: the deciding digit is ${R.decideDigit}, so round ${R.up ? 'up' : 'down'}.` }; };
+  TT.sfQ = {
+    make(mode, lvl) {
+      const H = lvl === 3, E = lvl === 1;
+      if (mode === 'to') {
+        if (E) { const A = String(TT.rint(2, 9)), e = TT.pick([-3, -2, -1, 2, 3, 4]), plain = TT.sfFromStd(A, e);
+          return { t: 'std', q: `Write ${pretty(plain)} in standard form (type e.g. 4 × 10^3 or 4e3).`, a: `${A}e${e}`, why: `${pretty(plain)} = ${X(A, e)}: count how many places the decimal point moves.` }; }
+        if (!H) { const A = (TT.rint(11, 99) / 10).toString(), e = TT.pick([-6, -5, -4, -3, 3, 4, 5, 6, 7]), plain = TT.sfFromStd(A, e);
+          return { t: 'std', q: `Write ${pretty(plain)} in standard form (type e.g. 4.5 × 10^-3 or 4.5e-3).`, a: `${A}e${e}`, why: `${pretty(plain)} = ${A} × 10${TT.sfSup(e)}.` }; }
+        const kind = TT.pick(['long', 'times', 'divide', 'fix']), tip = ' Give the answer in standard form (e.g. 4.5 × 10^-3).';
+        if (kind === 'long') { const d = TT.rint(1001, 9999), A = TT.sfPlain(TT.sfParse(`${d}e-3`)), e = TT.pick([-9, -8, -7, 8, 9, 10, 11]), plain = TT.sfFromStd(A, e);
+          return { t: 'std', kind, q: `Write ${pretty(plain)} in standard form (type e.g. 4.5 × 10^-3).`, a: `${A}e${e}`, why: `${pretty(plain)} = ${X(A, e)}.` }; }
+        if (kind === 'times') { const a = TT.rint(11, 99), b = TT.rint(11, 99), m = TT.rint(-8, 9), n = TT.rint(-8, 9), r = stdOf(a * b, m + n - 2);
+          return { t: 'std', kind, p: { a, b, m, n }, q: `Work out (${X(a / 10, m)}) × (${X(b / 10, n)}).` + tip, a: `${r.A}e${r.n}`,
+            why: `${a / 10} × ${b / 10} = ${a * b / 100} and 10${TT.sfSup(m)} × 10${TT.sfSup(n)} = 10${TT.sfSup(m + n)}, so the answer is ${r.text}.` }; }
+        if (kind === 'divide') { const c = TT.rint(11, 99), b = TT.rint(11, 49), m = TT.rint(-6, 9), n = TT.rint(-6, 9), top = stdOf(c * b, m + n - 2), r = stdOf(c, m - 1);
+          return { t: 'std', kind, p: { c, b, m, n }, q: `Work out (${top.text}) ÷ (${X(b / 10, n)}).` + tip, a: `${r.A}e${r.n}`,
+            why: `Divide the numbers and subtract the powers: the answer is ${r.text}.` }; }
+        const d = TT.rint(11, 999), sh = TT.pick([-2, -1, 1, 2]), e = TT.rint(-6, 6), A0 = TT.sfPlain(TT.sfParse(`${d}e${sh - (d > 99 ? 2 : 1)}`)), r = TT.sfStd(TT.sfParse(`${A0}e${e}`));
+        if (r.n === e) return TT.sfQ.make(mode, lvl);
+        return { t: 'std', kind, p: { A0, e }, q: `${X(A0, e)} is not in standard form. Write it in standard form.` + tip, a: `${r.A}e${r.n}`, why: `${A0} = ${X(r.A, r.n - e)}, so the whole number is ${r.text}.` };
+      }
+      if (mode === 'from') {
+        let A, e;
+        if (E) { A = String(TT.rint(2, 9)); e = TT.pick([1, 2, 3]); }
+        else if (!H) { A = (TT.rint(11, 99) / 10).toString(); e = TT.pick([-5, -4, -3, -2, 2, 3, 4, 5, 6]); }
+        else if (Math.random() < .6) { A = TT.sfPlain(TT.sfParse(`${TT.rint(1001, 9999)}e-3`)); e = TT.pick([-8, -7, -6, 6, 7, 8, 9]); }
+        else { const d = TT.rint(11, 999); A = TT.sfPlain(TT.sfParse(`${d}e${TT.pick([-3, -4])}`)); e = TT.pick([-5, -4, 4, 5, 6]); }   // A < 1: not standard form, still a number
+        const plain = TT.sfFromStd(A, e);
+        return { t: 'num', q: `Write ${X(A, e)} as an ordinary number.`, a: plain, why: `${X(A, e)} = ${pretty(plain)}.` };
+      }
+      if (E) return Math.random() < .5 ? roundQ(String(TT.rint(101, 999) / 100), 1, 'dp') : roundQ(String(TT.rint(11, 999)), 1, 'sf');
+      if (!H) {
+        const mode2 = TT.pick(['sf', 'dp']), k = TT.rint(1, 4), x = TT.pick([String(TT.rint(1001, 99999) / 1000), '0.00' + TT.rint(1001, 9999), String(TT.rint(10001, 999999)), String(TT.rint(1001, 99999) / 100)]);
+        return roundQ(x, k, mode2 === 'dp' && (/^\d+$/.test(x) || x.startsWith('0.00')) ? 'sf' : mode2);
+      }
+      const kind = TT.pick(['carry', 'big', 'tiny', 'tostd']);
+      if (kind === 'carry') { const k = TT.rint(2, 3), x = TT.pick(['9.99', '19.99', '0.0999', '99.9', '0.9999']) + TT.rint(5, 9); return { ...roundQ(x, k, 'sf'), kind }; }
+      if (kind === 'big') return { ...roundQ(String(TT.rint(1000001, 99999999)), TT.rint(2, 4), 'sf'), kind };
+      if (kind === 'tiny') return { ...roundQ('0.000' + TT.rint(10001, 99999), TT.rint(2, 3), 'sf'), kind };
+      const x = String(TT.rint(100001, 9999999)), k = TT.pick([2, 3]), R = TT.sfRound(x, k, 'sf'), s = TT.sfStd(R.result);
+      const A = TT.sfRound(s.A, k - 1, 'dp').result;   // keep k significant figures in A (e.g. 4.50)
+      return { t: 'stdk', kind, k, q: `Write ${pretty(x)} in standard form, correct to ${k} significant figures.`, a: `${A}e${s.n}`, why: `${pretty(x)} ≈ ${pretty(R.result)} (${k} s.f.) = ${X(A, s.n)}.` };
+    },
+    isRight(ch, u) {
+      u = String(u);
+      if (ch.t === 'num') return eqNum(u, ch.a);
+      if (ch.t === 'round') return !!TT.sfParse(u) && TT.sfPlain(TT.sfParse(u)) === TT.sfPlain(TT.sfParse(ch.a)) && u.replace(/[\s,]/g, '').replace(/^-?/, '').length >= ch.a.replace(/^-?/, '').length;
+      const x = TT.sfParse(u); if (!x || x.zero) return false;
+      const s = TT.sfStd(x), A = Math.abs(+s.A), m = /^\s*-?([\d.]+)\s*(?:[e×x*·]|$)/i.exec(u.replace(/−/g, '-'));
+      const ok = A >= 1 && A < 10 && /[e×x*]/i.test(u) && eqNum(u, ch.a) && !!m && +m[1] >= 1 && +m[1] < 10;
+      return ok && (ch.t !== 'stdk' || m[1].replace('.', '').length >= ch.k);   // s.f. answers keep their trailing zeros
+    }
+  };
+
   TT.tools.stdform = {
     name: 'Standard form & sig figs', subject: 'Maths', level: 'Sec 1–3',
     blurb: 'Convert numbers to and from standard form, round to significant figures or decimal places, and zoom from an atom to the Earth.',
@@ -82,14 +144,13 @@
       let run = 0;
       const pretty = t => TT.sfGroup(t).replace('-', '−');
       const challenge = (label = 'Your answer') => `<div class="card"><b>Challenge</b><p id="sf-q"></p><label for="sf-a">${label}</label><input id="sf-a" autocomplete="off">
-        <div class="row"><button class="pri" id="sf-new">New challenge</button><button id="sf-chk">Check</button></div><p id="sf-r" aria-live="polite"></p></div>`;
-      const wire = (make, same) => {
+        <div class="row"><button class="pri" id="sf-new">New challenge</button>${TT.levelSel('sf')}<button id="sf-chk">Check</button></div><p id="sf-r" aria-live="polite"></p></div>`;
+      const wire = m => {
         let ch = null;
-        $('sf-new').onclick = () => { ch = make(); $('sf-q').textContent = ch.q; $('sf-a').value = ''; $('sf-r').textContent = ''; };
-        $('sf-chk').onclick = () => { if (!ch) return; const ok = same($('sf-a').value, ch.a); $('sf-r').className = ok ? 'ok' : 'bad'; $('sf-r').textContent = (ok ? 'Correct! ' : 'Not yet. ') + ch.why; };
+        $('sf-new').onclick = () => { ch = TT.sfQ.make(m, TT.level('sf')); $('sf-q').textContent = ch.q; $('sf-a').value = ''; $('sf-r').textContent = ''; };
+        $('sf-chk').onclick = () => { if (!ch) return; const ok = TT.sfQ.isRight(ch, $('sf-a').value); $('sf-r').className = ok ? 'ok' : 'bad'; $('sf-r').textContent = (ok ? 'Correct! ' : 'Not yet. ') + ch.why; };
         $('sf-new').click();
       };
-      const eqNum = (u, a) => { const x = TT.sfParse(u), y = TT.sfParse(a); return !!x && !!y && TT.sfPlain(x) === TT.sfPlain(y); };
       // Animated decimal point: digits stay still while the point hops one place at a time.
       const hop = (box, dig, from, to) => {
         const tok = ++run, step = from < to ? 1 : -1; let p = from;
@@ -118,9 +179,7 @@
         $('sf-in').oninput = go;
         body.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { $('sf-in').value = TT.sfGroup(b.dataset.v); go(); });
         go();
-        wire(() => { const A = (TT.rint(11, 99) / 10).toString(), e = TT.pick([-6, -5, -4, -3, 3, 4, 5, 6, 7]), plain = TT.sfFromStd(A, e);
-          return { q: `Write ${pretty(plain)} in standard form (type e.g. 4.5 × 10^-3 or 4.5e-3).`, a: `${A}e${e}`, why: `${pretty(plain)} = ${A} × 10${TT.sfSup(e)}.` }; },
-          (u, a) => { const x = TT.sfParse(u); if (!x || x.zero) return false; const s = TT.sfStd(x), A = Math.abs(+s.A); return A >= 1 && A < 10 && /[e×x*]/i.test(u) && eqNum(u, a); });
+        wire('to');
       };
 
       const fromStd = () => {
@@ -137,8 +196,7 @@
           const f = n.dig.search(/[1-9]/); hop($('sf-mv'), n.dig, f + 1, n.p);
         };
         $('sf-A').oninput = $('sf-e').oninput = go; go();
-        wire(() => { const A = (TT.rint(11, 99) / 10).toString(), e = TT.pick([-5, -4, -3, -2, 2, 3, 4, 5, 6]), plain = TT.sfFromStd(A, e);
-          return { q: `Write ${A} × 10${TT.sfSup(e)} as an ordinary number.`, a: plain, why: `${A} × 10${TT.sfSup(e)} = ${pretty(plain)}.` }; }, eqNum);
+        wire('from');
       };
 
       const rounding = () => {
@@ -170,11 +228,7 @@
         $('sf-km').onclick = () => { st.k = Math.max(st.mode === 'sf' ? 1 : 0, st.k - 1); go(); };
         $('sf-kp').onclick = () => { st.k = Math.min(8, st.k + 1); go(); };
         go();
-        wire(() => {
-          const mode = TT.pick(['sf', 'dp']), k = TT.rint(1, 4), x = TT.pick([String(TT.rint(1001, 99999) / 1000), '0.00' + TT.rint(1001, 9999), String(TT.rint(10001, 999999)), String(TT.rint(1001, 99999) / 100)]);
-          const m = mode === 'dp' && (/^\d+$/.test(x) || x.startsWith('0.00')) ? 'sf' : mode, R = TT.sfRound(x, k, m);
-          return { q: `Round ${pretty(x)} to ${k} ${m === 'sf' ? 'significant figure' : 'decimal place'}${k === 1 ? '' : 's'}.`, a: R.result, why: `${pretty(x)} ≈ ${pretty(R.result)}: the deciding digit is ${R.decideDigit}, so round ${R.up ? 'up' : 'down'}.` };
-        }, (u, a) => TT.sfParse(u) && TT.sfPlain(TT.sfParse(u)) === TT.sfPlain(TT.sfParse(a)) && u.replace(/[\s,]/g, '').replace(/^-?/, '').length >= a.replace(/^-?/, '').length);
+        wire('round');
       };
 
       const zoom = () => {

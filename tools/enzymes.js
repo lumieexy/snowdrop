@@ -12,6 +12,64 @@
   TT.enzymeRate = (k, T, pH, S) => 100 * TT.tempFactor(T) * TT.pHFactor(pH, TT.ENZYMES[k].pH) * TT.subFactor(S) / TT.subFactor(5);
   TT.denatured = (k, T, pH) => T > 50 || Math.abs(pH - TT.ENZYMES[k].pH) > 3;
 
+  // Challenge questions. makeQ(level 1–3, rng) → { q, opts, ans, why }; Medium is the original set.
+  const pk = (a, rng) => a[Math.floor(rng() * a.length)];
+  // Answer first, then distinct wrong options (as strings), at most n in all.
+  const opts = (ans, wrong, n = 4) => [...new Set([ans, ...wrong].map(String))].slice(0, n);
+  const E = TT.ENZYMES, nm = k => E[k].name;
+  TT.enz = {
+    easy: [
+      ['Enzymes are made of which kind of molecule?', ['Protein', 'Starch', 'Fat'], 'Protein', 'Enzymes are proteins, so heat and the wrong pH can change their shape.'],
+      ['Enzymes are biological ___ : they speed up reactions without being used up.', ['catalysts', 'substrates', 'products'], 'catalysts', 'A catalyst speeds up a reaction and is not used up, so one enzyme molecule can be used again and again.'],
+      ['What is the part of the enzyme where the substrate fits called?', ['The active site', 'The product', 'The cell wall'], 'The active site', 'The substrate fits into the active site, like a key into a lock.'],
+      ['At about what temperature do most human enzymes work best?', ['37 °C', '0 °C', '100 °C'], '37 °C', 'Body temperature, 37 °C, is the optimum for most human enzymes.'],
+      ['Which enzyme breaks down starch?', ['Amylase', 'Protease (pepsin)', 'Lipase'], 'Amylase', 'Amylase breaks starch down into maltose.']
+    ],
+    medium: [
+      rng => { const k = pk(Object.keys(E), rng); return [`Which enzyme works best at pH ${E[k].pH}?`, Object.values(E).map(e => e.name), E[k].name]; },
+      rng => { const k = pk(Object.keys(E), rng); return [`What does ${E[k].name.toLowerCase()} break down?`, Object.values(E).map(e => e.sub), E[k].sub]; },
+      () => ['Amylase is kept at 70 °C, then cooled to 37 °C. What happens?', ['It works at its fastest', 'It stays denatured and does not work', 'It works faster than before'], 'It stays denatured and does not work'],
+      () => ['Amylase is kept at 5 °C, then warmed to 37 °C. What happens?', ['It stays denatured', 'It starts working well again', 'It never worked'], 'It starts working well again'],
+      () => ['Why does pepsin stop working when it reaches the small intestine?', ['The pH is too high (alkaline)', 'It is too cold', 'There is no protein'], 'The pH is too high (alkaline)'],
+      () => ['A graph of rate against substrate concentration levels off. What is limiting the rate now?', ['Substrate concentration', 'Enzyme concentration (all active sites busy)', 'The pH'], 'Enzyme concentration (all active sites busy)']
+    ],
+    hard: [
+      // Rate doubles for every 10 °C rise up to the optimum (TT.tempFactor below 37 °C).
+      rng => {
+        const n = pk([1, 2, 3], rng), m = 2 ** n, lo = 37 - 10 * n, up = rng() < 0.5, r = pk([1.5, 2, 2.5, 3, 4, 5, 6], rng), hi = r * m;
+        const [given, gT, wT, ans] = up ? [r, lo, 37, hi] : [hi, 37, lo, r];
+        const w = up ? [r * (n + 1), r + 10 * n, hi * 2, hi / 2] : [hi / 2, hi * 2, r / 2, hi / (n + 1)], f = x => +x.toFixed(2) + ' cm³/min';
+        return [`Below its optimum the rate of an enzyme reaction doubles for every 10 °C rise. At ${gT} °C the enzyme makes ${given} cm³ of product per minute. What rate do you expect at ${wT} °C?`,
+          opts(f(ans), w.map(f)), f(ans), `${37 - lo} °C is ${n} lots of 10 °C, so the rate changes by 2${n > 1 ? '^' + n : ''} = ${m} times: ${up ? `${r} × ${m} = ${hi}` : `${hi} ÷ ${m} = ${r}`} cm³/min.`];
+      },
+      // Food tests on tubes of starch + amylase after 10 minutes.
+      rng => {
+        const [tube, left] = pk([['amylase kept at 37 °C', false], ['amylase that was boiled and then cooled to 37 °C', true], ['amylase kept at 37 °C in a pH 2 buffer', true]], rng), iod = rng() < 0.5;
+        const ans = iod ? (left ? 'Blue-black' : 'Stays yellow-brown') : (left ? 'Stays blue' : 'Brick-red precipitate');
+        return [`Starch solution is mixed with ${tube}. After 10 minutes a sample is tested with ${iod ? 'iodine solution' : "Benedict's solution (heated)"}. What is the result?`,
+          iod ? ['Blue-black', 'Stays yellow-brown', 'Brick-red precipitate'] : ['Brick-red precipitate', 'Stays blue', 'Blue-black'], ans,
+          left ? 'The amylase was denatured (by boiling or by the very low pH), so the starch was not digested and no maltose (a reducing sugar) was made.' : 'Active amylase digests the starch into maltose: no starch is left for iodine, and maltose is a reducing sugar that turns Benedict\'s brick-red.'];
+      },
+      // Enzyme concentration vs substrate concentration as the limiting factor.
+      rng => pk([
+        ['Substrate is in excess and the rate has levelled off. The enzyme concentration is doubled. What happens to the maximum rate?', ['It about doubles', 'It stays the same', 'It halves'], 'It about doubles', 'Every active site was busy, so enzyme was limiting. Twice the active sites can work on twice as much substrate at once.'],
+        ['Only a trace of substrate is present and the enzyme is in excess. The enzyme concentration is doubled. What happens to the rate?', ['It barely changes', 'It about doubles', 'It falls to zero'], 'It barely changes', 'Most active sites are already empty, so substrate is the limiting factor. Extra enzyme just adds more empty active sites.'],
+        ['Amylase is added to a fixed amount of starch at 37 °C. The volume of product levels off after 5 minutes. Why does it stop rising?', ['All the substrate has been used up', 'The enzyme has been used up', 'The enzyme has denatured at 37 °C'], 'All the substrate has been used up', 'Enzymes are not used up and 37 °C does not denature them. The reaction stops when there is no substrate left to turn into product.']
+      ], rng),
+      // pH change caused by the products, and where each enzyme works.
+      rng => pk([
+        ['Lipase is added to milk with a few drops of an indicator. What happens to the pH of the mixture as the fat is digested?', ['It falls', 'It rises', 'It stays at 7'], 'It falls', 'Lipase breaks fats into fatty acids and glycerol. The fatty acids make the mixture more acidic, so the pH falls.'],
+        ['Pepsin from the stomach passes into the small intestine with the food. Why can it no longer digest protein there?', ['The alkaline pH changes the shape of its active site', 'It is too cold in the small intestine', 'There is no protein left by then'], 'The alkaline pH changes the shape of its active site', `Pepsin's optimum is about pH ${E.pepsin.pH}. At about pH ${E.lipase.pH} its active site changes shape, so protein no longer fits.`],
+        ['A student says: "At 60 °C the enzyme molecules are killed." What should she have said?', ['The enzyme is denatured: its active site permanently changes shape', 'The enzyme is inactive and works again when cooled', 'The enzyme is used up in the reaction'], 'The enzyme is denatured: its active site permanently changes shape', 'Enzymes are proteins, not living things, so they cannot be killed. High temperature breaks the bonds holding their shape: they are denatured.']
+      ], rng)
+    ],
+    makeQ(lv, rng = Math.random, kind) {
+      const r = lv === 1 ? pk(TT.enz.easy, rng) : lv === 3 ? TT.enz.hard[kind ?? Math.floor(rng() * TT.enz.hard.length)](rng) : pk(TT.enz.medium, rng)(rng);
+      return { q: r[0], opts: r[1], ans: r[2], why: r[3] || '' };
+    },
+    ok: (Q, a) => a === Q.ans
+  };
+
   TT.tools.enzymes = {
     name: 'Enzyme lab', subject: 'Biology', level: 'Sec 3–4', blurb: 'Change temperature, pH and substrate for amylase, pepsin and lipase, and see the active site and the rate graph change.',
     mount(el) {
@@ -35,7 +93,7 @@
         <div>
           <p id="en-eq" class="mono"></p><p class="note" id="en-where"></p>
           <ul class="facts" id="en-why"></ul>
-          <div class="card"><b>Challenge</b><p id="en-q"></p><div class="row" id="en-opts"></div><p id="en-r" aria-live="polite"></p><button id="en-new">New challenge</button></div>
+          <div class="card"><b>Challenge</b><p id="en-q"></p><div class="row" id="en-opts"></div><p id="en-r" aria-live="polite"></p><div class="row"><button id="en-new">New challenge</button>${TT.levelSel('en')}</div></div>
         </div>
       </div>
       <div class="en-graphs">
@@ -82,20 +140,13 @@
       el.querySelectorAll('#en-k .chip').forEach(b => b.onclick = () => { s.k = b.dataset.k; s.pH = TT.ENZYMES[s.k].pH; draw(); });
       ['T', 'pH', 'S'].forEach(k => $('en-' + k).oninput = e => { s[k] = +e.target.value; draw(); });
 
-      const QS = [
-        () => { const k = TT.pick(Object.keys(TT.ENZYMES)); return [`Which enzyme works best at pH ${TT.ENZYMES[k].pH}?`, Object.values(TT.ENZYMES).map(e => e.name), TT.ENZYMES[k].name]; },
-        () => { const k = TT.pick(Object.keys(TT.ENZYMES)); return [`What does ${TT.ENZYMES[k].name.toLowerCase()} break down?`, Object.values(TT.ENZYMES).map(e => e.sub), TT.ENZYMES[k].sub]; },
-        () => ['Amylase is kept at 70 °C, then cooled to 37 °C. What happens?', ['It works at its fastest', 'It stays denatured and does not work', 'It works faster than before'], 'It stays denatured and does not work'],
-        () => ['Amylase is kept at 5 °C, then warmed to 37 °C. What happens?', ['It stays denatured', 'It starts working well again', 'It never worked'], 'It starts working well again'],
-        () => ['Why does pepsin stop working when it reaches the small intestine?', ['The pH is too high (alkaline)', 'It is too cold', 'There is no protein'], 'The pH is too high (alkaline)'],
-        () => ['A graph of rate against substrate concentration levels off. What is limiting the rate now?', ['Substrate concentration', 'Enzyme concentration (all active sites busy)', 'The pH'], 'Enzyme concentration (all active sites busy)']
-      ];
       const newQ = () => {
-        const [q, opts, ans] = TT.pick(QS)();
-        $('en-q').textContent = q; $('en-r').textContent = '';
-        $('en-opts').innerHTML = TT.shuffle(opts).map(o => `<button data-a="${TT.esc(o)}">${TT.esc(o)}</button>`).join('');
-        $('en-opts').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const ok = b.dataset.a === ans; $('en-r').textContent = ok ? 'Correct, well done!' : `Not yet. Answer: ${ans}.`; $('en-r').className = ok ? 'ok' : 'bad'; };
+        const Q = TT.enz.makeQ(TT.level('en'));
+        $('en-q').textContent = Q.q; $('en-r').textContent = '';
+        $('en-opts').innerHTML = TT.shuffle(Q.opts).map(o => `<button data-a="${TT.esc(o)}">${TT.esc(o)}</button>`).join('');
+        $('en-opts').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const ok = TT.enz.ok(Q, b.dataset.a); $('en-r').textContent = (ok ? 'Correct, well done!' : `Not yet. Answer: ${Q.ans}.`) + (Q.why ? ' ' + Q.why : ''); $('en-r').className = ok ? 'ok' : 'bad'; };
       };
+      $('en-lvl').onchange = newQ;
       $('en-new').onclick = newQ;
       draw(); newQ();
     }

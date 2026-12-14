@@ -70,6 +70,53 @@
     return a.charge === b.charge && a.atoms === b.atoms;
   };
 
+  // One challenge {q, a, o, why?} at level 1 Easy, 2 Medium (the original), 3 Hard. The right button is the option equal to a.
+  const uq = a => [...new Set(a.map(String))];
+  TT.ecQ = lv => {
+    const PRODS = ['hydrogen', 'oxygen', 'chlorine', 'copper', 'sodium', 'bromine', 'lead'];
+    if (lv === 1) {
+      if (TT.rint(0, 1)) { const [q, a, o, why] = TT.pick([['Positive ions move to which electrode?', 'the cathode (negative)', ['the cathode (negative)', 'the anode (positive)'], 'Opposite charges attract.'], ['Negative ions move to which electrode?', 'the anode (positive)', ['the cathode (negative)', 'the anode (positive)'], 'Opposite charges attract.'],
+        ['Why must lead(II) bromide be molten to be electrolysed?', 'so its ions are free to move', ['so its ions are free to move', 'so it can make electrons', 'so it is hot enough to react'], 'In the solid the ions are held in fixed positions.'], ['Metals and hydrogen form at which electrode?', 'the cathode', ['the cathode', 'the anode'], 'Positive ions gain electrons at the cathode.']]); return { q, a, o: o.slice(), why }; }
+      const pr = TT.ecProducts('pbbr2'), side = TT.pick(['cathode', 'anode']), ans = pr[side].product;
+      return { q: `Electrolysis of molten lead(II) bromide: what forms at the ${side}?`, a: ans, o: ['lead', 'bromine', 'hydrogen'], why: pr[side].why };
+    }
+    if (lv === 2) {
+      const k = TT.pick(Object.keys(TT.ecCells)), C = TT.ecCells[k], pr = TT.ecProducts(k), side = TT.pick(['cathode', 'anode']), ans = pr[side].product;
+      if (Math.random() < 0.5) return { q: `Electrolysis of ${C.short}: what forms at the ${side}?`, a: ans, o: uq([ans, ...PRODS]).slice(0, 4) };
+      const eqs = [...new Set(Object.keys(TT.ecCells).flatMap(c => { const p = TT.ecProducts(c); return [p.cathode.eq, p.anode.eq]; }))];
+      return { q: `Electrolysis of ${C.short}: which half-equation happens at the ${side}?`, a: pr[side].eq, o: uq([pr[side].eq, ...TT.shuffle(eqs.filter(e => e !== pr[side].eq)).slice(0, 3)]) };
+    }
+    const k = TT.pick(['gas', 'moles', 'mass', 'change', 'new']);
+    if (k === 'gas') {
+      const [key, c, an, r] = TT.pick([['h2so4', 'hydrogen', 'oxygen', 0.5], ['naclDil', 'hydrogen', 'oxygen', 0.5], ['naclConc', 'hydrogen', 'chlorine', 1]]), v = TT.pick([20, 24, 30, 36, 40, 50, 60]), f = x => x + ' cm³';
+      const rev = TT.rint(0, 1), [gi, go, ans] = rev ? [an, c, v / r] : [c, an, v * r];
+      return { q: `In the electrolysis of ${TT.ecCells[key].short}, ${v} cm³ of ${gi} is collected. What volume of ${go} forms at the same time (same conditions)?`, a: f(ans), o: uq([ans, v, v * 2, v / 2, v * 4].map(f)).slice(0, 4),
+        why: r === 1 ? 'Both 2H⁺ + 2e⁻ → H₂ and 2Cl⁻ → Cl₂ + 2e⁻ use 2 electrons, so the volumes are equal.' : 'H₂ needs 2 electrons but O₂ needs 4, so for the same charge the volume of hydrogen is twice that of oxygen.' };
+    }
+    if (k === 'moles') {
+      const [ion, sp] = TT.pick([['Cu2+', 'copper'], ['Pb2+', 'lead'], ['H+', 'hydrogen gas'], ['Cl-', 'chlorine gas'], ['OH-', 'oxygen gas'], ['Br-', 'bromine']]), e = HALF[ion][2], n = TT.pick([0.05, 0.1, 0.2, 0.25, 0.5]), f = x => +x.toFixed(3) + ' mol';
+      return { q: `${HALF[ion][1]}. How many moles of electrons are transferred to make ${n} mol of ${sp}?`, a: f(n * e), o: uq([n * e, n, n / e, n * e * 2].map(f)), why: `${e} mol of electrons per mol of product: ${n} × ${e} = ${f(n * e)}.` };
+    }
+    if (k === 'mass') {
+      const [ion, M, nm] = TT.pick([['Cu2+', 64, 'copper'], ['Pb2+', 207, 'lead']]), ne = TT.pick([0.02, 0.05, 0.1, 0.2, 0.4]), m = +(ne / 2 * M).toFixed(2), f = x => +x.toFixed(2) + ' g';
+      return { q: `${HALF[ion][1]}. ${ne} mol of electrons pass through the cell. What mass of ${nm} is deposited at the cathode? (Ar of ${nm} = ${M})`, a: f(m), o: uq([m, ne * M, ne * 2 * M, m / 2].map(f)), why: `${ne} ÷ 2 = ${+(ne / 2).toFixed(3)} mol of ${nm}; × ${M} = ${f(m)}.` };
+    }
+    if (k === 'change') {
+      const [q, a, o, why] = TT.pick([['What happens to the pH of concentrated sodium chloride solution during electrolysis?', 'it rises', ['it rises', 'it falls', 'it stays the same'], 'H⁺ and Cl⁻ are removed, leaving Na⁺ and OH⁻: sodium hydroxide forms.'],
+        ['What happens to the pH of copper(II) sulfate solution electrolysed with carbon electrodes?', 'it falls', ['it rises', 'it falls', 'it stays the same'], 'Cu²⁺ and OH⁻ are removed, leaving H⁺ and SO₄²⁻: sulfuric acid forms.'],
+        ['Copper(II) sulfate solution is electrolysed with copper electrodes. What happens to the blue colour?', 'it stays the same', ['it fades', 'it gets darker', 'it stays the same'], 'Every Cu²⁺ discharged at the cathode is replaced by one from the copper anode.'],
+        ['Copper(II) sulfate solution is electrolysed with carbon electrodes. What happens to the blue colour?', 'it fades', ['it fades', 'it gets darker', 'it stays the same'], 'Cu²⁺ ions are removed from the solution as copper.'],
+        ['Dilute sulfuric acid is electrolysed for a long time. What happens to the concentration of the acid?', 'it increases', ['it increases', 'it decreases', 'it stays the same'], 'Only water is decomposed (to hydrogen and oxygen), so the acid gets more concentrated.']]);
+      return { q, a, o: o.slice(), why };
+    }
+    const [name, cat, an, why] = TT.pick([['molten sodium chloride', 'sodium', 'chlorine', 'Molten: Na⁺ and Cl⁻ are the only ions.'], ['molten aluminium oxide', 'aluminium', 'oxygen', 'Molten: Al³⁺ and O²⁻ are the only ions.'],
+      ['aqueous silver nitrate (carbon electrodes)', 'silver', 'oxygen', 'Silver is below hydrogen, so Ag⁺ is discharged; nitrate is not, so OH⁻ gives oxygen.'], ['concentrated aqueous potassium iodide', 'hydrogen', 'iodine', 'Potassium is above hydrogen, so H⁺ is discharged; the halide is concentrated, so I⁻ is discharged.'],
+      ['concentrated hydrochloric acid', 'hydrogen', 'chlorine', 'H⁺ is the only positive ion; Cl⁻ is concentrated, so it is discharged.'], ['dilute aqueous potassium nitrate', 'hydrogen', 'oxygen', 'K is above H so H⁺ is discharged; nitrate is not discharged, so OH⁻ is.'],
+      ['concentrated aqueous copper(II) chloride (carbon electrodes)', 'copper', 'chlorine', 'Cu is below H, so Cu²⁺ is discharged; Cl⁻ is concentrated, so chlorine forms.']]);
+    const side = TT.pick(['cathode', 'anode']), ans = side === 'cathode' ? cat : an, pool = ['hydrogen', 'oxygen', 'chlorine', 'sodium', 'potassium', 'silver', 'copper', 'aluminium', 'iodine', 'nitrogen'];
+    return { q: `Predict: in the electrolysis of ${name}, what forms at the ${side}?`, a: ans, o: uq([ans, cat, an, ...TT.shuffle(pool)]).slice(0, 4), why };
+  };
+
   TT.tools.electrolysis = {
     name: 'Electrolysis cell', subject: 'Chemistry', level: 'Sec 3–4',
     blurb: 'Choose an electrolyte and watch ions move to the electrodes: see what forms at each electrode, the half-equations and why (selective discharge).',
@@ -91,7 +138,7 @@
           <div class="ec-side" style="border-color:#d6336c"><b>Cathode (−): <span id="ec-cp"></span></b><div class="ec-eq" id="ec-ce"></div><p class="note" id="ec-co"></p><p id="ec-cw"></p></div>
           <div class="ec-side" style="border-color:#1c7ed6"><b>Anode (+): <span id="ec-ap"></span></b><div class="ec-eq" id="ec-ae"></div><p class="note" id="ec-ao"></p><p id="ec-aw"></p></div>
           <p class="note"><b>Left behind:</b> <span id="ec-rem"></span></p>
-          <div class="card"><b>Challenge</b><p id="ec-q">Press New question.</p><div class="row" id="ec-o"></div><button class="pri" id="ec-new">New question</button><p id="ec-r" aria-live="polite"></p></div>
+          <div class="card"><b>Challenge</b><p id="ec-q">Press New question.</p><div class="row" id="ec-o"></div><div class="row"><button class="pri" id="ec-new">New question</button>${TT.levelSel('ec')}</div><p id="ec-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id);
@@ -217,16 +264,10 @@
         requestAnimationFrame(frame);
       };
       // ---- Challenge ----
-      const ask = (q, a, opts) => {
-        quiz = a; $('ec-q').textContent = q; $('ec-r').textContent = '';
-        $('ec-o').innerHTML = TT.shuffle([...new Set(opts)]).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
-        $('ec-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz; $('ec-r').textContent = ok ? 'Correct!' : `No: ${quiz}.`; $('ec-r').className = ok ? 'ok' : 'bad'; });
-      };
       $('ec-new').onclick = () => {
-        const k = TT.pick(Object.keys(TT.ecCells)), C = TT.ecCells[k], pr = TT.ecProducts(k), side = TT.pick(['cathode', 'anode']), ans = pr[side].product;
-        if (Math.random() < 0.5) return ask(`Electrolysis of ${C.short}: what forms at the ${side}?`, ans, [ans, 'hydrogen', 'oxygen', 'chlorine', 'copper', 'sodium', 'bromine', 'lead'].filter((x, i, a) => a.indexOf(x) === i).slice(0, 4).concat(ans));
-        const eqs = [...new Set(Object.keys(TT.ecCells).flatMap(c => { const p = TT.ecProducts(c); return [p.cathode.eq, p.anode.eq]; }))];
-        ask(`Electrolysis of ${C.short}: which half-equation happens at the ${side}?`, pr[side].eq, [pr[side].eq, ...TT.shuffle(eqs.filter(e => e !== pr[side].eq)).slice(0, 3)]);
+        quiz = TT.ecQ(TT.level('ec')); $('ec-q').textContent = quiz.q; $('ec-r').textContent = '';
+        $('ec-o').innerHTML = TT.shuffle(quiz.o).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('ec-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz.a; $('ec-r').textContent = (ok ? 'Correct!' : `No: ${quiz.a}.`) + (quiz.why ? ' ' + quiz.why : ''); $('ec-r').className = ok ? 'ok' : 'bad'; });
       };
       start(); requestAnimationFrame(frame);
     }

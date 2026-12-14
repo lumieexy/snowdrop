@@ -8,8 +8,51 @@
     of: (p, q) => r2(p * q / 100),
     discount: (cents, p) => { const off = Math.round(cents * p / 100); return { off, after: cents - off }; },
     gst: cents => { const tax = Math.round(cents * TT.pc.GST / 100); return { tax, total: cents + tax }; },
-    money: c => '$' + (c / 100).toFixed(2)
+    money: c => '$' + (c / 100).toFixed(2),
+    // One challenge at lv 1 Easy, 2 Medium (today's), 3 Hard. q.fill = squares to pre-shade; q.key = an accepted answer.
+    makeQ(lv = 2) {
+      const r = TT.rint, P = TT.pick, H = TT.pc.hardQ;
+      let q;
+      if (lv === 1) {
+        const k = P(['shade', 'read', 'of']);
+        if (k === 'shade') { const t = r(1, 9) * 10; q = { k, ans: t, t: `Shade ${P([`${t}%`, `${t}/100`])} of the grid, then press Check.`, fill: 0 }; }
+        if (k === 'read') { const t = r(1, 19) * 5; q = { k, ans: t, t: 'What percentage of the grid is shaded? (Type the number.)', fill: t }; }
+        if (k === 'of') { const p = P([10, 50, 100]), base = P([20, 40, 60, 80, 100, 200]); q = { k, ans: TT.pc.of(p, base), t: `What is ${p}% of ${base}?` }; }
+      } else if (lv === 3) { const i = r(0, 5); q = { ...H.make[i](), kind: i }; }
+      else {
+        const k = P(['shade', 'read', 'of', 'gst']);
+        if (k === 'shade') { const t = r(1, 99); q = { k, ans: t, t: `Shade ${P([`${t}%`, `${t}/100`, `${r2(t / 100)}`])} of the grid, then press Check.`, fill: 0 }; }
+        if (k === 'read') { const t = r(1, 99); q = { k, ans: t, t: 'What percentage of the grid is shaded? (Type the number.)', fill: t }; }
+        if (k === 'of') { const p = P([10, 20, 25, 50, 75, 5, 15, 30, 40, 60]), base = P([20, 40, 60, 80, 120, 200, 240, 360, 500]); q = { k, ans: TT.pc.of(p, base), t: `What is ${p}% of ${base}?` }; }
+        if (k === 'gst') { const c = r(2, 60) * 100; q = { k, ans: TT.pc.gst(c).total / 100, t: `A meal costs ${TT.pc.money(c)} before GST. GST is 9%. How much is the bill with GST, in dollars?` }; }
+      }
+      q.key = String(r2(q.ans));
+      return q;
+    },
+    // Hard kinds from explicit numbers (money in whole dollars unless said).
+    hardQ: {
+      before: (orig, p) => ({ k: 'h', ans: orig, t: `After a ${p}% discount, a bag costs $${orig * (100 - p) / 100}. What was the price before the discount, in dollars?`, why: `$${orig * (100 - p) / 100} is ${100 - p}% of the price, so 1% is ${TT.pc.money(orig)} and 100% is $${orig}.` }),
+      noGst: c => ({ k: 'h', ans: c, t: `A bill including 9% GST is ${TT.pc.money(c * 109)}. What was the price before GST, in dollars?`, why: `${TT.pc.money(c * 109)} is 109% of the price: ${TT.pc.money(c * 109)} ÷ 109 × 100 = $${c}.` }),
+      change: (a, p, up) => { const M = TT.pc.money, b = up ? a * (100 + p) : a * (100 - p); return { k: 'h', ans: p, t: `A price went ${up ? 'up' : 'down'} from ${M(a * 100)} to ${M(b)}. What is the percentage ${up ? 'increase' : 'decrease'}?`, why: `The change is ${M(Math.abs(b - a * 100))} out of the old price $${a}: × 100% = ${p}%.` }; },
+      both: (c, p) => { const d = TT.pc.discount(c * 100, p), g = TT.pc.gst(d.after); return { k: 'h', ans: g.total / 100, t: `A $${c} jacket has a ${p}% discount, then 9% GST is added to the discounted price. How much is paid, in dollars?`, why: `After discount ${TT.pc.money(d.after)}; GST ${TT.pc.money(g.tax)}; total ${TT.pc.money(g.total)}.` }; },
+      whole: (p, n) => ({ k: 'h', ans: n, t: `${p}% of a number is ${p * n / 100}. What is the number?`, why: `1% is ${p * n / 100} ÷ ${p} = ${r2(n / 100)}, so 100% is ${n}.` }),
+      rest: (x, p, q) => { const left = x * (100 - p) * (100 - q) / 10000; return { k: 'h', ans: left, t: `Sam had $${x}. He spent ${p}% of it on shoes and ${q}% of the remainder on a cap. How much money did he have left, in dollars?`, why: `After shoes: ${100 - p}% of $${x} = $${r2(x * (100 - p) / 100)}. After the cap: ${100 - q}% of that = $${r2(left)}.` }; }
+    },
+    // {ok, msg}; shaded is the number of squares shaded (for 'shade' questions).
+    checkQ(q, raw, shaded) {
+      const got = q.k === 'shade' ? shaded : parseFloat(String(raw).replace(/[$%,]/g, '')), ok = Math.abs(got - q.ans) < 1e-9;
+      return { ok, msg: ok ? 'Correct!' + (q.why ? ' ' + q.why : '') : q.k === 'shade' ? `You shaded ${got}. You need ${q.ans}.` : q.k === 'gst' ? `Not yet. Find 9% of the price, then add it on (or multiply by 1.09).` : q.why ? `Not yet. The answer is ${q.key}. ${q.why}` : 'Not yet. Find 1% or 10% first, then scale up.' };
+    }
   };
+  const PK = TT.pick, R = TT.rint;
+  TT.pc.hardQ.make = [
+    () => TT.pc.hardQ.before(R(2, 15) * 20, PK([10, 20, 25, 30, 40, 15])),
+    () => TT.pc.hardQ.noGst(R(5, 90)),
+    () => TT.pc.hardQ.change(PK([20, 40, 50, 80, 120, 200]), PK([5, 10, 15, 20, 25, 30, 40, 50]), Math.random() < .5),
+    () => TT.pc.hardQ.both(R(4, 30) * 10, PK([10, 15, 20, 25, 30])),
+    () => { const p = PK([5, 15, 35, 45, 12, 8, 24]), g = 100 / gcd(p, 100); return TT.pc.hardQ.whole(p, R(2, 20) * g); },
+    () => TT.pc.hardQ.rest(R(1, 5) * 400, PK([10, 20, 25, 40, 50]), PK([10, 20, 25, 40, 50]))
+  ];
 
   TT.tools.percent = {
     name: 'Percentage grid', subject: 'Maths', level: 'P5–P6', blurb: 'Shade a hundred grid to link fractions, decimals and percentages, then work out discounts and GST.',
@@ -42,7 +85,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="pc-cq">Press New challenge.</p>
-            <div class="row"><label for="pc-a" style="margin:0">Answer</label><input id="pc-a" inputmode="decimal"><button id="pc-chk">Check</button><button class="pri" id="pc-new">New challenge</button></div>
+            <div class="row"><label for="pc-a" style="margin:0">Answer</label><input id="pc-a" inputmode="decimal"><button id="pc-chk">Check</button><button class="pri" id="pc-new">New challenge</button>${TT.levelSel('pc')}</div>
             <p id="pc-r" aria-live="polite"></p>
           </div>
         </div>
@@ -83,18 +126,14 @@
       };
       $('pc-q').oninput = $('pc-pp').oninput = work;
       $('pc-new').onclick = () => {
-        const r = TT.rint, k = TT.pick(['shade', 'read', 'of', 'gst']);
-        if (k === 'shade') { const t = r(1, 99); q = { k, ans: t, t: `Shade ${TT.pick([`${t}%`, `${t}/100`, `${r2(t / 100)}`])} of the grid, then press Check.` }; fill(0); }
-        if (k === 'read') { const t = r(1, 99); fill(t); q = { k, ans: t, t: 'What percentage of the grid is shaded? (Type the number.)' }; }
-        if (k === 'of') { const p = TT.pick([10, 20, 25, 50, 75, 5, 15, 30, 40, 60]), base = TT.pick([20, 40, 60, 80, 120, 200, 240, 360, 500]); q = { k, ans: TT.pc.of(p, base), t: `What is ${p}% of ${base}?` }; }
-        if (k === 'gst') { const c = r(2, 60) * 100; q = { k, ans: TT.pc.gst(c).total / 100, t: `A meal costs ${TT.pc.money(c)} before GST. GST is 9%. How much is the bill with GST, in dollars?` }; }
+        q = TT.pc.makeQ(TT.level('pc'));
+        if (q.fill != null) fill(q.fill);
         $('pc-cq').textContent = q.t; $('pc-a').value = ''; $('pc-r').textContent = '';
       };
       $('pc-chk').onclick = () => {
         if (!q) return;
-        const got = q.k === 'shade' ? n() : parseFloat($('pc-a').value.replace(/[$%,]/g, '')), ok = Math.abs(got - q.ans) < 1e-9;
-        $('pc-r').textContent = ok ? 'Correct!' : q.k === 'shade' ? `You shaded ${got}. You need ${q.ans}.` : q.k === 'gst' ? `Not yet. Find 9% of the price, then add it on (or multiply by 1.09).` : 'Not yet. Find 1% or 10% first, then scale up.';
-        $('pc-r').className = ok ? 'ok' : 'bad';
+        const res = TT.pc.checkQ(q, $('pc-a').value, n());
+        $('pc-r').textContent = res.msg; $('pc-r').className = res.ok ? 'ok' : 'bad';
       };
       draw(); work();
     }

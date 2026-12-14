@@ -112,6 +112,63 @@
   const SE = TT.se;
   const val = f => f.n / f.d;
 
+  // ---- Challenge questions, whole-number answers. lvl 1 Easy, 2 Medium (the original set), 3 Hard.
+  // { text, e: [[a,b,c],[a,b,c]] in x, y (or q.v names), x, y, why?, kind? }
+  const nz = (lo, hi) => { let v = 0; while (!v) v = TT.rint(lo, hi); return v; };
+  const pair = (lo, hi, x, y) => { let e1, e2;
+    do { e1 = [nz(lo, hi), nz(lo, hi)]; e2 = [nz(lo, hi), nz(lo, hi)]; } while (e1[0] * e2[1] === e2[0] * e1[1]);
+    e1.push(e1[0] * x + e1[1] * y); e2.push(e2[0] * x + e2[1] * y); return [e1, e2]; };
+  TT.se.makeQ = lvl => {
+    if (lvl === 1) {
+      const x = TT.rint(1, 9), y = TT.rint(1, 9);
+      if (Math.random() < .5 && x !== y) { const e = [[1, 1, x + y], [1, -1, x - y]];
+        return { text: `Solve:  ${eqStr(e[0])}  and  ${eqStr(e[1])}.  (Tip: add the two equations to get rid of y.)`, e, x, y }; }
+      const k = TT.rint(2, 4), X = TT.rint(1, 5), e = [[k, -1, 0], [1, 1, X + k * X]];
+      return { text: `Solve:  y = ${k}x  and  ${eqStr(e[1])}.  (Tip: put ${k}x in place of y.)`, e, x: X, y: k * X };
+    }
+    if (lvl !== 3) {
+      const x = TT.rint(-5, 5), y = TT.rint(-5, 5), e = pair(-5, 5, x, y);
+      return { text: `Solve:  ${eqStr(e[0])}  and  ${eqStr(e[1])}.`, e, x, y };
+    }
+    const kind = TT.pick(['big', 'rearranged', 'fractions', 'tickets', 'line']);
+    if (kind === 'big') { const x = TT.rint(-10, 10), y = TT.rint(-10, 10), e = pair(-9, 9, x, y);
+      return { kind, text: `Solve:  ${eqStr(e[0])}  and  ${eqStr(e[1])}.`, e, x, y }; }
+    if (kind === 'rearranged') {   // shown as ax = c − by and by = c − ax
+      const x = TT.rint(-6, 6), y = TT.rint(-6, 6), e = pair(-7, 7, x, y), [a1, b1, c1] = e[0], [a2, b2, c2] = e[1];
+      const t1 = `${side([[a1, 'x']])} = ${side([[c1, ''], [-b1, 'y']])}`, t2 = `${side([[b2, 'y']])} = ${side([[c2, ''], [-a2, 'x']])}`;
+      return { kind, text: `Solve:  ${t1}  and  ${t2}.`, e, x, y, why: 'First move the x and y terms to one side of each equation, then eliminate.' };
+    }
+    if (kind === 'fractions') {   // x/p + y/r = c: x a multiple of p, y of r
+      const p = TT.pick([2, 3, 4, 5]), r = TT.pick([2, 3, 4, 5, 6].filter(v => v !== p)), x = p * TT.rint(-3, 4), y = r * TT.rint(-3, 4);
+      const a2 = nz(-4, 4), b2 = nz(-4, 4);
+      const e1 = [r, p, r * x + p * y], e2 = [a2, b2, a2 * x + b2 * y];
+      if (e1[0] * e2[1] === e2[0] * e1[1]) return TT.se.makeQ(3);
+      const c1 = x / p + y / r; if (!Number.isInteger(c1)) return TT.se.makeQ(3);
+      return { kind, text: `Solve:  x/${p} + y/${r} = ${fs(Fr(c1))}  and  ${eqStr(e2)}.`, e: [e1, e2], x, y, why: `Multiply the first equation by ${p * r} to clear the fractions: ${eqStr(e1)}.` };
+    }
+    if (kind === 'tickets') {   // word problem
+      const pl = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+      const x = TT.rint(8, 25), y = TT.rint(3, x - 2), e = pair(1, 6, x, y);
+      if (e.some(r => r[0] < 1 || r[1] < 1)) return TT.se.makeQ(3);
+      const [[a1, b1, c1], [a2, b2, c2]] = e;
+      return { kind, v: ['x', 'y'], text: `${pl(a1, 'adult ticket')} and ${pl(b1, 'child ticket')} cost $${c1}. ${pl(a2, 'adult ticket')} and ${pl(b2, 'child ticket')} cost $${c2}. An adult ticket costs $x and a child ticket $y. Find x and y.`, e, x, y,
+        why: `Equations: ${eqStr(e[0])} and ${eqStr(e[1])}.` };
+    }
+    // the line y = mx + c passes through two points: unknowns m and c
+    const m = nz(-5, 5), c = TT.rint(-8, 8), x1 = TT.rint(-4, 4); let x2 = TT.rint(-4, 3); if (x2 >= x1) x2++;
+    const y1 = m * x1 + c, y2 = m * x2 + c, e = [[x1, 1, y1], [x2, 1, y2]];
+    return { kind, v: ['m', 'c'], text: `The line y = mx + c passes through (${x1}, ${y1}) and (${x2}, ${y2}). Find m and c.`.replace(/-/g, '−'), e, x: m, y: c,
+      why: `Put each point into y = mx + c: ${side([[x1, 'm'], [1, 'c']])} = ${fs(Fr(y1))} and ${side([[x2, 'm'], [1, 'c']])} = ${fs(Fr(y2))}.` };
+  };
+  // The two values typed, as [first, second] (by name, or in order), or null.
+  TT.se.read = (q, raw) => {
+    raw = String(raw).replace(/[−–]/g, '-'); const [u, v] = q.v || ['x', 'y'];
+    const mx = raw.match(new RegExp(u + '\\s*=\\s*(-?\\d+)', 'i')), my = raw.match(new RegExp(v + '\\s*=\\s*(-?\\d+)', 'i')), ns = raw.match(/-?\d+/g) || [];
+    const gx = mx ? +mx[1] : +ns[0], gy = my ? +my[1] : +ns[1];
+    return raw.trim() && Number.isFinite(gx) && Number.isFinite(gy) ? [gx, gy] : null;
+  };
+  TT.se.isRight = (q, raw) => { const g = TT.se.read(q, raw); return !!g && g[0] === q.x && g[1] === q.y; };
+
   TT.tools.simeq = {
     name: 'Simultaneous equations', subject: 'Maths', level: 'Sec 2–3',
     blurb: 'Graph two lines with sliders, watch where they cross, and solve by elimination or substitution, including parallel and identical lines.',
@@ -149,7 +206,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="se-q">Press New question.</p>
-            <div class="row"><label for="se-ans" style="margin:0">Answer</label><input id="se-ans" placeholder="e.g. x = 3, y = -2" style="width:170px"><button id="se-chk">Check</button><button class="pri" id="se-new">New question</button></div>
+            <div class="row"><label for="se-ans" style="margin:0">Answer</label><input id="se-ans" placeholder="e.g. x = 3, y = -2" style="width:170px"><button id="se-chk">Check</button><button class="pri" id="se-new">New question</button>${TT.levelSel('se')}</div>
             <p id="se-r" aria-live="polite"></p>
           </div>
         </div>
@@ -237,23 +294,18 @@
       };
 
       // ---- Challenge: whole-number answers.
-      const nz = (lo, hi) => { let v = 0; while (!v) v = TT.rint(lo, hi); return v; };
       $('se-new').onclick = () => {
-        let e1, e2, x = TT.rint(-5, 5), y = TT.rint(-5, 5);
-        do { e1 = [nz(-5, 5), nz(-5, 5)]; e2 = [nz(-5, 5), nz(-5, 5)]; } while (e1[0] * e2[1] === e2[0] * e1[1]);
-        e1.push(e1[0] * x + e1[1] * y); e2.push(e2[0] * x + e2[1] * y);
-        q = { e: [e1, e2], x, y };
-        $('se-q').textContent = `Solve:  ${eqStr(e1)}  and  ${eqStr(e2)}.`; $('se-ans').value = ''; $('se-r').textContent = '';
+        q = TT.se.makeQ(TT.level('se'));
+        $('se-q').textContent = q.text; $('se-ans').value = ''; $('se-r').textContent = '';
       };
       $('se-chk').onclick = () => {
         if (!q) return;
-        const raw = $('se-ans').value.replace(/[−–]/g, '-'), out = (ok, m) => { $('se-r').className = ok ? 'ok' : 'bad'; $('se-r').textContent = m; };
-        const mx = raw.match(/x\s*=\s*(-?\d+)/i), my = raw.match(/y\s*=\s*(-?\d+)/i), ns = raw.match(/-?\d+/g) || [];
-        const gx = mx ? +mx[1] : +ns[0], gy = my ? +my[1] : +ns[1];
-        if (!raw.trim() || !Number.isFinite(gx) || !Number.isFinite(gy)) return out(false, 'Type both values, like x = 3, y = -2.');
-        if (gx === q.x && gy === q.y) return out(true, `Correct! The lines cross at (${q.x}, ${q.y}).`.replace(/-/g, '−'));
-        const fits = q.e.map(([a, b, c]) => a * gx + b * gy === c);
-        out(false, fits[0] || fits[1] ? `Those fit equation (${fits[0] ? 1 : 2}) but not (${fits[0] ? 2 : 1}). The graph and working are on the board now.` : 'Not yet. The graph and working are on the board now.');
+        const out = (ok, m) => { $('se-r').className = ok ? 'ok' : 'bad'; $('se-r').textContent = m; };
+        const g = TT.se.read(q, $('se-ans').value), [u, v] = q.v || ['x', 'y'];
+        if (!g) return out(false, `Type both values, like ${u} = 3, ${v} = -2.`);
+        if (TT.se.isRight(q, $('se-ans').value)) return out(true, (q.v ? `Correct! ${u} = ${q.x}, ${v} = ${q.y}.` : `Correct! The lines cross at (${q.x}, ${q.y}).`).replace(/-/g, '−') + (q.why ? ' ' + q.why : ''));
+        const fits = q.e.map(([a, b, c]) => a * g[0] + b * g[1] === c);
+        out(false, (fits[0] || fits[1] ? `Those fit equation (${fits[0] ? 1 : 2}) but not (${fits[0] ? 2 : 1}).` : 'Not yet.') + (q.why ? ' ' + q.why : '') + ' The graph and working are on the board now' + (q.v ? ` (with ${u} as x and ${v} as y).` : '.'));
         st.e = q.e.map(e => e.slice()); sync(); draw();
       };
       sync(); draw();

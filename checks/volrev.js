@@ -41,4 +41,22 @@ near(V.inverse(Math.sin, Math.PI / 2, Math.PI)(0.5), 5 * Math.PI / 6, 1e-9);
 const g2 = { y: y => y, 'y⁴': y => y ** 4, '(ln y)²': y => Math.log(y) ** 2, '(sin⁻¹ y)²': y => Math.asin(y) ** 2, '4 − y': y => 4 - y, '1/y²': y => 1 / y / y };
 V.curves.forEach(c => { const x = c.a + (c.b - c.a) * 0.37; if (x >= c.inv[0] && x <= c.inv[1]) near(g2[c.g2](c.f(x)), x * x, 1e-9, c.t); });
 assert.equal(V.n4(Math.PI * 1000), '3142'); assert.equal(V.n4(-0.5), '−0.5'); assert.equal(V.n4(NaN), '—');
+// ---- Challenge: every level, no broken text, the stored answer (and its 3 s.f. form) passes the Check button's test
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const c = V.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity|—|= -|\d-|(^|[^\d.])1x|0x/.test(c.q + c.how) && isFinite(c.ans), `level ${lvl}: ${c.q} | ${c.how}`);
+  assert.ok(V.accept(c, String(c.ans)) && V.accept(c, String(+c.ans.toPrecision(3))), `level ${lvl} answer refused: ${c.q}`);
+  assert.ok(!V.accept(c, String(c.ans + Math.max(0.1, Math.abs(c.ans) * 0.02))), `level ${lvl} wrong answer accepted: ${c.q}`);
+}
+// Hard, worked by hand
+const H = V.hard, P = Math.PI, ok = (a, b) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${a} is not ${b}`);
+let c = H.between(0, 2); ok(c.ans, 4 / 3); assert.ok(c.q.includes('y = 2x.'));
+c = H.between(-3, 2); ok(c.ans, 125 / 6); assert.ok(c.q.includes('y = −x + 6'));   // [−x²/2 + 6x − x³/3] from −3 to 2
+ok(V.simpson(x => -x + 6 - x * x, -3, 2), 125 / 6);
+ok(H.volY('x²', 5).ans, 25 * P / 2); ok(H.volY('√x', 2).ans, 32 * P / 5);
+ok(H.washer(2).ans, P * (32 / 3 - 32 / 5));                                         // π∫(4x² − x⁴) dx from 0 to 2
+ok(H.revLn(2).ans, Math.exp(2));
+c = H.revK(3, 4); assert.equal(c.ans, 4); assert.ok(c.q.includes('is 36.'));
+ok(H.expVol(1).ans, P * (Math.E ** 2 - 1) / 2);
+assert.ok(V.accept({ ans: 125 / 6, tol: 1e-6 }, '125/6') && V.accept({ ans: 125 / 6, tol: 1e-6 }, '20.8') && !V.accept({ ans: 125 / 6, tol: 1e-6 }, '21'));
 console.log('volrev ok');

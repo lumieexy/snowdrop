@@ -90,4 +90,29 @@ err('SELECT * FROM Student LEFT JOIN Class ON Student.ClassID = Class.ClassID', 
 err('SELECT * FROM Student JOIN Class', /needs ON/);
 err('SELECT * FROM Student ORDER BY 5', /only 3 column/);
 assert.equal(Q.run(Q.fresh(), 'SELECT * FROM Class; SELECT * FROM Student;').length, 2);
+// ---- Challenge levels: every task's model answer runs and passes the tool's own checker
+{
+  const lcg = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+  for (const lv of [1, 2, 3]) {
+    const r = lcg(lv * 17); let prev = null;
+    for (let i = 0; i < 300; i++) {
+      const t = Q.makeQ(lv, r, prev); assert.ok(Q.POOLS[lv].includes(t)); assert.notEqual(t, prev); prev = t;
+      assert.ok(!/NaN|undefined|Infinity/.test(t.join(' ')), t[0]);
+      assert.ok(Q.checkTask(t, t[1]).ok, t[0]);
+      assert.equal(Q.checkTask(t, 'SELECT StudentID FROM Student WHERE StudentID = 99').ok, false, t[0]);
+    }
+  }
+  assert.equal(Q.POOLS[2].length, 8);                                                  // Medium is the original list
+  const H = Q.POOLS[3], rowsOf = t => one(t[1]).rows;
+  // Hard answers worked by hand from the base tables
+  assert.deepStrictEqual(rowsOf(H[0]).map(r => r[3]), [91, 90, 88, 85, 82]);          // marks over 80, sorted
+  const tut = Object.fromEntries(rowsOf(H[1]));
+  assert.ok(Math.abs(tut['Mr Tan'] - 517 / 7) < 1e-9 && tut['Ms Lim'] === 74 && tut['Mdm Wong'] === 70.25); // (78+85+64+59+71+70+90)/7; (91+88+55+62)/4; (82+74+80+45)/4
+  assert.ok(!rowsOf(H[2]).some(r => r[0] === 'Gopal'));                                // Gopal has only Maths
+  assert.deepStrictEqual(rowsOf(H[4]), [['Ben']]);                                     // Ben: 64 and 59, listed once
+  assert.deepStrictEqual(rowsOf(H[5]), [['C1', 3], ['C2', 2]]);                        // C3 has one Computing result
+  // A right answer written another way is accepted; a sorted task in the wrong order is not
+  assert.ok(Q.checkTask(H[4], "SELECT DISTINCT Student.Name FROM Result, Student, Class WHERE Result.StudentID = Student.StudentID AND Student.ClassID = Class.ClassID AND Mark < 65 AND Class.ClassID = 'C1'").ok);
+  assert.equal(Q.checkTask(H[3], 'SELECT Subject, MAX(Mark), MIN(Mark) FROM Result GROUP BY Subject ORDER BY MAX(Mark)').ok, false);
+}
 console.log('sql ok');

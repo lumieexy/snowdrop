@@ -325,6 +325,89 @@
     apply: (st, ops) => { const outs = []; ops.forEach(([f, v]) => { const r = isNum(v) || typeof v === 'string' ? dx[f](st, v) : dx[f](st); st = r.st; outs.push(r.out); }); return { st, outs }; }
   };
 
+  // ---------- Challenge questions: makeQ(mode, level, rng) → { kind, q, ans }. Level 1 Easy, 2 Medium (the original set), 3 Hard. ----------
+  // ans is the numbers of the answer joined by commas; check() pulls the numbers out of whatever was typed.
+  dx.check = (q, input) => (String(input).match(/-?\d+/g) || []).join(',') === q.ans;
+  dx.makeQ = (m, level = 2, rng = Math.random) => {
+    const ri = (a, b) => a + Math.floor(rng() * (b - a + 1)), pk = a => a[Math.floor(rng() * a.length)], r = () => ri(1, 9);
+    const distinct = (lo, hi, k) => { const a = [...Array(hi - lo + 1).keys()].map(x => x + lo); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, k); };
+    const txt = ops => ops.map(([f, v]) => v === undefined ? (/deq/.test(f) ? 'dequeue()' : 'pop()') : `${/enq/.test(f) ? 'enqueue' : 'push'}(${v})`).join(', ');
+    // Random pushes and pops, applied as we go; a remove only happens when there is an item, an add may overflow
+    const run = (st, n, add, rem, pAdd, cnt) => { const ops = [], outs = []; for (let i = 0; i < n; i++) { const op = cnt(st) > 0 && rng() >= pAdd ? [rem] : [add, r()]; const o = dx.apply(st, [op]); st = o.st; ops.push(op); outs.push(o.outs[0]); } return { st, ops, outs }; };
+    const Q = (kind, q, ans) => ({ kind, q, ans: [].concat(ans).join(',') });
+    const nStack = s => s.top + 1, nQueue = s => s.rear - s.front + 1, nCq = s => s.count;
+    const ORD = { preorder: 'pre-order', postorder: 'post-order', inorder: 'in-order' };
+    if (m === 'stack') {
+      if (level === 1) { const v = Array.from({ length: ri(3, 4) }, r), ops = [...v.map(x => ['push', x]), ['pop']]; return Q('stack-top', `Start with an empty stack. ${txt(ops)}. Which item is on top now?`, v[v.length - 2]); }
+      if (level === 3) {
+        const k = ri(0, 2);
+        if (k === 0) { let o; do o = run(dx.stackNew(4), 9, 'push', 'pop', 0.75, nStack); while (o.st.top < 0 || !o.outs.includes(false));
+          return Q('stack-over', `A stack has size 4 (a push onto a full stack is refused). Start empty. ${txt(o.ops)}. Write the stack from bottom to top.`, o.st.a.slice(0, o.st.top + 1)); }
+        if (k === 1) { let o; do o = run(dx.stackNew(10), 8, 'push', 'pop', 0.55, nStack); while (o.ops.filter(x => x[0] === 'pop').length < 2);
+          return Q('stack-pops', `Start with an empty stack. ${txt(o.ops)}. Write the values returned by the pop() calls, in order.`, o.outs.filter((_, i) => o.ops[i][0] === 'pop')); }
+        // Postfix (reverse Polish) evaluation, the classic stack application
+        let tok, val;
+        do { let e = [r()], v = e[0], ok = true;
+          for (let i = 0; i < 3; i++) { const n = r(), op = pk(['+', '-', '*']), left = rng() < 0.5, [x, y] = left ? [v, n] : [n, v];
+            v = op === '+' ? x + y : op === '-' ? x - y : x * y; if (v < 0) ok = false; e = left ? [...e, n, op] : [n, ...e, op]; }
+          tok = e; val = ok ? v : -1; } while (val < 0 || val > 500);
+        return Q('postfix', `Use a stack to evaluate the postfix (reverse Polish) expression: ${tok.join(' ')}. Numbers are pushed; an operator pops two values (the first popped is the right-hand side) and pushes the result. What is the final value?`, val);
+      }
+      const ops = []; let n = 0; for (let i = 0; i < 7; i++) { if (n > 0 && rng() < 0.4) { ops.push(['pop']); n--; } else { ops.push(['push', r()]); n++; } }
+      if (!n) ops.push(['push', r()]);
+      const st = dx.apply(dx.stackNew(10), ops).st;
+      return Q('stack-top', `Start with an empty stack. ${txt(ops)}. Which item is on top now?`, st.a[st.top]);
+    }
+    if (m === 'queue') {
+      if (level === 1) { const v = [r(), r(), r()], ops = [...v.map(x => ['enqueue', x]), ['dequeue']]; return Q('queue-front', `Start with an empty queue. ${txt(ops)}. Which item is at the front now?`, v[1]); }
+      if (level === 3) {
+        if (rng() < 0.5) { let o; do o = run(dx.queueNew(5), 9, 'enqueue', 'dequeue', 0.65, nQueue); while (!o.outs.includes(false));
+          return Q('queue-full', `A linear (not circular) queue has size 5, front = 0, rear = -1; an enqueue when rear = size − 1 is refused. ${txt(o.ops)}. How many enqueues were refused, and what are front and rear now? (e.g. 1, 2, 4)`, [o.outs.filter(x => x === false).length, o.st.front, o.st.rear]); }
+        let o; do o = run(dx.queueNew(10), 8, 'enqueue', 'dequeue', 0.55, nQueue); while (o.ops.filter(x => x[0] === 'dequeue').length < 2);
+        return Q('queue-out', `Start with an empty queue. ${txt(o.ops)}. Write the values returned by the dequeue() calls, in order.`, o.outs.filter((_, i) => o.ops[i][0] === 'dequeue'));
+      }
+      const ops = []; let n = 0; for (let i = 0; i < 6; i++) { if (n > 0 && rng() < 0.4) { ops.push(['dequeue']); n--; } else { ops.push(['enqueue', r()]); n++; } }
+      const st = dx.apply(dx.queueNew(10), ops).st;
+      return Q('queue-fr', `A linear queue starts with front = 0, rear = -1. ${txt(ops)}. What are front and rear now? (e.g. 2, 4)`, [st.front, st.rear]);
+    }
+    if (m === 'cqueue') {
+      const cq = (size, n) => { const ops = []; let c = 0; for (let i = 0; i < n; i++) { if (c === size || (c > 0 && rng() < 0.45)) { ops.push(['cdequeue']); c--; } else { ops.push(['cenqueue', r()]); c++; } } return { ops, st: dx.apply(dx.cqueueNew(size), ops).st }; };
+      const head = size => `Circular queue, size ${size}, front = 0, rear = -1, count = 0.`;
+      if (level === 1) { const { ops, st } = cq(5, 4); return Q('cq-fr', `${head(5)} ${txt(ops)}. What are front and rear now? (e.g. 2, 4)`, [st.front, st.rear]); }
+      if (level === 3) {
+        const size = ri(4, 6), k = ri(0, 2); let o; do o = cq(size, size + 8); while (k === 1 ? !o.st.count : k === 2 ? o.st.count === size : false);
+        if (k === 0) return Q('cq-frc', `${head(size)} ${txt(o.ops)}. What are front, rear and count now? (e.g. 2, 4, 3)`, [o.st.front, o.st.rear, o.st.count]);
+        if (k === 1) return Q('cq-items', `${head(size)} ${txt(o.ops)}. Write the items still in the queue, from front to rear.`, dx.cqItems(o.st));
+        return Q('cq-next', `${head(size)} ${txt(o.ops)}. At which array index (0 to ${size - 1}) will the next enqueue store its item?`, (o.st.rear + 1) % size);
+      }
+      const size = ri(4, 6), { ops, st } = cq(size, size + 4);
+      return Q('cq-fr', `Circular queue, size ${size}, front = 0, rear = -1. ${txt(ops)}. What are front and rear now? (e.g. 2, 4)`, [st.front, st.rear]);
+    }
+    const lst = v => v.reduce((a, x) => dx.listInsert(a, x).st, dx.listNew(8)), LH = 'An empty ordered linked list has 8 nodes; free = 0 and the free list is 0 → 1 → 2 → … A deleted node goes back to the front of the free list.';
+    if (m === 'list') {
+      if (level === 1) { const v = distinct(10, 89, 3); return Q('list-items', `Insert ${v.join(', ')} into an empty ordered linked list. Follow the pointers from head and write the list.`, dx.listItems(lst(v))); }
+      if (level === 3) {
+        const v = distinct(10, 89, rng() < 0.5 ? 5 : 4), del = pk(v);
+        if (v.length === 5) { const st = dx.listDelete(lst(v), del).st; return Q('list-free', `${LH} Insert ${v.join(', ')} in that order, then delete ${del}. What are head and free now? (e.g. 3, 0)`, [st.head, st.free]); }
+        let y; do y = ri(10, 89); while (v.includes(y));
+        const st = dx.listInsert(dx.listDelete(lst(v), del).st, y).st, at = st.nodes.findIndex(n => n.data === y);
+        return Q('list-reuse', `${LH} Insert ${v.join(', ')} in that order, delete ${del}, then insert ${y}. Which node index now holds ${y}, and what is that node's next pointer? (e.g. 2, -1)`, [at, st.nodes[at].next]);
+      }
+      const v = distinct(10, 89, 4), st = lst(v);
+      return Q('list-hn', `An empty ordered linked list takes nodes from the free list 0, 1, 2, … Insert ${v.join(', ')} in that order. What are head and nodes[head].next? (e.g. 3, 0)`, [st.head, st.nodes[st.head].next]);
+    }
+    if (level === 1) { const v = distinct(10, 99, 4); return Q('bst-trav', `Insert ${v.join(', ')} into an empty binary search tree, in that order. Write the in-order traversal.`, dx.bstTraverse(dx.bstBuild(v), 'inorder').out); }
+    if (level === 3) {
+      const k = ri(0, 2);
+      if (k === 0) { const v = distinct(10, 99, 8), order = pk(['preorder', 'postorder']); return Q('bst-trav', `Insert ${v.join(', ')} into an empty binary search tree, in that order. Write the ${ORD[order]} traversal.`, dx.bstTraverse(dx.bstBuild(v), order).out); }
+      if (k === 1) { const v = distinct(10, 99, 7); return Q('bst-height', `Insert ${v.join(', ')} into an empty binary search tree, in that order. How many levels does the tree have? (A tree with only a root has 1 level.)`, dx.bstHeight(dx.bstBuild(v))); }
+      const t = dx.bstBuild(distinct(10, 99, 7)), pre = dx.bstTraverse(t, 'preorder').out;
+      return Q('bst-pre2post', `The pre-order traversal of a binary search tree is ${pre.join(', ')}. Rebuild the tree and write its post-order traversal.`, dx.bstTraverse(t, 'postorder').out);
+    }
+    const v = distinct(10, 99, 6), order = pk(['preorder', 'postorder', 'inorder']);
+    return Q('bst-trav', `Insert ${v.join(', ')} into an empty binary search tree, in that order. Write the ${ORD[order]} traversal.`, dx.bstTraverse(dx.bstBuild(v), order).out);
+  };
+
   const MODES = [['stack', 'Stack'], ['queue', 'Queue'], ['cqueue', 'Circular queue'], ['list', 'Linked list'], ['bst', 'Binary search tree']];
   const OPS = {
     stack: [['push', 'Push', 1], ['pop', 'Pop', 0]], queue: [['enqueue', 'Enqueue', 1], ['dequeue', 'Dequeue', 0]], cqueue: [['enqueue', 'Enqueue', 1], ['dequeue', 'Dequeue', 0]],
@@ -385,7 +468,7 @@
           <b id="dx-name"></b> <span class="note">(Python, current line highlighted)</span>
           <pre class="dx-code" id="dx-code"></pre>
           <div class="card"><b>Challenge</b><p id="dx-q"></p>
-            <div class="row"><input id="dx-a" aria-label="Your answer" class="mono" autocomplete="off"><button class="pri" id="dx-chk">Check</button><button id="dx-cnew">New challenge</button></div>
+            <div class="row"><input id="dx-a" aria-label="Your answer" class="mono" autocomplete="off"><button class="pri" id="dx-chk">Check</button><button id="dx-cnew">New challenge</button>${TT.levelSel('dx')}</div>
             <p id="dx-r" aria-live="polite"></p></div>
         </div>
       </div>`;
@@ -549,36 +632,10 @@
 
       // ---------- Challenge ----------
       let ans;
-      const newQ = () => {
-        const r = () => TT.rint(1, 9);
-        if (s.m === 'stack') {
-          const ops = []; let n = 0; for (let i = 0; i < 7; i++) { if (n > 0 && Math.random() < 0.4) { ops.push(['pop']); n--; } else { ops.push(['push', r()]); n++; } }
-          if (!n) ops.push(['push', r()]);
-          const st = dx.apply(dx.stackNew(10), ops).st; ans = String(st.a[st.top]);
-          $('dx-q').textContent = `Start with an empty stack. ${ops.map(([f, v]) => f === 'push' ? `push(${v})` : 'pop()').join(', ')}. Which item is on top now?`;
-        } else if (s.m === 'queue') {
-          const ops = []; let n = 0; for (let i = 0; i < 6; i++) { if (n > 0 && Math.random() < 0.4) { ops.push(['dequeue']); n--; } else { ops.push(['enqueue', r()]); n++; } }
-          const st = dx.apply(dx.queueNew(10), ops).st; ans = `${st.front},${st.rear}`;
-          $('dx-q').textContent = `A linear queue starts with front = 0, rear = -1. ${ops.map(([f, v]) => f === 'enqueue' ? `enqueue(${v})` : 'dequeue()').join(', ')}. What are front and rear now? (e.g. 2, 4)`;
-        } else if (s.m === 'cqueue') {
-          const size = TT.rint(4, 6), ops = []; let n = 0;
-          for (let i = 0; i < size + 4; i++) { if (n === size || (n > 0 && Math.random() < 0.45)) { ops.push(['cdequeue']); n--; } else { ops.push(['cenqueue', r()]); n++; } }
-          const st = dx.apply(dx.cqueueNew(size), ops).st; ans = `${st.front},${st.rear}`;
-          $('dx-q').textContent = `Circular queue, size ${size}, front = 0, rear = -1. ${ops.map(([f, v]) => f === 'cenqueue' ? `enqueue(${v})` : 'dequeue()').join(', ')}. What are front and rear now? (e.g. 2, 4)`;
-        } else if (s.m === 'list') {
-          const v = TT.shuffle([...Array(80).keys()].map(x => x + 10)).slice(0, 4), st = v.reduce((a, x) => dx.listInsert(a, x).st, dx.listNew(8));
-          ans = `${st.head},${st.nodes[st.head].next}`;
-          $('dx-q').textContent = `An empty ordered linked list takes nodes from the free list 0, 1, 2, … Insert ${v.join(', ')} in that order. What are head and nodes[head].next? (e.g. 3, 0)`;
-        } else {
-          const v = TT.shuffle([...Array(90).keys()].map(x => x + 10)).slice(0, 6), order = TT.pick(['preorder', 'postorder', 'inorder']);
-          ans = dx.bstTraverse(dx.bstBuild(v), order).out.join(',');
-          $('dx-q').textContent = `Insert ${v.join(', ')} into an empty binary search tree, in that order. Write the ${{ preorder: 'pre-order', postorder: 'post-order', inorder: 'in-order' }[order]} traversal.`;
-        }
-        $('dx-a').value = ''; $('dx-r').textContent = '';
-      };
+      const newQ = () => { const q = dx.makeQ(s.m, TT.level('dx')); ans = q.ans; $('dx-q').textContent = q.q; $('dx-a').value = ''; $('dx-r').textContent = ''; };
       $('dx-cnew').onclick = newQ;
       $('dx-chk').onclick = () => {
-        const got = ($('dx-a').value.match(/-?\d+/g) || []).join(','), ok = got === ans;
+        const ok = dx.check({ ans }, $('dx-a').value);
         $('dx-r').textContent = ok ? 'Correct, well done!' : `Not yet. The answer is ${ans.replace(/,/g, ', ')}.`; $('dx-r').className = ok ? 'ok' : 'bad';
       };
       mode('stack');

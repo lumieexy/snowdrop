@@ -50,4 +50,32 @@ for (const [k, c] of Object.entries(X.CX)) {
 assert.equal(X.complement(X.CX.cuaq[6]), 'blue'); assert.equal(X.complement(X.CX.cocl[6]), 'blue'); assert.equal(X.complement(X.CX.tiaq[6]), 'violet');
 assert.equal(X.CX.cucl[3], 'tetrahedral'); assert.equal(X.CX.cocl[3], 'tetrahedral');
 X.LX.forEach(([a, b]) => assert.ok(X.CX[a] && X.CX[b]));
+
+// ---- Challenge: sound questions at every level, exactly one right button
+const bad = /NaN|undefined|Infinity|null/;
+for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = X.makeQ(lv);
+  assert.ok(!bad.test(q.q + q.a + q.o + q.why), JSON.stringify(q));
+  assert.ok(!/^[a-z]/.test(q.q), "question starts lower-case: " + q.q);
+  assert.equal(q.o.filter(o => o === q.a).length, 1, JSON.stringify(q)); assert.equal(new Set(q.o).size, q.o.length); assert.ok(q.o.length >= 2);
+}
+// Hard answers worked out independently: oxidation state from the charge balance, then the d count.
+const LIG = { 'H₂O': 0, 'NH₃': 0, 'CO': 0, 'Cl': -1, 'CN': -1, 'O': -2 }, AT = { Sc: 21, Ti: 22, V: 23, Cr: 24, Mn: 25, Fe: 26, Co: 27, Ni: 28, Cu: 29 };
+const sub = s => +(s || '1').replace(/[₀-₉]/g, d => '₀₁₂₃₄₅₆₇₈₉'.indexOf(d));
+const oxOf = f => {
+  const m = f.match(/([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])$/), charge = m ? (m[1] ? '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(m[1]) : 1) * (m[2] === '⁺' ? 1 : -1) : 0, body = f.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+$/, '').replace(/[[\]]/g, '');
+  const mm = body.match(/^([A-Z][a-z]?)([₀-₉]*)/), nM = sub(mm[2]); let rest = body.slice(mm[0].length), lig = 0;
+  for (const [, g, n] of rest.matchAll(/\(([^)]+)\)([₀-₉]*)/g)) lig += LIG[g] * sub(n);
+  rest = rest.replace(/\(([^)]+)\)([₀-₉]*)/g, ''); for (const [, g, n] of rest.matchAll(/(Cl|CN|O)([₀-₉]*)/g)) lig += LIG[g] * sub(n);
+  return [mm[1], (charge - lig) / nM];
+};
+for (const [f, x, ox] of X.CPX) assert.deepEqual(oxOf(f), [x, ox], f);
+let n = 0;
+for (let i = 0; i < 2000; i++) {
+  const q = X.makeQ(3); let m;
+  if ((m = q.q.match(/oxidation state of (\w+) in (.+)\?$/))) { n++; const [, ox] = oxOf(m[2]); assert.equal(q.a, (ox > 0 ? '+' : '') + ox, q.q); }
+  if ((m = q.q.match(/3d electrons does the (\w+) ion have in (.+)\?$/))) { n++; const [x, ox] = oxOf(m[2]); assert.equal(+q.a, AT[x] - 18 - ox, q.q); }   // electrons beyond [Ar], all in 3d for an ion
+  if ((m = q.q.match(/absorbs mainly (\w+) light/))) assert.equal(q.a, { red: 'green', orange: 'blue', yellow: 'violet', green: 'red', blue: 'orange', violet: 'yellow' }[m[1]]);
+}
+assert.ok(n > 300);
 console.log('transition ok');

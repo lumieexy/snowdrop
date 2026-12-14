@@ -22,9 +22,10 @@
     eqs: [
       { id: 'ky', t: 'dy/dx = ky', name: 'Growth / decay', f: (x, y, p) => p.k * y, ps: [['k', 'k', -1, 1, 0.1, 0.5]], start: [0, 1],
         win: () => [-4, 4, -6, 6], eq: () => [() => 0],
-        gen: p => `y = A ${ex(p.k)}`,
-        sol: (p, x0, y0) => { const A = y0 * Math.exp(-p.k * x0); return { y: x => A * Math.exp(p.k * x), text: `y = ${co(A)}${ex(p.k)}`,
-          work: [['Separate the variables', '∫ (1/y) dy = ∫ k dx'], ['Integrate', 'ln|y| = kx + c'], ['So y = Ae^(kx), where A = ±eᶜ (or 0)', `y = A ${ex(p.k)}`], [`Put in (${n4(x0)}, ${n4(y0)})`, `A = ${n4(y0)} e^(${n4(-p.k * x0)}) = ${n4(A)}`]] }; } },
+        // k = 0: e^(0x) = 1, so write y = A rather than "A e^(0x)".
+        gen: p => n4(p.k) === '0' ? 'y = A' : `y = A ${ex(p.k)}`,
+        sol: (p, x0, y0) => { const A = y0 * Math.exp(-p.k * x0), k0 = n4(p.k) === '0'; return { y: x => A * Math.exp(p.k * x), text: k0 ? `y = ${n4(A)}` : `y = ${co(A)}${ex(p.k)}`,
+          work: [['Separate the variables', '∫ (1/y) dy = ∫ k dx'], ['Integrate', 'ln|y| = kx + c'], ['So y = Ae^(kx), where A = ±eᶜ (or 0)', k0 ? 'k = 0, so y = A (a constant)' : `y = A ${ex(p.k)}`], [`Put in (${n4(x0)}, ${n4(y0)})`, k0 ? `A = ${n4(y0)}` : `A = ${n4(y0)} e^(${n4(-p.k * x0)}) = ${n4(A)}`]] }; } },
       { id: 'cool', t: 'dy/dx = k(A − y)', name: 'Newton’s law of cooling', note: 'Typical values: a cup of tea at 90 °C in a room at A = 25 °C, k = 0.1 per minute. y is the temperature, x the time.',
         f: (x, y, p) => p.k * (p.A - y), ps: [['k', 'k (per minute)', 0.02, 0.5, 0.01, 0.1], ['A', 'Room temperature A', 0, 60, 1, 25]], start: [0, 90],
         win: () => [0, 60, 0, 100], eq: p => [() => p.A],
@@ -55,6 +56,49 @@
     ],
   };
   sf.n4 = n4;
+  // ---- Challenge questions. tol: allowed error for exact answers; otherwise to 3 s.f. or better ----
+  const s3 = v => (Math.abs(v) >= 100 ? String(+(+v).toPrecision(3)) : (+v).toPrecision(3)).replace('-', '−'), cf = v => co(v).trim();
+  sf.hard = {
+    // Cooling with k unknown: find k from one reading, then predict.
+    coolPredict: (T0, A, T1, t1, t2) => { const k = Math.log((T0 - A) / (T1 - A)) / t1, T = A + (T0 - A) * Math.exp(-k * t2); return { q: `A drink cools by Newton's law, dθ/dt = −k(θ − ${A}), in a room at ${A} °C. It is ${T0} °C at t = 0 and ${T1} °C after ${t1} minutes. Find its temperature after ${t2} minutes, to 3 s.f.`, ans: T,
+      how: `θ = ${A} + ${T0 - A}e^(−kt). ${T1 - A} = ${T0 - A}e^(−${t1}k) ⇒ k = ln(${T0 - A}/${T1 - A}) ÷ ${t1} = ${n4(k)}; θ(${t2}) = ${A} + ${T0 - A}e^(−${n4(k)}×${t2}) = ${s3(T)}` }; },
+    // Cooling: time to reach a temperature.
+    coolTime: (T0, A, T1, t1, Tt) => { const k = Math.log((T0 - A) / (T1 - A)) / t1, t = Math.log((T0 - A) / (Tt - A)) / k; return { q: `By Newton's law of cooling, dθ/dt = −k(θ − ${A}). A pie is ${T0} °C at t = 0 and ${T1} °C after ${t1} minutes. How many minutes after t = 0 is it ${Tt} °C? Give your answer to 3 s.f.`, ans: t,
+      how: `θ = ${A} + ${T0 - A}e^(−kt), k = ln(${T0 - A}/${T1 - A}) ÷ ${t1} = ${n4(k)}. ${Tt - A} = ${T0 - A}e^(−kt) ⇒ t = ln(${T0 - A}/${Tt - A}) ÷ k = ${s3(t)}` }; },
+    // Logistic: when is the population half the carrying capacity?
+    logisticHalf: (k, N, y0) => { const B = N / y0 - 1, x = Math.log(B) / k; return { q: `A population P (thousands) satisfies dP/dt = ${n4(k)}P(1 − P/${N}), with P = ${y0} when t = 0. Find the time when P = ${N / 2}, to 3 s.f.`, ans: x,
+      how: `P = ${N}/(1 + Be^(−${n4(k)}t)), B = ${N}/${y0} − 1 = ${n4(B)}. P = ${N / 2} when Be^(−${n4(k)}t) = 1, t = ln ${n4(B)} ÷ ${n4(k)} = ${s3(x)}` }; },
+    // Substitution u = x − y.
+    subst: (y0, x1) => { const y = x1 - 1 + (y0 + 1) * Math.exp(-x1); return { q: `Use the substitution u = x − y to solve dy/dx = x − y, given y = ${n4(y0)} when x = 0. Find y when x = ${x1}, to 3 s.f.`, ans: y,
+      how: `du/dx = 1 − u ⇒ y = x − 1 + Ce^(−x); x = 0: C = ${n4(y0 + 1)}; y(${x1}) = ${x1} − 1 ${y0 + 1 < 0 ? '−' : '+'} ${n4(Math.abs(y0 + 1))}e^(−${x1}) = ${s3(y)}` }; },
+    // Separable dy/dx = x/y with y > 0: y² = x² + c.
+    sepXY: (y0, x1) => { const y = Math.sqrt(x1 * x1 + y0 * y0); return { q: `Solve dy/dx = x/y, given y = ${y0} when x = 0 (y > 0). Find y when x = ${x1}.`, ans: y, tol: 1e-6,
+      how: `∫ y dy = ∫ x dx ⇒ y²/2 = x²/2 + c ⇒ y² = x² + ${y0 * y0}; y(${x1}) = √(${x1 * x1 + y0 * y0}) = ${n4(y)}` }; },
+  };
+  sf.makeQ = level => {
+    const k = TT.rint(0, level === 3 ? 4 : 1);
+    if (level === 1) {
+      const c = TT.rint(-5, 10), x1 = TT.rint(1, 5);
+      if (k) { const a = TT.pick([2, 4, 6, -2]), b = TT.pick([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]), y = a / 2 * x1 * x1 + b * x1 + c; return { q: `dy/dx = ${n4(a)}x ${b < 0 ? '−' : '+'} ${Math.abs(b)}, and y = ${n4(c)} when x = 0. Find y when x = ${x1}.`, ans: y, tol: 1e-6, how: `Integrate: y = ${cf(a / 2)}x² ${b < 0 ? '−' : '+'} ${cf(Math.abs(b))}x + C, C = ${n4(c)}; y(${x1}) = ${n4(y)}` }; }
+      return { q: `dy/dx = 6x², and y = ${n4(c)} when x = 1. Find y when x = ${x1 + 1}.`, ans: 2 * (x1 + 1) ** 3 + c - 2, tol: 1e-6, how: `y = 2x³ + C; 2 + C = ${n4(c)} ⇒ C = ${n4(c - 2)}; y(${x1 + 1}) = ${n4(2 * (x1 + 1) ** 3 + c - 2)}` };
+    }
+    if (level === 3) {
+      const H = sf.hard, A = TT.rint(15, 30), T0 = A + TT.rint(40, 70), T1 = A + Math.round((T0 - A) * TT.rint(40, 80) / 100), t1 = TT.rint(3, 10);
+      if (k === 0) return H.coolPredict(T0, A, T1, t1, t1 + TT.rint(2, 15));
+      if (k === 1) return H.coolTime(T0, A, T1, t1, A + TT.rint(3, Math.max(4, T1 - A - 2)));
+      if (k === 2) { const N = TT.rint(5, 20) * 2; return H.logisticHalf(TT.pick([0.2, 0.3, 0.4, 0.5, 0.8, 1]), N, TT.rint(1, N / 2 - 1)); }
+      if (k === 3) return H.subst(TT.rint(-4, 6), TT.pick([1, 2, 3, 0.5, 1.5]));
+      const [y0, x1] = TT.pick([[3, 4], [4, 3], [5, 12], [12, 5], [6, 8], [8, 6], [8, 15], [7, 24]]); return H.sepXY(y0, x1);
+    }
+    if (k) { const y0 = TT.rint(2, 20), r = TT.pick([0.1, 0.2, 0.3, 0.5, -0.2, -0.4]), x1 = TT.rint(2, 8), y = y0 * Math.exp(r * x1); return { q: `dy/dx = ${n4(r)}y and y = ${y0} when x = 0. Find y when x = ${x1}, to 3 s.f.`, ans: y, how: `y = ${y0}e^(${n4(r)}x), so y(${x1}) = ${y0}e^(${n4(r * x1)}) = ${s3(y)}` }; }
+    const A = TT.rint(15, 30), T0 = A + TT.rint(40, 70), kk = TT.pick([0.05, 0.08, 0.1, 0.15]), t = TT.rint(3, 20), T = A + (T0 - A) * Math.exp(-kk * t);
+    return { q: `dθ/dt = −${kk}(θ − ${A}), θ = ${T0} when t = 0. Find θ when t = ${t}, to 3 s.f.`, ans: T, how: `θ = ${A} + ${T0 - A}e^(−${kk}t), so θ(${t}) = ${A} + ${T0 - A}e^(${n4(-kk * t)}) = ${s3(T)}` };
+  };
+  // The Check button's test: a decimal or fraction, exact (within tol) or to 3 s.f. or better.
+  sf.accept = (ch, text) => {
+    const t = String(text).replace(/[−–]/g, '-').replace(/\s/g, ''), m = t.match(/^(-?\d*\.?\d+)\/(\d*\.?\d+)$/), x = m ? m[1] / m[2] : /^-?\d*\.?\d+$/.test(t) ? +t : NaN;
+    const near = y => Math.abs(x - y) <= Math.abs(ch.ans) * 0.002 + 1e-9; return isFinite(x) && (Math.abs(x - ch.ans) <= (ch.tol || 0) || near(+ch.ans.toPrecision(3)) || near(ch.ans));
+  };
 
   TT.tools.slopefield = {
     name: 'Differential equations', subject: 'Mathematics', level: 'JC1–2',
@@ -73,6 +117,8 @@
         <div id="sf-ctl"></div>
         <div class="row"><button id="sf-clr">Clear curves</button></div>
         <ol class="steps" id="sf-w"></ol>
+        <div class="card"><b>Challenge</b><p id="sf-cq">Press New challenge.</p><label for="sf-ca">Answer</label><input id="sf-ca" inputmode="decimal" autocomplete="off">
+          <div class="row"><button class="pri" id="sf-cnew">New challenge</button>${TT.levelSel('sf')}<button id="sf-cchk">Check</button></div><p id="sf-cr" aria-live="polite"></p><p class="note tt-teacher" id="sf-ct"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('sf-s');
       const E = () => sf.eqs[s.e];
@@ -129,6 +175,12 @@
       };
       el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => pick(+b.dataset.e));
       $('sf-clr').onclick = () => { s.pts = []; draw(); };
+      let ch = null;
+      $('sf-cnew').onclick = () => { ch = sf.makeQ(TT.level('sf')); $('sf-cq').textContent = ch.q; $('sf-ca').value = ''; $('sf-cr').textContent = ''; $('sf-ct').textContent = 'Teacher: ' + ch.how; };
+      $('sf-cchk').onclick = () => {
+        if (!ch) return; const ok = sf.accept(ch, $('sf-ca').value);
+        $('sf-cr').className = ok ? 'ok' : 'bad'; $('sf-cr').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Separate the variables (or use the substitution), integrate, then put in the starting values to find the constant.';
+      };
       pick(0);
     }
   };

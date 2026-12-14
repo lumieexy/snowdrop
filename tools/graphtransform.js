@@ -62,6 +62,55 @@
     extra: (g, kind, dg) => kind === 'abs' ? x => Math.abs(g(x)) : kind === 'absx' ? x => g(Math.abs(x)) : kind === 'recip' ? x => 1 / g(x) : kind === 'deriv' ? dg : g,
   };
 
+  // ---- Questions: lvl 1 Easy, 2 Medium (the original set), 3 Hard. { q, ans: [u, v], how, hint?, kind?, T? }
+  const pm = v => v ? (v > 0 ? ' + ' : ' − ') + num(Math.abs(v)) : '', lin = T => `${T.b === 1 ? '' : T.b === -1 ? '−' : num(T.b)}x${pm(T.c)}`;
+  const eqOf = (T, f = 'f') => `y = ${T.a === 1 ? '' : T.a === -1 ? '−' : num(T.a)}${f}(${T.b === 1 ? '' : T.b === -1 ? '−' : num(T.b)}x${T.c ? (T.c > 0 ? ' + ' : ' − ') + num(Math.abs(T.c)) : ''})${T.d ? (T.d > 0 ? ' + ' : ' − ') + num(Math.abs(T.d)) : ''}`;
+  const P = p => `(${num(p[0])}, ${num(p[1])})`;
+  const pointQ = (T, p, eq) => { const q = gt.mapPoint(p, T);
+    return { q: `The point ${P(p)} is on y = f(x). Find the point it moves to on ${eq}.`, ans: q, how: `x: solve ${lin(T)} = ${num(p[0])} ⇒ x = ${num(q[0])}; y: ${num(T.a)} × ${num(p[1])}${pm(T.d)} = ${num(q[1])}` }; };
+  gt.makeQ = lvl => {
+    if (lvl === 1) {   // one step at a time
+      const T = { a: 1, b: 1, c: 0, d: 0 }, k = TT.pick(['c', 'd', 'a']);
+      if (k === 'a') T.a = TT.pick([2, 3, -1]); else T[k] = TT.pick([-3, -2, -1, 1, 2, 3]);
+      return pointQ(T, [TT.rint(-3, 4), TT.rint(-3, 4)], eqOf(T));
+    }
+    if (lvl !== 3) {
+      const T = { a: TT.pick([-2, -1, 2, 3, 0.5]), b: TT.pick([-1, 2, 3, 0.5]), c: TT.rint(-4, 4), d: TT.rint(-4, 4) }, k = TT.rint(0, 1), eq = eqOf(T);
+      if (k === 0) return pointQ(T, [TT.rint(-3, 5), TT.rint(-3, 5)], eq);
+      const A = gt.asymptotes(BASE[2], T);
+      return { q: `f(x) = 1/x. Give the asymptotes of ${eq} as x = ?, y = ?`, ans: [A.va[0], A.ha[0].y], how: `x: ${lin(T)} = 0 ⇒ x = ${num(A.va[0])}; y: ${num(T.a)} × 0${pm(T.d)} = ${num(A.ha[0].y)}` };
+    }
+    const T = { a: TT.pick([-3, -2, -1, 2, 3, 0.5]), b: TT.pick([-2, -1, 2, 3, 0.5]), c: TT.rint(-4, 4), d: TT.rint(-4, 4) }, kind = TT.pick(['back', 'words', 'find', 'rat', 'recip']);
+    if (kind === 'back') {   // image known, find the original point
+      const X = TT.rint(-4, 4), y0 = TT.rint(-4, 5), p = [T.b * X + T.c, y0], q = [X, T.a * y0 + T.d];   // image x whole, so the question shows exact numbers
+      return { kind, T, ans: p, q: `The point ${P(q)} lies on ${eqOf(T)}. Which point on y = f(x) did it come from?`,
+        how: `old x = ${lin(T).replace(/x/, `(${num(q[0])})`)} = ${num(p[0])}; old y = (${num(q[1])}${pm(-T.d)}) ÷ ${num(T.a)} = ${num(p[1])}`, hint: 'Work backwards: the old x is bx + c at the new x; the old y is (new y − d) ÷ a.' };
+    }
+    if (kind === 'words') {   // the steps in words, then the image
+      const p = [TT.rint(-3, 5), TT.rint(-3, 5)], q = gt.mapPoint(p, T), w = gt.words(T);
+      return { kind, T, ans: q, q: `The curve y = f(x) passes through ${P(p)}. It is transformed by these steps in order: ${w.map((t, i) => `(${i + 1}) ${t.replace(/ \(.*\)\.$/, '.')}`).join(' ')} Find the image of ${P(p)}.`,
+        how: `The steps give ${eqOf(T)}, so ${P(p)} → ${P(q)}.`, hint: 'Follow each step on the point: a translation adds, a scale multiplies, a reflection changes a sign.' };
+    }
+    if (kind === 'find') {   // find c and d from a point and its image
+      const a = TT.pick([-2, -1, 2, 3]), c = TT.rint(-5, 5) || 2, d = TT.rint(-5, 5) || -3, p = [TT.rint(-3, 4), TT.rint(-3, 4)], S = { a, b: 1, c, d }, q = gt.mapPoint(p, S);
+      return { kind, T: S, ans: [c, d], q: `The curve y = f(x) passes through ${P(p)}. The curve y = ${a === -1 ? '−' : num(a)}f(x + c) + d passes through the image point ${P(q)}. Find c and d. (Answer as c, d)`,
+        how: `x: ${num(q[0])} + c = ${num(p[0])} ⇒ c = ${num(c)}; y: ${num(a)} × ${num(p[1])} + d = ${num(q[1])} ⇒ d = ${num(d)}`, hint: 'The image x satisfies x + c = old x; the image y is a × old y + d.' };
+    }
+    if (kind === 'rat') {   // asymptotes of a transformed rational graph
+      const A = gt.asymptotes(BASE[6], T);
+      return { kind, T, ans: [A.va[0], A.ha[0].y], q: `f(x) = (x + 1)/(x − 2). Give the asymptotes of ${eqOf(T)} as x = ?, y = ?`,
+        how: `f has x = 2 and y = 1. x: ${lin(T)} = 2 ⇒ x = ${num(A.va[0])}; y: ${num(T.a)} × 1${pm(T.d)} = ${num(A.ha[0].y)}`, hint: 'Find the asymptotes of f first (x = 2, y = 1), then move them like any other line.' };
+    }
+    const S = { a: 1, b: TT.pick([-1, 2, 0.5]), c: TT.rint(-3, 3), d: 0 }, p = [TT.rint(-3, 4), TT.pick([-4, -2, -0.5, 0.5, 2, 4, 5])], m = gt.mapPoint(p, S), ans = [m[0], 1 / p[1]];
+    return { kind, T: S, ans, q: `The point ${P(p)} lies on y = f(x). Find the corresponding point on ${eqOf(S, '1/f')}.`,
+      how: `x: solve ${lin(S)} = ${num(p[0])} ⇒ x = ${num(ans[0])}; y: 1 ÷ ${num(p[1])} = ${num(ans[1])}`, hint: 'Move x as usual (solve bx + c = old x), then take the reciprocal of the y-value.' };
+  };
+  // Two numbers (x, y; fractions fine) within 0.01 of the answer.
+  gt.isRight = (ch, raw) => {
+    const v = String(raw).replace(/[−–]/g, '-').replace(/[()xycd=]/g, '').split(/[,;\s]+/).filter(Boolean).map(t => t.includes('/') ? t.split('/')[0] / t.split('/')[1] : +t);
+    return v.length === 2 && v.every((x, i) => Math.abs(x - ch.ans[i]) < 0.01);
+  };
+
   TT.tools.graphtransform = {
     name: 'Graph transformations', subject: 'Maths', level: 'JC1–2',
     blurb: 'Take a base graph to y = af(bx + c) + d with sliders, then y = |f(x)|, f(|x|), 1/f(x) or f′(x). See the asymptotes, intercepts and the order of the steps in words.',
@@ -85,7 +134,7 @@
         <ol class="steps" id="gt-w" aria-live="polite"></ol>
         <ul class="facts" id="gt-f"></ul>
         <div class="card"><b>Try a question</b><p id="gt-q">Press New question.</p><label for="gt-a">Answer as x, y</label><input id="gt-a" autocomplete="off">
-          <div class="row"><button class="pri" id="gt-new">New question</button><button id="gt-chk">Check</button></div><p id="gt-r" aria-live="polite"></p><p class="note tt-teacher" id="gt-t"></p></div>
+          <div class="row"><button class="pri" id="gt-new">New question</button>${TT.levelSel('gt')}<button id="gt-chk">Check</button></div><p id="gt-r" aria-live="polite"></p><p class="note tt-teacher" id="gt-t"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('gt-s');
       const X = x => (x + W) / (2 * W) * 400, Y = y => 150 - y / H * 150;
@@ -136,19 +185,14 @@
       ['a', 'b', 'c', 'd'].forEach(k => $('gt-' + k).oninput = e => { s[k] = +e.target.value; draw(); });
       el.querySelectorAll('.chips .chip').forEach(b => b.onclick = () => { s.i = +b.dataset.i; draw(); });
       el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { s.ex = b.dataset.x; draw(); });
-      const pm = v => v ? (v > 0 ? ' + ' : ' − ') + num(Math.abs(v)) : '', lin = T => `${T.b === 1 ? '' : T.b === -1 ? '−' : num(T.b)}x${pm(T.c)}`;
       let ch = null;
       $('gt-new').onclick = () => {
-        const T = { a: TT.pick([-2, -1, 2, 3, 0.5]), b: TT.pick([-1, 2, 3, 0.5]), c: TT.rint(-4, 4), d: TT.rint(-4, 4) }, k = TT.rint(0, 1);
-        const eq = `y = ${T.a === -1 ? '−' : num(T.a)}f(${T.b === -1 ? '−' : num(T.b)}x${T.c ? (T.c > 0 ? ' + ' : ' − ') + Math.abs(T.c) : ''})${T.d ? (T.d > 0 ? ' + ' : ' − ') + Math.abs(T.d) : ''}`;
-        if (k === 0) { const p = [TT.rint(-3, 5), TT.rint(-3, 5)], q = gt.mapPoint(p, T); ch = { q: `The point (${num(p[0])}, ${num(p[1])}) is on y = f(x). Find the point it moves to on ${eq}.`, ans: q, how: `x: solve ${lin(T)} = ${num(p[0])} ⇒ x = ${num(q[0])}; y: ${num(T.a)} × ${num(p[1])}${pm(T.d)} = ${num(q[1])}` }; }
-        else { const A = gt.asymptotes(BASE[2], T); ch = { q: `f(x) = 1/x. Give the asymptotes of ${eq} as x = ?, y = ?`, ans: [A.va[0], A.ha[0].y], how: `x: ${lin(T)} = 0 ⇒ x = ${num(A.va[0])}; y: ${num(T.a)} × 0${pm(T.d)} = ${num(A.ha[0].y)}` }; }
+        ch = gt.makeQ(TT.level('gt'));
         $('gt-q').textContent = ch.q; $('gt-r').textContent = ''; $('gt-a').value = ''; $('gt-t').textContent = 'Teacher: ' + ch.how;
       };
       $('gt-chk').onclick = () => {
-        if (!ch) return; const v = $('gt-a').value.replace(/[−–]/g, '-').replace(/[()xy=]/g, '').split(/[,;\s]+/).filter(Boolean).map(t => t.includes('/') ? t.split('/')[0] / t.split('/')[1] : +t);
-        const ok = v.length === 2 && v.every((x, i) => Math.abs(x - ch.ans[i]) < 0.01);
-        $('gt-r').className = ok ? 'ok' : 'bad'; $('gt-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Undo the inside for x (solve bx + c = old x); do the outside to y (a × old y + d).';
+        if (!ch) return; const ok = gt.isRight(ch, $('gt-a').value);
+        $('gt-r').className = ok ? 'ok' : 'bad'; $('gt-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. ' + (ch.hint || 'Undo the inside for x (solve bx + c = old x); do the outside to y (a × old y + d).');
       };
       draw();
     }

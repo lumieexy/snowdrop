@@ -58,6 +58,47 @@
   const WORDS = ['PYTHON', 'ALGORITHM', 'NETWORK', 'BINARY', 'PACKET', 'ROUTER', 'DATABASE', 'ENCRYPT', 'KEYBOARD', 'COMPILER', 'VARIABLE', 'PROTOCOL'];
   const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
+  // Challenge questions. Q builders take explicit numbers so checks can rebuild a case; makeQ picks by level (1 Easy, 2 Medium = the original set, 3 Hard).
+  const PR = [5, 7, 11, 13, 17, 19, 23];
+  cr.Q = {
+    caesar: (w, sh) => ({ kind: 'caesar', w, sh, q: `This was encrypted with a Caesar shift of ${sh}. Decrypt it: ${cr.caesar(w, sh)}`, ans: w, how: w }),
+    n: (p, q) => ({ kind: 'n', p, q2: q, q: `RSA with p = ${p} and q = ${q}. What is the modulus n = p × q?`, ans: String(p * q), how: `${p} × ${q} = ${p * q}` }),
+    gcd: (e, phi) => ({ kind: 'gcd', e, phi, q: `φ = ${phi}. What is gcd(${e}, ${phi})? (e can only be used if this is 1.)`, ans: String(cr.gcd(e, phi)), how: `gcd(${e}, ${phi}) = ${cr.gcd(e, phi)}, so e = ${e} ${cr.gcd(e, phi) === 1 ? 'can' : 'cannot'} be used` }),
+    phi: (p, q) => ({ kind: 'phi', p, q2: q, q: `RSA with p = ${p} and q = ${q}. What is φ = (p − 1)(q − 1)?`, ans: String((p - 1) * (q - 1)), how: `(${p - 1})(${q - 1}) = ${(p - 1) * (q - 1)}` }),
+    d: (e, phi) => { const d = cr.inverse(e, phi).d; return { kind: 'd', e, phi, q: `φ = ${phi} and e = ${e}. Find d, so that e × d mod φ = 1 and 0 < d < φ.`, ans: String(d), how: `${e} × ${d} = ${e * d} = ${Math.floor(e * d / phi)} × ${phi} + 1` }; },
+    vig: (w, key) => ({ kind: 'vig', w, key, q: `This word was encrypted with the Vigenère key ${key}. Decrypt it: ${cr.vigenere(w, key)}`, ans: w, how: `Shift each letter back by the key letters ${[...key].join(', ')} (A = 0) in turn: ${w}` }),
+    crib: (w, sh) => { const c = cr.caesar(w, sh); return { kind: 'crib', w, sh, q: `A Caesar ciphertext is ${c}. You know the first letter of the message is ${w[0]}. Find the shift and decrypt the whole word.`, ans: w, how: `${w[0]} → ${c[0]} is a shift of ${sh}; shifting every letter back ${sh} gives ${w}` }; },
+    pqd: (p, q, e) => { const r = cr.rsa(p, q, e); return { kind: 'pqd', p, q2: q, e, q: `RSA with p = ${p}, q = ${q} and public exponent e = ${e}. Find the private key d (0 < d < φ).`, ans: String(r.d), how: `φ = ${p - 1} × ${q - 1} = ${r.phi}; ${e} × ${r.d} = ${e * r.d} = ${Math.floor(e * r.d / r.phi)} × ${r.phi} + 1, so d = ${r.d}` }; },
+    enc: (p, q, e, m) => { const n = p * q, c = cr.modPow(m, e, n); return { kind: 'enc', p, q2: q, e, m, q: `Public key (n = ${n}, e = ${e}). Encrypt the message m = ${m}: find c = mᵉ mod n.`, ans: String(c), how: `${m}^${e} mod ${n} = ${c}` }; },
+    dec: (p, q, e, c) => { const r = cr.rsa(p, q, e), m = cr.modPow(c, r.d, r.n); return { kind: 'dec', p, q2: q, e, c, q: `RSA with p = ${p}, q = ${q}, e = ${e}. You receive c = ${c}. Find d, then decrypt: m = cᵈ mod n.`, ans: String(m), how: `n = ${r.n}, φ = ${r.phi}, d = ${r.d}; ${c}^${r.d} mod ${r.n} = ${m}` }; },
+  };
+  cr.makeQ = (level = 2, rng = Math.random) => {
+    const ri = (a, b) => a + Math.floor(rng() * (b - a + 1)), pk = a => a[Math.floor(rng() * a.length)];
+    const two = P => { const p = pk(P); let q; do q = pk(P); while (q === p); return [p, q]; };
+    const goodE = (p, q) => { let e; do e = pk([3, 5, 7, 11, 13]); while (cr.gcd(e, (p - 1) * (q - 1)) !== 1); return e; };
+    if (level === 1) {
+      const k = ri(0, 2);
+      if (k === 0) return cr.Q.caesar(pk(WORDS.filter(w => w.length <= 6)), ri(1, 5));
+      if (k === 1) return cr.Q.n(...two([3, 5, 7, 11, 13]));
+      return cr.Q.gcd(pk([3, 4, 5, 6, 7, 9]), pk([20, 24, 40, 60]));
+    }
+    if (level === 3) {
+      const k = ri(0, 4);
+      if (k === 0) return cr.Q.vig(pk(WORDS), Array.from({ length: ri(3, 4) }, () => ABC[ri(1, 25)]).join(''));
+      if (k === 1) return cr.Q.crib(pk(WORDS), ri(1, 25));
+      const [p, q] = two(PR), e = goodE(p, q);
+      if (k === 2) return cr.Q.pqd(p, q, e);
+      if (k === 3) return cr.Q.enc(p, q, e, ri(2, p * q - 1));
+      return cr.Q.dec(p, q, e, ri(2, p * q - 1));
+    }
+    const k = ri(0, 2);
+    if (k === 0) return cr.Q.caesar(pk(WORDS), ri(1, 25));
+    if (k === 1) return cr.Q.phi(...two([3, 5, 7, 11, 13, 17, 19, 23]));
+    let phi, e; do { phi = pk([20, 24, 40, 60, 72, 96, 120]); e = pk([3, 5, 7, 11, 13]); } while (cr.gcd(e, phi) !== 1);
+    return cr.Q.d(e, phi);
+  };
+  cr.check = (q, input) => String(input).trim().toUpperCase().replace(/\s+/g, '') === q.ans;
+
   TT.tools.crypto = {
     name: 'Encryption and hashing', subject: 'Computing', level: 'JC1–2',
     blurb: 'Caesar and Vigenère ciphers with a letter-frequency chart and brute force, a toy RSA with every step, and why salted password hashes cannot be reversed.',
@@ -86,18 +127,15 @@
       };
       let ch = null;
       const challenge = () => `<div class="card"><b>Try a question</b><p id="cr-q">Press New question.</p><label for="cr-a">Answer</label><input id="cr-a" autocomplete="off" spellcheck="false">
-        <div class="row"><button class="pri" id="cr-new">New question</button><button id="cr-chk">Check</button></div><p id="cr-r" aria-live="polite"></p><p class="note tt-teacher" id="cr-t"></p></div>`;
+        <div class="row"><button class="pri" id="cr-new">New question</button>${TT.levelSel('cr')}<button id="cr-chk">Check</button></div><p id="cr-r" aria-live="polite"></p><p class="note tt-teacher" id="cr-t"></p></div>`;
       const wireChallenge = () => {
         $('cr-new').onclick = () => {
-          const k = TT.rint(0, 2);
-          if (k === 0) { const w = TT.pick(WORDS), sh = TT.rint(1, 25); ch = { q: `This was encrypted with a Caesar shift of ${sh}. Decrypt it: ${cr.caesar(w, sh)}`, ans: w, how: w }; }
-          else if (k === 1) { const P = [3, 5, 7, 11, 13, 17, 19, 23], p = TT.pick(P); let q; do q = TT.pick(P); while (q === p); ch = { q: `RSA with p = ${p} and q = ${q}. What is φ = (p − 1)(q − 1)?`, ans: String((p - 1) * (q - 1)), how: `(${p - 1})(${q - 1}) = ${(p - 1) * (q - 1)}` }; }
-          else { let phi, e; do { phi = TT.pick([20, 24, 40, 60, 72, 96, 120]); e = TT.pick([3, 5, 7, 11, 13]); } while (cr.gcd(e, phi) !== 1); const d = cr.inverse(e, phi).d; ch = { q: `φ = ${phi} and e = ${e}. Find d, so that e × d mod φ = 1 and 0 < d < φ.`, ans: String(d), how: `${e} × ${d} = ${e * d} = ${Math.floor(e * d / phi)} × ${phi} + 1` }; }
+          ch = cr.makeQ(TT.level('cr'));
           $('cr-q').textContent = ch.q; $('cr-r').textContent = ''; $('cr-a').value = ''; $('cr-t').textContent = 'Teacher: ' + ch.how;
         };
         $('cr-chk').onclick = () => {
           const r = $('cr-r'); if (!ch) { r.className = 'bad'; r.textContent = 'Press New question first.'; return; }
-          const ok = $('cr-a').value.trim().toUpperCase().replace(/\s+/g, '') === ch.ans;
+          const ok = cr.check(ch, $('cr-a').value);
           r.className = ok ? 'ok' : 'bad'; r.textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Work it step by step, then try again.';
         };
       };

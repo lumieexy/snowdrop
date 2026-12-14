@@ -34,4 +34,22 @@ F.eqs.forEach(q => {
 });
 // k = 0 for growth: y stays constant
 near(eq('ky').sol({ k: 0 }, 0, 3).y(5), 3);
+s = eq('ky').sol({ k: 0 }, 2, 3); assert.equal(s.text, 'y = 3'); assert.equal(eq('ky').gen({ k: 0 }), 'y = A');
+assert.equal(eq('ky').sol({ k: 0 }, 0, 1).text, 'y = 1');
+assert.ok(!/e\^\(0/.test(s.text + eq('ky').gen({ k: 0 }) + s.work.flat().join(' ')), 'k = 0 is simplified');
+// ---- Challenge: every level, no broken text, the stored answer (and its 3 s.f. form) passes the Check button's test
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const c = F.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity|—|= -|\d-|(^|[^\d.])1x/.test(c.q + c.how) && isFinite(c.ans), `level ${lvl}: ${c.q} | ${c.how}`);
+  assert.ok(F.accept(c, String(c.ans)) && F.accept(c, String(+c.ans.toPrecision(3)).replace('-', '−')), `level ${lvl} answer refused: ${c.q}`);
+  assert.ok(!F.accept(c, String(c.ans + Math.max(0.1, Math.abs(c.ans) * 0.02))), `level ${lvl} wrong answer accepted: ${c.q}`);
+}
+// Hard, worked by hand
+const H = F.hard;
+near(H.coolPredict(90, 25, 70, 5, 15).ans, 25 + 65 * (45 / 65) ** 3, 1e-9);            // e^(−5k) = 45/65, so e^(−15k) = (45/65)³
+near(H.coolTime(90, 25, 70, 5, 40).ans, 5 * Math.log(65 / 15) / Math.log(65 / 45), 1e-9);
+near(H.logisticHalf(1, 10, 1).ans, Math.log(9), 1e-12);                               // matches y = 10/(1 + 9e^(−x)) above
+near(H.subst(2, 1).ans, 3 / Math.E, 1e-12);                                           // y = x − 1 + 3e^(−x)
+assert.equal(H.sepXY(3, 4).ans, 5); assert.equal(H.sepXY(5, 12).ans, 13);
+assert.ok(F.accept({ ans: 46.568 }, '46.6') && !F.accept({ ans: 46.568 }, '47') && F.accept({ ans: 0.5, tol: 1e-6 }, '1/2'));
 console.log('slopefield ok');

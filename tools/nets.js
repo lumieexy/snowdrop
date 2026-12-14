@@ -101,6 +101,44 @@
     return out;
   };
 
+  // ---- Challenge: surface area from a net. lvl 1 Easy, 2 Medium, 3 Hard. { q, ans, tol, why, hint, kind, p }
+  const TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 6, 10], [4, 3, 5]];
+  const SAhint = 'Add the areas of every face of the net. Matching faces come in pairs.';
+  TT.netQ = {
+    make(lvl) {
+      if (lvl === 1) {
+        const s = TT.rint(1, 6), one = Math.random() < .4;
+        return one ? { kind: 'face', p: { s }, q: `A cube has sides of ${s} cm. What is the area of one square in its net, in cm²?`, ans: s * s, tol: 0, why: `${s} × ${s} = ${s * s} cm².`, hint: 'Each face is a square: side × side.' }
+          : { kind: 'cube', p: { s }, q: `A cube has sides of ${s} cm. Its net is 6 squares. What is the total surface area, in cm²?`, ans: 6 * s * s, tol: 0, why: `6 × ${s} × ${s} = ${6 * s * s} cm².`, hint: 'Find the area of one square, then multiply by 6.' };
+      }
+      if (lvl !== 3) {
+        const k = TT.pick(['cuboid', 'prism', 'pyramid']);
+        if (k === 'cuboid') { const l = TT.rint(3, 12), w = TT.rint(2, 9), h = TT.rint(2, 9), A = TT.netSA('cuboid', { l, w, h }).total;
+          return { kind: k, p: { l, w, h }, q: `A cuboid is ${l} cm by ${w} cm by ${h} cm. What is its total surface area, in cm²?`, ans: A, tol: 0, why: `2 × (${l}×${w} + ${l}×${h} + ${w}×${h}) = ${A} cm².`, hint: SAhint }; }
+        if (k === 'prism') { const [b, t] = TT.pick(TRIPLES), L = TT.rint(4, 12), A = r(TT.netSA('prism', { b, t, L }).total);
+          return { kind: k, p: { b, t, L }, q: `A triangular prism is ${L} cm long. Its ends are right-angled triangles with sides ${b} cm, ${t} cm and ${Math.hypot(b, t)} cm. What is its total surface area, in cm²?`, ans: A, tol: 1e-9, why: `2 triangles (2 × ½ × ${b} × ${t}) + 3 rectangles ((${b} + ${t} + ${Math.hypot(b, t)}) × ${L}) = ${A} cm².`, hint: 'Two triangle ends, plus three rectangles: each is one side of the triangle × the length.' }; }
+        const b = TT.rint(3, 10), l = TT.rint(Math.floor(b / 2) + 1, 12), A = TT.netSA('pyramid', { b, l }).total;
+        return { kind: k, p: { b, l }, q: `A square pyramid has a base of side ${b} cm. Each triangular face has a slant height of ${l} cm. What is its total surface area, in cm²?`, ans: A, tol: 1e-9, why: `${b} × ${b} + 4 × ½ × ${b} × ${l} = ${A} cm².`, hint: 'One square base plus four equal triangles (½ × base × slant height).' };
+      }
+      const kind = TT.pick(['cubeBack', 'cuboidBack', 'openBox', 'cylinder', 'prismBack']);
+      if (kind === 'cubeBack') { const s = TT.rint(3, 15);
+        return { kind, p: { A: 6 * s * s }, q: `The net of a cube has a total area of ${6 * s * s} cm². What is the length of one side, in cm?`, ans: s, tol: 0, why: `One face = ${6 * s * s} ÷ 6 = ${s * s} cm², so the side is √${s * s} = ${s} cm.`, hint: 'Divide by 6 to get one face, then find the square root.' }; }
+      if (kind === 'cuboidBack') { const l = TT.rint(4, 12), w = TT.rint(2, 9), h = TT.rint(2, 10), A = 2 * (l * w + l * h + w * h);
+        return { kind, p: { l, w, A }, q: `A cuboid has a length of ${l} cm and a breadth of ${w} cm. Its total surface area is ${A} cm². Find its height, in cm.`, ans: h, tol: 0,
+          why: `2(${l}×${w}) + 2(${l} + ${w}) × h = ${A}, so ${2 * (l + w)}h = ${A - 2 * l * w} and h = ${h} cm.`, hint: 'Take away the top and base, then the four sides make a strip of length 2(l + b) and height h.' }; }
+      if (kind === 'openBox') { const l = TT.rint(5, 20), w = TT.rint(4, 15), h = TT.rint(3, 12), A = l * w + 2 * l * h + 2 * w * h;
+        return { kind, p: { l, w, h }, q: `An open box (no lid) is ${l} cm long, ${w} cm wide and ${h} cm high. How much card is needed to make it, in cm²?`, ans: A, tol: 0,
+          why: `Base ${l}×${w} + 2 × ${l}×${h} + 2 × ${w}×${h} = ${A} cm².`, hint: 'There is no top, so only 5 faces: the base and four sides.' }; }
+      if (kind === 'cylinder') { const rr = TT.rint(2, 9), h = TT.rint(3, 15), closed = Math.random() < .5, A = closed ? 2 * PI * rr * rr + 2 * PI * rr * h : 2 * PI * rr * h;
+        return { kind, p: { r: rr, h, closed }, q: `A ${closed ? 'closed cylinder' : 'cylinder with no top or base (a tube)'} has radius ${rr} cm and height ${h} cm. Find its ${closed ? 'total' : 'curved'} surface area in cm², correct to 1 decimal place. (Use the π button.)`,
+          ans: r(A), tol: 0.05 + A * 0.0005 /* also accepts π ≈ 3.142 */, why: `${closed ? `2π × ${rr}² + ` : ''}2π × ${rr} × ${h} = ${A.toFixed(1)} cm².`, hint: 'The curved surface opens into a rectangle: circumference 2πr by height h.' + (closed ? ' Add the two circles, πr² each.' : '') }; }
+      const [b, t] = TT.pick(TRIPLES), c = Math.hypot(b, t), L = TT.rint(4, 15), A = b * t + (b + t + c) * L;
+      return { kind, p: { b, t, L, A }, q: `A triangular prism has right-angled triangle ends with sides ${b} cm, ${t} cm and ${c} cm. Its total surface area is ${A} cm². How long is the prism, in cm?`, ans: L, tol: 0,
+        why: `The two triangles make ${b * t} cm², so the rectangles make ${A - b * t} cm² = ${b + t + c} × length, giving ${L} cm.`, hint: 'Take away the two triangles; the three rectangles together are (perimeter of the triangle) × length.' };
+    },
+    isRight: (ch, s) => { s = String(s).trim().replace(/\s*cm²?$/, ''); return s !== '' && Number.isFinite(+s) && Math.abs(+s - ch.ans) <= (ch.tol || 1e-9); }
+  };
+
   TT.tools.nets = {
     name: 'Nets of solids', subject: 'Maths', level: 'P5–Sec 2',
     blurb: 'Watch a net fold up into a cube, cuboid, prism, pyramid or cylinder, then work out the surface area from the net.',
@@ -127,6 +165,10 @@
           <p class="nt-tot" id="nt-tot" aria-live="polite"></p>
           <div class="scroll"><table class="nt-tab"><thead><tr><th>Face from the net</th><th>Area</th></tr></thead><tbody id="nt-tb"></tbody></table></div>
           <p class="note" id="nt-n"></p>
+          <div class="card"><b>Challenge</b><p id="nt-q">Press New challenge.</p>
+            <label for="nt-a">Your answer</label><input id="nt-a" inputmode="decimal" autocomplete="off">
+            <div class="row"><button class="pri" id="nt-new">New challenge</button>${TT.levelSel('nt')}<button id="nt-chk">Check</button></div>
+            <p id="nt-r" aria-live="polite"></p></div>
         </div></div>`;
       const $ = id => el.querySelector('#' + id), G = $('nt-g'), svg = $('nt-s');
       const st = { solid: 'cuboid', d: {}, t: 0, yaw: -0.55, pitch: 0.62 };
@@ -207,6 +249,12 @@
       svg.onpointerdown = e => { drag = [e.clientX, e.clientY, st.yaw, st.pitch]; svg.setPointerCapture(e.pointerId); };
       svg.onpointermove = e => { if (!drag) return; st.yaw = drag[2] + (e.clientX - drag[0]) * 0.01; st.pitch = Math.max(0.15, Math.min(1.45, drag[3] + (e.clientY - drag[1]) * 0.006)); render(); };
       svg.onpointerup = svg.onpointercancel = () => drag = null;
+      let ch = null;
+      $('nt-new').onclick = () => { ch = TT.netQ.make(TT.level('nt')); $('nt-q').textContent = ch.q; $('nt-a').value = ''; $('nt-r').textContent = ''; };
+      $('nt-chk').onclick = () => {
+        if (!ch) return; const ok = TT.netQ.isRight(ch, $('nt-a').value);
+        $('nt-r').className = ok ? 'ok' : 'bad'; $('nt-r').textContent = ok ? 'Correct! ' + ch.why : 'Not yet. ' + ch.hint;
+      };
       choose('cuboid');
     }
   };

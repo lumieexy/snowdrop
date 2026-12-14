@@ -108,7 +108,52 @@
       }
     }
   };
-  TT.org = { G, ROWS, E, TESTS, route };
+  // Challenge {q, a, o, why}, multiple choice. 1 Easy: type of reaction. 2 Medium: product group of one step. 3 Hard: tests, intermediates, named products.
+  const nm = k => G[k][0], base = t => t.replace(/ \(.*\)$/, '').replace(/ in the side chain$/, '');
+  const an = n => (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n.toLowerCase();
+  const PAIRS = [];   // two-step routes, found once
+  const fill = (a, pool, n = 3) => [a, ...TT.shuffle([...new Set(pool)].filter(x => x !== a)).slice(0, n)];
+  const makeQ = lv => {
+    if (lv === 1) {
+      const e = TT.pick(E), a = base(e.type);
+      return { q: `${nm(e.from)} → ${nm(e.to).toLowerCase()} using ${e.reag} (${e.cond}). What type of reaction is this?`, a, o: fill(a, E.map(x => base(x.type))), why: `It is ${e.type}.${e.note ? ' Note: ' + e.note + '.' : ''}` };
+    }
+    if (lv === 2) {
+      const ok = E.filter(e => e.from !== 'ester' && E.filter(x => x.from === e.from && x.reag === e.reag && x.cond === e.cond).length === 1), e = TT.pick(ok), a = nm(e.to);
+      return { q: `${nm(e.from)} (e.g. ${G[e.from][1]}) is treated with ${e.reag}; conditions: ${e.cond}. Which group forms?`, a, o: fill(a, Object.keys(G).filter(k => k !== e.from).map(nm)), why: `${e.type}${e.note ? '; ' + e.note : ''}.` };
+    }
+    const k = TT.pick(['test', 'mid', 'named']);
+    if (k === 'test') {
+      const [q, a, w, why] = TT.pick([
+        ['Which test distinguishes ethanal from propanone?', 'Tollens’ reagent, warm', ['2,4-DNPH', 'Na₂CO₃(aq)', 'PCl₅ (solid)'], 'Ethanal gives a silver mirror; propanone is not oxidised. Both give an orange ppt. with 2,4-DNPH.'],
+        ['Which test distinguishes propan-2-ol from propan-1-ol?', 'alkaline I₂(aq), warm', ['PCl₅ (solid)', 'KMnO₄, H₂SO₄(aq), heat', 'Na₂CO₃(aq)'], 'Only propan-2-ol has CH₃CH(OH)–, giving yellow CHI₃. Both alcohols give HCl fumes with PCl₅ and both decolourise hot KMnO₄.'],
+        ['Which test distinguishes phenol from ethanoic acid?', 'Na₂CO₃(aq)', ['PCl₅ (solid)', 'NaOH(aq)', '2,4-DNPH'], 'Only the carboxylic acid is strong enough to release CO₂; both react with NaOH and with PCl₅.'],
+        ['Which test distinguishes benzene from methylbenzene?', 'KMnO₄, H₂SO₄(aq), heat', ['Br₂(aq)', '2,4-DNPH', 'Na₂CO₃(aq)'], 'The methyl side chain is oxidised to –COOH and purple KMnO₄ decolourises; benzene does not react. Neither decolourises Br₂(aq).'],
+        ['Which test distinguishes cyclohexene from cyclohexane?', 'Br₂(aq)', ['2,4-DNPH', 'Na₂CO₃(aq)', 'Tollens’ reagent, warm'], 'The alkene decolourises orange bromine water by electrophilic addition.'],
+        ['Which test distinguishes 1-chlorobutane from 1-bromobutane?', 'heat with NaOH(aq), add dilute HNO₃, then AgNO₃(aq)', ['Br₂(aq)', '2,4-DNPH', 'Na₂CO₃(aq)'], 'Chloride gives a white ppt.; bromide gives a cream ppt.'],
+        ['Which test distinguishes ethanal from benzaldehyde?', 'Fehling’s solution, warm', ['Tollens’ reagent, warm', '2,4-DNPH', 'Br₂(aq)'], 'Fehling’s gives a red-brown ppt. with aliphatic aldehydes only; both aldehydes give a silver mirror with Tollens’.'],
+        ['Which test distinguishes ethanoyl chloride from chloroethane?', 'add water, then AgNO₃(aq) at room temperature', ['2,4-DNPH', 'Br₂(aq)', 'Tollens’ reagent, warm'], 'The acyl chloride is hydrolysed at once (steamy fumes, immediate white AgCl); chloroethane needs heating with NaOH first.']]);
+      return { q, a, o: [a, ...w], why };
+    }
+    if (k === 'mid') {
+      if (!PAIRS.length) for (const f of Object.keys(G)) for (const t of Object.keys(G)) { const r = route(f, t); if (r && r.length === 2) PAIRS.push([f, t, r]); }
+      const pairs = PAIRS;
+      const [f, t, r] = TT.pick(pairs), mid = r[0].to, can = g => E.some(e => e.from === f && e.to === g) && E.some(e => e.from === g && e.to === t);
+      return { q: `A two-step synthesis turns ${an(nm(f))} into ${an(nm(t))}. Step 1 uses ${r[0].reag} (${r[0].cond}); step 2 uses ${r[1].reag} (${r[1].cond}). What is the intermediate?`,
+        a: nm(mid), o: fill(nm(mid), Object.keys(G).filter(g => g !== mid && g !== f && g !== t && !can(g)).map(nm)), why: `Step 1 is ${r[0].type}, giving ${an(nm(mid))}; step 2 is ${r[1].type}.` };
+    }
+    const [q, a, w, why] = TT.pick([
+      ['Propene reacts with HBr(g). What is the major product?', '2-bromopropane', ['1-bromopropane', '1,2-dibromopropane', 'propan-2-ol'], 'Markovnikov: H adds to the carbon that already has more H, via the more stable secondary carbocation.'],
+      ['2-methylpropan-2-ol is heated with acidified K₂Cr₂O₇. What is seen?', 'the solution stays orange', ['the solution turns green', 'a silver mirror forms', 'white fumes form'], 'It is a tertiary alcohol, so it is not oxidised.'],
+      ['But-2-ene, CH₃CH=CHCH₃, is heated with acidified KMnO₄. What forms?', 'ethanoic acid', ['butanoic acid', 'propanone', 'butane-2,3-diol'], 'Oxidative cleavage: each =CHCH₃ end becomes CH₃COOH.'],
+      ['Ethanal reacts with HCN and a trace of KCN. What forms?', '2-hydroxypropanenitrile', ['ethanenitrile', '2-hydroxyethanenitrile', 'propanenitrile'], 'Nucleophilic addition of CN⁻ adds one carbon: CH₃CH(OH)CN.'],
+      ['Bromoethane is heated with KCN in ethanol. What forms?', 'propanenitrile', ['ethanenitrile', 'ethylamine', 'ethanol'], 'Nucleophilic substitution by CN⁻ adds one carbon: CH₃CH₂CN.'],
+      ['Methylbenzene reacts with Cl₂ in UV light. What forms?', '(chloromethyl)benzene', ['2-chloromethylbenzene and 4-chloromethylbenzene', 'chlorobenzene', 'benzoic acid'], 'Free-radical substitution happens in the side chain; with AlCl₃ instead, the ring would be substituted.'],
+      ['Methyl propanoate is heated under reflux with NaOH(aq). What forms?', 'sodium propanoate and methanol', ['propanoic acid and methanol', 'sodium methanoate and propan-1-ol', 'propan-1-ol and methanol'], 'Alkaline hydrolysis gives the carboxylate salt; acidify afterwards to get the acid.'],
+      ['Which of these gives a pale yellow ppt. with warm alkaline I₂(aq)?', 'ethanol', ['methanol', 'propan-1-ol', 'propanal'], 'Only ethanol has the CH₃CH(OH)– group needed for the iodoform test.']]);
+    return { q, a, o: [a, ...w], why };
+  };
+  TT.org = { G, ROWS, E, TESTS, route, makeQ };
 
   TT.tools.organic = {
     name: 'Organic reaction map', subject: 'Chemistry', level: 'JC1–2',
@@ -130,7 +175,8 @@
         <p class="note" id="og-hint" aria-live="polite"></p>
         <div class="og-map" id="og-map">${ROWS.map(([h, ids]) => `<div class="og-row"><b>${h}</b><div>${ids.map(k => `<button data-g="${k}">${G[k][0]}</button>`).join('')}</div></div>`).join('')}</div>
       </div>
-      <div class="panel" id="og-out" aria-live="polite"></div></div>`;
+      <div class="panel" id="og-out" aria-live="polite"></div></div>
+      <div class="card"><b>Challenge</b><p id="og-q">Press New challenge.</p><div class="row" id="og-o"></div><div class="row"><button class="pri" id="og-new">New challenge</button>${TT.levelSel('og')}</div><p id="og-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id);
       const name = k => G[k][0];
       const show = () => {
@@ -166,6 +212,11 @@
         if (s.mode === 'test') s.g = k; else if (s.pick === 'a') { s.a = k; s.pick = 'b'; } else { s.b = k; s.pick = 'a'; }
         show();
       });
+      $('og-new').onclick = () => {
+        const Q = makeQ(TT.level('og')); $('og-q').textContent = Q.q; $('og-r').textContent = '';
+        $('og-o').innerHTML = TT.shuffle(Q.o).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('og-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === Q.a; $('og-r').textContent = (ok ? 'Correct! ' : `No: ${Q.a}. `) + Q.why; $('og-r').className = ok ? 'ok' : 'bad'; });
+      };
       show();
     }
   };

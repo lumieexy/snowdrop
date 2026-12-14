@@ -9,6 +9,40 @@
   TT.efficiency = (useful, total) => useful / total * 100;
   TT.kwh = (watts, hours) => watts / 1000 * hours;
   TT.elecCost = (watts, hoursPerDay, days, tariff) => TT.kwh(watts, hoursPerDay * days) * tariff;
+  // Energy challenge at level 1 Easy, 2 Medium, 3 Hard: {q, a, tol, label, work}. g = 10 N/kg.
+  const e2 = x => +(+x).toFixed(2);
+  TT.energyQ = lv => {
+    if (lv === 1) {
+      const m = TT.pick([1, 2, 5, 10]), h = TT.pick([2, 5, 10, 20]);
+      return { q: `A ${m} kg ball is held ${h} m above the ground. How much gravitational potential energy does it have? Use GPE = mgh with g = 10 N/kg.`, a: TT.gpe(m, h), tol: 0.01, label: 'Energy (J)', work: `GPE = ${m} × 10 × ${h} = ${TT.gpe(m, h)} J.` };
+    }
+    if (lv === 3) {
+      const kind = TT.rint(0, 3);
+      if (kind === 0) { // roller coaster: moving at the top, find the speed lower down
+        const u = TT.pick([3, 4, 6, 8]), h1 = TT.pick([25, 30, 40]), h2 = TT.pick([5, 8, 12, 15]), v = Math.sqrt(u * u + 2 * 10 * (h1 - h2));
+        return { q: `A roller-coaster car passes the top of a hill ${h1} m high at ${u} m/s. Ignoring friction, how fast is it moving when it reaches a point ${h2} m above the ground? Give your answer to 1 d.p. (g = 10 N/kg)`, a: v, tol: 0.06, label: 'Speed (m/s)',
+          work: `½mv² = ½mu² + mg(h₁ − h₂), so v² = ${u}² + 2 × 10 × ${h1 - h2} = ${u * u + 20 * (h1 - h2)}, v = ${v.toFixed(1)} m/s. The mass cancels.` };
+      }
+      if (kind === 1) { // energy lost to friction
+        const m = TT.pick([40, 50, 60, 75]), h = TT.pick([15, 20, 30]), v = TT.pick([12, 14, 16].filter(v => v * v < 20 * h)), lost = TT.gpe(m, h) - TT.ke(m, v);
+        return { q: `A ${m} kg skier starts from rest and slides down a slope, dropping a vertical height of ${h} m. At the bottom her speed is ${v} m/s. How much energy was converted to thermal energy by friction and air resistance? (g = 10 N/kg)`, a: lost, tol: 0.5, label: 'Energy (J)',
+          work: `GPE lost = ${m} × 10 × ${h} = ${TT.gpe(m, h)} J. KE gained = ½ × ${m} × ${v}² = ${TT.ke(m, v)} J. Lost = ${TT.gpe(m, h)} − ${TT.ke(m, v)} = ${lost} J.` };
+      }
+      if (kind === 2) { // efficiency of a motor lifting a load
+        const m = TT.pick([20, 25, 40, 60]), h = TT.pick([3, 4.5, 6, 8]), t = TT.pick([5, 6, 8, 12]), P = TT.pick([600, 750, 900, 1200]), eff = TT.efficiency(TT.gpe(m, h), P * t);
+        if (eff >= 100) return TT.energyQ(3);
+        return { q: `An electric motor rated ${P} W lifts a ${m} kg load through ${h} m in ${t} s. What is its efficiency? Give your answer to 1 d.p. (g = 10 N/kg)`, a: eff, tol: 0.06, label: 'Efficiency (%)',
+          work: `Useful output = mgh = ${m} × 10 × ${h} = ${TT.gpe(m, h)} J. Input = Pt = ${P} × ${t} = ${P * t} J. Efficiency = ${TT.gpe(m, h)} ÷ ${P * t} × 100 = ${eff.toFixed(1)}%.` };
+      }
+      // thrown upwards: how high?
+      const v = TT.pick([7, 9, 12, 15, 18]), h = v * v / 20;
+      return { q: `A ball is thrown straight up at ${v} m/s. Ignoring air resistance, how high above the launch point does it rise? Give your answer to 2 d.p. (g = 10 N/kg)`, a: h, tol: 0.006, label: 'Height (m)',
+        work: `At the top all the KE has become GPE: ½mv² = mgh, so h = v² ÷ 2g = ${v * v} ÷ 20 = ${e2(h)} m.` };
+    }
+    const h = TT.pick([5, 20, 45, 80, 1.25, 11.25]), m = TT.pick([2, 5, 10, 50]), v = TT.speedFromDrop(h);
+    return { q: `A ${m} kg ball is dropped from ${h} m. Ignoring air resistance, how fast is it going just before it hits the ground? (g = 10 N/kg)`, a: v, tol: 0.05, label: 'Speed (m/s)', work: `${+v.toFixed(1)} m/s. mgh = ½mv², so the mass cancels.` };
+  };
+  TT.energyQ.check = (q, s) => Math.abs(parseFloat(s) - q.a) < q.tol;
 
   TT.tools.energy = {
     name: 'Energy lab', subject: 'Physics', level: 'Sec 1–4',
@@ -63,7 +97,7 @@
         const reset = () => { x = 0.01; dir = 1; dist = 0; };
         body.innerHTML = `<div class="split"><svg id="en-s" class="en-svg" viewBox="0 0 520 300" role="img" aria-label="Roller coaster with energy bars"></svg>
           <div class="panel">${sl(s, 'm', 'Mass of car', 100, 1000, 50, 'kg')}${sl(s, 'fr', 'Friction force', 0, 200, 10, 'N')}${playBtn()}<ul class="facts" id="en-w" aria-live="polite"></ul>
-          <div class="card"><b>Challenge</b><p id="en-q">Press New challenge.</p><label for="en-a">Speed (m/s)</label><input id="en-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="en-new">New challenge</button><button id="en-chk">Check</button></div><p id="en-rs" aria-live="polite"></p></div></div></div>`;
+          <div class="card"><b>Challenge</b><p id="en-q">Press New challenge.</p><label for="en-a" id="en-al">Speed (m/s)</label><input id="en-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="en-new">New challenge</button>${TT.levelSel('en')}<button id="en-chk">Check</button></div><p id="en-rs" aria-live="polite"></p></div></div></div>`;
         const X = q => 10 + q * 3.2, Y = q => 280 - q * 10;
         let track = ''; for (let q = 0; q <= 100; q += 0.5) track += (q ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(y(q)).toFixed(1);
         const E0 = () => TT.gpe(s.m, y(0));
@@ -90,8 +124,8 @@
           }
           draw();
         });
-        $('en-new').onclick = () => { const h = TT.pick([5, 20, 45, 80, 1.25, 11.25]), m = TT.pick([2, 5, 10, 50]); ch = TT.speedFromDrop(h); $('en-q').textContent = `A ${m} kg ball is dropped from ${h} m. Ignoring air resistance, how fast is it going just before it hits the ground? (g = 10 N/kg)`; $('en-rs').textContent = ''; $('en-a').value = ''; };
-        $('en-chk').onclick = () => { if (ch == null) return; const ok = Math.abs(parseFloat($('en-a').value) - ch) < 0.05; $('en-rs').className = ok ? 'ok' : 'bad'; $('en-rs').textContent = ok ? `Correct: ${f1(ch)} m/s. mgh = ½mv², so the mass cancels.` : 'Not yet. Set GPE lost = KE gained: mgh = ½mv², so v = √(2gh).'; };
+        $('en-new').onclick = () => { ch = TT.energyQ(TT.level('en')); $('en-q').textContent = ch.q; $('en-al').textContent = ch.label; $('en-rs').textContent = ''; $('en-a').value = ''; };
+        $('en-chk').onclick = () => { if (ch == null) return; const ok = TT.energyQ.check(ch, $('en-a').value); $('en-rs').className = ok ? 'ok' : 'bad'; $('en-rs').textContent = ok ? `Correct: ${ch.work}` : 'Not yet. Energy is conserved: GPE = mgh, KE = ½mv², and any energy "lost" goes to thermal energy. Efficiency = useful output ÷ total input × 100%.'; };
         draw();
       };
 

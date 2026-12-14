@@ -218,6 +218,134 @@
   // ---- 5. Haber process ----
   cr.haber = { eq: 'N₂(g) + 3H₂(g) ⇌ 2NH₃(g)', temp: 'about 450 °C', pressure: 'about 200–250 atm', catalyst: 'finely divided iron' };
 
+  // ===== Challenge questions: cr.makeQ(tab, lv) → {q, opts, a, why}; level 2 is each tab's original question =====
+  const mcOpts = (a, pool, n = 4) => [a, ...TT.shuffle(pool.filter(x => x !== a)).slice(0, n - 1)];
+  cr.PRESETS = [['KMnO4', 'Mn'], ['Cr2O7^2-', 'Cr'], ['SO4^2-', 'S'], ['NH4^+', 'N'], ['Fe3O4', 'Fe'], ['H2O2', 'O'], ['NaH', 'H'], ['NO3^-', 'N'], ['SO2', 'S'], ['Fe2(SO4)3', 'Fe'], ['ClO3^-', 'Cl'], ['S2O3^2-', 'S']];
+  const OS = ['+1', '+2', '+3', '+4', '+5', '+6', '+7', '0', '−1', '−2', '−3'];
+  cr.haberQS = [
+    ['What is the catalyst in the Haber process?', 'Iron', ['Iron', 'Platinum', 'Nickel', 'Vanadium(V) oxide'], 'Finely divided iron speeds up the reaction. Vanadium(V) oxide is the catalyst for making sulfuric acid, not ammonia.'],
+    ['What temperature is used?', 'About 450 °C', ['About 450 °C', 'About 100 °C', 'About 1000 °C', 'Room temperature'], 'About 450 °C gives a fast enough rate while still producing a reasonable amount of ammonia.'],
+    ['What pressure is used?', 'About 200–250 atm', ['About 200–250 atm', '1 atm', 'About 20 atm', 'About 2000 atm'], 'A high pressure of about 200–250 atm is used; much higher pressures would be too costly and dangerous.'],
+    ['Where does the nitrogen come from?', 'The air', ['The air', 'Natural gas', 'Water', 'Ammonia'], 'Nitrogen is obtained from the air (by fractional distillation of liquid air); hydrogen comes from natural gas or cracking.'],
+    ['What happens to the unreacted nitrogen and hydrogen?', 'They are recycled', ['They are recycled', 'They are released into the air', 'They are burned', 'They are dissolved in water'], 'The reaction is reversible, so the gases that did not react are recycled over the catalyst again.'],
+    ['In what ratio are nitrogen and hydrogen mixed (by volume)?', '1 : 3', ['1 : 3', '1 : 1', '3 : 1', '2 : 3'], `From the equation ${cr.haber.eq}: 1 volume of N₂ reacts with 3 volumes of H₂.`],
+  ];
+  const solPool = () => { const p = []; for (const x in cr.cations) for (const y in cr.anions) { const S = cr.soluble(x, y); if (S.s === 'soluble' || S.s === 'insoluble') p.push([x, y, S]); } return p; };
+  const DM = ['Mg', 'Zn', 'Fe', 'Pb', 'Cu', 'Ag'], EM = ['K', 'Na', 'Ca', 'Mg', 'Al', 'Zn', 'Fe', 'Pb', 'Cu', 'Ag', 'Au'];
+  const Q = (q, a, opts, why) => ({ q, a, opts, why });
+  cr.makeQ = (tab, lv) => {
+    if (tab === 'sol') {
+      const pool = solPool();
+      if (lv === 1) { const [, , S] = TT.pick(pool.filter(([x, y]) => ALWAYS.includes(x) || y === 'NO3-' || (y === 'CO32-' && x !== 'Na+'))); return Q(`Is ${S.name}, ${SUB(S.formula)}, soluble or insoluble in water?`, cap(S.s), ['Soluble', 'Insoluble'], S.rule); }
+      if (lv === 2) {
+        const [x, y, S] = TT.pick(pool), M = cr.prep(x, y);
+        if (M.method && Math.random() < .5) return Q(`Which method would you use to prepare ${S.name}, ${SUB(S.formula)}?`, cr.methods[M.method], Object.values(cr.methods), M.how);
+        return Q(`Is ${S.name}, ${SUB(S.formula)}, soluble or insoluble in water?`, cap(S.s), ['Soluble', 'Insoluble'], S.rule);
+      }
+      const k = TT.pick(['ppt', 'odd', 'reag']);
+      if (k === 'ppt') {
+        const x = TT.pick(Object.keys(cr.cations).filter(c => !ALWAYS.includes(c))), y = TT.pick(['Cl-', 'SO42-', 'CO32-', 'OH-'].filter(a => { const s2 = cr.soluble(x, a).s; return s2 === 'soluble' || s2 === 'insoluble'; })), S = cr.soluble(x, y);
+        const a = S.s === 'insoluble' ? `a precipitate of ${S.name}` : 'no precipitate', others = ['Cl-', 'SO42-', 'CO32-', 'OH-'].filter(z => z !== y).map(z => `a precipitate of ${cr.cations[x][1]} ${cr.anions[z][1]}`);
+        return Q(`Aqueous ${cr.cations[x][1]} nitrate is mixed with aqueous sodium ${cr.anions[y][1]}. What forms?`, a, [...new Set([a, 'no precipitate', 'a precipitate of sodium nitrate', ...others])].slice(0, 4), `${S.rule} Sodium nitrate stays in solution (all nitrates are soluble).`);
+      }
+      if (k === 'odd') {
+        const want = TT.rint(0, 1) ? 'insoluble' : 'soluble', one = TT.pick(pool.filter(([, , S]) => S.s === want)), rest = TT.shuffle(pool.filter(([, , S]) => S.s !== want)).slice(0, 3), f = ([, , S]) => `${S.name} (${SUB(S.formula)})`;
+        return Q(`Which one of these salts is ${want} in water?`, f(one), [f(one), ...rest.map(f)], one[2].rule);
+      }
+      const [x, y] = TT.pick([['Ba2+', 'SO42-'], ['Ag+', 'Cl-'], ['Pb2+', 'SO42-'], ['Ca2+', 'CO32-'], ['Pb2+', 'Cl-'], ['Cu2+', 'CO32-'], ['Zn2+', 'CO32-']]), S = cr.soluble(x, y), C = cr.cations[x][1], A = cr.anions[y][1];
+      const acid = { 'SO42-': 'dilute sulfuric acid', 'Cl-': 'dilute hydrochloric acid', 'CO32-': 'carbonic acid' }[y];
+      return Q(`${cap(S.name)} is insoluble. Which pair of solutions would you mix to prepare it?`, `aqueous ${C} nitrate and aqueous sodium ${A}`,
+        [`aqueous ${C} nitrate and aqueous sodium ${A}`, `solid ${C} oxide and ${acid}`, `aqueous sodium nitrate and aqueous ${C} ${A}`, `${C} metal and water`], `Precipitation: both reactants must be soluble (${C} nitrate and sodium ${A} are), and the product must be insoluble. Filter, wash and dry the precipitate.`);
+    }
+    if (tab === 'react') {
+      if (lv === 1) { const [a, b] = TT.shuffle(EM).slice(0, 2), hi = cr.series.indexOf(a) < cr.series.indexOf(b) ? a : b; return Q(`Which is more reactive: ${cr.metals[a][0]} or ${cr.metals[b][0]}?`, cap(cr.metals[hi][0]), [cap(cr.metals[a][0]), cap(cr.metals[b][0])], `${cap(cr.metals[hi][0])} is higher in the reactivity series.`); }
+      if (lv === 2) {
+        if (Math.random() < .55) {
+          const [a, b] = TT.shuffle(DM), yes = cr.displaces(a, b);
+          return Q(`A strip of ${cr.metals[a][0]} is put into ${cr.saltOf[b] || cr.metals[b][0] + ' salt'} solution. Will ${cr.metals[a][0]} displace ${cr.metals[b][0]}?`, yes ? 'Yes' : 'No', ['Yes', 'No'],
+            `${cap(cr.metals[a][0])} is ${yes ? 'above' : 'below'} ${cr.metals[b][0]} in the reactivity series${yes ? ': ' + cr.displaceEq(a, b) : ', so there is no reaction'}.`);
+        }
+        const m = TT.pick(EM), ex = cr.extraction(m);
+        return Q(`How is ${cr.metals[m][0]} obtained from its ore?`, cr.extractText[ex], Object.values(cr.extractText),
+          ex === 'electrolysis' ? `${cap(cr.metals[m][0])} is above carbon, so carbon cannot remove the oxygen: ${cr.metals[m][4]}.` : ex === 'carbon' ? `${cap(cr.metals[m][0])} is below carbon, so carbon can reduce its oxide: ${cr.metals[m][4]}.` : `${cap(cr.metals[m][0])} is so unreactive that it is found uncombined.`);
+      }
+      const k = TT.pick(['eq', 'order', 'why']);
+      if (k === 'eq') {
+        const [a, b] = TT.pick([['Al', 'Cu'], ['Mg', 'Ag'], ['Zn', 'Ag'], ['Al', 'Fe'], ['Fe', 'Ag'], ['Al', 'Pb'], ['Cu', 'Ag']]), right = cr.displaceEq(a, b), qa = cr.ionCharge[a], qb = cr.ionCharge[b];
+        const w = [`${a} + ${ionL(b)} → ${ionL(a)} + ${b}`, cr.displaceEq(b, a), `${qa}${a} + ${qb}${ionL(b)} → ${qa}${ionL(a)} + ${qb}${b}`].filter(x => x !== right);
+        return Q(`Which is the balanced ionic equation for ${cr.metals[a][0]} displacing ${cr.metals[b][0]} from a solution of its ions?`, right, [...new Set([right, ...w, `${a} + ${b} → ${ionL(a)} + ${ionL(b)}`])].slice(0, 4), `${cap(cr.metals[a][0])} forms ${ionL(a)}; balance the charge: ${right}.`);
+      }
+      if (k === 'order') {
+        const [P, Q2, R] = ['P', 'Q', 'R'], perm = TT.shuffle([P, Q2, R]), [hi, mid, lo] = perm;
+        const a = `${hi} > ${mid} > ${lo}`, all = [[P, Q2, R], [P, R, Q2], [Q2, P, R], [Q2, R, P], [R, P, Q2], [R, Q2, P]].map(x => x.join(' > '));
+        return Q(`Metal ${hi} displaces ${mid} from a solution of ${mid}'s nitrate. Metal ${mid} displaces ${lo} from a solution of ${lo}'s nitrate. Order the metals from most to least reactive.`, a, [a, ...TT.shuffle(all.filter(x => x !== a)).slice(0, 3)],
+          `A metal only displaces a less reactive one, so ${hi} is above ${mid}, and ${mid} is above ${lo}.`);
+      }
+      return TT.pick([Q('Why can aluminium not be extracted by heating its oxide with carbon?', 'aluminium is more reactive than carbon', ['aluminium is more reactive than carbon', 'aluminium oxide melts too easily', 'carbon is more reactive than aluminium', 'aluminium is found uncombined'], 'Carbon can only remove oxygen from metals below it in the series.'),
+        Q('Hydrogen is passed over heated copper(II) oxide and over heated magnesium oxide. Which oxide is reduced?', 'copper(II) oxide only', ['copper(II) oxide only', 'magnesium oxide only', 'both', 'neither'], 'Hydrogen is above copper but below magnesium in the series, so it only takes oxygen from copper(II) oxide.'),
+        Q('Why does aluminium appear unreactive with water and dilute acids at first?', 'it is covered by a protective layer of aluminium oxide', ['it is covered by a protective layer of aluminium oxide', 'it is below hydrogen in the series', 'it is a transition metal', 'it is less reactive than iron'], 'The oxide layer stops reaction even though aluminium is high in the series.'),
+        Q('Zinc blocks are bolted to a steel ship hull. Why?', 'zinc is more reactive, so it corrodes instead of the iron', ['zinc is more reactive, so it corrodes instead of the iron', 'zinc is less reactive than iron', 'zinc makes the steel harder', 'zinc keeps water out like paint'], 'Sacrificial protection: the more reactive metal is oxidised first.')]);
+    }
+    if (tab === 'redox') {
+      if (lv === 1) {
+        if (TT.rint(0, 1)) { const [f, e] = TT.pick([['MgO', 'Mg'], ['NaCl', 'Cl'], ['CuO', 'Cu'], ['O2', 'O'], ['H2O', 'H'], ['Fe2O3', 'Fe'], ['CaCl2', 'Ca'], ['Zn', 'Zn']]), r = cr.oxidationState(f, e);
+          return Q(`What is the oxidation state of ${e} in ${cr.pretty(f)}?`, r.text, mcOpts(r.text, OS), r.steps.at(-1).replace(/\.?$/, '.')); }
+        return TT.pick([Q('Oxidation is…', 'loss of electrons', ['loss of electrons', 'gain of electrons', 'loss of oxygen', 'gain of hydrogen'], 'OIL RIG: Oxidation Is Loss, Reduction Is Gain (of electrons).'),
+          Q('Reduction is…', 'gain of electrons', ['loss of electrons', 'gain of electrons', 'gain of oxygen', 'loss of hydrogen'], 'OIL RIG: Reduction Is Gain of electrons.'),
+          Q('When a substance is oxidised, its oxidation state…', 'increases', ['increases', 'decreases', 'stays the same'], 'Losing electrons makes the oxidation state go up.')]);
+      }
+      if (lv === 2) {
+        if (Math.random() < .5) { const [f, e] = TT.pick(cr.PRESETS), r = cr.oxidationState(f, e); return Q(`What is the oxidation state of ${e} in ${cr.pretty(f)}?`, r.text, mcOpts(r.text, OS), r.steps.at(-1).replace(/\.?$/, '.')); }
+        const R0 = TT.pick(cr.reactions), ch = cr.redox(R0), kind = TT.pick(['oxidised', 'reduced', 'oxidising agent', 'reducing agent']);
+        const want = kind === 'oxidised' || kind === 'reducing agent' ? 'oxidised' : 'reduced', c = ch.find(x => x.change === want);
+        return Q(`In ${R0.eq}, which species is ${kind === 'oxidised' || kind === 'reduced' ? 'being ' + kind : 'the ' + kind}?`, cr.pretty(c.from), R0.sp.map(cr.pretty),
+          `${c.el} goes from ${c.a} to ${c.b}, so ${cr.pretty(c.from)} is ${want}${kind.includes('agent') ? ` and acts as the ${kind}` : ''}.`);
+      }
+      if (TT.rint(0, 1)) { const [f, e] = TT.pick([['K2Cr2O7', 'Cr'], ['NaClO', 'Cl'], ['KIO3', 'I'], ['N2O4', 'N'], ['H2SO3', 'S'], ['Na2S2O3', 'S'], ['ClO4^-', 'Cl'], ['NO2^-', 'N'], ['VO2^+', 'V'], ['MnO4^2-', 'Mn'], ['NH2OH', 'N'], ['CrO4^2-', 'Cr']]), r = cr.oxidationState(f, e);
+        return Q(`What is the oxidation state of ${e} in ${cr.pretty(f)}?`, r.text, mcOpts(r.text, OS), r.steps.map(s => s.replace(/\.?$/, '.')).join(' ')); }
+      const R0 = TT.pick(cr.reactions), c = TT.pick(cr.redox(R0)), d = cr.oxidationState(c.to, c.el).value - cr.oxidationState(c.from, c.el).value, a = `${d > 0 ? 'increases' : 'decreases'} by ${Math.abs(d)}`;
+      return Q(`In ${R0.eq}, how does the oxidation state of ${c.el} change (from ${cr.pretty(c.from)} to ${cr.pretty(c.to)})?`, a, [...new Set([a, `${d > 0 ? 'decreases' : 'increases'} by ${Math.abs(d)}`, `${d > 0 ? 'increases' : 'decreases'} by ${Math.abs(d) + 1}`, `${d > 0 ? 'increases' : 'decreases'} by ${Math.abs(d) === 1 ? 2 : Math.abs(d) - 1}`])],
+        `${c.el}: ${c.a} → ${c.b}, so it is ${c.change}.`);
+    }
+    if (tab === 'qa') {
+      if (lv === 1) { const k = TT.pick(cr.qaGases), r = cr.testResult(k, 'test'); return Q(`Which gas gives this result? ${r.obs}`, cr.qaLabel[k], mcOpts(cr.qaLabel[k], cr.qaGases.map(x => cr.qaLabel[x])), `That is the test for ${cr.qaLabel[k]}: ${r.how}`); }
+      if (lv === 2) {
+        const kind = TT.pick(['cat', 'cat', 'an', 'gas']);
+        if (kind === 'cat') { const k = TT.pick(cr.qaCations), a = cr.testResult(k, 'NaOH').see, b = cr.testResult(k, 'NH3').see;
+          return Q(`Identify the unknown cation. With aqueous sodium hydroxide: ${a} With aqueous ammonia: ${b}`, cr.qaLabel[k], mcOpts(cr.qaLabel[k], cr.qaCations.map(x => cr.qaLabel[x])), `${cr.qaLabel[k]}: NaOH(aq): ${cr.testResult(k, 'NaOH').obs} NH₃(aq): ${cr.testResult(k, 'NH3').obs}`); }
+        if (kind === 'an') { const k = TT.pick(cr.qaAnions), r = cr.testResult(k, 'test'); return Q(`Identify the unknown anion. ${r.how} Result: ${r.see}.`, cr.qaLabel[k], mcOpts(cr.qaLabel[k], cr.qaAnions.map(x => cr.qaLabel[x])), `${cr.qaLabel[k]}: ${r.obs}`); }
+        const k = TT.pick(cr.qaGases), r = cr.testResult(k, 'test');
+        return Q(`Identify the gas. ${r.how} ${r.obs}`, cr.qaLabel[k], mcOpts(cr.qaLabel[k], cr.qaGases.map(x => cr.qaLabel[x])), `That is the test for ${cr.qaLabel[k]}.`);
+      }
+      if (TT.rint(0, 1)) {
+        const NAME = { 'Ca2+': 'calcium', 'Cu2+': 'copper(II)', 'Fe2+': 'iron(II)', 'Fe3+': 'iron(III)', 'Zn2+': 'zinc', 'Al3+': 'aluminium', 'Cl-': 'chloride', 'I-': 'iodide', 'SO42-': 'sulfate', 'NO3-': 'nitrate' };
+        const noI = (x, y) => y === 'I-' && (x === 'Cu2+' || x === 'Fe3+'); // Cu²⁺ and Fe³⁺ oxidise I⁻: copper(II)/iron(III) iodide do not exist
+        const c = TT.pick(['Cu2+', 'Fe2+', 'Fe3+', 'Zn2+', 'Al3+', 'Ca2+']), an = TT.pick(['Cl-', 'I-', 'SO42-'].filter(z => !noI(c, z))), ra = cr.testResult(an, 'test'), nm = (x, y) => `${NAME[x]} ${NAME[y]}`;
+        const a = nm(c, an), wrong = [nm(c, TT.pick(['Cl-', 'I-', 'SO42-'].filter(z => z !== an && !noI(c, z)))), ...cr.qaCations.filter(z => z !== c && NAME[z] && !noI(z, an) && cr.testResult(z, 'NaOH').obs !== cr.testResult(c, 'NaOH').obs).map(z => nm(z, an))];
+        return Q(`A salt solution gives these results. Aqueous sodium hydroxide: ${cr.testResult(c, 'NaOH').see} ${ra.how} Result: ${ra.see}. What is the salt?`, a, [a, ...TT.shuffle(wrong).slice(0, 3)], `Cation ${cr.qaLabel[c]} from the NaOH test; anion ${cr.qaLabel[an]}: ${ra.obs}`);
+      }
+      return TT.pick([Q('Which reagent, added until in excess, distinguishes Zn²⁺ from Al³⁺?', 'aqueous ammonia', ['aqueous ammonia', 'aqueous sodium hydroxide', 'dilute nitric acid', 'aqueous silver nitrate'], 'Both give white precipitates that dissolve in excess NaOH, but only the zinc precipitate dissolves in excess NH₃.'),
+        Q('Which reagent distinguishes Fe²⁺ from Fe³⁺?', 'aqueous sodium hydroxide', ['aqueous sodium hydroxide', 'acidified barium nitrate', 'dilute hydrochloric acid', 'acidified silver nitrate'], 'NaOH gives a green ppt. with Fe²⁺ and a red-brown ppt. with Fe³⁺.'),
+        Q('Which reagent distinguishes Cl⁻ from I⁻?', 'acidified silver nitrate', ['acidified silver nitrate', 'acidified barium nitrate', 'aqueous sodium hydroxide', 'limewater'], 'Silver chloride is white; silver iodide is yellow.'),
+        Q('Which reagent distinguishes CO₃²⁻ from SO₄²⁻?', 'dilute hydrochloric acid', ['dilute hydrochloric acid', 'aqueous sodium hydroxide', 'aqueous ammonia', 'damp red litmus paper'], 'Carbonates fizz with acid, giving CO₂; sulfates do not.'),
+        Q('Which reagent, added until in excess, distinguishes Ca²⁺ from Zn²⁺?', 'aqueous sodium hydroxide', ['aqueous sodium hydroxide', 'dilute nitric acid', 'acidified silver nitrate', 'limewater'], 'Both give white ppts. with NaOH, but only zinc hydroxide dissolves in excess.'),
+        Q('Why is the test for sulfate done with acidified barium nitrate rather than barium nitrate alone?', 'the acid removes carbonate ions, which would also give a white precipitate', ['the acid removes carbonate ions, which would also give a white precipitate', 'barium nitrate only dissolves in acid', 'the acid makes the precipitate yellow', 'sulfate ions only form in acid'], 'Barium carbonate is also white and insoluble; acid destroys carbonate first.')]);
+    }
+    if (lv === 1) { const [q, a, o, why] = TT.pick(cr.haberQS.filter((_, i) => [0, 3, 4].includes(i))); return Q(q, a, o, why); }
+    if (lv === 2) { const [q, a, o, why] = TT.pick(cr.haberQS); return Q(q, a, o, why); }
+    if (TT.rint(0, 1)) {
+      const v = TT.pick([10, 20, 30, 40, 50, 60]), y = TT.pick([10, 15, 20, 25, 30]), k = TT.pick(['h2', 'nh3', 'yield']), f = x => +x.toFixed(1) + ' dm³';
+      if (k === 'h2') return Q(`${v} dm³ of nitrogen reacts completely in the Haber process. What volume of hydrogen is needed (same conditions)?`, f(3 * v), [f(3 * v), f(v), f(2 * v), f(v / 3)], 'N₂ : H₂ = 1 : 3 by volume.');
+      if (k === 'nh3') return Q(`If ${v} dm³ of nitrogen were completely converted, what volume of ammonia would form (same conditions)?`, f(2 * v), [f(2 * v), f(v), f(3 * v), f(4 * v)], 'N₂ : NH₃ = 1 : 2 by volume.');
+      return Q(`${v} dm³ of nitrogen is passed over the catalyst with enough hydrogen, and only ${y}% is converted. What volume of ammonia forms (same conditions)?`, f(2 * v * y / 100), [...new Set([f(2 * v * y / 100), f(v * y / 100), f(2 * v), f(3 * v * y / 100)])], `${y}% of ${v} = ${+(v * y / 100).toFixed(1)} dm³ of N₂ reacts, giving twice that volume of NH₃.`);
+    }
+    return TT.pick([Q('The forward reaction is exothermic. Why is 450 °C used rather than a lower temperature?', 'a lower temperature gives more ammonia but the rate is too slow', ['a lower temperature gives more ammonia but the rate is too slow', 'a lower temperature gives less ammonia', 'the catalyst melts below 450 °C', 'ammonia decomposes below 450 °C'], '450 °C is a compromise between yield and rate.'),
+      Q('What happens to the amount of ammonia at equilibrium if the pressure is increased?', 'it increases', ['it increases', 'it decreases', 'it stays the same'], 'High pressure favours the side with fewer gas molecules: 4 molecules on the left, 2 on the right.'),
+      Q('Why is a pressure much higher than 250 atm not used?', 'the equipment would be too expensive and dangerous', ['the equipment would be too expensive and dangerous', 'the yield would fall', 'the reaction would stop', 'the catalyst would be poisoned'], 'Higher pressure gives more ammonia, but the cost and safety risk outweigh the gain.'),
+      Q('How is ammonia separated from the unreacted gases?', 'by cooling: ammonia liquefies, nitrogen and hydrogen do not', ['by cooling: ammonia liquefies, nitrogen and hydrogen do not', 'by filtration', 'by dissolving the nitrogen in water', 'by heating until the ammonia boils off'], 'Ammonia has a much higher boiling point than N₂ and H₂.'),
+      Q('What does the iron catalyst change?', 'it speeds up both directions, so equilibrium is reached faster; the yield is unchanged', ['it speeds up both directions, so equilibrium is reached faster; the yield is unchanged', 'it increases the yield of ammonia', 'it shifts the equilibrium to the right', 'it makes the reaction exothermic'], 'A catalyst does not change the position of equilibrium.')]);
+  };
+
   // ===== UI =====
   const CSS = `.cr-root .chip,.cr-root .seg button{min-height:44px}
     .cr-root .chips{margin:4px 0 10px}.cr-lab{margin:8px 0 2px;font-weight:800}
@@ -304,14 +432,14 @@
       // ---- Shared building blocks ----
       const ruleCard = (title, items, extra = '') => `<div class="card cr-rule"><h3>${title}</h3><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>${extra}</div>`;
       const challenge = `<div class="card"><b>Challenge</b><p id="cr-q"></p><div class="seg" id="cr-o" role="group" aria-label="Answer choices"></div>
-        <div class="row" style="margin-top:8px"><button class="pri" id="cr-chk">Check</button><button id="cr-new">New question</button></div><p id="cr-r" aria-live="polite"></p></div>`;
+        <div class="row" style="margin-top:8px"><button class="pri" id="cr-chk">Check</button><button id="cr-new">New question</button>${TT.levelSel('cr')}</div><p id="cr-r" aria-live="polite"></p></div>`;
       const layout = (card, vb, panel) => `${card}<div class="split"><div><svg class="cr-svg" id="cr-pic" viewBox="${vb}" role="img" aria-label="Diagram"></svg><p class="note" id="cr-cap" aria-live="polite"></p></div>
         <div class="panel">${panel}${challenge}</div></div>`;
       const chips = (id, label, items, cur) => `<p class="cr-lab" id="${id}-l">${label}</p><div class="chips seg" id="${id}" role="group" aria-labelledby="${id}-l">${items.map(([v, t]) => `<button class="chip" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
       const wire = (id, fn) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); });
       let Q = null, pick = null;
       const newQ = gen => {
-        Q = gen(); pick = null; $('cr-q').textContent = Q.q; $('cr-r').textContent = ''; $('cr-r').className = '';
+        Q = gen(TT.level('cr')); pick = null; $('cr-q').textContent = Q.q; $('cr-r').textContent = ''; $('cr-r').className = '';
         $('cr-o').innerHTML = TT.shuffle([...new Set(Q.opts)]).map(o => `<button aria-pressed="false" data-o="${TT.esc(o)}">${TT.esc(o)}</button>`).join('');
         $('cr-o').querySelectorAll('button').forEach(b => b.onclick = () => { pick = b.dataset.o; $('cr-o').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       };
@@ -324,7 +452,6 @@
         };
         newQ(gen);
       };
-      const mcOpts = (a, pool, n = 4) => [a, ...TT.shuffle(pool.filter(x => x !== a)).slice(0, n - 1)];
 
       // ================= 1. Solubility =================
       const solTab = () => {
@@ -363,12 +490,7 @@
         };
         wire('cr-cat', v => { c = v; update(); }); wire('cr-an', v => { a = v; update(); });
         update();
-        const pool = []; for (const x in cr.cations) for (const y in cr.anions) { const S = cr.soluble(x, y); if (S.s === 'soluble' || S.s === 'insoluble') pool.push([x, y, S]); }
-        setChallenge(() => {
-          const [x, y, S] = TT.pick(pool), M = cr.prep(x, y);
-          if (M.method && Math.random() < .5) return { q: `Which method would you use to prepare ${S.name}, ${SUB(S.formula)}?`, opts: Object.values(cr.methods), a: cr.methods[M.method], why: M.how };
-          return { q: `Is ${S.name}, ${SUB(S.formula)}, soluble or insoluble in water?`, opts: ['Soluble', 'Insoluble'], a: cap(S.s), why: S.rule };
-        });
+        setChallenge(lv => cr.makeQ('sol', lv));
       };
 
       // ================= 2. Reactivity series =================
@@ -419,21 +541,11 @@
         };
         wire('cr-x', v => { x = v; update(); }); wire('cr-y', v => { y = v; update(); });
         update();
-        const DM = ['Mg', 'Zn', 'Fe', 'Pb', 'Cu', 'Ag'], EM = ['K', 'Na', 'Ca', 'Mg', 'Al', 'Zn', 'Fe', 'Pb', 'Cu', 'Ag', 'Au'];
-        setChallenge(() => {
-          if (Math.random() < .55) {
-            const [a, b] = TT.shuffle(DM), yes = cr.displaces(a, b);
-            return { q: `A strip of ${cr.metals[a][0]} is put into ${cr.saltOf[b] || cr.metals[b][0] + ' salt'} solution. Will ${cr.metals[a][0]} displace ${cr.metals[b][0]}?`, opts: ['Yes', 'No'], a: yes ? 'Yes' : 'No',
-              why: `${cap(cr.metals[a][0])} is ${yes ? 'above' : 'below'} ${cr.metals[b][0]} in the reactivity series${yes ? ': ' + cr.displaceEq(a, b) : ', so there is no reaction'}.` };
-          }
-          const m = TT.pick(EM), ex = cr.extraction(m);
-          return { q: `How is ${cr.metals[m][0]} obtained from its ore?`, opts: Object.values(cr.extractText), a: cr.extractText[ex],
-            why: ex === 'electrolysis' ? `${cap(cr.metals[m][0])} is above carbon, so carbon cannot remove the oxygen: ${cr.metals[m][4]}.` : ex === 'carbon' ? `${cap(cr.metals[m][0])} is below carbon, so carbon can reduce its oxide: ${cr.metals[m][4]}.` : `${cap(cr.metals[m][0])} is so unreactive that it is found uncombined.` };
-        });
+        setChallenge(lv => cr.makeQ('react', lv));
       };
 
       // ================= 3. Redox =================
-      const PRESETS = [['KMnO4', 'Mn'], ['Cr2O7^2-', 'Cr'], ['SO4^2-', 'S'], ['NH4^+', 'N'], ['Fe3O4', 'Fe'], ['H2O2', 'O'], ['NaH', 'H'], ['NO3^-', 'N'], ['SO2', 'S'], ['Fe2(SO4)3', 'Fe'], ['ClO3^-', 'Cl'], ['S2O3^2-', 'S']];
+      const PRESETS = cr.PRESETS;
       const redoxTab = () => {
         let rx = 0;
         $('cr-body').innerHTML = layout(ruleCard('Redox: OIL RIG', [
@@ -487,17 +599,7 @@
         wire('cr-pre', v => { const [f, e] = PRESETS[v]; $('cr-f').value = f; calc(e); });
         wire('cr-rx', v => { rx = +v; showRx(); });
         calc('Mn'); showRx();
-        const OS = ['+1', '+2', '+3', '+4', '+5', '+6', '+7', '0', '−1', '−2', '−3'];
-        setChallenge(() => {
-          if (Math.random() < .5) {
-            const [f, e] = TT.pick(PRESETS), r = cr.oxidationState(f, e);
-            return { q: `What is the oxidation state of ${e} in ${cr.pretty(f)}?`, opts: mcOpts(r.text, OS), a: r.text, why: r.steps.at(-1).replace(/\.?$/, '.') };
-          }
-          const R0 = TT.pick(cr.reactions), ch = cr.redox(R0), kind = TT.pick(['oxidised', 'reduced', 'oxidising agent', 'reducing agent']);
-          const want = kind === 'oxidised' || kind === 'reducing agent' ? 'oxidised' : 'reduced', c = ch.find(x => x.change === want);
-          return { q: `In ${R0.eq}, which species is ${kind === 'oxidised' || kind === 'reduced' ? 'being ' + kind : 'the ' + kind}?`, opts: R0.sp.map(cr.pretty), a: cr.pretty(c.from),
-            why: `${c.el} goes from ${c.a} to ${c.b}, so ${cr.pretty(c.from)} is ${want}${kind.includes('agent') ? ` and acts as the ${kind}` : ''}.` };
-        });
+        setChallenge(lv => cr.makeQ('redox', lv));
       };
 
       // ================= 4. Tests for ions and gases =================
@@ -597,20 +699,7 @@
         };
         wire('cr-mode', v => { mode = v; ctl(); });
         ctl();
-        setChallenge(() => {
-          const kind = TT.pick(['cat', 'cat', 'an', 'gas']);
-          if (kind === 'cat') {
-            const k = TT.pick(cr.qaCations), a = cr.testResult(k, 'NaOH').see, b = cr.testResult(k, 'NH3').see;
-            return { q: `Identify the unknown cation. With aqueous sodium hydroxide: ${a} With aqueous ammonia: ${b}`, opts: mcOpts(cr.qaLabel[k], cr.qaCations.map(x => cr.qaLabel[x])), a: cr.qaLabel[k],
-              why: `${cr.qaLabel[k]}: NaOH(aq): ${cr.testResult(k, 'NaOH').obs} NH₃(aq): ${cr.testResult(k, 'NH3').obs}` };
-          }
-          if (kind === 'an') {
-            const k = TT.pick(cr.qaAnions), r = cr.testResult(k, 'test');
-            return { q: `Identify the unknown anion. ${r.how} Result: ${r.see}.`, opts: mcOpts(cr.qaLabel[k], cr.qaAnions.map(x => cr.qaLabel[x])), a: cr.qaLabel[k], why: `${cr.qaLabel[k]}: ${r.obs}` };
-          }
-          const k = TT.pick(cr.qaGases), r = cr.testResult(k, 'test');
-          return { q: `Identify the gas. ${r.how} ${r.obs}`, opts: mcOpts(cr.qaLabel[k], cr.qaGases.map(x => cr.qaLabel[x])), a: cr.qaLabel[k], why: `That is the test for ${cr.qaLabel[k]}.` };
-        });
+        setChallenge(lv => cr.makeQ('qa', lv));
       };
 
       // ================= 5. Haber process =================
@@ -623,15 +712,7 @@
           'Ammonia is removed by cooling (it liquefies); unreacted nitrogen and hydrogen are recycled.',
         ], `<div class="cr-big2"><div>Temperature<b>${H.temp.replace('about ', '≈ ')}</b></div><div>Pressure<b>${H.pressure.replace('about ', '≈ ')}</b></div><div>Catalyst<b>iron</b>finely divided</div></div>
           <p class="note">These are the conditions you state at O-level. Catalysts and rate: see the Rates of reaction tool.</p>`)}${challenge}`;
-        const QS = [
-          ['What is the catalyst in the Haber process?', 'Iron', ['Iron', 'Platinum', 'Nickel', 'Vanadium(V) oxide'], 'Finely divided iron speeds up the reaction. Vanadium(V) oxide is the catalyst for making sulfuric acid, not ammonia.'],
-          ['What temperature is used?', 'About 450 °C', ['About 450 °C', 'About 100 °C', 'About 1000 °C', 'Room temperature'], 'About 450 °C gives a fast enough rate while still producing a reasonable amount of ammonia.'],
-          ['What pressure is used?', 'About 200–250 atm', ['About 200–250 atm', '1 atm', 'About 20 atm', 'About 2000 atm'], 'A high pressure of about 200–250 atm is used; much higher pressures would be too costly and dangerous.'],
-          ['Where does the nitrogen come from?', 'The air', ['The air', 'Natural gas', 'Water', 'Ammonia'], 'Nitrogen is obtained from the air (by fractional distillation of liquid air); hydrogen comes from natural gas or cracking.'],
-          ['What happens to the unreacted nitrogen and hydrogen?', 'They are recycled', ['They are recycled', 'They are released into the air', 'They are burned', 'They are dissolved in water'], 'The reaction is reversible, so the gases that did not react are recycled over the catalyst again.'],
-          ['In what ratio are nitrogen and hydrogen mixed (by volume)?', '1 : 3', ['1 : 3', '1 : 1', '3 : 1', '2 : 3'], `From the equation ${H.eq}: 1 volume of N₂ reacts with 3 volumes of H₂.`],
-        ];
-        setChallenge(() => { const [q, a, opts, why] = TT.pick(QS); return { q, a, opts, why }; });
+        setChallenge(lv => cr.makeQ('haber', lv));
       };
 
       const RENDER = { sol: solTab, react: reactTab, redox: redoxTab, qa: qaTab, haber: haberTab };

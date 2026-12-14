@@ -78,6 +78,46 @@
     return st;
   };
 
+  // Challenge {q, a, tol, rel?, unit, why}: 1 Easy (strong acid pH, V(eq)), 2 Medium (strong base, weak acid pH), 3 Hard (buffers, equivalence, excess, reverse Ka).
+  ti.ok = (q, v) => { const x = ti.num(v); return isFinite(x) && Math.abs(x - q.a) <= (q.rel ? Math.abs(q.a) * q.rel : q.tol); };
+  const lg = Math.log10, KAS = [1.8e-5, 1.3e-5, 6.3e-5, 1.4e-4, 4.0e-6];
+  ti.makeQ = lv => {
+    const pH = (q, a, why) => ({ q, a, tol: 0.03, unit: '', why: why + ` pH = ${p2(a)}.` });
+    if (lv === 1) {
+      if (TT.rint(0, 1)) { const c = TT.pick([0.1, 0.01, 0.001, 1]); return pH(`What is the pH of ${c} mol dm⁻³ HCl (a strong acid)?`, -lg(c), `[H⁺] = ${c}, so pH = −lg ${c}.`); }
+      const ca = TT.pick([0.1, 0.2]), cb = TT.pick([0.1, 0.2]), v = 25;
+      return { q: `${v}.0 cm³ of ${ca} mol dm⁻³ HCl is titrated with ${cb} mol dm⁻³ NaOH. What volume of NaOH (cm³) reaches equivalence?`, a: ca * v / cb, tol: 0.05, unit: 'cm³', why: `n(HCl) = ${ca} × 25.0/1000; V = n ÷ ${cb} × 1000 = ${n3(ca * v / cb)} cm³.` };
+    }
+    if (lv === 2) {
+      const k = TT.pick(['sb', 'wa', 'veq']);
+      if (k === 'sb') { const c = TT.pick([0.05, 0.2, 0.025, 0.5, 0.004]); return pH(`What is the pH of ${c} mol dm⁻³ NaOH at 25 °C (Kw = 1.00 × 10⁻¹⁴)?`, 14 + lg(c), `[OH⁻] = ${c}; pOH = ${p2(-lg(c))}; pH = 14 − pOH.`); }
+      if (k === 'wa') { const Ka = TT.pick(KAS), c = TT.pick([0.1, 0.05, 0.2, 0.01]), h = Math.sqrt(Ka * c); return pH(`What is the pH of ${c} mol dm⁻³ of a weak acid HA, Ka = ${sci(Ka)} mol dm⁻³?`, -lg(h), `[H⁺] ≈ √(Ka × c) = √(${sci(Ka)} × ${c}) = ${sci(h)}.`); }
+      const ca = TT.pick([0.08, 0.12, 0.15, 0.1]), cb = TT.pick([0.1, 0.12, 0.2]), v = TT.pick([10, 20, 25]);
+      return { q: `${v}.0 cm³ of ${ca} mol dm⁻³ CH₃COOH is titrated with ${cb} mol dm⁻³ NaOH. What volume of NaOH (cm³) reaches equivalence?`, a: ca * v / cb, tol: 0.05, unit: 'cm³', why: `1 : 1, so V = ${ca} × ${v} ÷ ${cb} = ${n3(ca * v / cb)} cm³.` };
+    }
+    const k = TT.pick(['buf', 'eq', 'excess', 'ka', 'vbuf']), Ka = TT.pick(KAS), pKa = -lg(Ka), ca = 0.1, cb = TT.pick([0.1, 0.2]), vf = 25, ve = ca * vf / cb;
+    if (k === 'buf') {
+      const v = +(ve * TT.pick([0.2, 0.25, 0.4, 0.6, 0.75, 0.8])).toFixed(2), nA = cb * v / 1000, nHA = ca * vf / 1000 - nA, a = pKa + lg(nA / nHA);
+      return pH(`${vf}.0 cm³ of 0.100 mol dm⁻³ weak acid HA (Ka = ${sci(Ka)}) has ${v} cm³ of ${cb} mol dm⁻³ NaOH added. What is the pH?`, a, `n(A⁻) = ${sci(nA)}, n(HA) left = ${sci(nHA)}: a buffer. pH = pKa + lg([A⁻]/[HA]) = ${p2(pKa)} + lg(${n3(nA / nHA)}).`);
+    }
+    if (k === 'eq') {
+      const cs = ca * vf / (vf + ve), oh = Math.sqrt(1e-14 / Ka * cs);
+      return pH(`${vf}.0 cm³ of 0.100 mol dm⁻³ weak acid HA (Ka = ${sci(Ka)}) is titrated with ${cb} mol dm⁻³ NaOH. What is the pH at the equivalence point?`, 14 + lg(oh),
+        `V(eq) = ${n3(ve)} cm³; [A⁻] = ${sci(ca * vf / 1000)} ÷ ${n3((vf + ve) / 1000)} dm³ = ${sci(cs)}; Kb = Kw/Ka = ${sci(1e-14 / Ka)}; [OH⁻] ≈ √(Kb[A⁻]) = ${sci(oh)}.`);
+    }
+    if (k === 'excess') {
+      const v = +(ve + TT.pick([2, 5, 10, 15])).toFixed(2), ex = cb * v / 1000 - ca * vf / 1000, oh = ex / ((vf + v) / 1000);
+      return pH(`${vf}.0 cm³ of 0.100 mol dm⁻³ HCl has ${v} cm³ of ${cb} mol dm⁻³ NaOH added. What is the pH?`, 14 + lg(oh), `Excess OH⁻ = ${sci(ex)} mol in ${n3(vf + v)} cm³: [OH⁻] = ${sci(oh)}.`);
+    }
+    if (k === 'ka') {
+      const c = TT.pick([0.1, 0.05, 0.2]), p = +(-lg(Math.sqrt(Ka * c))).toFixed(2), a = 10 ** (-2 * p) / c;
+      return { q: `A ${c} mol dm⁻³ solution of a weak acid HA has pH ${p.toFixed(2)}. Calculate Ka (mol dm⁻³). You may type it like 1.8e-5 or 1.8 × 10^-5.`, a, rel: 0.02, unit: 'mol dm⁻³', why: `[H⁺] = 10^−${p.toFixed(2)} = ${sci(10 ** -p)}; Ka ≈ [H⁺]² ÷ c = ${sci(a)} mol dm⁻³.` };
+    }
+    const tgt = +(pKa + TT.pick([-0.5, -0.3, 0.3, 0.5])).toFixed(2), r = 10 ** (tgt - pKa), v = ve * r / (1 + r);
+    return { q: `${vf}.0 cm³ of 0.100 mol dm⁻³ weak acid HA (Ka = ${sci(Ka)}) is titrated with ${cb} mol dm⁻³ NaOH. What volume of NaOH (cm³) gives a buffer of pH ${tgt.toFixed(2)}?`, a: v, tol: 0.1, unit: 'cm³',
+      why: `pKa = ${p2(pKa)}; [A⁻]/[HA] = 10^(${tgt.toFixed(2)} − ${p2(pKa)}) = ${n3(r)}; V/(${n3(ve)} − V) = ${n3(r)}, so V = ${n3(v)} cm³.` };
+  };
+
   TT.tools.titration = {
     name: 'Titration curves', subject: 'Chemistry', level: 'JC1–2',
     blurb: 'Acid–base titration curves for strong and weak acids and bases, computed from Ka, Kb and Kw: equivalence point, pH = pKa at half-equivalence, the buffer region, and which indicator suits.',
@@ -112,7 +152,10 @@
         <p class="note">Kw = 1.00 × 10⁻¹⁴ mol² dm⁻⁶ (Data Booklet). Ka, Kb and indicator ranges are typical values. Monoprotic acid, 1 : 1 reaction, 25 °C.</p>
         <p id="ti-msg" class="bad" aria-live="polite"></p>
         <ol class="steps" id="ti-w"></ol>
-      </div></div>`;
+      </div></div>
+      <div class="card"><b>Challenge</b><p id="ti-q">Press New challenge.</p>
+        <div class="row"><label for="ti-a" style="margin:0">Answer</label><input id="ti-a" inputmode="decimal" style="max-width:180px"><span id="ti-u"></span><button id="ti-chk">Check</button><button class="pri" id="ti-new">New challenge</button>${TT.levelSel('ti')}</div>
+        <p id="ti-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id);
       const valid = () => [s.ca, s.cb, s.vf].every(x => x > 0 && x < 1e6) && s.Ka > 0 && s.Kb > 0;
       const ctlK = () => {
@@ -184,6 +227,13 @@
       el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { s.ind = b.dataset.i; sync(); draw(); });
       ['ca', 'cb', 'vf'].forEach(k => $('ti-' + k).oninput = e => { s[k] = ti.num(e.target.value); if (valid()) s.v = Math.min(s.v, 2 * ti.veq(s)); draw(); });
       $('ti-v').oninput = e => { s.v = +e.target.value; draw(); };
+      let cq = null;
+      $('ti-new').onclick = () => { cq = ti.makeQ(TT.level('ti')); $('ti-q').textContent = cq.q; $('ti-u').textContent = cq.unit; $('ti-a').value = ''; $('ti-r').textContent = ''; $('ti-a').focus(); };
+      const check = () => {
+        if (!cq) return; const ok = ti.ok(cq, $('ti-a').value), shown = cq.rel ? sci(cq.a) : cq.unit ? n3(cq.a) : p2(cq.a);
+        $('ti-r').textContent = (ok ? 'Correct! ' : `Not quite: ${shown}${cq.unit ? ' ' + cq.unit : ''}. `) + cq.why; $('ti-r').className = ok ? 'ok' : 'bad';
+      };
+      $('ti-chk').onclick = check; $('ti-a').onkeydown = e => { if (e.key === 'Enter') check(); };
       sync(); draw();
     }
   };

@@ -29,6 +29,52 @@
     vertOpp: [[[0, 0], [0, 2]], [[0, 1], [0, 3]], [[1, 0], [1, 2]], [[1, 1], [1, 3]]]
   };
   const PNAME = { corresponding: 'corresponding', alternate: 'alternate', coInterior: 'co-interior', vertOpp: 'vertically opposite' };
+  // ---- Challenge maker (pure): lv 1 Easy, 2 Medium (today's), 3 Hard. {q, ans | dir, why}.
+  const parts = (T, n, max) => { for (;;) { const c = Array.from({ length: n - 1 }, () => TT.rint(10, T - 10)).sort((a, b) => a - b), p = [...c, T].map((x, i) => x - (i ? c[i - 1] : 0)); if (p.every(x => x >= 10 && x < max)) return p; } };
+  const list = a => a.slice(0, -1).map(x => x + '°').join(', ') + ' and ' + a[a.length - 1] + '°';
+  const compassQ = (f, amt, cw) => { const to = (f + (cw ? 1 : -1) * amt / 45 + 8) % 8; return { q: `You face ${NAMES[f]} and turn ${amt}° ${cw ? 'clockwise' : 'anticlockwise'}. Which direction do you face now?`, dir: to, why: `${amt}° is ${amt / 45} × 45°, so move ${amt / 45} point${amt > 45 ? 's' : ''} ${cw ? 'clockwise' : 'anticlockwise'} round the compass.` }; };
+  const parallelQ = (a, p) => ({ q: `Two parallel lines are cut by a transversal. One angle is ${a}°. What is its ${PNAME[p]} angle?`, ans: TT.parallelAngles(a)[p], why: p === 'coInterior' ? 'Co-interior angles add up to 180°.' : `${PNAME[p][0].toUpperCase() + PNAME[p].slice(1)} angles are equal.` });
+  const missQ = (k, known) => {
+    const say = { line: 'On a straight line, the other angles are', point: 'Angles at a point are', triangle: 'A triangle has angles', quad: 'A quadrilateral has angles' };
+    return { q: `${say[k]} ${known.length > 1 ? list(known) : known[0] + '°'}. Find the missing angle x.`, ans: TT.missingAngle(k, known), why: `${{ line: 'Angles on a straight line', point: 'Angles at a point', triangle: 'Angles in a triangle', quad: 'Angles in a quadrilateral' }[k]} add up to ${SUM[k]}°.` };
+  };
+  TT.angleQ = (lv = 2) => {
+    if (lv === 3) { const i = TT.rint(0, TT.angleHard.length - 1); return { ...TT.angleHard[i](), kind: i }; }
+    if (lv === 1) {
+      const k = TT.pick(['line', 'compass', 'parallel']);
+      if (k === 'compass') return compassQ(TT.pick([0, 2, 4, 6]), TT.pick([90, 180]), Math.random() < .5);
+      if (k === 'parallel') return parallelQ(TT.rint(3, 15) * 10, TT.pick(['corresponding', 'vertOpp']));
+      return missQ('line', [TT.rint(1, 17) * 10]);
+    }
+    const k = TT.pick(['line', 'point', 'triangle', 'quad', 'compass', 'parallel']);
+    if (k === 'compass') { const f = TT.rint(0, 7), amt = TT.pick([45, 90, 135, 180, 270]), cw = Math.random() < .5; return compassQ(f, amt, cw); }
+    if (k === 'parallel') { const a = TT.rint(30, 150), p = TT.pick(Object.keys(PNAME)); return parallelQ(a, p); }
+    const p = parts(SUM[k], k === 'line' || k === 'triangle' ? 3 : 4, k === 'point' ? 360 : 180);
+    return missQ(k, p.slice(0, -1));
+  };
+  // Hard kinds (Sec 1–2) from explicit numbers; every answer is a whole number.
+  const cx = k => (k === 1 ? '' : k) + 'x';
+  TT.angleHardQ = {
+    sides: n => ({ q: `Each interior angle of a regular polygon is ${180 - 360 / n}°. How many sides does it have?`, ans: n, why: `Each exterior angle is 180° − ${180 - 360 / n}° = ${360 / n}°. Exterior angles add up to 360°, so 360 ÷ ${360 / n} = ${n} sides.` }),
+    interior: n => ({ q: `Find the size of each interior angle of a regular polygon with ${n} sides.`, ans: (n - 2) * 180 / n, why: `Sum of interior angles = (${n} − 2) × 180° = ${(n - 2) * 180}°, and ${(n - 2) * 180} ÷ ${n} = ${(n - 2) * 180 / n}°.` }),
+    algebra: (a, b, c, x) => ({ q: `Angles on a straight line are ${cx(a)}°, (${cx(b)} + ${c})° and ${180 - (a + b) * x - c}°. Find x.`, ans: x, why: `${cx(a)} + ${cx(b)} + ${c} + ${180 - (a + b) * x - c} = 180, so ${cx(a + b)} = ${(a + b) * x} and x = ${x}.` }),
+    iso: v => ({ q: `An isosceles triangle has one angle of ${v}° between its two equal sides. Find one of its base angles.`, ans: (180 - v) / 2, why: `The base angles are equal: (180° − ${v}°) ÷ 2 = ${(180 - v) / 2}°.` }),
+    exterior: (e, a) => ({ q: `In triangle ABC, side BC is extended to D. Angle ACD = ${e}° and angle BAC = ${a}°. Find angle ABC.`, ans: e - a, why: `An exterior angle equals the sum of the two opposite interior angles: ${e}° − ${a}° = ${e - a}°.` }),
+    coInt: (a, b, c, d, x) => ({ q: `Two parallel lines are cut by a transversal. A pair of co-interior angles are (${cx(a)} ${b < 0 ? '−' : '+'} ${Math.abs(b)})° and (${cx(c)} ${d < 0 ? '−' : '+'} ${Math.abs(d)})°. Find x.`, ans: x, why: `Co-interior angles add up to 180°: ${cx(a + c)} + ${b + d} = 180, so x = ${x}.` })
+  };
+  TT.angleHard = [
+    () => TT.angleHardQ.sides(TT.pick([5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30, 36])),
+    () => TT.angleHardQ.interior(TT.pick([5, 6, 8, 9, 10, 12, 15, 18, 20])),
+    () => { for (;;) { const a = TT.rint(2, 5), b = TT.rint(1, 4), c = TT.rint(1, 6) * 5, x = TT.rint(8, 25), last = 180 - (a + b) * x - c; if (last >= 15) return TT.angleHardQ.algebra(a, b, c, x); } },
+    () => TT.angleHardQ.iso(TT.rint(10, 80) * 2),
+    () => { const a = TT.rint(25, 80), b = TT.rint(25, 80); return TT.angleHardQ.exterior(a + b, a); },
+    () => { for (;;) { const a = TT.rint(1, 4), c = TT.rint(1, 4), x = TT.rint(10, 40), b = TT.rint(1, 8) * 5, d = 180 - (a + c) * x - b; if (a * x + b > 10 && c * x + d > 10 && d !== 0) return TT.angleHardQ.coInt(a, b, c, d, x); } }
+  ];
+  TT.angleCheck = (q, raw) => {
+    const v = String(raw).trim().toLowerCase().replace(/[\s°-]/g, '');
+    const ok = q.dir != null ? v === DIRS[q.dir].toLowerCase() || v === NAMES[q.dir].replace('-', '') : v !== '' && +v === q.ans;
+    return { ok, msg: ok ? `Correct! ${q.why}` : `Not yet. Hint: ${q.why}` };
+  };
   const FRAC = { 45: '⅛ turn', 90: '¼ turn, a right angle', 135: '⅜ turn', 180: '½ turn', 225: '⅝ turn', 270: '¾ turn', 315: '⅞ turn' };
 
   TT.tools.angles = {
@@ -70,7 +116,7 @@
             <b>Challenge</b>
             <p id="an-q">Press New challenge.</p>
             <label for="an-a">Your answer</label><input id="an-a" autocomplete="off" inputmode="text">
-            <div class="row"><button class="pri" id="an-new">New challenge</button><button id="an-chk">Check</button></div>
+            <div class="row"><button class="pri" id="an-new">New challenge</button>${TT.levelSel('an')}<button id="an-chk">Check</button></div>
             <p id="an-r" aria-live="polite"></p>
           </div>
         </div>
@@ -256,29 +302,14 @@
       $('an-rand').onclick = () => { s.aA = TT.rint(0, 35) * 10 % 360; s.aB = (s.aA + TT.rint(10, 350)) % 360; s.pro = { x: 130, y: 320, r: 0 }; draw(); };
 
       // ---- Challenge ----
-      const parts = (T, n, max) => { for (;;) { const c = Array.from({ length: n - 1 }, () => TT.rint(10, T - 10)).sort((a, b) => a - b), p = [...c, T].map((x, i) => x - (i ? c[i - 1] : 0)); if (p.every(x => x >= 10 && x < max)) return p; } };
-      const list = a => a.slice(0, -1).map(x => x + '°').join(', ') + ' and ' + a[a.length - 1] + '°';
       $('an-new').onclick = () => {
-        const k = TT.pick(['line', 'point', 'triangle', 'quad', 'compass', 'parallel']);
-        if (k === 'compass') {
-          const f = TT.rint(0, 7), amt = TT.pick([45, 90, 135, 180, 270]), cw = Math.random() < .5, to = (f + (cw ? 1 : -1) * amt / 45 + 8) % 8;
-          s.q = { q: `You face ${NAMES[f]} and turn ${amt}° ${cw ? 'clockwise' : 'anticlockwise'}. Which direction do you face now?`, dir: to, why: `${amt}° is ${amt / 45} × 45°, so move ${amt / 45} point${amt > 45 ? 's' : ''} ${cw ? 'clockwise' : 'anticlockwise'} round the compass.` };
-        } else if (k === 'parallel') {
-          const a = TT.rint(30, 150), p = TT.pick(Object.keys(PNAME));
-          s.q = { q: `Two parallel lines are cut by a transversal. One angle is ${a}°. What is its ${PNAME[p]} angle?`, ans: TT.parallelAngles(a)[p], why: p === 'coInterior' ? 'Co-interior angles add up to 180°.' : `${PNAME[p][0].toUpperCase() + PNAME[p].slice(1)} angles are equal.` };
-        } else {
-          const p = parts(SUM[k], k === 'line' || k === 'triangle' ? 3 : 4, k === 'point' ? 360 : 180), known = p.slice(0, -1);
-          const say = { line: 'On a straight line, the other angles are', point: 'Angles at a point are', triangle: 'A triangle has angles', quad: 'A quadrilateral has angles' };
-          s.q = { q: `${say[k]} ${list(known)}. Find the missing angle x.`, ans: TT.missingAngle(k, known), why: `${{ line: 'Angles on a straight line', point: 'Angles at a point', triangle: 'Angles in a triangle', quad: 'Angles in a quadrilateral' }[k]} add up to ${SUM[k]}°.` };
-        }
+        s.q = TT.angleQ(TT.level('an'));
         $('an-q').textContent = s.q.q; $('an-a').value = ''; $('an-r').textContent = '';
       };
       $('an-chk').onclick = () => {
         const q = s.q; if (!q) return;
-        const v = $('an-a').value.trim().toLowerCase().replace(/[\s°-]/g, '');
-        const ok = q.dir != null ? v === DIRS[q.dir].toLowerCase() || v === NAMES[q.dir].replace('-', '') : v !== '' && +v === q.ans;
-        $('an-r').textContent = ok ? `Correct! ${q.why}` : `Not yet. Hint: ${q.why}`;
-        $('an-r').className = ok ? 'ok' : 'bad';
+        const res = TT.angleCheck(q, $('an-a').value);
+        $('an-r').textContent = res.msg; $('an-r').className = res.ok ? 'ok' : 'bad';
       };
       draw();
     }

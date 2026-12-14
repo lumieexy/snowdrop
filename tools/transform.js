@@ -34,6 +34,67 @@
   const ANG = { 90: '90° anticlockwise', 270: '90° clockwise', 180: '180°' };
   const KS = [['2', 2], ['3', 3], ['1.5', 1.5], ['½', .5], ['−1', -1], ['−2', -2], ['−½', -.5]];
 
+  // Challenge: lvl 1 Easy, 2 Medium (the original set), 3 Hard. Answer is a point; { q, ans, why, name?, done?, kind?, p? }.
+  const IMG = " What are the coordinates of the image P'?";
+  TT.tfQ = {
+    make(lvl) {
+      if (lvl === 1) {
+        const p = [TT.rint(1, 6), TT.rint(1, 6)];
+        if (Math.random() < .5) { const v = [TT.rint(1, 4), TT.rint(1, 4)]; return { q: `P${co(p)} is translated by the vector (${n(v[0])}, ${n(v[1])}).` + IMG, ans: TT.translatePoint(p, v), why: 'Add the vector to the coordinates: x + x, y + y.' }; }
+        const l = TT.pick(['x-axis', 'y-axis']);
+        return { q: `P${co(p)} is reflected in ${LINES[l]}.` + IMG, ans: TT.reflectPoint(p, l), why: l === 'x-axis' ? 'Reflecting in the x-axis keeps x and changes the sign of y.' : 'Reflecting in the y-axis keeps y and changes the sign of x.' };
+      }
+      const p = [TT.rint(-6, 6), TT.rint(-6, 6)];
+      if (lvl !== 3) {
+        const t = TT.rint(0, 3);
+        let q, ans, why;
+        if (t === 0) { const v = [TT.rint(-5, 5), TT.rint(-5, 5)]; ans = TT.translatePoint(p, v); q = `P${co(p)} is translated by the vector (${n(v[0])}, ${n(v[1])}).`; why = 'Add the vector to the coordinates.'; }
+        else if (t === 1) {
+          const l = TT.pick(['x-axis', 'y-axis', 'y=x', 'y=-x', 'x', 'y']), k = TT.rint(-3, 3), m = l === 'x' ? { x: k } : l === 'y' ? { y: k } : l;
+          ans = TT.reflectPoint(p, m); q = `P${co(p)} is reflected in ${typeof m === 'object' ? `the line ${l} = ${n(k)}` : LINES[l]}.`; why = 'The image is the same distance from the mirror line, on the other side.';
+        } else if (t === 2) {
+          const a = TT.pick([90, 180, 270]), c = TT.pick([[0, 0], [0, 0], [TT.rint(-3, 3), TT.rint(-3, 3)]]);
+          ans = TT.rotatePoint(p, c, a); q = `P${co(p)} is rotated ${ANG[a]} about ${c[0] || c[1] ? co(c) : 'the origin'}.`; why = 'Find P relative to the centre, turn that, then add the centre back.';
+        } else { const k = TT.pick([2, 3, -1, -2]); ans = TT.enlargePoint(p, [0, 0], k); q = `P${co(p)} is enlarged by scale factor ${n(k)} about the origin.`; why = 'Multiply both coordinates by the scale factor.'; }
+        return { q: q + IMG, ans, why };
+      }
+      const kind = TT.pick(['combo', 'reverse', 'enlarge', 'centreE', 'centreR', 'midB']);
+      const c = [TT.rint(-3, 3), TT.rint(-3, 3)];
+      if (kind === 'combo') {   // two steps in order
+        const v = [TT.rint(-4, 4), TT.rint(-4, 4)], l = TT.pick(['x-axis', 'y-axis', 'y=x', 'y=-x']), first = Math.random() < .5;
+        const ans = first ? TT.reflectPoint(TT.translatePoint(p, v), l) : TT.translatePoint(TT.reflectPoint(p, l), v);
+        return { kind, p: { p, v, l, first }, ans, q: first ? `P${co(p)} is translated by the vector (${n(v[0])}, ${n(v[1])}), and the result is then reflected in ${LINES[l]}.` + IMG : `P${co(p)} is reflected in ${LINES[l]}, and the result is then translated by the vector (${n(v[0])}, ${n(v[1])}).` + IMG,
+          why: 'Do the two steps in the order given: find the point after the first, then apply the second to it.' };
+      }
+      if (kind === 'reverse') {   // find the object from the image
+        const a = TT.pick([90, 180, 270]), img = TT.rotatePoint(p, [0, 0], a);
+        return { kind, p: { img, a }, ans: p, name: 'P', q: `A point P is rotated ${ANG[a]} about the origin. Its image is P'${co(img)}. What are the coordinates of P?`,
+          why: `Undo it: rotate P' back the other way (${a === 180 ? '180°' : a === 90 ? '90° clockwise' : '90° anticlockwise'}) about the origin.` };
+      }
+      if (kind === 'enlarge') {   // non-origin centre, k may be a fraction
+        const k = TT.pick([2, 3, -1, -2, .5, -.5]), q0 = Math.abs(k) === .5 ? [c[0] + 2 * TT.rint(-3, 3), c[1] + 2 * TT.rint(-3, 3)] : p;
+        return { kind, p: { p: q0, c, k }, ans: TT.enlargePoint(q0, c, k), q: `P${co(q0)} is enlarged by scale factor ${n(k)} about the centre ${co(c)}.` + IMG,
+          why: 'Find the vector from the centre to P, multiply it by the scale factor, then add it to the centre.' };
+      }
+      if (kind === 'centreE') {   // find the centre of enlargement
+        const k = TT.pick([2, 3, -1, -2]); let a = p; if (a[0] === c[0] && a[1] === c[1]) a = [a[0] + 1, a[1]];
+        const img = TT.enlargePoint(a, c, k);
+        return { kind, p: { a, img, k }, ans: c, name: 'The centre', q: `An enlargement with scale factor ${n(k)} maps A${co(a)} to A'${co(img)}. Find the coordinates of the centre of enlargement.`,
+          why: `Centre C satisfies A' − C = ${n(k)}(A − C), so C = (${n(k)}A − A') ÷ (${n(k)} − 1).` };
+      }
+      if (kind === 'centreR') {   // 180° rotation: centre is the midpoint
+        const img = TT.rotatePoint(p, c, 180);
+        if (img[0] === p[0] && img[1] === p[1]) return TT.tfQ.make(3);
+        return { kind, p: { p, img }, ans: c, name: 'The centre', q: `A rotation of 180° maps P${co(p)} to P'${co(img)}. Find the coordinates of the centre of rotation.`,
+          why: "For a half turn the centre is halfway between P and P': the midpoint of PP'." };
+      }
+      const m = [TT.rint(-5, 5), TT.rint(-5, 5)], b = [2 * m[0] - p[0], 2 * m[1] - p[1]];
+      return { kind, p: { a: p, m }, ans: b, name: 'B', q: `M${co(m)} is the midpoint of AB, where A is ${co(p)}. What are the coordinates of B?`,
+        why: 'M is halfway, so B is as far past M as M is past A: B = 2M − A.' };
+    },
+    isRight: (q, x, y) => [x, y].map(v => String(v).trim().replace(/−/g, '-')).every((v, i) => v !== '' && +v === q.ans[i])
+  };
+
   TT.tools.transform = {
     name: 'Coordinates & transformations', subject: 'Maths', level: 'Sec 1–4', blurb: 'Gradient, distance and midpoint; translate, reflect, rotate and enlarge shapes; add vectors.',
     mount(el) {
@@ -77,7 +138,7 @@
             <b>Challenge</b>
             <p id="tf-q">Press New challenge.</p>
             <div class="tf-xy"><label>x of image<input id="tf-ax" inputmode="decimal" autocomplete="off"></label><label>y of image<input id="tf-ay" inputmode="decimal" autocomplete="off"></label></div>
-            <div class="row"><button class="pri" id="tf-new">New challenge</button><button id="tf-chk">Check</button></div>
+            <div class="row"><button class="pri" id="tf-new">New challenge</button>${TT.levelSel('tf')}<button id="tf-chk">Check</button></div>
             <p id="tf-r" aria-live="polite"></p>
           </div>
         </div>
@@ -213,23 +274,13 @@
 
       // Challenge: where does a point go?
       $('tf-new').onclick = () => {
-        const p = [TT.rint(-6, 6), TT.rint(-6, 6)], t = TT.rint(0, 3);
-        let q, ans, why;
-        if (t === 0) { const v = [TT.rint(-5, 5), TT.rint(-5, 5)]; ans = TT.translatePoint(p, v); q = `P${co(p)} is translated by the vector (${n(v[0])}, ${n(v[1])}).`; why = 'Add the vector to the coordinates.'; }
-        else if (t === 1) {
-          const l = TT.pick(['x-axis', 'y-axis', 'y=x', 'y=-x', 'x', 'y']), k = TT.rint(-3, 3), m = l === 'x' ? { x: k } : l === 'y' ? { y: k } : l;
-          ans = TT.reflectPoint(p, m); q = `P${co(p)} is reflected in ${typeof m === 'object' ? `the line ${l} = ${n(k)}` : LINES[l]}.`; why = 'The image is the same distance from the mirror line, on the other side.';
-        } else if (t === 2) {
-          const a = TT.pick([90, 180, 270]), c = TT.pick([[0, 0], [0, 0], [TT.rint(-3, 3), TT.rint(-3, 3)]]);
-          ans = TT.rotatePoint(p, c, a); q = `P${co(p)} is rotated ${ANG[a]} about ${c[0] || c[1] ? co(c) : 'the origin'}.`; why = 'Find P relative to the centre, turn that, then add the centre back.';
-        } else { const k = TT.pick([2, 3, -1, -2]); ans = TT.enlargePoint(p, [0, 0], k); q = `P${co(p)} is enlarged by scale factor ${n(k)} about the origin.`; why = 'Multiply both coordinates by the scale factor.'; }
-        s.q = { ans, why }; $('tf-q').textContent = q + " What are the coordinates of the image P'?";
+        s.q = TT.tfQ.make(TT.level('tf')); $('tf-q').textContent = s.q.q;
         $('tf-ax').value = $('tf-ay').value = ''; $('tf-r').textContent = '';
       };
       $('tf-chk').onclick = () => {
         if (!s.q) return;
-        const v = ['tf-ax', 'tf-ay'].map(id => $(id).value.trim().replace('−', '-')), ok = v.every((x, i) => x !== '' && +x === s.q.ans[i]);
-        $('tf-r').textContent = ok ? `Correct! P' = ${co(s.q.ans)}.` : `Not yet. Hint: ${s.q.why}`;
+        const ok = TT.tfQ.isRight(s.q, $('tf-ax').value, $('tf-ay').value);
+        $('tf-r').textContent = ok ? `Correct! ${s.q.name || "P'"} = ${co(s.q.ans)}.` + (s.q.done ? ' ' + s.q.done : '') : `Not yet. Hint: ${s.q.why}`;
         $('tf-r').className = ok ? 'ok' : 'bad';
       };
       draw();

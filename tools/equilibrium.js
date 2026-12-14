@@ -108,6 +108,57 @@
   // Concentration–time curve: an exponential approach from c1 to end (every species moves in step, so the ratios stay stoichiometric).
   eq.curve = (c1, end, n = 40, rate = 1) => [...Array(n + 1).keys()].map(k => { const f = 1 - Math.exp(-k * rate * 6 / n); return c1.map((v, i) => v + (end[i] - v) * f); });
 
+  // ===== Challenge: eq.makeQ(lv) → {q, a, o, why}, multiple choice; the right button is the option equal to a =====
+  const uq = a => [...new Set(a)];
+  const SH = { left: 'shifts left', right: 'shifts right', none: 'no shift' };
+  eq.makeQ = lv => {
+    const R = eq.rxns, f = eq.sf, key = TT.pick(Object.keys(R)), r = R[key];
+    if (lv === 1) {
+      if (TT.rint(0, 3) === 0) return { q: 'Which one of these changes the value of Kc?', a: 'changing the temperature', o: ['changing the temperature', 'adding a catalyst', 'adding more reactant', 'changing the pressure'], why: 'Only temperature changes K; the others only change the position or how fast equilibrium is reached.' };
+      const i = TT.rint(0, r.sp.length - 1), ch = TT.pick(['add', 'remove']), S = eq.shift(r, ch, i);
+      return { q: `${r.name}: some ${r.sp[i][0]} is ${ch === 'add' ? 'added' : 'removed'}. What happens to the position of equilibrium?`, a: SH[S.shift], o: Object.values(SH), why: S.why };
+    }
+    if (lv === 2) {
+      const k = TT.pick(['shift', 'units', 'dir']);
+      if (k === 'shift') { const ch = TT.pick(['pUp', 'pDown', 'tUp', 'tDown', 'cat']), S = eq.shift(r, ch), w = { pUp: 'the pressure is raised', pDown: 'the pressure is lowered', tUp: 'the temperature is raised', tDown: 'the temperature is lowered', cat: 'a catalyst is added' }[ch];
+        return { q: `${r.name}${r.dH != null ? ` (ΔH = ${r.dH > 0 ? '+' : '−'}${Math.abs(r.dH)} kJ mol⁻¹)` : ''}: ${w}. What happens to the position of equilibrium?`, a: SH[S.shift], o: Object.values(SH), why: S.why }; }
+      if (k === 'units') { const dn = eq.dn(r); return { q: `What are the units of Kc for ${r.name}?`, a: eq.unitsKc(dn), o: uq([eq.unitsKc(dn), ...[-2, -1, 0, 1, 2].map(eq.unitsKc)]).slice(0, 4), why: `Δn = ${dn} (products minus reactants), so the units are (mol dm⁻³)${dn === 0 ? '⁰: none' : SUPS(dn)}.` }; }
+      const c = r.sp.map(() => TT.pick([0.2, 0.5, 1, 1.5, 2])), Q = eq.Q(r, c), d = eq.direction(Q, r.K), lab = { forward: 'net forward reaction', backward: 'net backward reaction', equilibrium: 'already at equilibrium' };
+      return { q: `${r.name}, K = ${f(r.K)}. At one moment ${r.sp.map((s2, i) => `[${s2[0]}] = ${c[i]}`).join(', ')} mol dm⁻³. Which way does the system move?`, a: lab[d], o: Object.values(lab), why: `Q = ${eq.expr(r)} = ${f(Q)}. ${eq.directionWhy(Q, r.K)}` };
+    }
+    const k = TT.pick(['ice', 'kp', 'temp', 'rev', 'qk']);
+    if (k === 'ice') {
+      const rr = R[TT.pick(['hi', 'nh3', 'so3', 'n2o4', 'ester'])], nu = rr.sp.map(s2 => s2[2]), V = TT.pick([1, 2, 0.5, 0.25]);
+      const n0 = nu.map(v => v < 0 ? TT.pick([1, 2, 3]) * -v : 0), lim = Math.min(...n0.map((v, i) => nu[i] < 0 ? v / -nu[i] : Infinity));
+      const known = rr.sp.findIndex(s2 => s2[2] > 0), nEq = +(nu[known] * lim * TT.pick([0.2, 0.3, 0.4, 0.5, 0.6])).toPrecision(2), x = nEq / nu[known], I = eq.ice(rr, { n0, V, known, nEq, P: 1 }), u = eq.unitsKc(eq.dn(rr)), F = v => `${f(v)} ${u === 'no units' ? '(no units)' : u}`;
+      const wrongV = eq.Q(rr, I.n), wrongS = rr.sp.reduce((a, s2, i) => a * I.c[i] ** Math.sign(s2[2]), 1);
+      return { q: `${rr.name}: ${rr.sp.filter(s2 => s2[2] < 0).map(s2 => `${n0[rr.sp.indexOf(s2)]} mol of ${s2[0]}`).join(' and ')} are put in a ${V} dm³ flask. At equilibrium there are ${nEq} mol of ${rr.sp[known][0]}. What is Kc?`,
+        a: F(I.Kc), o: uq([F(I.Kc), F(1 / I.Kc), F(wrongV), F(wrongS), F(I.Kc * 2)]).slice(0, 4), why: I.steps.join(' ') };
+    }
+    if (k === 'kp') {
+      const rr = R[TT.pick(['n2o4', 'so3', 'nh3', 'hi'])], P = TT.pick([1, 2, 5, 10]), nu = rr.sp.map(s2 => s2[2]);
+      const n0 = nu.map(v => v < 0 ? -v : 0), x = TT.pick([0.2, 0.25, 0.4, 0.5]), known = rr.sp.findIndex(s2 => s2[2] > 0), I = eq.ice(rr, { n0, V: 1, known, nEq: nu[known] * x, P });
+      const u = eq.unitsKp(eq.dn(rr)), F = v => `${f(v)} ${u === 'no units' ? '(no units)' : u}`, wrongN = eq.Q(rr, I.xf);
+      return { q: `${rr.name}: ${rr.sp.filter(s2 => s2[2] < 0).map(s2 => `${-s2[2]} mol of ${s2[0]}`).join(' and ')} reach equilibrium at a total pressure of ${P} atm, when ${f(nu[known] * x)} mol of ${rr.sp[known][0]} has formed. What is Kp?`,
+        a: F(I.Kp), o: uq([F(I.Kp), F(1 / I.Kp), F(wrongN), F(I.Kp * P)]).slice(0, 4), why: I.steps.slice(-3).join(' ').replace('[pressure unit]', 'atm') };
+    }
+    if (k === 'temp') {
+      const rr = R[TT.pick(['hi', 'nh3', 'so3', 'n2o4'])], up = TT.rint(0, 1), S = eq.shift(rr, up ? 'tUp' : 'tDown'), prod = rr.sp.find(s2 => s2[2] > 0)[0];
+      const a = `Kc ${S.K === 'up' ? 'increases' : 'decreases'}; [${prod}] ${S.shift === 'right' ? 'increases' : 'decreases'}`;
+      return { q: `${rr.name}, ΔH = ${rr.dH > 0 ? '+' : '−'}${Math.abs(rr.dH)} kJ mol⁻¹. The temperature is ${up ? 'raised' : 'lowered'} and the system reaches a new equilibrium. What happens?`, a,
+        o: [`Kc increases; [${prod}] increases`, `Kc decreases; [${prod}] decreases`, `Kc stays the same; [${prod}] increases`, `Kc stays the same; [${prod}] decreases`], why: S.why };
+    }
+    if (k === 'rev') {
+      const K = TT.pick([54, 4, 0.5, 50, 0.2, 2.5]), m = TT.pick(['rev', 'half', 'double', 'revHalf']), v = { rev: 1 / K, half: Math.sqrt(K), double: K * K, revHalf: 1 / Math.sqrt(K) }[m];
+      const what = { rev: 'the reverse reaction', half: 'the same reaction with every coefficient halved', double: 'the same reaction with every coefficient doubled', revHalf: 'the reverse reaction with every coefficient halved' }[m];
+      return { q: `For a reaction Kc = ${K} (units ignored here). What is Kc for ${what}, at the same temperature?`, a: f(v), o: uq([v, 1 / K, Math.sqrt(K), K * K, 1 / Math.sqrt(K), K / 2].map(v2 => f(v2))).slice(0, 5),
+        why: m === 'rev' ? 'Reversing the equation inverts K: 1/K.' : m === 'half' ? 'Halving the coefficients takes the square root of K.' : m === 'double' ? 'Doubling the coefficients squares K.' : 'Reverse (1/K), then halve (square root): 1/√K.' };
+    }
+    const rr = R[TT.pick(['hi', 'nh3', 'n2o4', 'so3'])], K = rr.K, c = rr.sp.map(() => TT.pick([0.1, 0.25, 0.5, 1, 2])), Q = eq.Q(rr, c), d = eq.direction(Q, K);
+    const lab = { forward: 'Q < K, so more products form', backward: 'Q > K, so more reactants form', equilibrium: 'Q = K, no net change' };
+    return { q: `${rr.name}, Kc = ${f(K)} ${eq.unitsKc(eq.dn(rr))}. A mixture has ${rr.sp.map((s2, i) => `[${s2[0]}] = ${c[i]}`).join(', ')} mol dm⁻³. Work out Q: what happens next?`, a: lab[d], o: Object.values(lab), why: `Q = ${eq.expr(rr)} = ${f(Q)}. ${eq.directionWhy(Q, K)}` };
+  };
+
   // ===== UI =====
   const CSS = `.eq-root .seg button,.eq-root .chip{min-height:44px}.eq-root .chips{margin:4px 0 10px}
     .eq-svg{width:100%;display:block;background:#fff;border:2px solid var(--line);border-radius:16px}
@@ -122,7 +173,8 @@
     mount(el) {
       const TABS = [['ice', 'ICE table: Kc and Kp'], ['q', 'Q and K'], ['lc', 'Le Chatelier']];
       el.innerHTML = `<div class="eq-root"><style>${CSS}</style>
-        <div class="seg" id="eq-tabs" role="group" aria-label="Choose a topic">${TABS.map(([k, t]) => `<button data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div><div id="eq-body"></div></div>`;
+        <div class="seg" id="eq-tabs" role="group" aria-label="Choose a topic">${TABS.map(([k, t]) => `<button data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div><div id="eq-body"></div>
+        <div class="card"><b>Challenge</b><p id="eq-cq">Press New challenge.</p><div class="row" id="eq-co"></div><div class="row"><button class="pri" id="eq-new">New challenge</button>${TT.levelSel('eq')}</div><p id="eq-cr" aria-live="polite"></p></div></div>`;
       const $ = id => el.querySelector('#' + id), f = eq.sf;
       const chips = (id, label, items, cur) => `<p style="margin:8px 0 2px;font-weight:800" id="${id}-l">${label}</p><div class="chips seg" id="${id}" role="group" aria-labelledby="${id}-l">${items.map(([v, t]) => `<button class="chip" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
       const wire = (id, fn) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); });
@@ -243,6 +295,11 @@
       const tabs = { ice: iceTab, q: qTab, lc: lcTab };
       const go = t => { $('eq-tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === t)); tabs[t](); };
       $('eq-tabs').querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.k));
+      $('eq-new').onclick = () => {
+        const Q = eq.makeQ(TT.level('eq')); $('eq-cq').textContent = Q.q; $('eq-cr').textContent = '';
+        $('eq-co').innerHTML = TT.shuffle(Q.o).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('eq-co').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === Q.a; $('eq-cr').textContent = (ok ? 'Correct! ' : `No: ${Q.a}. `) + Q.why; $('eq-cr').className = ok ? 'ok' : 'bad'; });
+      };
       go('ice');
     }
   };

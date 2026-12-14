@@ -36,4 +36,21 @@ assert.equal(R.apply([[0, 1], [2, 3]], '1/x', 'y').skipped, 1);
 let P = R.parse('1, 2\n3 4\n\n5\t6\n−1;−2\nhello\n7'); assert.deepEqual(P.pts, [[1, 2], [3, 4], [5, 6], [-1, -2]]); assert.equal(P.bad, 2);
 assert.deepEqual(R.parse('').pts, []);
 assert.equal(R.n4(-0.0001234567), '−0.0001235');
+// ---- Challenge: every level, no broken text, the stored answer (and its 3 s.f. form) passes the Check button's test
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const c = R.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity|—|= -|\d-/.test(c.q + c.how) && isFinite(c.ans), `level ${lvl}: ${c.q} | ${c.how}`);
+  assert.ok(R.accept(c, String(c.ans)) && R.accept(c, String(+c.ans.toPrecision(3)).replace('-', '−')), `level ${lvl} answer refused: ${c.q}`);
+  assert.ok(!R.accept(c, String(c.ans + Math.max(0.1, Math.abs(c.ans) * 0.02))), `level ${lvl} wrong answer accepted: ${c.q}`);
+}
+// Hard, worked by hand: x = 1..5, y = 2, 4, 5, 4, 5: Sxx = 10, Syy = 6, Sxy = 6, so r = 6/√60, y = 0.6x + 2.2, x = y − 1
+const H = R.hard, X = [1, 2, 3, 4, 5], Y = [2, 4, 5, 4, 5];
+let c = H.missing(X, Y, 2); assert.equal(c.ans, 5); assert.ok(c.q.includes('y = 0.6x + 2.2') && c.q.includes('y: 2, 4, k, 4, 5'));
+assert.ok(R.accept(c, String(5 * (0.6 * 3 + 2.2) - 15)));   // k from the line through (x̄, ȳ)
+near(H.summary(X, Y).ans, 6 / Math.sqrt(60), 1e-12); assert.ok(H.summary(X, Y).q.includes('Σxy = 66'));
+near(H.xOnY(X, Y, 4.5).ans, 3.5, 1e-12);
+near(H.lnFit([1, 2, 3], [0.5, 1, 1.5].map(t => 2 * Math.exp(t)), 4).ans, 2 * Math.exp(2), 1e-9);   // ln y = ln 2 + x/2 exactly
+assert.equal(H.coded(0.72, 300, 2, 3, true).ans, -0.72); assert.equal(H.coded(-0.44, 290, 5, 9, false).ans, -0.44);
+// The stated line reads like a textbook: no "1x", "−1x" or "+ 0".
+for (let i = 0; i < 2000; i++) { const q = R.makeQ(1).q; assert.ok(!/(^|[^\d.])1x|\+ 0\. /.test(q), q); }
 console.log('regression ok');

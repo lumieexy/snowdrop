@@ -98,5 +98,36 @@ for (const f of ['up', 'down']) assert.ok(!bad(H.svg.solenoid(f)));
 for (const u of ['up', 'down', 'left', 'right']) assert.ok(!bad(H.svg.gripHand(fr([u, 'out', D.find(d => x(E[u], E.out).every((c, i) => c === E[d][i] || (c === 0 && E[d][i] === 0)))]), 'wire')));
 assert.ok(!bad(H.svg.motorSvg('out', .7)) && !bad(H.svg.lenzSvg('N', 150, L('N', 'in'), 'in', 20)) && !bad(H.svg.lenzSvg('S', 236, null, 'still', 0)));
 
+// ---- Challenges at each level: every answer is one of the offered options, no broken text
+for (const lv of [1, 2, 3]) for (const m of ['L', 'R', 'G', 'Z']) for (let i = 0; i < 300; i++) {
+  const c = H.makeQ(m, lv), vals = c.opts.map(o => o[0]);
+  assert.ok(vals.includes(c.ans), `${m}${lv} answer ${c.ans} not offered: ${c.q}`);
+  assert.equal(new Set(vals).size, vals.length, `${m}${lv} duplicate options`);
+  assert.ok(!/NaN|undefined|null|Infinity/.test(c.q + c.why + c.ans + JSON.stringify(c.opts)), `${m}${lv} ${c.q}`);
+  assert.equal(typeof c.show, 'function');
+}
+// Hard answers worked out here from the question text with this file's own vectors
+const LABTXT = { 'up ↑': 'up', 'down ↓': 'down', 'left ←': 'left', 'right →': 'right', 'out of the page ⊙': 'out', 'into the page ⊗': 'in' };
+const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dn = v => D.find(k => E[k].every((c, i) => c === v[i] + 0));
+const neg = v => v.map(c => -c);
+const seen = { beam: 0, gen: 0, page: 0 };
+for (let i = 0; i < 600; i++) {
+  let c = H.makeQ('L', 3), m;
+  if ((m = c.q.match(/electrons travels (.+?) through a magnetic field pointing (.+?)\. /))) { seen.beam++; assert.equal(c.ans, dn(cr(neg(E[LABTXT[m[1]]]), E[LABTXT[m[2]]])), c.q); } // F = qv × B with q < 0
+  c = H.makeQ('R', 3);
+  if ((m = c.q.match(/is moving (.+?)\. Which way/))) { seen.gen++; assert.equal(c.ans, dn(cr(E[LABTXT[m[1]]], E.right)), c.q); }
+  c = H.makeQ('G', 3);
+  if ((m = c.q.match(/current (.+?)\. Which way does the magnetic field point at a spot just (above|below|to the left of|to the right of) the wire/))) {
+    seen.page++; const r = { above: 'up', below: 'down', 'to the left of': 'left', 'to the right of': 'right' }[m[2]];
+    assert.equal(c.ans, dn(cr(E[LABTXT[m[1]]], E[r])), c.q);
+  }
+}
+assert.ok(seen.beam && seen.gen && seen.page, JSON.stringify(seen));
+// Fixed hard cases by hand: electron → in a field ⊗ is pushed down; generator side moving up in field → gives current ⊗; motor with ⊙ on the left turns clockwise
+assert.equal(dn(cr(neg(E.right), E.in)), 'down'); assert.equal(H.rightHand('up', 'right'), 'in'); assert.equal(H.motor('out').turn, 'clockwise'); assert.equal(H.wireField('up', 'right'), 'in');
+// Open circuit: never a force; magnet falling through: the swing reverses on the way out
+for (let i = 0; i < 300; i++) { const c = H.makeQ('Z', 3); if (/switch/.test(c.q)) assert.equal(c.ans, 'neither'); const f = c.q.match(/enters the coil the galvanometer swings (left|right)/); if (f) assert.equal(c.ans, f[1] === 'left' ? 'right' : 'left'); }
+
 assert.equal(T.tools.handrules.subject, 'Physics'); assert.equal(typeof T.tools.handrules.mount, 'function');
 console.log('handrules ok');

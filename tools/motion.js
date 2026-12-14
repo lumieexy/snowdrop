@@ -14,6 +14,34 @@
   TT.fallStep = (v, m, k, dt, g = G) => v + (g - k * v * v / m) * dt;
   TT.moment = (F, d) => F * d;
   TT.balanceDistance = (m1, d1, m2) => m1 * d1 / m2;
+  // See-saw challenge at level 1 Easy, 2 Medium, 3 Hard: {q, a (number), tol, label, work}. g = 10 N/kg.
+  const r2 = x => +(+x).toFixed(2);
+  TT.motionQ = lv => {
+    if (lv === 1) {
+      const m2 = TT.pick([15, 20, 25, 30]), k = TT.pick([1, 2]), m1 = m2 * k, d1 = TT.pick([0.5, 1, 1.5]), a = TT.balanceDistance(m1, d1, m2);
+      return { q: `A ${m1} kg child sits ${d1} m left of the pivot. Where must a ${m2} kg child sit on the right to balance? Hint: ${k === 1 ? 'the children have the same mass' : 'the right child is half as heavy, so sits twice as far'}.`, a, tol: 0.01, label: 'Distance (m)', work: `${m1} × ${d1} = ${m2} × d, so d = ${r2(a)} m.` };
+    }
+    if (lv === 3) {
+      const kind = TT.rint(0, 2);
+      if (kind === 0) { // two children on one side
+        const m1 = TT.pick([20, 25, 35]), d1 = TT.pick([1, 1.5, 2]), m2 = TT.pick([15, 30, 45]), d2 = TT.pick([0.5, 0.8, 1.2]), m3 = TT.pick([50, 55, 60, 70]), a = (m1 * d1 + m2 * d2) / m3;
+        return { q: `On the left of a see-saw, a ${m1} kg child sits ${d1} m from the pivot and a ${m2} kg child sits ${d2} m from the pivot. How far right of the pivot must a ${m3} kg adult sit to balance them? Give your answer to 2 d.p.`, a, tol: 0.011, label: 'Distance (m)',
+          work: `Anticlockwise = ${m1 * 10} × ${d1} + ${m2 * 10} × ${d2} = ${r2((m1 * d1 + m2 * d2) * 10)} N m. Clockwise = ${m3 * 10} × d. d = ${r2((m1 * d1 + m2 * d2) * 10)} ÷ ${m3 * 10} = ${r2(a)} m.` };
+      }
+      if (kind === 1) { // find the missing mass
+        const m1 = TT.pick([30, 36, 42, 48]), d1 = TT.pick([1.2, 1.5, 1.8]), d2 = TT.pick([1.6, 2, 2.4]), a = m1 * d1 / d2;
+        return { q: `A ${m1} kg child sits ${d1} m left of the pivot. Another child sits ${d2} m right of the pivot and the see-saw balances. What is the second child's mass? Give your answer to 1 d.p.`, a, tol: 0.051, label: 'Mass (kg)',
+          work: `${m1 * 10} N × ${d1} m = W × ${d2} m, so W = ${r2(m1 * 10 * d1 / d2)} N and m = W ÷ 10 = ${+a.toFixed(1)} kg.` };
+      }
+      // one child moves: where does the other go?
+      const m1 = TT.pick([40, 50, 60]), d1 = TT.pick([1.5, 2, 2.5]), m2 = TT.pick([30, 45, 55].filter(m => m1 * d1 / m <= 3.5)), mv = TT.pick([0.25, 0.5]), a = m1 * (d1 - mv) / m2;
+      return { q: `A ${m1} kg child sits ${d1} m left of the pivot and a ${m2} kg child sits on the right so that the see-saw balances. The ${m1} kg child then moves ${mv} m closer to the pivot. How far from the pivot must the ${m2} kg child now sit? Give your answer to 2 d.p.`, a, tol: 0.011, label: 'Distance (m)',
+        work: `New anticlockwise moment = ${m1 * 10} × ${d1 - mv} = ${r2(m1 * 10 * (d1 - mv))} N m. d = ${r2(m1 * 10 * (d1 - mv))} ÷ ${m2 * 10} = ${r2(a)} m (it was ${r2(m1 * d1 / m2)} m).` };
+    }
+    const m1 = TT.pick([20, 30, 40, 50, 60]), d1 = TT.pick([1, 1.5, 2, 2.5]), m2 = TT.pick([20, 25, 30, 40, 50].filter(m => m1 * d1 / m <= 3)), a = TT.balanceDistance(m1, d1, m2);
+    return { q: `A ${m1} kg child sits ${d1} m left of the pivot. Where must a ${m2} kg child sit on the right to balance? (Then set the sliders to check.)`, a, tol: 0.01, label: 'Distance (m)', work: `${r2(a)} m.` };
+  };
+  TT.motionQ.check = (q, s) => Math.abs(parseFloat(s) - q.a) < q.tol;
 
   TT.tools.motion = {
     name: 'Motion & forces', subject: 'Physics', level: 'Sec 1–4',
@@ -125,8 +153,8 @@
         body.innerHTML = `<div class="split"><svg id="mo-s" class="mo-svg" viewBox="0 0 520 260" role="img" aria-label="See-saw with two children"></svg>
           <div class="panel">${sl(s, 'm1', 'Left child mass', 10, 60, 5, 'kg')}${sl(s, 'd1', 'Left distance from pivot', 0.5, 3, 0.25, 'm')}${sl(s, 'm2', 'Right child mass', 10, 60, 5, 'kg')}${sl(s, 'd2', 'Right distance from pivot', 0.5, 3, 0.25, 'm')}
           <ul class="facts" id="mo-w" aria-live="polite"></ul>
-          <div class="card"><b>Challenge</b><p id="mo-q">Press New challenge.</p><label for="mo-a">Distance (m)</label><input id="mo-a" inputmode="decimal" autocomplete="off">
-          <div class="row"><button class="pri" id="mo-new">New challenge</button><button id="mo-chk">Check</button></div><p id="mo-r" aria-live="polite"></p></div></div></div>`;
+          <div class="card"><b>Challenge</b><p id="mo-q">Press New challenge.</p><label for="mo-a" id="mo-al">Distance (m)</label><input id="mo-a" inputmode="decimal" autocomplete="off">
+          <div class="row"><button class="pri" id="mo-new">New challenge</button>${TT.levelSel('mo')}<button id="mo-chk">Check</button></div><p id="mo-r" aria-live="polite"></p></div></div></div>`;
         let ch = null;
         const draw = () => {
           const W1 = s.m1 * G, W2 = s.m2 * G, A = TT.moment(W1, s.d1), C = TT.moment(W2, s.d2), tilt = A === C ? 0 : A > C ? -10 : 10, k = 70;
@@ -139,8 +167,8 @@
             A === C ? '<b class="ok">Balanced!</b> Sum of clockwise moments = sum of anticlockwise moments (principle of moments).' : `Not balanced: the ${A > C ? 'left' : 'right'} side goes down. To balance, the right child should sit at ${f2(TT.balanceDistance(s.m1, s.d1, s.m2))} m.`].map(x => `<li>${x}</li>`).join('');
         };
         bind(s, ['m1', 'd1', 'm2', 'd2'], draw);
-        $('mo-new').onclick = () => { const m1 = TT.pick([20, 30, 40, 50, 60]), d1 = TT.pick([1, 1.5, 2, 2.5]), m2 = TT.pick([20, 25, 30, 40, 50].filter(m => m1 * d1 / m <= 3)); ch = TT.balanceDistance(m1, d1, m2); $('mo-q').textContent = `A ${m1} kg child sits ${d1} m left of the pivot. Where must a ${m2} kg child sit on the right to balance? (Then set the sliders to check.)`; $('mo-r').textContent = ''; $('mo-a').value = ''; };
-        $('mo-chk').onclick = () => { if (ch == null) return; const ok = Math.abs(parseFloat($('mo-a').value) - ch) < 0.01; $('mo-r').className = ok ? 'ok' : 'bad'; $('mo-r').textContent = ok ? `Correct: ${f2(ch)} m.` : 'Not yet. Set clockwise moment = anticlockwise moment: m₁ × 10 × d₁ = m₂ × 10 × d₂, then solve for d₂.'; };
+        $('mo-new').onclick = () => { ch = TT.motionQ(TT.level('mo')); $('mo-q').textContent = ch.q; $('mo-al').textContent = ch.label; $('mo-r').textContent = ''; $('mo-a').value = ''; };
+        $('mo-chk').onclick = () => { if (ch == null) return; const ok = TT.motionQ.check(ch, $('mo-a').value); $('mo-r').className = ok ? 'ok' : 'bad'; $('mo-r').textContent = ok ? `Correct: ${ch.work}` : 'Not yet. Set clockwise moment = anticlockwise moment (add up every moment on each side), then solve for the unknown.'; };
         draw();
       };
 

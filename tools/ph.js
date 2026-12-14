@@ -21,6 +21,45 @@
   const ACIDS = { HCl: { h: 1, name: 'hydrochloric acid', an: 'Cl', salt: 'chloride' }, HNO3: { h: 1, name: 'nitric acid', an: 'NO3', salt: 'nitrate' }, H2SO4: { h: 2, name: 'sulfuric acid', an: 'SO4', salt: 'sulfate' } };
   const ALK = { Na: 'sodium', K: 'potassium' };
 
+  // One challenge {q, a, o, why?} at level 1 Easy, 2 Medium (the original), 3 Hard. The right choice is the option equal to a.
+  TT.phQ = lv => {
+    if (lv === 1) {
+      if (TT.rint(0, 1)) { const [n, p] = TT.pick(SUBS); return { q: `${n} has pH ${p}. Is it acidic, neutral or alkaline?`, a: p < 7 ? 'acidic' : p > 7 ? 'alkaline' : 'neutral', o: ['acidic', 'neutral', 'alkaline'] }; }
+      const p = TT.rint(0, 14); return { q: `A solution has pH ${p}. Is it acidic, neutral or alkaline?`, a: p < 7 ? 'acidic' : p > 7 ? 'alkaline' : 'neutral', o: ['acidic', 'neutral', 'alkaline'] };
+    }
+    if (lv === 2) {
+      const p = TT.rint(0, 14), c = TT.phColour(p).name, k = TT.rint(0, 1);
+      return k ? { q: `A solution turns universal indicator ${c}. What is it?`, a: { red: 'strong acid', orange: 'weak acid', yellow: 'weak acid', green: 'neutral', blue: 'weak alkali', violet: 'strong alkali' }[c], o: ['strong acid', 'weak acid', 'neutral', 'weak alkali', 'strong alkali'] }
+        : { q: `A solution has pH ${p}. What colour does blue litmus paper turn?`, a: TT.phLitmus(p).blue === 'red' ? 'red' : 'stays blue', o: ['red', 'stays blue'] };
+    }
+    const k = TT.pick(['end', 'mix', 'colour', 'salt', 'dilute', 'weak']), A = TT.pick(Object.keys(ACIDS)), ac = ACIDS[A], M = TT.pick(Object.keys(ALK));
+    if (k === 'end') {
+      const cA = TT.pick([0.1, 0.2]), cB = TT.pick([0.1, 0.2]), v = TT.phEndpoint(ac.h, 25, cA, cB), f = x => x + ' cm³';
+      return { q: `25.0 cm³ of ${cA} mol/dm³ ${ac.name} is titrated with ${cB} mol/dm³ ${ALK[M]} hydroxide. What volume of alkali exactly neutralises it?`, a: f(v),
+        o: [...new Set([v, 25 * cA / cB, v * 2, v / 2, v * 4].map(f))].slice(0, 4).sort((a, b) => parseFloat(a) - parseFloat(b)),
+        why: `n(H⁺) = ${ac.h} × ${cA} × 25.0/1000; volume of alkali = that ÷ ${cB} × 1000 = ${v} cm³.` };
+    }
+    if (k === 'mix' || k === 'colour') {
+      const e = TT.phEndpoint(ac.h), vB = TT.pick([e / 2, e - 5, e, e + 5, e + 15].filter(x => x > 0)), p = TT.phTitrate(vB, ac.h), state = p < 7 ? 'acidic' : p > 7 ? 'alkaline' : 'neutral';
+      const lead = `${vB} cm³ of 0.1 mol/dm³ ${ALK[M]} hydroxide is added to 25.0 cm³ of 0.1 mol/dm³ ${ac.name}.`, why = `Neutral needs ${e} cm³ of alkali, so ${vB < e ? 'acid is left over' : vB > e ? 'alkali is left over' : 'it is exactly neutral'} (pH ${p}).`;
+      return k === 'mix' ? { q: `${lead} Is the mixture acidic, neutral or alkaline?`, a: state, o: ['acidic', 'neutral', 'alkaline'], why }
+        : { q: `${lead} Universal indicator is added. What colour is the mixture?`, a: TT.phColour(p).name, o: ['red', 'orange', 'yellow', 'green', 'blue', 'violet'], why };
+    }
+    if (k === 'salt') {
+      const right = `${ALK[M]} ${ac.salt}`, other = ALK[M === 'Na' ? 'K' : 'Na'];
+      return { q: `Which salt forms when ${ALK[M]} hydroxide neutralises ${ac.name}?`, a: right, o: TT.shuffle([right, ...Object.values(ACIDS).filter(x => x !== ac).map(x => `${ALK[M]} ${x.salt}`), `${other} ${ac.salt}`]), why: `The metal comes from the alkali and the ${ac.salt} part from ${ac.name}; water is the other product.` };
+    }
+    if (k === 'dilute') {
+      const al = TT.rint(0, 1), p = al ? TT.rint(10, 13) : TT.rint(1, 4);
+      return { q: `A solution of pH ${p} is diluted with a large volume of water. What happens to its pH?`, a: al ? 'falls towards 7' : 'rises towards 7', o: ['rises towards 7', 'falls towards 7', 'stays the same', `goes past 7 to the other side`],
+        why: `Dilution lowers the concentration of ${al ? 'OH⁻' : 'H⁺'} ions, so the pH moves towards 7 but never passes it.` };
+    }
+    const w = TT.pick([{ q: 'Two acids are both 0.1 mol/dm³: hydrochloric acid and ethanoic acid. Which has the lower pH?', a: 'hydrochloric acid', o: ['hydrochloric acid', 'ethanoic acid', 'both the same'], why: 'HCl is a strong acid that ionises completely, so it has more H⁺ ions; ethanoic acid only partly ionises.' },
+      { q: 'Two alkalis are both 0.1 mol/dm³: sodium hydroxide and aqueous ammonia. Which has the higher pH?', a: 'sodium hydroxide', o: ['sodium hydroxide', 'aqueous ammonia', 'both the same'], why: 'NaOH is a strong alkali, fully ionised; ammonia is a weak alkali, so it makes fewer OH⁻ ions.' },
+      { q: 'Magnesium ribbon is added to 0.1 mol/dm³ hydrochloric acid and to 0.1 mol/dm³ ethanoic acid. Which fizzes faster?', a: 'hydrochloric acid', o: ['hydrochloric acid', 'ethanoic acid', 'both the same'], why: 'The strong acid has a higher concentration of H⁺ ions, so it reacts faster (both give the same volume of hydrogen in the end).' }]);
+    return { ...w, o: TT.shuffle(w.o.slice()) }; // the buttons are not shuffled on screen, so mix them here
+  };
+
   TT.tools.ph = {
     name: 'pH and indicators', subject: 'Chemistry', level: 'P5–Sec 4', blurb: 'Test everyday substances with universal indicator and litmus, then neutralise an acid drop by drop.',
     mount(el) {
@@ -95,19 +134,17 @@
              <div class="seg" role="group" aria-label="Alkali" style="margin-top:6px">${Object.keys(ALK).map(k => `<button data-k="${k}">${ALK[k]} hydroxide</button>`).join('')}</div>
              <div class="row"><button id="ph-d1">+ 1 drop (0.05 cm³)</button><button id="ph-d2">+ 1 cm³</button><button id="ph-d3">+ 5 cm³</button><button id="ph-z">Empty</button></div>`)
           + `<p class="big" id="ph-res" aria-live="polite"></p><ul class="facts" id="ph-exp"></ul>
-          <div class="card"><b>Challenge</b><p id="ph-q">Press New question.</p><div class="row" id="ph-opts"></div><button class="pri" id="ph-new">New question</button><p id="ph-r" aria-live="polite"></p></div>`;
+          <div class="card"><b>Challenge</b><p id="ph-q">Press New question.</p><div class="row" id="ph-opts"></div><div class="row"><button class="pri" id="ph-new">New question</button>${TT.levelSel('ph')}</div><p id="ph-r" aria-live="polite"></p></div>`;
         el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { ind = b.dataset.n; draw(); });
         el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { acid = b.dataset.a; vB = 0; draw(); });
         el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { M = b.dataset.k; draw(); });
         const add = d => { vB = Math.min(60, +(vB + d).toFixed(2)); draw(); };
         if (m === 'neut') { $('ph-d1').onclick = () => add(0.05); $('ph-d2').onclick = () => add(1); $('ph-d3').onclick = () => add(5); $('ph-z').onclick = () => { vB = 0; draw(); }; }
         $('ph-new').onclick = () => {
-          const p = TT.rint(0, 14), c = TT.phColour(p).name, k = TT.rint(0, 1);
-          quiz = k ? { q: `A solution turns universal indicator ${c}. What is it?`, a: { red: 'strong acid', orange: 'weak acid', yellow: 'weak acid', green: 'neutral', blue: 'weak alkali', violet: 'strong alkali' }[c], o: ['strong acid', 'weak acid', 'neutral', 'weak alkali', 'strong alkali'] }
-            : { q: `A solution has pH ${p}. What colour does blue litmus paper turn?`, a: TT.phLitmus(p).blue === 'red' ? 'red' : 'stays blue', o: ['red', 'stays blue'] };
+          quiz = TT.phQ(TT.level('ph'));
           $('ph-q').textContent = quiz.q; $('ph-r').textContent = '';
-          $('ph-opts').innerHTML = quiz.o.map(o => `<button data-o="${o}">${o}</button>`).join('');
-          $('ph-opts').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz.a; $('ph-r').textContent = ok ? 'Correct!' : `No: it is ${quiz.a}.`; $('ph-r').className = ok ? 'ok' : 'bad'; });
+          $('ph-opts').innerHTML = quiz.o.map(o => `<button data-o="${TT.esc(o)}">${TT.esc(o)}</button>`).join('');
+          $('ph-opts').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz.a; $('ph-r').textContent = (ok ? 'Correct!' : `No: it is ${quiz.a}.`) + (quiz.why ? ' ' + quiz.why : ''); $('ph-r').className = ok ? 'ok' : 'bad'; });
         };
         draw();
       };

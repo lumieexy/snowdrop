@@ -42,6 +42,40 @@
       if (r('0.0.0.0', 8) || r('240.0.0.0', 4)) return ['Reserved', 'Not given to ordinary devices.'];
       return ['Public', 'Unique on the whole Internet, so routers anywhere can deliver to it.'];
     },
+    // Question for level 1 Easy, 2 Medium (the original three kinds), 3 Hard. type: 'ip' (an address), 'num' or 'yn'.
+    makeQ: (level = 2, rng = Math.random) => {
+      const int = (a, b) => a + Math.floor(rng() * (b - a + 1)), pick = a => a[Math.floor(rng() * a.length)];
+      const priv = () => (pick([192 * 2 ** 24 + 168 * 65536, 10 * 2 ** 24, 172 * 2 ** 24 + 16 * 65536]) + int(0, 255) * 256 + int(1, 254)) >>> 0;
+      const Q = (kind, text, type, answer, explain) => ({ kind, text, type, answer: String(answer), explain });
+      if (level === 1) {
+        if (rng() < 0.5) { const p = pick([8, 16, 24]), ip = priv(), c = net.calc(ip, p); return Q('enet', `What is the network address of ${net.str(ip)}/${p}?`, 'ip', net.str(c.network), `/${p} keeps the first ${p / 8} number${p > 8 ? 's' : ''} and sets the rest to 0.`); }
+        const p = int(16, 30); return Q('ebits', `How many host bits does a /${p} network have?`, 'num', 32 - p, `An IPv4 address has 32 bits: 32 − ${p} = ${32 - p}.`);
+      }
+      if (level === 3) {
+        const kind = pick(['hsame', 'hprefix', 'hmask', 'hlast', 'hsplit']);
+        if (kind === 'hsame') {
+          const p = int(20, 29), a = priv(), b = (a + pick([-1, 1]) * int(1, 2 ** (32 - p))) >>> 0, same = net.calc(a, p).network === net.calc(b, p).network;
+          return Q(kind, `Are ${net.str(a)} and ${net.str(b)} on the same /${p} subnet? Answer yes or no.`, 'yn', same ? 'yes' : 'no', `Network addresses: ${net.str(net.calc(a, p).network)} and ${net.str(net.calc(b, p).network)}, so ${same ? 'yes' : 'no'}.`);
+        }
+        if (kind === 'hprefix') {
+          const n = int(3, 2000); let h = 2; while (2 ** h - 2 < n) h++;
+          return Q(kind, `A school network needs at least ${n} usable host addresses in one subnet. What is the longest prefix (the smallest subnet) that is big enough? Give the number after the /.`, 'num', 32 - h, `2^${h} − 2 = ${2 ** h - 2} ≥ ${n}${h > 2 ? ` but 2^${h - 1} − 2 = ${2 ** (h - 1) - 2} is too few` : ''}, so ${h} host bits: /${32 - h}.`);
+        }
+        if (kind === 'hmask') { const p = int(17, 30); return Q(kind, `Write the subnet mask for /${p} in dotted decimal.`, 'ip', net.str(net.mask(p)), `${p} ones then ${32 - p} zeros: ${net.bin(net.mask(p))}.`); }
+        if (kind === 'hlast') { const p = int(18, 29), ip = priv(), c = net.calc(ip, p); return Q(kind, `What is the last usable host address in ${net.str(ip)}/${p}?`, 'ip', net.str(c.last), `Broadcast is ${net.str(c.broadcast)}, so the last host is one less: ${net.str(c.last)}.`); }
+        const k = pick([2, 4, 8, 16]), j = int(2, k), third = int(0, 255), base = (192 * 2 ** 24 + 168 * 65536 + third * 256) >>> 0, size = 256 / k;
+        return Q('hsplit', `192.168.${third}.0/24 is split into ${k} equal subnets. What is the network address of subnet number ${j} (counting the first as 1)?`, 'ip', net.str(base + (j - 1) * size), `${k} subnets = ${Math.log2(k)} borrowed bits, /${24 + Math.log2(k)}, each ${size} addresses. Subnet ${j} starts at ${(j - 1)} × ${size} = ${(j - 1) * size}.`);
+      }
+      const ip = priv(), p = int(18, 30), c = net.calc(ip, p), a = `${net.str(ip)}/${p}`;
+      return [Q('net', `What is the network address of ${a}?`, 'ip', net.str(c.network), 'AND the IP with the mask: host bits become 0.'), Q('bc', `What is the broadcast address of ${a}?`, 'ip', net.str(c.broadcast), 'Set every host bit to 1.'), Q('hosts', `How many usable host addresses are there in ${a}?`, 'num', c.hosts, `2^${32 - p} − 2 = ${c.hosts}.`)][int(0, 2)];
+    },
+    check: (q, input) => {
+      try {
+        if (q.type === 'ip') return net.str(net.parseIP(input)) === q.answer;
+        if (q.type === 'yn') return String(input).trim().toLowerCase().replace(/^y$/, 'yes').replace(/^n$/, 'no') === q.answer;
+        return String(input).replace(/[,\s/]/g, '') !== '' && +String(input).replace(/[,\s/]/g, '') === +q.answer;
+      } catch { return false; }
+    },
   };
 
   // Packet journey steps: from → to arrows, packets {n, x, y}, the node to highlight.
@@ -84,7 +118,7 @@
           <div id="nw-out" aria-live="polite"></div>
         </div><div class="panel"><ol class="steps" id="nw-w"></ol>
           <div class="card"><b>Try a question</b><p id="nw-q">Press New question.</p><label for="nw-a">Answer</label><input id="nw-a" inputmode="decimal" autocomplete="off">
-            <div class="row"><button class="pri" id="nw-new">New question</button><button id="nw-chk">Check</button></div><p id="nw-r" aria-live="polite"></p><p class="note tt-teacher" id="nw-t"></p></div>
+            <div class="row"><button class="pri" id="nw-new">New question</button><button id="nw-chk">Check</button>${TT.levelSel('nw')}</div><p id="nw-r" aria-live="polite"></p><p class="note tt-teacher" id="nw-t"></p></div>
         </div></div>`;
         const go = () => {
           s.ip = $('nw-ip').value; s.pre = $('nw-pre').value;
@@ -109,15 +143,14 @@
         $('nw-dn').onclick = () => bump(-1); $('nw-up').onclick = () => bump(1);
         el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { $('nw-ip').value = b.dataset.a; $('nw-pre').value = b.dataset.b; go(); });
         $('nw-new').onclick = () => {
-          const ip = (TT.pick([192 * 2 ** 24 + 168 * 65536, 10 * 2 ** 24, 172 * 2 ** 24 + 16 * 65536]) + TT.rint(0, 255) * 256 + TT.rint(1, 254)) >>> 0, p = TT.rint(18, 30), c = net.calc(ip, p), k = TT.rint(0, 2);
-          const a = `${net.str(ip)}/${p}`;
-          ch = [{ q: `What is the network address of ${a}?`, ans: net.str(c.network), ip: 1 }, { q: `What is the broadcast address of ${a}?`, ans: net.str(c.broadcast), ip: 1 }, { q: `How many usable host addresses are there in ${a}?`, ans: c.hosts }][k];
-          $('nw-q').textContent = ch.q; $('nw-r').textContent = ''; $('nw-a').value = ''; $('nw-t').textContent = 'Teacher: ' + ch.ans;
+          ch = net.makeQ(TT.level('nw'));
+          $('nw-q').textContent = ch.text; $('nw-r').textContent = ''; $('nw-a').value = ''; $('nw-a').inputMode = ch.type === 'yn' ? 'text' : 'decimal'; $('nw-t').textContent = 'Teacher: ' + ch.answer;
         };
+        $('nw-lvl').onchange = () => $('nw-new').onclick();
         $('nw-chk').onclick = () => {
           const r = $('nw-r'); if (!ch) { r.className = 'bad'; r.textContent = 'Press New question first.'; return; }
-          let ok; try { ok = ch.ip ? net.str(net.parseIP($('nw-a').value)) === ch.ans : +$('nw-a').value.replace(/[,\s]/g, '') === ch.ans; } catch { ok = false; }
-          r.className = ok ? 'ok' : 'bad'; r.textContent = ok ? `Correct! ${ch.ans}` : ch.ip ? 'Not yet. Write the last octets that the mask covers in binary, then set the host bits to all 0 (network) or all 1 (broadcast).' : 'Not yet. Count the host bits h = 32 − prefix, then work out 2^h − 2.';
+          const ok = net.check(ch, $('nw-a').value);
+          r.className = ok ? 'ok' : 'bad'; r.textContent = ok ? `Correct! ${ch.answer}. ${ch.explain}` : ch.type === 'ip' && /^(net|bc|enet)$/.test(ch.kind) ? 'Not yet. Write the last octets that the mask covers in binary, then set the host bits to all 0 (network) or all 1 (broadcast).' : ch.kind === 'hosts' ? 'Not yet. Count the host bits h = 32 − prefix, then work out 2^h − 2.' : `Not yet. The answer is ${ch.answer}. ${ch.explain}`;
         };
         go();
       };

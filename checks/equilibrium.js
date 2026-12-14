@@ -65,4 +65,36 @@ assert.equal(eq.shift(X.so3, 'cat').shift, 'none');
 const cv = eq.curve([1, 0], [0.6, 0.8]); assert.deepEqual(cv[0], [1, 0]); assert.ok(Math.abs(cv.at(-1)[0] - 0.6) < 0.002);
 assert.equal(eq.sf(0.0144675), '0.0145'); assert.equal(eq.sf(4.6875e-6), '4.69 × 10⁻⁶'); assert.equal(eq.sf(-2.5), '−2.5');
 assert.equal(globalThis.TT.tools.equilibrium.level, 'JC1–2');
+
+// ---- Challenge: sound questions at every level, exactly one right button
+const bad = /NaN|undefined|Infinity/;
+for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = eq.makeQ(lv);
+  assert.ok(!bad.test(q.q + q.a + q.o + q.why), JSON.stringify(q));
+  assert.equal(q.o.filter(o => o === q.a).length, 1, JSON.stringify(q)); assert.equal(new Set(q.o).size, q.o.length); assert.ok(q.o.length >= 2);
+}
+// Hard answers worked out independently from the question text.
+const pn = s => +s.match(/^[−\d.]+( × 10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/)[0].replace('−', '-').replace(/ × 10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (_, e) => 'e' + [...e].map(c => c === '⁻' ? '-' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''));
+const close = (a, b) => Math.abs(a / b - 1) < 0.006;
+let hn = 0;
+for (let i = 0; i < 3000; i++) {
+  const q = eq.makeQ(3); let m;
+  if ((m = q.q.match(/^H₂ \+ I₂ ⇌ 2HI: (\d) mol of H₂ and (\d) mol of I₂ are put in a ([\d.]+) dm³ flask\. At equilibrium there are ([\d.]+) mol of HI/))) {
+    hn++; const [a, b, , n] = m.slice(1).map(Number), x = n / 2; assert.ok(close(pn(q.a), n * n / ((a - x) * (b - x))), q.q + ' ' + q.a);
+  }
+  if ((m = q.q.match(/^N₂O₄ ⇌ 2NO₂: (\d) mol of N₂O₄ are put in a ([\d.]+) dm³ flask\. At equilibrium there are ([\d.]+) mol of NO₂/))) {
+    hn++; const [a, V, n] = m.slice(1).map(Number); assert.ok(close(pn(q.a), (n / V) ** 2 / ((a - n / 2) / V)), q.q + ' ' + q.a); assert.match(q.a, /mol dm⁻³$/);
+  }
+  if ((m = q.q.match(/^N₂O₄ ⇌ 2NO₂: 1 mol of N₂O₄ reach equilibrium at a total pressure of (\d+) atm, when ([\d.]+) mol of NO₂/))) {
+    hn++; const [P, n] = m.slice(1).map(Number), a = 1 - n / 2, t = a + n; assert.ok(close(pn(q.a), (n / t * P) ** 2 / (a / t * P)), q.q); assert.match(q.a, /atm$/);
+  }
+  if ((m = q.q.match(/Kc = ([\d.]+) \(units ignored here\)\. What is Kc for (.+), at/))) {
+    hn++; const K = +m[1], v = { 'the reverse reaction': 1 / K, 'the same reaction with every coefficient halved': Math.sqrt(K), 'the same reaction with every coefficient doubled': K * K, 'the reverse reaction with every coefficient halved': 1 / Math.sqrt(K) }[m[2]];
+    assert.ok(close(pn(q.a), v), q.q);
+  }
+  if ((m = q.q.match(/^N₂O₄ ⇌ 2NO₂, ΔH = \+57\.2 kJ mol⁻¹\. The temperature is (raised|lowered)/))) assert.equal(q.a, m[1] === 'raised' ? 'Kc increases; [NO₂] increases' : 'Kc decreases; [NO₂] decreases');
+}
+assert.ok(hn > 200);
+// Fixed case: 1 mol H₂ + 1 mol I₂, 1.56 mol HI at equilibrium: Kc = 1.56² / 0.22² ≈ 50.3.
+assert.ok(close(1.56 ** 2 / 0.22 ** 2, 50.28));
 console.log('equilibrium checks passed');

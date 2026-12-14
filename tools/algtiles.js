@@ -75,6 +75,63 @@
   };
   const A = TT.at;
   const same = (p, q) => p.every((v, i) => v === q[i]);
+  // ---- Challenge maker (pure): mode 'build' | 'exp' | 'fact', lv 1 Easy, 2 Medium (today's), 3 Hard.
+  // {ans: [A, B, C], t, fact?, key}: key is an answer the checker accepts.
+  const nz = (lo, hi) => { let v = 0; while (!v) v = TT.rint(lo, hi); return v; };
+  const termsTxt = t => t.map(([n, u], i) => (n < 0 ? (i ? ' − ' : '−') : i ? ' + ' : '') + (Math.abs(n) === 1 && u ? '' : Math.abs(n)) + u).join('');
+  const hcf3 = (a, b, c) => { const g = (x, y) => y ? g(y, x % y) : Math.abs(x); return g(g(a, b), c); };
+  A.makeQ = (mode, lv = 2) => {
+    const R = TT.rint;
+    let q;
+    if (lv === 3) { const i = R(0, A.hard[mode].length - 1); q = { ...A.hard[mode][i](), hk: i }; }
+    else if (mode === 'build') {
+      const t = lv === 1 ? [[R(1, 3), 'x²'], [R(1, 4), 'x'], [R(1, 6), ''], [R(1, 3), 'x']].sort(() => Math.random() - .5)
+        : [[TT.rint(1, 3), 'x²'], [nz(-4, 4), 'x'], [nz(-6, 6), ''], [nz(-2, 2), 'x²'], [nz(-4, 4), 'x'], [nz(-5, 5), '']].sort(() => Math.random() - .5);
+      const ans = [0, 0, 0]; t.forEach(([n, u]) => ans[u === 'x²' ? 0 : u === 'x' ? 1 : 2] += n);
+      q = { ans, t: `Simplify ${termsTxt(t)}.` };
+    } else if (mode === 'exp') {
+      const a = lv === 1 ? 1 : TT.pick([1, 1, 1, 2]), b = lv === 1 ? R(1, 5) : nz(-6, 6), d = lv === 1 ? R(1, 5) : nz(-6, 6);
+      q = { ans: A.expand(a, b, 1, d), t: `Expand and simplify (${A.lin(a, b)})(${A.lin(1, d)}).`, ex: [a, b, 1, d] };
+    } else {
+      const b = lv === 1 ? R(1, 5) : nz(-6, 6), d = lv === 1 ? R(1, 5) : nz(-7, 7), poly = A.expand(1, b, 1, d);
+      q = { ans: poly, t: `Factorise ${A.str(poly)}.`, fact: true };
+    }
+    const f = q.fact && A.factorise(...q.ans);
+    q.key = q.fact ? A.br(f[0], f[1]) + A.br(f[2], f[3]) : A.str(q.ans);
+    return q;
+  };
+  // Hard kinds (Sec 3) from explicit numbers.
+  A.hardQ = {
+    // k(…) − m(…) with two quadratics.
+    brackets: (k, P, m, Q) => ({ ans: P.map((v, i) => k * v - m * Q[i]), t: `Expand and simplify ${k}(${A.str(P)}) − ${m}(${A.str(Q)}).` }),
+    two: (a, b, c, d) => ({ ans: A.expand(a, b, c, d), t: `Expand and simplify (${A.lin(a, b)})(${A.lin(c, d)}).` }),
+    square: (a, b) => ({ ans: A.expand(a, b, a, b), t: `Expand and simplify (${A.lin(a, b)})².` }),
+    combo: (b, d, c) => { const X = A.expand(1, b, 1, d), Y = A.expand(1, c, 1, c); return { ans: X.map((v, i) => v - Y[i]), t: `Expand and simplify (${A.lin(1, b)})(${A.lin(1, d)}) − (${A.lin(1, c)})².` }; },
+    fact: (p, q, r, s) => ({ ans: A.expand(p, q, r, s), t: `Factorise ${A.str(A.expand(p, q, r, s))}.`, fact: true }),
+    dos: (a, b) => ({ ans: [a * a, 0, -b * b], t: `Factorise ${A.str([a * a, 0, -b * b])}.`, fact: true })
+  };
+  {
+    const R = TT.rint, PK = TT.pick, H = A.hardQ, quad = () => [R(1, 3), nz(-5, 5), nz(-6, 6)];
+    A.hard = {
+      build: [() => { let P, Q; do { P = quad(); Q = quad(); } while (same(P, Q)); return H.brackets(R(2, 4), P, R(2, 3), Q); }, () => H.combo(nz(-6, 6), nz(-6, 6), nz(-5, 5))],
+      exp: [() => H.two(R(2, 4), nz(-5, 5), R(2, 3), nz(-5, 5)), () => H.square(R(2, 5), nz(-6, 6)), () => H.combo(nz(-6, 6), nz(-6, 6), nz(-5, 5))],
+      fact: [
+        () => { for (;;) { const p = R(2, 5), r = R(1, 3), q = nz(-6, 6), s = nz(-6, 6), P = A.expand(p, q, r, s); if (hcf3(...P) === 1 && P[1]) return H.fact(p, q, r, s); } },
+        () => { for (;;) { const a = R(1, 5), b = R(1, 9); if (hcf3(a * a, 0, b * b) === 1 && !(a === 1 && b === 1)) return H.dos(a, b); } }
+      ]
+    };
+  }
+  // {ok, msg} for a typed answer.
+  A.checkQ = (q, rawIn) => {
+    const raw = String(rawIn).trim();
+    if (!raw) return { ok: false, msg: 'Type your answer first.' };
+    const p = A.parse(raw);
+    if (!p) return { ok: false, msg: q.fact ? 'Write two brackets, like (x + 3)(x − 2).' : 'Write it like 2x^2 - 5x + 3 (use ^2 for squared).' };
+    if (!same(p.poly, q.ans)) return { ok: false, msg: `Not yet: that is ${A.str(p.poly)}. ${q.fact ? 'Expand your brackets to check them.' : 'Build it with tiles to check each kind of term.'}` };
+    if (q.fact && !p.brackets) return { ok: false, msg: 'That is the same expression. Now write it as two brackets.' };
+    if (!q.fact && p.brackets) return { ok: false, msg: 'Right value, but expand the brackets fully.' };
+    return { ok: true, msg: `Correct! ${q.fact ? A.str(q.ans) + ' = ' + raw : 'The answer is ' + A.str(q.ans)}.` };
+  };
 
   const MODES = { build: 'Build & simplify', exp: 'Expand', fact: 'Factorise' };
   TT.tools.algtiles = {
@@ -121,7 +178,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="ag-q">Press New question.</p>
-            <div class="row"><label for="ag-ans" style="margin:0">Answer</label><input id="ag-ans" placeholder="e.g. 2x^2 - 5x - 3" style="width:190px"><button id="ag-chk">Check</button><button class="pri" id="ag-new">New question</button></div>
+            <div class="row"><label for="ag-ans" style="margin:0">Answer</label><input id="ag-ans" placeholder="e.g. 2x^2 - 5x - 3" style="width:190px"><button id="ag-chk">Check</button><button class="pri" id="ag-new">New question</button>${TT.levelSel('ag')}</div>
             <p id="ag-r" aria-live="polite"></p>
           </div>
         </div>
@@ -362,32 +419,14 @@
       el.querySelectorAll('#ag-m button').forEach(x => x.onclick = () => setMode(x.dataset.m));
 
       // ================= Challenge =================
-      const nz = (lo, hi) => { let v = 0; while (!v) v = TT.rint(lo, hi); return v; };
       $('ag-new').onclick = () => {
-        if (st.mode === 'build') {
-          const t = [[TT.rint(1, 3), 'x²'], [nz(-4, 4), 'x'], [nz(-6, 6), ''], [nz(-2, 2), 'x²'], [nz(-4, 4), 'x'], [nz(-5, 5), '']].sort(() => Math.random() - .5);
-          const ans = [0, 0, 0]; t.forEach(([n, u]) => ans[u === 'x²' ? 0 : u === 'x' ? 1 : 2] += n);
-          const txt = t.map(([n, u], i) => (n < 0 ? (i ? ' − ' : '−') : i ? ' + ' : '') + (Math.abs(n) === 1 && u ? '' : Math.abs(n)) + u).join('');
-          q = { ans, t: `Simplify ${txt}.` };
-        } else if (st.mode === 'exp') {
-          const a = TT.pick([1, 1, 1, 2]), b = nz(-6, 6), d = nz(-6, 6);
-          q = { ans: A.expand(a, b, 1, d), t: `Expand and simplify (${A.lin(a, b)})(${A.lin(1, d)}).`, ex: [a, b, 1, d] };
-        } else {
-          const b = nz(-6, 6), d = nz(-7, 7), poly = A.expand(1, b, 1, d);
-          q = { ans: poly, t: `Factorise ${A.str(poly)}.`, fact: true };
-        }
+        q = A.makeQ(st.mode, TT.level('ag'));
         $('ag-q').textContent = q.t; $('ag-ans').value = ''; $('ag-r').textContent = '';
       };
       $('ag-chk').onclick = () => {
         if (!q) return;
-        const raw = $('ag-ans').value.trim();
-        if (!raw) return out(false, 'Type your answer first.');
-        const p = A.parse(raw);
-        if (!p) return out(false, q.fact ? 'Write two brackets, like (x + 3)(x − 2).' : 'Write it like 2x^2 - 5x + 3 (use ^2 for squared).');
-        if (!same(p.poly, q.ans)) return out(false, `Not yet: that is ${A.str(p.poly)}. ${q.fact ? 'Expand your brackets to check them.' : 'Build it with tiles to check each kind of term.'}`);
-        if (q.fact && !p.brackets) return out(false, 'That is the same expression. Now write it as two brackets.');
-        if (!q.fact && p.brackets) return out(false, 'Right value, but expand the brackets fully.');
-        out(true, `Correct! ${q.fact ? A.str(q.ans) + ' = ' + raw : 'The answer is ' + A.str(q.ans)}.`);
+        const res = A.checkQ(q, $('ag-ans').value);
+        out(res.ok, res.msg);
       };
       setMode('build');
     }

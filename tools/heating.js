@@ -49,6 +49,46 @@
     freezing: `Flat line at the freezing point, ${S.mp} °C (the same as the melting point). Liquid and solid are both present. As particles settle into fixed positions, forces of attraction form and heat is given out, so the temperature stays constant until all the liquid has frozen.`,
   })[ph];
 
+  const HE_MED = [
+    () => { const k = TT.pick(Object.keys(TT.heSubs)), sub = TT.heSubs[k], m = TT.pick([20, 40, 50, 100]), P = TT.pick([200, 250, 400, 500]), J = m * sub.L[0];
+      const a = +(J / P).toFixed(1); return [`${m} g of ${sub.s} at its melting point (${sub.mp} °C) is heated at ${P} W. Its latent heat of fusion is ${sub.L[0]} J/g. How long does it take to melt completely?`, a + ' s', [a, +(P / J).toFixed(3), +(J / P / 2).toFixed(1), +(m * P / sub.L[0]).toFixed(1)].map(v => v + ' s')]; },
+    () => ['Why does the temperature stay constant while water boils?', 'the heat is used to overcome forces of attraction between particles', ['the heat is used to overcome forces of attraction between particles', 'the heater stops supplying heat', 'the particles stop moving', 'the thermometer has reached its limit']],
+    () => ['On a heating curve for water, which flat part is longer?', 'boiling: separating particles completely needs more energy', ['boiling: separating particles completely needs more energy', 'melting: solids are harder to change', 'they are always equal']],
+    () => { const k = TT.pick(Object.keys(TT.heSubs)), sub = TT.heSubs[k], T = TT.pick([sub.mp - 10, Math.round((sub.mp + sub.bp) / 2), sub.bp + 10]);
+      return [`${sub.name} melts at ${sub.mp} °C and boils at ${sub.bp} °C. What state is it in at ${T} °C?`, T < sub.mp ? 'solid' : T < sub.bp ? 'liquid' : 'gas', ['solid', 'liquid', 'gas']]; },
+    () => ['A liquid is cooling. Its temperature stays at 80 °C for 4 minutes. What is happening?', 'it is freezing and giving out heat', ['it is freezing and giving out heat', 'it is boiling', 'it has stopped losing heat', 'its particles are moving faster']],
+    () => ['The heater power is doubled. What happens to the length of the flat parts?', 'they are halved', ['they are halved', 'they double', 'they stay the same', 'they disappear']],
+  ];
+  const HE_EASY = [
+    () => { const T = TT.pick([-10, 25, 60, 110]); return [`Water melts at 0 °C and boils at 100 °C. What state is water in at ${T} °C?`, T < 0 ? 'solid (ice)' : T < 100 ? 'liquid (water)' : 'gas (steam)', ['solid (ice)', 'liquid (water)', 'gas (steam)'], 'Below 0 °C it is ice, between 0 °C and 100 °C it is water, above 100 °C it is steam.']; },
+    () => ['On a heating curve, what does a flat part show?', 'a change of state', ['a change of state', 'the heater is off', 'the substance is cooling', 'nothing is happening'], 'While a substance melts or boils its temperature stays the same.'],
+    () => { const [p, a] = TT.pick([['melting', 'solid to liquid'], ['boiling', 'liquid to gas'], ['freezing', 'liquid to solid'], ['condensing', 'gas to liquid']]); return [`What change of state is ${p}?`, a, ['solid to liquid', 'liquid to gas', 'liquid to solid', 'gas to liquid'], `${p[0].toUpperCase() + p.slice(1)} is ${a}.`]; },
+    () => ['Ice is heated steadily. What happens to its temperature while it is melting?', 'it stays at 0 °C', ['it stays at 0 °C', 'it keeps rising', 'it falls', 'it jumps to 100 °C'], 'The heat is used to change the state, so the temperature stays at the melting point.'],
+  ];
+  // Specific heat capacity and latent heat, Q = mcΔT and Q = mL, with water's values (J/g).
+  const HE_HARD = [
+    () => { const W = TT.heSubs.water, m = TT.pick([20, 50, 80, 150]), T0 = TT.pick([-20, -15, -10, -5]), T1 = TT.pick([20, 30, 40, 60]);
+      const a1 = m * W.c[0] * -T0, a2 = m * W.L[0], a3 = m * W.c[1] * T1, a = Math.round(a1 + a2 + a3);
+      return [`How much heat is needed to turn ${m} g of ice at ${T0} °C into water at ${T1} °C? (c of ice 2.1 J/(g °C), c of water 4.2 J/(g °C), latent heat of fusion 334 J/g)`, a + ' J', [a, Math.round(a1 + a3), Math.round(a2), Math.round(a1 + a2 + m * W.c[0] * T1)].map(v => v + ' J'),
+        `Warm the ice: ${m} × 2.1 × ${-T0} = ${Math.round(a1)} J. Melt it: ${m} × 334 = ${a2} J. Warm the water: ${m} × 4.2 × ${T1} = ${Math.round(a3)} J. Total ${a} J.`]; },
+    () => { const m = TT.pick([20, 40, 50, 100]), T0 = TT.pick([20, 25, 40, 60]), P = TT.pick([400, 500, 800, 1000]), J1 = m * 4.2 * (100 - T0), J2 = m * 2260, a = Math.round((J1 + J2) / P);
+      return [`A ${P} W heater is put in ${m} g of water at ${T0} °C. Ignoring heat losses, how long does it take to boil all the water away? (c = 4.2 J/(g °C), latent heat of vaporisation 2260 J/g; answer to the nearest second)`, a + ' s', [a, Math.round(J2 / P), Math.round(J1 / P), Math.round((m * 4.2 * 100 + J2) / P)].map(v => v + ' s'),
+        `Heat to 100 °C: ${m} × 4.2 × ${100 - T0} = ${Math.round(J1)} J. Boil: ${m} × 2260 = ${J2} J. Time = ${Math.round(J1 + J2)} ÷ ${P} ≈ ${a} s.`]; },
+    () => { const P = TT.pick([50, 60, 100, 120]), t = TT.pick([150, 200, 300, 400]), m = TT.pick([25, 40, 60, 75]), a = Math.round(P * t / m);
+      return [`A ${P} W immersion heater is switched on in a funnel of melting ice for ${t} s. ${m} g of water drips out. Ignoring heat from the room, what is the specific latent heat of fusion of ice? (nearest J/g)`, a + ' J/g', [a, Math.round(m / (P * t) * 1e4), Math.round(P * t * m / 1000), Math.round(P / m * 10)].map(v => v + ' J/g'),
+        `Heat supplied = Pt = ${P} × ${t} = ${P * t} J. L = Q ÷ m = ${P * t} ÷ ${m} ≈ ${a} J/g.`]; },
+    () => { const k = TT.pick(Object.keys(TT.heSubs)), S = TT.heSubs[k], a = +(S.L[1] / S.L[0]).toFixed(1);
+      return [`${S.name} is heated at a steady rate. Its latent heats are ${S.L[0]} J/g (fusion) and ${S.L[1]} J/g (vaporisation). How many times longer is the boiling flat part than the melting flat part?`, a + ' times', [a, +(S.L[0] / S.L[1]).toFixed(2), +((S.L[1] - S.L[0]) / 100).toFixed(1), 1].map(v => v + ' times'),
+        `Each flat part lasts mL ÷ P, so the ratio is ${S.L[1]} ÷ ${S.L[0]} ≈ ${a}.`]; },
+    () => ['Ice is melting at 0 °C. What happens to its internal energy?', 'it increases: the potential energy of the particles increases', ['it increases: the potential energy of the particles increases', 'it stays the same, because the temperature is constant', 'it increases: the particles move faster', 'it decreases, because forces of attraction are broken'],
+      'The temperature (average kinetic energy) is constant, but heat is going in, so the potential energy of the particles rises as they move apart.'],
+    () => ['Two beakers hold equal masses of water and of ethanol at room temperature. Each is heated at the same rate. Which rises in temperature faster, and why?', 'ethanol: it has a lower specific heat capacity', ['ethanol: it has a lower specific heat capacity', 'water: it has a higher specific heat capacity', 'they rise equally fast', 'ethanol: it has a lower boiling point'],
+      'ΔT = Q ÷ (mc). Ethanol\'s c (2.4 J/(g °C)) is smaller than water\'s (4.2), so the same heat raises its temperature more.'],
+  ];
+  // Challenge question [question, answer, options, why] at level 1 Easy, 2 Medium (today's set), 3 Hard.
+  TT.heQ = lv => { const q = TT.pick(lv === 1 ? HE_EASY : lv === 3 ? HE_HARD : HE_MED)(); q[1] = String(q[1]); return q; };
+  TT.heQ.check = (q, choice) => String(choice) === q[1];
+
   TT.tools.heating = {
     name: 'Heating & cooling curves', subject: 'Science', level: 'P4–Sec 4',
     blurb: 'Heat or cool a substance at a steady rate: the temperature–time graph draws itself while the particles change state beside it.',
@@ -79,7 +119,7 @@
           <div class="row"><button class="pri" id="he-play">Pause</button><button id="he-re">Restart</button></div>
           <p id="he-now" aria-live="polite"></p>
           <ol class="steps" id="he-steps"></ol>
-          <div class="card"><b>Challenge</b><p id="he-q">Press New question.</p><div class="row" id="he-o"></div><button class="pri" id="he-new">New question</button><p id="he-r" aria-live="polite"></p></div>
+          <div class="card"><b>Challenge</b><p id="he-q">Press New question.</p><div class="row" id="he-o"></div><div class="row"><button class="pri" id="he-new">New question</button>${TT.levelSel('he')}</div><p id="he-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id), S = () => TT.heSubs[s.sub];
@@ -218,21 +258,10 @@
         requestAnimationFrame(frame);
       };
 
-      // ---- Challenge ----
-      const QS = [
-        () => { const k = TT.pick(Object.keys(TT.heSubs)), sub = TT.heSubs[k], m = TT.pick([20, 40, 50, 100]), P = TT.pick([200, 250, 400, 500]), J = m * sub.L[0];
-          const a = +(J / P).toFixed(1); return [`${m} g of ${sub.s} at its melting point (${sub.mp} °C) is heated at ${P} W. Its latent heat of fusion is ${sub.L[0]} J/g. How long does it take to melt completely?`, a + ' s', [a, +(P / J).toFixed(3), +(J / P / 2).toFixed(1), +(m * P / sub.L[0]).toFixed(1)].map(v => v + ' s')]; },
-        () => ['Why does the temperature stay constant while water boils?', 'the heat is used to overcome forces of attraction between particles', ['the heat is used to overcome forces of attraction between particles', 'the heater stops supplying heat', 'the particles stop moving', 'the thermometer has reached its limit']],
-        () => ['On a heating curve for water, which flat part is longer?', 'boiling: separating particles completely needs more energy', ['boiling: separating particles completely needs more energy', 'melting: solids are harder to change', 'they are always equal']],
-        () => { const k = TT.pick(Object.keys(TT.heSubs)), sub = TT.heSubs[k], T = TT.pick([sub.mp - 10, Math.round((sub.mp + sub.bp) / 2), sub.bp + 10]);
-          return [`${sub.name} melts at ${sub.mp} °C and boils at ${sub.bp} °C. What state is it in at ${T} °C?`, T < sub.mp ? 'solid' : T < sub.bp ? 'liquid' : 'gas', ['solid', 'liquid', 'gas']]; },
-        () => ['A liquid is cooling. Its temperature stays at 80 °C for 4 minutes. What is happening?', 'it is freezing and giving out heat', ['it is freezing and giving out heat', 'it is boiling', 'it has stopped losing heat', 'its particles are moving faster']],
-        () => ['The heater power is doubled. What happens to the length of the flat parts?', 'they are halved', ['they are halved', 'they double', 'they stay the same', 'they disappear']],
-      ];
       $('he-new').onclick = () => {
-        const [q, a, o] = TT.pick(QS)(); quiz = String(a); $('he-q').textContent = q; $('he-r').textContent = '';
+        const Q = TT.heQ(TT.level('he')), [q, , o, why] = Q; quiz = Q[1]; $('he-q').textContent = q; $('he-r').textContent = '';
         $('he-o').innerHTML = TT.shuffle([...new Set(o.map(String))]).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
-        $('he-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz; $('he-r').textContent = ok ? 'Correct!' : `No: ${quiz}.`; $('he-r').className = ok ? 'ok' : 'bad'; });
+        $('he-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = TT.heQ.check(Q, b.dataset.o); $('he-r').textContent = (ok ? 'Correct!' : `No: ${quiz}.`) + (why ? ' ' + why : ''); $('he-r').className = ok ? 'ok' : 'bad'; });
       };
       build(); particles(0.016); requestAnimationFrame(frame);
     }

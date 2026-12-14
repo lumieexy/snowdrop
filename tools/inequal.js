@@ -96,6 +96,72 @@
     }
   };
   const Q = TT.iq;
+  // ---- Challenge maker (pure): mode 'one' | 'double', lv 1 Easy, 2 Medium (today's), 3 Hard.
+  // q.kind: 'solve' (answer an inequality, q.sol) | 'list' (integers, q.ints) | 'int' (one integer, q.ans). q.p loads the board, when set.
+  const nz = (lo, hi) => { let v = 0; while (!v) v = TT.rint(lo, hi); return v; };
+  Q.makeQ = (mode, lv = 2) => {
+    let q;
+    if (lv === 3) { const i = TT.rint(0, Q.hard[mode].length - 1); q = { ...Q.hard[mode][i](), hk: i }; }
+    else if (mode === 'one') {
+      let a, x, c, b, op, d;
+      do {
+        if (lv === 1) { a = TT.rint(1, 5); x = TT.rint(-3, 9); c = 0; b = TT.rint(0, 9); op = TT.pick(['<', '>', '≤', '≥']); d = a * x + b; }
+        else { a = nz(-6, 6); x = TT.rint(-6, 6); c = Math.random() < .4 ? nz(-4, 4) : 0; b = TT.rint(-9, 9); op = TT.pick(['<', '≤', '>', '≥']); d = (a - c) * x + b + (Math.random() < .25 ? TT.rint(1, Math.abs(a - c) - 1 || 1) : 0); }
+      } while (a === c);
+      q = { p: { a, b, op, c, d }, t: `Solve ${Q.lin(a, b)} ${op} ${Q.lin(c, d)}.`, kind: 'solve' };
+    } else {
+      const a = lv === 1 ? 1 : nz(-3, 3), lo = TT.rint(-4, 2), n = TT.rint(2, lv === 1 ? 4 : 5), b = TT.rint(-5, 5), op1 = TT.pick(['<', '≤']), op2 = TT.pick(['<', '≤']);
+      const L = a > 0 ? a * lo + b : a * (lo + n) + b, R = a > 0 ? a * (lo + n) + b : a * lo + b;
+      q = { p: { L, op1, a, b, op2, R }, t: `List the integer values of x such that ${nm(L)} ${op1} ${Q.lin(a, b)} ${op2} ${nm(R)}.`, kind: 'list' };
+    }
+    if (q.kind === 'solve' && !q.sol) q.sol = Q.solve(q.p).sol;
+    if (q.kind === 'list' && !q.ints) { q.sol = Q.solveDouble(q.p).sol; q.ints = Q.integers(q.sol, -50, 50); }
+    q.key = q.kind === 'solve' ? Q.str(q.sol).replace(/−/g, '-') : q.kind === 'list' ? q.ints.join(', ') : String(q.ans);
+    return q;
+  };
+  // Hard kinds (Sec 3) from explicit numbers.
+  Q.hardQ = {
+    // k(x + m) op cx + d, expanded for the board.
+    brackets: (k, m, op, c, d) => ({ p: { a: k, b: k * m, op, c, d }, kind: 'solve', t: `Solve ${k}(x ${m < 0 ? '−' : '+'} ${Math.abs(m)}) ${op} ${Q.lin(c, d)}.` }),
+    // Largest (or smallest) integer x with ax + b op cx + d.
+    extreme: (a, b, op, c, d) => {
+      const p = { a, b, op, c, d }, sol = Q.solve(p).sol, ints = Q.integers(sol, -200, 200), big = !!sol.hi;
+      return { p, kind: 'int', ans: big ? ints[ints.length - 1] : ints[0], t: `Find the ${big ? 'largest' : 'smallest'} integer x such that ${Q.lin(a, b)} ${op} ${Q.lin(c, d)}.`, why: `The solution is ${Q.str(sol)}` };
+    },
+    // L op1 ax + b op2 R with uneven ends.
+    list: (L, op1, a, b, op2, R) => { const p = { L, op1, a, b, op2, R }, sol = Q.solveDouble(p).sol; return { p, kind: 'list', sol, ints: Q.integers(sol, -50, 50), t: `List the integer values of x such that ${nm(L)} ${op1} ${Q.lin(a, b)} ${op2} ${nm(R)}.` }; },
+    // Two separate inequalities that x must both satisfy.
+    both: (p1, p2) => { const s1 = Q.solve(p1).sol, s2 = Q.solve(p2).sol, ints = Q.integers(s1, -50, 50).filter(x => Q.inside(s2, x)); return { p: null, kind: 'list', ints, sol: null, t: `x satisfies both ${Q.lin(p1.a, p1.b)} ${p1.op} ${Q.lin(p1.c, p1.d)} and ${Q.lin(p2.a, p2.b)} ${p2.op} ${Q.lin(p2.c, p2.d)}. List the integer values of x.`, why: `${Q.str(s1)} and ${Q.str(s2)}` }; }
+  };
+  {
+    const R = TT.rint, PK = TT.pick, H = Q.hardQ;
+    Q.hard = {
+      one: [
+        () => { for (;;) { const k = R(2, 5), m = nz(-6, 6), c = nz(-6, 6), d = R(-12, 12); if (k !== c) return H.brackets(k, m, PK(['<', '≤', '>', '≥']), c, d); } },
+        () => { for (;;) { const a = nz(-7, 7), c = nz(-5, 5), b = R(-15, 15), d = R(-15, 15); if (a !== c && (a - c) % 1 === 0 && Math.abs(a - c) > 1) return H.extreme(a, b, PK(['<', '≤', '>', '≥']), c, d); } }
+      ],
+      double: [
+        () => { for (;;) { const a = PK([-5, -4, -3, -2, 2, 3, 4, 5]), b = R(-9, 9), L = R(-20, 5), R2 = L + R(6, 18), q = H.list(L, PK(['<', '≤']), a, b, PK(['<', '≤']), R2); if (q.ints.length >= 2 && q.ints.length <= 7) return q; } },
+        () => { for (;;) { const p1 = { a: R(2, 5), b: R(-9, 9), op: PK(['>', '≥']), c: 0, d: R(-15, 5) }, p2 = { a: nz(-4, 4), b: R(-9, 9), op: PK(['<', '≤']), c: 0, d: R(-5, 15) }, q = H.both(p1, p2); if (p2.a > 0 && q.ints.length >= 2 && q.ints.length <= 7) return q; } }
+      ]
+    };
+  }
+  // {ok, msg, show}: show = put the working on the board.
+  Q.checkQ = (q, rawIn) => {
+    const raw = String(rawIn).trim();
+    if (!raw) return { ok: false, msg: 'Type your answer first.' };
+    if (q.kind === 'solve') {
+      const p = Q.parse(raw);
+      if (!p) return { ok: false, msg: 'Write it like x > -2 or x <= 5/3.' };
+      if (Q.same(p, q.sol)) return { ok: true, msg: `Correct! ${Q.str(q.sol)}.` };
+      const flipped = p.lo ? { lo: null, hi: { ...p.lo } } : p.hi ? { lo: { ...p.hi }, hi: null } : null;
+      return { ok: false, show: true, msg: flipped && Q.same(flipped, q.sol) ? 'Right number, wrong way round. Did you divide by a negative? Then the sign flips.' : 'Not yet. The working is now on the board.' };
+    }
+    const got = (raw.replace(/[−–]/g, '-').match(/-?\d+/g) || []).map(Number).sort((x, y) => x - y);
+    if (q.kind === 'int') return got.length === 1 && got[0] === q.ans ? { ok: true, msg: `Correct! ${q.why}, so x = ${nm(q.ans)}.` } : { ok: false, show: true, msg: 'Not yet. Solve the inequality first, then look at the integers at its end. The working is now on the board.' };
+    if (got.join() === q.ints.join()) return { ok: true, msg: `Correct! x = ${q.ints.join(', ')}.` + (q.why ? ` (${q.why}.)` : '') };
+    return { ok: false, show: !!q.p, msg: q.p ? 'Not yet. Check the ends: is each end included (≤) or not (<)? The working is now on the board.' : `Not yet. Solve each one: ${q.why}. Then list the integers in both.` };
+  };
 
   const val = f => f.n / f.d;
   TT.tools.inequal = {
@@ -138,7 +204,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="iq-q">Press New question.</p>
-            <div class="row"><label for="iq-ans" style="margin:0">Answer</label><input id="iq-ans" placeholder="e.g. x > -2" style="width:170px"><button id="iq-chk">Check</button><button class="pri" id="iq-new">New question</button></div>
+            <div class="row"><label for="iq-ans" style="margin:0">Answer</label><input id="iq-ans" placeholder="e.g. x > -2" style="width:170px"><button id="iq-chk">Check</button><button class="pri" id="iq-new">New question</button>${TT.levelSel('iq')}</div>
             <p id="iq-r" aria-live="polite"></p>
           </div>
         </div>
@@ -225,40 +291,16 @@
       el.querySelectorAll('#iq-m button').forEach(x => x.onclick = () => { st.mode = x.dataset.m; q = null; $('iq-q').textContent = 'Press New question.'; $('iq-r').textContent = ''; inputs(); draw(); });
 
       // ---- Challenge
-      const nz = (lo, hi) => { let v = 0; while (!v) v = TT.rint(lo, hi); return v; };
       $('iq-new').onclick = () => {
-        if (st.mode === 'one') {
-          const a = nz(-6, 6), x = TT.rint(-6, 6), c = Math.random() < .4 ? nz(-4, 4) : 0, b = TT.rint(-9, 9), op = TT.pick(['<', '≤', '>', '≥']);
-          if (a === c) return $('iq-new').onclick();
-          const d = (a - c) * x + b + (Math.random() < .25 ? TT.rint(1, Math.abs(a - c) - 1 || 1) : 0);
-          q = { p: { a, b, op, c, d }, t: `Solve ${Q.lin(a, b)} ${op} ${Q.lin(c, d)}.`, kind: 'solve' };
-          q.sol = Q.solve(q.p).sol;
-        } else {
-          const a = nz(-3, 3), lo = TT.rint(-4, 2), n = TT.rint(2, 5), b = TT.rint(-5, 5), op1 = TT.pick(['<', '≤']), op2 = TT.pick(['<', '≤']);
-          const L = a > 0 ? a * lo + b : a * (lo + n) + b, R = a > 0 ? a * (lo + n) + b : a * lo + b;
-          q = { p: { L, op1, a, b, op2, R }, t: `List the integer values of x such that ${nm(L)} ${op1} ${Q.lin(a, b)} ${op2} ${nm(R)}.`, kind: 'list' };
-          q.sol = Q.solveDouble(q.p).sol; q.ints = Q.integers(q.sol, -50, 50);
-        }
+        q = Q.makeQ(st.mode, TT.level('iq'));
         $('iq-q').textContent = q.t; $('iq-ans').value = ''; $('iq-r').textContent = '';
-        $('iq-ans').placeholder = q.kind === 'solve' ? 'e.g. x > -2' : 'e.g. -1, 0, 1, 2';
+        $('iq-ans').placeholder = q.kind === 'solve' ? 'e.g. x > -2' : q.kind === 'int' ? 'e.g. 4' : 'e.g. -1, 0, 1, 2';
       };
       $('iq-chk').onclick = () => {
         if (!q) return;
-        const raw = $('iq-ans').value.trim(), out = (ok, m) => { $('iq-r').className = ok ? 'ok' : 'bad'; $('iq-r').textContent = m; };
-        if (!raw) return out(false, 'Type your answer first.');
-        const show = () => { st[st.mode] = { ...q.p }; inputs(); draw(); };
-        if (q.kind === 'solve') {
-          const p = Q.parse(raw);
-          if (!p) return out(false, 'Write it like x > -2 or x <= 5/3.');
-          if (Q.same(p, q.sol)) return out(true, `Correct! ${Q.str(q.sol)}.`);
-          const flipped = p.lo ? { lo: null, hi: { ...p.lo } } : p.hi ? { lo: { ...p.hi }, hi: null } : null;
-          out(false, flipped && Q.same(flipped, q.sol) ? 'Right number, wrong way round. Did you divide by a negative? Then the sign flips.' : 'Not yet. The working is now on the board.');
-          return show();
-        }
-        const got = (raw.replace(/[−–]/g, '-').match(/-?\d+/g) || []).map(Number).sort((x, y) => x - y);
-        if (got.join() === q.ints.join()) return out(true, `Correct! x = ${q.ints.join(', ')}.`);
-        out(false, `Not yet. Check the ends: is each end included (≤) or not (<)? The working is now on the board.`);
-        show();
+        const res = Q.checkQ(q, $('iq-ans').value);
+        $('iq-r').className = res.ok ? 'ok' : 'bad'; $('iq-r').textContent = res.msg;
+        if (res.show && q.p) { st[st.mode] = { ...q.p }; inputs(); draw(); }
       };
       inputs(); draw();
     }

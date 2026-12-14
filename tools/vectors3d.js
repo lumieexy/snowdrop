@@ -29,6 +29,44 @@
     lineAndPlane: (d, n) => { const L = len(d) * len(n); return L ? Math.asin(Math.min(1, Math.abs(dot(d, n)) / L)) * 180 / Math.PI : null; },
     parse: t => { const a = String(t).replace(/[−–]/g, '-').replace(/[()]/g, '').split(/[\s,;]+/).filter(Boolean).map(Number); return a.length === 3 && a.every(isFinite) ? a : null; },
   };
+  // ---- Try a question: whole-number vectors, answer to 3 s.f. or 0.1° (tol 0 means "to 3 s.f.") ----
+  const r = (v, n = 3) => +(+v).toFixed(n), str = v => '(' + v.map(x => neg(r(x))).join(', ') + ')', s3 = v => +(+v).toPrecision(3);
+  const rv = () => [TT.rint(-4, 4), TT.rint(-4, 4), TT.rint(-4, 4)], nz = () => { let v; do v = rv(); while (!dot(v, v)); return v; };
+  // Hard questions from explicit numbers, so checks can test fixed cases.
+  v3.hard = {
+    footLine: (A, d, P) => { const f = v3.footLine(P, A, d); return { q: `The line l is r = ${str(A)} + λ${str(d)}. Find the shortest distance from P${str(P)} to l, to 3 s.f.`, ans: f.dist, tol: 0,
+      how: `Foot F = A + λd with (OP − OA − λd)·d = 0 ⇒ λ = ${frac(dot(sub(P, A), d), dot(d, d))}, F = ${fvec(add(mul(A, dot(d, d)), mul(d, dot(sub(P, A), d))), dot(d, d))}, |PF| ≈ ${s3(f.dist)}` }; },
+    linePlane: (d, n, p) => ({ q: `Find the acute angle between the line r = λ${str(d)} and the plane r · ${str(n)} = ${neg(p)}, to 0.1°.`, ans: v3.lineAndPlane(d, n), tol: 0.06,
+      how: `sin θ = |d·n| ÷ (|d||n|) = ${over(Math.abs(dot(d, n)), dot(d, d) * dot(n, n))}, θ = ${r(v3.lineAndPlane(d, n), 1)}° (use sin, not cos: the normal is at 90° to the plane)` }),
+    meet: (A, d, n, lam) => { const X = add(A, mul(d, lam)), p = dot(X, n); return { q: `The line r = ${str(A)} + λ${str(d)} meets the plane r · ${str(n)} = ${neg(p)} at the point Q. Find the z-coordinate of Q.`, ans: X[2], tol: 1e-6,
+      how: `(${str(A)} + λ${str(d)})·${str(n)} = ${neg(p)} ⇒ ${neg(dot(A, n))} + ${dot(d, n) < 0 ? '(' + neg(dot(d, n)) + ')' : dot(d, n)}λ = ${neg(p)} ⇒ λ = ${neg(lam)}, Q = ${str(X)}` }; },
+    triangle: (A, B, C) => { const c = cross(sub(B, A), sub(C, A)); return { q: `Find the area of the triangle with vertices A${str(A)}, B${str(B)} and C${str(C)}, to 3 s.f.`, ans: len(c) / 2, tol: 0,
+      how: `AB × AC = ${str(c)}, area = ½|AB × AC| = ½${surd(dot(c, c))} ≈ ${s3(len(c) / 2)}` }; },
+    perp: (a1, a2, b) => { const k = -(a1 * b[0] + a2 * b[1]) / b[2]; return { q: `The vectors a = (${neg(a1)}, ${neg(a2)}, k) and b = ${str(b)} are perpendicular. Find k.`, ans: k, tol: 1e-6,
+      how: `a·b = 0: ${neg(a1 * b[0])} + ${a2 * b[1] < 0 ? '(' + neg(a2 * b[1]) + ')' : a2 * b[1]} + ${b[2] < 0 ? '(' + neg(b[2]) + ')' : b[2]}k = 0 ⇒ k = ${neg(k)}` }; },
+  };
+  v3.makeQ = level => {
+    if (level === 1) {
+      const a = [TT.rint(0, 3), TT.rint(-3, 3), TT.rint(1, 4)], b = [TT.rint(-3, 3), TT.rint(0, 3), TT.rint(-3, 3)];
+      if (TT.rint(0, 1)) return { q: `Find a · b for a = ${str(a)} and b = ${str(b)}.`, ans: dot(a, b), tol: 1e-6, how: `Multiply matching parts and add: ${a.map((x, i) => x * b[i] < 0 ? `(${neg(x * b[i])})` : x * b[i]).join(' + ')} = ${neg(dot(a, b))}` };
+      return { q: `Find |a| for a = ${str(a)}, to 3 s.f.`, ans: len(a), tol: 0, how: `|a| = √(${a.map(x => x * x).join(' + ')}) = ${surd(dot(a, a))}${Number.isInteger(len(a)) ? '' : ' ≈ ' + s3(len(a))}` };
+    }
+    if (level === 3) {
+      const H = v3.hard, k = TT.rint(0, 4);
+      if (k === 0) { let A, d, P; do { A = rv(); d = nz(); P = rv(); } while (!len(cross(sub(P, A), d))); return H.footLine(A, d, P); }
+      if (k === 1) { let d, n; do { d = nz(); n = nz(); } while (!dot(d, n)); return H.linePlane(d, n, TT.rint(-6, 6)); }
+      if (k === 2) { let d, n; do { d = nz(); n = nz(); } while (!dot(d, n)); return H.meet(rv(), d, n, TT.pick([-3, -2, -1, 1, 2, 3])); }
+      if (k === 3) { let A, B, C; do { A = rv(); B = rv(); C = rv(); } while (!len(cross(sub(B, A), sub(C, A)))); return H.triangle(A, B, C); }
+      return H.perp(TT.rint(-5, 5), TT.rint(-5, 5), [TT.rint(-4, 4), TT.rint(-4, 4), TT.pick([-1, 1])]);
+    }
+    const k = TT.rint(0, 2), a = nz(), b = nz(), P = rv(), p = TT.rint(-6, 6);
+    if (k === 0) return { q: `Find the angle between a = ${str(a)} and b = ${str(b)}, to 0.1°.`, ans: v3.angle(a, b), tol: 0.06, how: `cos θ = a·b ÷ (|a||b|) = ${over(dot(a, b), dot(a, a) * dot(b, b))}, θ = ${r(v3.angle(a, b), 1)}°` };
+    if (k === 1) return { q: `Find the shortest distance from P${str(P)} to the plane r · ${str(a)} = ${neg(p)}, to 3 s.f.`, ans: v3.footPlane(P, a, p).dist, tol: 0, how: `|OP·n − p| ÷ |n| = ${over(Math.abs(dot(P, a) - p), dot(a, a))} ≈ ${+v3.footPlane(P, a, p).dist.toPrecision(3)}` };
+    const c = cross(a, b); return { q: `a = ${str(a)}, b = ${str(b)}. Find |a × b|, to 3 s.f.`, ans: len(c), tol: 0, how: `a×b = ${str(c)}, |a×b| = ${surd(dot(c, c))}${Number.isInteger(len(c)) ? '' : ' ≈ ' + +len(c).toPrecision(3)}` };
+  };
+  // The Check button's test.
+  // tol 0: the 3 s.f. value, or anything more accurate than it.
+  v3.accept = (ch, text) => { const x = parseFloat(String(text).replace(/[−–]/g, '-')), near = y => Math.abs(x - y) <= Math.abs(ch.ans) * 0.002 + 1e-9; return isFinite(x) && (ch.tol ? Math.abs(x - ch.ans) <= ch.tol : near(+ch.ans.toPrecision(3)) || near(ch.ans)); };
 
   TT.tools.vectors3d = {
     name: '3D vectors', subject: 'Maths', level: 'JC1–2',
@@ -50,8 +88,8 @@
         <div class="seg" role="group" aria-label="What to work out">${MODES.map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('')}</div>
         <div id="v3-f" class="v3-in"></div>
         <ol class="steps" id="v3-w" aria-live="polite"></ol>
-        <div class="card"><b>Try a question</b><p id="v3-q">Press New question.</p><label for="v3-a">Answer</label><input id="v3-a" inputmode="decimal" autocomplete="off">
-          <div class="row"><button class="pri" id="v3-new">New question</button><button id="v3-chk">Check</button></div><p id="v3-r" aria-live="polite"></p><p class="note tt-teacher" id="v3-t"></p></div>
+        <div class="card"><b>Try a question</b><p id="v3-q">Press New question.</p><label for="v3-ans">Answer</label><input id="v3-ans" inputmode="decimal" autocomplete="off">
+          <div class="row"><button class="pri" id="v3-new">New question</button>${TT.levelSel('v3')}<button id="v3-chk">Check</button></div><p id="v3-r" aria-live="polite"></p><p class="note tt-teacher" id="v3-t"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('v3-s'), r = (v, n = 3) => +(+v).toFixed(n);
       const str = v => '(' + v.map(x => neg(r(x))).join(', ') + ')', col = v => v.map(x => neg(r(x))).join(', ');
@@ -167,17 +205,13 @@
       $('v3-reset').onclick = () => { V.yaw = -0.6; V.pitch = 0.35; draw(); };
       el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { s.mode = b.dataset.m; fields(); draw(); });
       // Try a question: whole-number vectors, answer to 3 s.f. or 0.1°.
-      let ch = null; const rv = () => [TT.rint(-4, 4), TT.rint(-4, 4), TT.rint(-4, 4)], nz = () => { let v; do v = rv(); while (!dot(v, v)); return v; };
+      let ch = null;
       $('v3-new').onclick = () => {
-        const k = TT.rint(0, 2), a = nz(), b = nz(), P = rv(), p = TT.rint(-6, 6);
-        if (k === 0) ch = { q: `Find the angle between a = ${str(a)} and b = ${str(b)}, to 0.1°.`, ans: v3.angle(a, b), tol: 0.06, how: `cos θ = a·b ÷ (|a||b|) = ${over(dot(a, b), dot(a, a) * dot(b, b))}, θ = ${r(v3.angle(a, b), 1)}°` };
-        else if (k === 1) ch = { q: `Find the shortest distance from P${str(P)} to the plane r · ${str(a)} = ${neg(p)}, to 3 s.f.`, ans: v3.footPlane(P, a, p).dist, tol: 0, how: `|OP·n − p| ÷ |n| = ${over(Math.abs(dot(P, a) - p), dot(a, a))} ≈ ${+v3.footPlane(P, a, p).dist.toPrecision(3)}` };
-        else { const c = cross(a, b); ch = { q: `a = ${str(a)}, b = ${str(b)}. Find |a × b|, to 3 s.f.`, ans: len(c), tol: 0, how: `a×b = ${str(c)}, |a×b| = ${surd(dot(c, c))}${Number.isInteger(len(c)) ? '' : ' ≈ ' + +len(c).toPrecision(3)}` }; }
-        $('v3-q').textContent = ch.q; $('v3-r').textContent = ''; $('v3-a').value = ''; $('v3-t').textContent = 'Teacher: ' + ch.how;
+        ch = v3.makeQ(TT.level('v3'));
+        $('v3-q').textContent = ch.q; $('v3-r').textContent = ''; $('v3-ans').value = ''; $('v3-t').textContent = 'Teacher: ' + ch.how;
       };
       $('v3-chk').onclick = () => {
-        if (!ch) return; const x = parseFloat($('v3-a').value.replace('−', '-'));
-        const ok = isFinite(x) && (ch.tol ? Math.abs(x - ch.ans) <= ch.tol : Math.abs(x - +ch.ans.toPrecision(3)) <= Math.abs(ch.ans) * 0.002 + 1e-9);
+        if (!ch) return; const ok = v3.accept(ch, $('v3-ans').value);
         $('v3-r').className = ok ? 'ok' : 'bad'; $('v3-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Try again, or check your working against the steps for the same mode.';
       };
       fields(); draw();

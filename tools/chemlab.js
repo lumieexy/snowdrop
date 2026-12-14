@@ -1,6 +1,7 @@
 (TT => {
   // ---------- Pure logic (TT.cl), tested in checks/chemlab.js ----------
   const cl = TT.cl = TT.cl || {};
+  const lc = s => s[0].toLowerCase() + s.slice(1); // lower-case the first letter only: keeps KMnO₄, Copper(II)
   cl.gases = {
     H2: { name: 'hydrogen', f: 'H₂' }, O2: { name: 'oxygen', f: 'O₂' }, CO2: { name: 'carbon dioxide', f: 'CO₂' },
     NH3: { name: 'ammonia', f: 'NH₃' }, Cl2: { name: 'chlorine', f: 'Cl₂', tint: '#dcef8f' }, SO2: { name: 'sulfur dioxide', f: 'SO₂' },
@@ -314,7 +315,7 @@
         api.ctl.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
           const ok = b.dataset.id === hidden, k = cl.gasKey[hidden], r = api.$('cl-gr');
           r.className = ok ? 'ok' : 'bad';
-          r.textContent = ok ? `Correct: it is ${cl.gases[hidden].name}. Key test: ${cl.gasTests[k].toLowerCase()} – ${cl.gasTest(hidden, k)}.` : `Not ${cl.gases[b.dataset.id].name}: its key test is ${cl.gasTests[cl.gasKey[b.dataset.id]].toLowerCase()} (${cl.gasTest(b.dataset.id, cl.gasKey[b.dataset.id])}). Do more tests.`;
+          r.textContent = ok ? `Correct: it is ${cl.gases[hidden].name}. Key test: ${lc(cl.gasTests[k])} – ${cl.gasTest(hidden, k)}.` : `Not ${cl.gases[b.dataset.id].name}: its key test is ${lc(cl.gasTests[cl.gasKey[b.dataset.id]])} (${cl.gasTest(b.dataset.id, cl.gasKey[b.dataset.id])}). Do more tests.`;
         });
       };
       const choose = k => { if (k === 'X') { hidden = TT.pick(Object.keys(cl.gases)); } else { hidden = null; gas = k; } done = {}; S = { t: null, p: 0 }; seg(); table(); idBox(); api.obs(hidden ? 'Gas X is unknown. Do tests until you can identify it.' : `The tube contains ${cl.gases[gas].name}. Choose a test.`); api.draw(); };
@@ -365,7 +366,7 @@
           const gs = Object.keys(cl.gases);
           if (Math.random() < .5) {
             const k = TT.pick(gs), t = cl.gasKey[k];
-            return { q: `A gas: ${cl.gasTest(k, t)} (${cl.gasTests[t].toLowerCase()}). Which gas is it?`, a: cl.gases[k].name, opts: gs.map(x => cl.gases[x].name) };
+            return { q: `A gas: ${cl.gasTest(k, t)} (${lc(cl.gasTests[t])}). Which gas is it?`, a: cl.gases[k].name, opts: gs.map(x => cl.gases[x].name) };
           }
           const k = TT.pick(gs), t = TT.pick(Object.keys(cl.gasTests)), a = cl.gasTest(k, t);
           return { q: `What would you observe? ${cl.gasTests[t]} – the gas is ${cl.gases[k].name}.`, a, opts: gs.map(x => cl.gasTest(x, t)) };
@@ -499,7 +500,7 @@
         api.ctl.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
           const ok = b.dataset.id === hidden, k = b.dataset.id, r = api.$('cl-ag');
           r.className = ok ? 'ok' : 'bad';
-          r.textContent = ok ? `Correct: ${cl.anions[k].name}. ${cl.anionTests[cl.anionKey[k]]}: ${cl.anionTest(k, cl.anionKey[k])}.` : `No: ${cl.anions[k].name} gives ${cl.anionTest(k, cl.anionKey[k])} in the test "${cl.anionTests[cl.anionKey[k]].toLowerCase()}".`;
+          r.textContent = ok ? `Correct: ${cl.anions[k].name}. ${cl.anionTests[cl.anionKey[k]]}: ${cl.anionTest(k, cl.anionKey[k])}.` : `No: ${cl.anions[k].name} gives ${cl.anionTest(k, cl.anionKey[k])} in the test "${lc(cl.anionTests[cl.anionKey[k]])}".`;
         });
       };
       const choose = k => { hidden = k === 'X' ? TT.pick(Object.keys(cl.anions)) : null; if (k !== 'X') ion = k; rec = {}; marks(); table(); idBox(); B.fresh(); api.draw(); api.obs(hidden ? 'Solution Z is unknown. Try the tests.' : `A solution containing ${cl.anions[ion].name} ions. Choose a test.`); };
@@ -710,6 +711,79 @@
     ['Ba2+', 'SO42-', 'barium sulfate'], ['Ag+', 'Cl-', 'silver chloride'], ['Pb2+', 'I-', 'lead(II) iodide'], ['Ca2+', 'CO32-', 'calcium carbonate'], ['Pb2+', 'SO42-', 'lead(II) sulfate'], ['Fe2+', 'SO42-', 'iron(II) sulfate']];
   const METHOD = { excess: 'excess insoluble base (or carbonate / metal) + acid, filter, crystallise', titration: 'titration of acid with alkali, then crystallise', precipitation: 'precipitation: mix two solutions, filter, wash, dry' };
   const saltQuiz = () => { const [c, a, nm] = TT.pick(SALTS), m = cl.saltMethod(c, a); return { q: `Which method would you use to prepare ${nm}?`, a: METHOD[m], opts: Object.values(METHOD) }; };
+  // Challenge levels: cl.makeQ(k, lv) for Easy (1) and Hard (3), {q, a, opts, why}; Medium is each practical's own quiz().
+  const f3 = x => +x.toPrecision(3) + '';
+  const uniq = (a, w) => [a, ...[...new Set(w.filter(x => x !== a))]];
+  // Hard, every practical: which way does a listed mistake move the result?
+  const errQ = k => { const T = cl.errorTypes[k], e = TT.pick(T.list); return { q: `Mistake: ${lc(e.name)}. How does this affect ${T.result}?`, a: T.dirs[e.dir], opts: Object.values(T.dirs), why: e.effect }; };
+  // Pick a sample and two tests whose results single it out among all candidates.
+  const deduce = (keys, tests, obs) => {
+    for (;;) {
+      const k = TT.pick(keys), [t1, t2] = TT.shuffle(tests).slice(0, 2), fit = keys.filter(x => obs(x, t1) === obs(k, t1) && obs(x, t2) === obs(k, t2));
+      if (fit.length === 1) return [k, t1, t2];
+    }
+  };
+  cl.makeQ = (k, lv) => {
+    const G = Object.keys(cl.gases), C = Object.keys(cl.cations), A = Object.keys(cl.anions);
+    if (lv === 1) {
+      if (k === 'gas') { const g = TT.pick(G), t = cl.gasKey[g]; return { q: `Which test identifies ${cl.gases[g].name}?`, a: cl.gasTests[t], opts: Object.values(cl.gasTests), why: `${cl.gasTests[t]}: ${cl.gasTest(g, t)}.` }; }
+      if (k === 'cation') { const c = TT.pick(C.filter(x => x !== 'NH4+')), col = cl.cations[c].NaOH[0];
+        return { q: `What colour is the precipitate when a few drops of aqueous sodium hydroxide are added to a solution of ${cl.cations[c].f}?`, a: col, opts: ['light blue', 'green', 'red-brown', 'white'], why: `${cl.cations[c].f} gives a ${col} hydroxide precipitate.` }; }
+      if (k === 'anion') { const [x, t] = TT.pick([['Cl-', 'ag'], ['I-', 'ag'], ['SO42-', 'ba'], ['NO3-', 'ag'], ['Cl-', 'ba'], ['I-', 'ba']]), r = cl.anionTest(x, t);
+        return { q: `${cl.anionTests[t]} to a solution of ${cl.anions[x].name} ions. What is seen?`, a: r, opts: ['white precipitate', 'yellow precipitate', 'no precipitate', 'effervescence'], why: 'Silver chloride is white, silver iodide yellow; barium sulfate is white. Other ions give no precipitate.' }; }
+      if (k === 'titration') {
+        if (TT.rint(0, 1)) { const [q, a] = TT.pick([['Which apparatus measures exactly 25.0 cm³ of the alkali into the flask?', 'pipette'], ['Which apparatus is used to add the acid a little at a time and measure its volume?', 'burette'], ['In which container does the reaction happen?', 'conical flask']]);
+          return { q, a, opts: ['pipette', 'burette', 'conical flask', 'measuring cylinder'], why: 'Pipette: a fixed volume, accurately. Burette: a variable volume, read to 0.05 cm³. The reaction happens in the conical flask.' }; }
+        const i = TT.rint(0, 30) * 0.05, t = TT.rint(400, 520) * 0.05, fin = i + t, F = x => x.toFixed(2);
+        return { q: `Initial burette reading ${F(i)} cm³, final reading ${F(fin)} cm³. What is the titre?`, a: F(t) + ' cm³', opts: uniq(F(t) + ' cm³', [F(fin + i) + ' cm³', F(t + 1) + ' cm³', F(t - 0.5) + ' cm³']), why: `Titre = final − initial = ${F(fin)} − ${F(i)} = ${F(t)} cm³.` };
+      }
+      if (k === 'salt' || k === 'precip') { const [c, a, nm] = TT.pick(SALTS), ins = cl.insoluble(c, a);
+        return { q: `Is ${nm} soluble or insoluble in water?`, a: ins ? 'insoluble' : 'soluble', opts: ['soluble', 'insoluble'], why: ins ? 'It is one of the insoluble exceptions, so it is made by precipitation.' : 'It is soluble, so it is made from an acid and then crystallised.' }; }
+      if (k === 'rate') { const [q, a, why] = TT.pick([['The acid is warmed.', 'faster', 'Particles move faster and collide more often with enough energy.'], ['More concentrated acid is used.', 'faster', 'More acid particles per unit volume: more frequent collisions.'],
+        ['Powder is used instead of chips.', 'faster', 'Larger surface area: more frequent collisions.'], ['The acid is cooled.', 'slower', 'Particles have less energy and collide less often.'], ['More dilute acid is used.', 'slower', 'Fewer acid particles per unit volume.'], ['Larger chips are used.', 'slower', 'Smaller surface area exposed.']]);
+        return { q: `${q} Is the reaction faster or slower?`, a, opts: ['faster', 'slower', 'no change'], why }; }
+      const d = TT.rint(5, 95), a = (d / 100).toFixed(2);
+      return { q: `The solvent front moved 100 mm. A spot moved ${d} mm. What is its Rf value?`, a, opts: uniq(a, [(100 / d).toFixed(2), (d / 10).toFixed(1), ((100 - d) / 100).toFixed(2)]), why: `Rf = distance moved by spot ÷ distance moved by solvent = ${d} ÷ 100 = ${a}.` };
+    }
+    if (TT.rint(0, 2) === 0) return errQ(k);
+    if (k === 'gas') { const [g, t1, t2] = deduce(G, Object.keys(cl.gasTests), cl.gasTest);
+      return { q: `A gas: ${lc(cl.gasTests[t1])}: ${cl.gasTest(g, t1)}; ${lc(cl.gasTests[t2])}: ${cl.gasTest(g, t2)}. Which gas is it?`, a: cl.gases[g].name, opts: G.map(x => cl.gases[x].name), why: `Only ${cl.gases[g].name} gives both results.` }; }
+    if (k === 'cation') {
+      const R = { NaOH: 'aqueous sodium hydroxide', NH3: 'aqueous ammonia' }, pairs = [];
+      for (const x of C) for (const y of C) if (x < y) { const d = ['NaOH', 'NH3'].filter(r => cl.cationTest(x, r, 1) !== cl.cationTest(y, r, 1)); if (d.length === 1) pairs.push([x, y, d[0]]); }
+      const [x, y, r] = TT.pick(pairs), o = r === 'NaOH' ? 'NH3' : 'NaOH';
+      return { q: `Which reagent, added until in excess, distinguishes ${cl.cations[x].f} from ${cl.cations[y].f}?`, a: R[r], opts: [R[r], R[o], 'dilute nitric acid', 'acidified silver nitrate'],
+        why: `With ${R[r]}: ${cl.cations[x].f} gives ${cl.cationTest(x, r, 1)}; ${cl.cations[y].f} gives ${cl.cationTest(y, r, 1)}. With ${R[o]} both look the same (${cl.cationTest(x, o, 1)}).` };
+    }
+    if (k === 'anion') { const [x, t1, t2] = deduce(A, Object.keys(cl.anionTests), cl.anionTest);
+      return { q: `An unknown solution. ${cl.anionTests[t1]}: ${cl.anionTest(x, t1)}. ${cl.anionTests[t2]}: ${cl.anionTest(x, t2)}. Which anion is present?`, a: cl.anions[x].name, opts: A.map(z => cl.anions[z].name), why: `Only ${cl.anions[x].name} (${cl.anions[x].f}) gives both results.` }; }
+    if (k === 'titration') {
+      const acid = TT.pick([['hydrochloric acid', 1], ['sulfuric acid', 2]]), cA = TT.pick([0.1, 0.05, 0.2]), t = TT.rint(400, 500) * 0.05, ts = TT.shuffle([t + 0.5, t, t + 0.05]).map(x => x.toFixed(2)), mean = cl.titreAverage(ts).mean;
+      const c = cl.titrConc(cA, mean, 25, acid[1]), a = f3(c) + ' mol/dm³', all = ts.reduce((p, x) => p + +x, 0) / 3;
+      return { q: `25.0 cm³ of NaOH(aq) is titrated with ${cA} mol/dm³ ${acid[0]}. Titres: ${ts.join(', ')} cm³. What is the concentration of the NaOH? ${acid[1] === 2 ? '(H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O)' : '(HCl + NaOH → NaCl + H₂O)'}`, a,
+        opts: uniq(a, [f3(c * (acid[1] === 2 ? 0.5 : 2)) + ' mol/dm³', f3(cl.titrConc(cA, all, 25, acid[1])) + ' mol/dm³', f3(cA * 25 / mean) + ' mol/dm³']),
+        why: `Concordant titres ${cl.titreAverage(ts).used.map(x => x.toFixed(2)).join(' and ')}: mean ${mean.toFixed(2)} cm³. n(acid) = ${cA} × ${mean.toFixed(2)}/1000; n(NaOH) = ${acid[1]} × that; c = n ÷ 0.0250 = ${a}.` };
+    }
+    if (k === 'salt') {
+      const v = TT.pick([20, 25, 40, 50]), c = TT.pick([0.5, 1, 2]), n = v * c / 1000, m = n * 250, y = TT.rint(55, 95), got = +(m * y / 100).toFixed(2);
+      if (TT.rint(0, 1)) return { q: `Excess CuO is added to ${v} cm³ of ${c} mol/dm³ H₂SO₄. What is the maximum mass of CuSO₄·5H₂O crystals (Mr 250)?`, a: f3(m) + ' g', opts: uniq(f3(m) + ' g', [f3(n * 160) + ' g', f3(n * 250 * 1000) + ' g', f3(n * 2 * 250) + ' g']), why: `n(H₂SO₄) = ${v}/1000 × ${c} = ${f3(n)} mol = n(CuSO₄·5H₂O); mass = ${f3(n)} × 250 = ${f3(m)} g.` };
+      return { q: `Excess CuO is added to ${v} cm³ of ${c} mol/dm³ H₂SO₄ and ${got} g of CuSO₄·5H₂O (Mr 250) is obtained. What is the percentage yield?`, a: Math.round(got / m * 100) + '%', opts: uniq(Math.round(got / m * 100) + '%', [Math.round(got / (n * 160) * 100) + '%', Math.round(100 - got / m * 100) + '%', Math.round(got / m * 50) + '%']),
+        why: `Theoretical mass = ${f3(n)} mol × 250 = ${f3(m)} g; yield = ${got} ÷ ${f3(m)} × 100 = ${Math.round(got / m * 100)}%.` };
+    }
+    if (k === 'precip') {
+      const v = TT.pick([20, 25, 50]), c = TT.pick([0.1, 0.2, 0.5]), n = v * c / 1000, m = n * 233;
+      return { q: `Excess BaCl₂(aq) is added to ${v} cm³ of ${c} mol/dm³ Na₂SO₄(aq). What mass of BaSO₄ (Mr 233) precipitates?`, a: f3(m) + ' g', opts: uniq(f3(m) + ' g', [f3(m * 2) + ' g', f3(n * 142) + ' g', f3(m * 1000) + ' g']), why: `n(SO₄²⁻) = ${v}/1000 × ${c} = ${f3(n)} mol = n(BaSO₄); mass = ${f3(n)} × 233 = ${f3(m)} g.` };
+    }
+    if (k === 'rate') {
+      const v = TT.pick([20, 25, 40, 50]), c = TT.pick([0.1, 0.2, 0.4, 0.5, 1]), V = cl.rateCurve({ conc: c, vol: v }).vmax;
+      return { q: `Excess marble chips react with ${v} cm³ of ${c} mol/dm³ HCl: CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂. What final volume of CO₂ is collected at r.t.p. (24 dm³/mol)?`, a: f3(V) + ' cm³', opts: uniq(f3(V) + ' cm³', [f3(V * 2) + ' cm³', f3(V / 1000) + ' cm³', f3(V / 2) + ' cm³']),
+        why: `n(HCl) = ${v}/1000 × ${c} = ${f3(v * c / 1000)} mol; n(CO₂) = half = ${f3(v * c / 2000)} mol; V = × 24 000 = ${f3(V)} cm³. The acid is limiting, so this is where the curve levels off.` };
+    }
+    const F = TT.rint(60, 100), rf = TT.rint(10, 90) / 100, d = Math.round(rf * F);
+    if (TT.rint(0, 1)) return { q: `A dye has Rf ${rf.toFixed(2)}. The solvent front moved ${F} mm. How far did the dye spot move (nearest mm)?`, a: d + ' mm', opts: uniq(d + ' mm', [Math.round(F / rf) + ' mm', F - d + ' mm', Math.round(rf * 100) + ' mm']), why: `distance = Rf × front = ${rf.toFixed(2)} × ${F} = ${d} mm.` };
+    const sp = TT.rint(15, 60), r2 = TT.rint(30, 80) / 100, Fr = Math.round(sp / r2);
+    return { q: `A spot moved ${sp} mm and has Rf ${r2.toFixed(2)}. How far did the solvent front move (nearest mm)?`, a: Fr + ' mm', opts: uniq(Fr + ' mm', [Math.round(sp * r2) + ' mm', sp + Fr + ' mm', Fr + 10 + ' mm']), why: `front = distance ÷ Rf = ${sp} ÷ ${r2.toFixed(2)} = ${Fr} mm.` };
+  };
   const tableOf = rows => `<table><tr><th>#</th><th>Step</th><th>Observation</th></tr>${rows || '<tr><td colspan="3">Choose the first step.</td></tr>'}</table>`;
   const tripod = x => `<path d="M${x - 46} 300 H${x + 46}" stroke="#868e96" stroke-width="4"/><path d="M${x - 40} 300 L${x - 52} 396 M${x + 40} 300 L${x + 52} 396" stroke="#495057" stroke-width="5"/><rect x="${x - 50}" y="294" width="100" height="6" fill="#ced4da" stroke="#868e96"/>`;
   const funnel = (x, y, residue, rcol) => `<path d="M${x - 50} ${y} L${x - 6} ${y + 56} V${y + 96} H${x + 6} V${y + 56} L${x + 50} ${y}Z" fill="url(#cl-glass)" fill-opacity=".6" stroke="${STROKE}" stroke-width="2.5"/>
@@ -988,7 +1062,7 @@
             <details class="card tt-teacher" id="cl-errw"><summary>Set errors (teacher)</summary><p class="note">Switch on mistakes for students to find. Changing them restarts the practical; students only see a badge saying errors may be on.</p><div id="cl-err"></div></details>
             <div id="cl-ctl" class="cl-ctl"></div>
             <div class="scroll cl-tab" id="cl-tab" style="margin-top:8px"></div>
-            <div class="card"><b>Challenge</b><p id="cl-q">Press New question.</p><div class="row" id="cl-o"></div><button class="pri" id="cl-new">New question</button><p id="cl-r" aria-live="polite"></p></div>
+            <div class="card"><b>Challenge</b><p id="cl-q">Press New question.</p><div class="row" id="cl-o"></div><div class="row"><button class="pri" id="cl-new">New question</button>${TT.levelSel('cl')}</div><p id="cl-r" aria-live="polite"></p></div>
             <div class="card"><b>Spot the error</b><p>A mistake is switched on in secret. Do the practical, look at the results and work out what went wrong.</p><div id="cl-sx"></div><button class="pri" id="cl-sgo">New spot the error</button></div>
             <p class="note">For the solubility, reactivity and ion-test rules on one page, see Chemistry rules.</p>
           </div>
@@ -1063,7 +1137,7 @@
       el.querySelectorAll('#cl-pick .chip').forEach(b => b.onclick = () => open(b.dataset.p));
       $('cl-sgo').onclick = () => { hid = { k: curK, ...cl.spotChallenge(curK) }; open(curK); };
       $('cl-new').onclick = () => {
-        const q = cur.quiz(), opts = TT.shuffle([...new Set([q.a, ...TT.shuffle(q.opts.filter(o => o !== q.a))])].slice(0, 4));
+        const lv = TT.level('cl'), q = lv === 2 ? cur.quiz() : cl.makeQ(curK, lv), opts = TT.shuffle([...new Set([q.a, ...TT.shuffle(q.opts.filter(o => o !== q.a))])].slice(0, 4));
         $('cl-q').textContent = q.q; $('cl-r').textContent = '';
         $('cl-o').innerHTML = TT.shuffle(opts).map(o => `<button data-o="${TT.esc(o)}" style="text-align:left">${TT.esc(o)}</button>`).join('');
         $('cl-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === q.a; $('cl-r').className = ok ? 'ok' : 'bad'; $('cl-r').textContent = (ok ? 'Correct!' : `No: ${q.a}.`) + (q.why ? ' ' + q.why : ''); });

@@ -45,6 +45,32 @@
     return { cat, an, E, n, dG, feasible: E > 0, overall: L.length ? `${side(L)} → ${side(R)}` : 'no overall change', diagram };
   };
 
+  // Challenge {q, a, tol, unit, why}: level 1 Easy (metal | metal E°cell), 2 Medium (any pair: E°cell or n), 3 Hard (ΔG°, reverse E°, Faraday).
+  ec.ok = (q, v) => { const x = parseFloat(String(v).replace(/[−–]/g, '-').replace(/\s/g, '')); return isFinite(x) && Math.abs(x - q.a) <= Math.max(q.tol, Math.abs(q.a) * 0.01); };
+  const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  const pair = only => { const I = ec.DATA.map((_, i) => i).filter(i => !only || only(ec.half(i))); let i, j; do { i = TT.pick(I); j = TT.pick(I); } while (ec.DATA[i][1] === ec.DATA[j][1]); return ec.cell(i, j); };
+  ec.makeQ = lv => {
+    const eT = h => `${ec.eqText(h)} (E° = ${sgn(h.E)} V)`;
+    if (lv === 1) { const c = pair(h => h.metal && h.ox.length === 1); return { q: `A cell is made from the half-cells ${eT(c.an)} and ${eT(c.cat)}. What is E°cell in V?`, a: c.E, tol: 0.005, unit: 'V', why: `E°cell = ${sgn(c.cat.E)} − (${sgn(c.an.E)}) = ${sgn(c.E)} V; ${c.cat.metal} is the cathode.` }; }
+    if (lv === 2) {
+      const c = pair();
+      return TT.rint(0, 2) ? { q: `Half-cells: ${eT(c.an)} and ${eT(c.cat)}. What is E°cell in V?`, a: c.E, tol: 0.005, unit: 'V', why: `The more positive E° is reduced: E°cell = ${sgn(c.cat.E)} − (${sgn(c.an.E)}) = ${sgn(c.E)} V.` }
+        : { q: `Half-cells: ${eT(c.an)} and ${eT(c.cat)}. How many electrons (n) are transferred in the balanced overall equation?`, a: c.n, tol: 0, unit: '', why: `${c.overall}: the LCM of ${c.cat.n} and ${c.an.n} is ${c.n}.` };
+    }
+    const k = TT.pick(['dG', 'rev', 'far', 'farT']);
+    if (k === 'dG') { let c; do c = pair(); while (c.n === 1 && Math.random() < 0.7);
+      return { q: `For the cell made from ${eT(c.an)} and ${eT(c.cat)}, calculate ΔG° in kJ mol⁻¹ for the overall reaction as balanced with whole-number coefficients (F = 96500 C mol⁻¹).`, a: c.dG, tol: 0.15, unit: 'kJ mol⁻¹', why: `E°cell = ${sgn(c.E)} V, n = ${c.n} (${c.overall}); ΔG° = −nFE° = −${c.n} × 96500 × ${c.E.toFixed(2)} ÷ 1000 = ${c.dG} kJ mol⁻¹.` }; }
+    if (k === 'rev') { const c = pair(h => !!h.metal), givenAn = TT.rint(0, 1), [kn, un] = givenAn ? [c.an, c.cat] : [c.cat, c.an];
+      return { q: `A cell has E°cell = ${sgn(c.E)} V. Its ${givenAn ? 'anode' : 'cathode'} is ${eT(kn)}. What is E° for the other half-cell, ${ec.eqText(un)}, in V?`, a: un.E, tol: 0.005, unit: 'V',
+        why: givenAn ? `E°cell = E°(cathode) − E°(anode), so E°(cathode) = ${sgn(c.E)} + (${sgn(kn.E)}) = ${sgn(un.E)} V.` : `E°(anode) = E°(cathode) − E°cell = ${sgn(kn.E)} − ${sgn(c.E)} = ${sgn(un.E)} V.` }; }
+    const [m, Ar, n] = TT.pick([['copper', 63.5, 2], ['silver', 107.9, 1], ['nickel', 58.7, 2], ['zinc', 65.4, 2], ['aluminium', 27.0, 3]]), I = TT.pick([0.25, 0.4, 0.5, 1.2, 2.0, 2.5]), min = TT.pick([10, 15, 20, 30, 45, 60]), Q = I * min * 60, mass = Q / (n * ec.F) * Ar;
+    if (k === 'far') return { q: `A current of ${I} A is passed for ${min} minutes through a solution, depositing ${m} (Ar ${Ar}) by M${['', '⁺', '²⁺', '³⁺'][n]} + ${n === 1 ? '' : n}e⁻ → M. What mass of ${m} is deposited, in g? (F = 96500 C mol⁻¹)`, a: +mass.toFixed(4), tol: 0.002, unit: 'g',
+      why: `Q = It = ${I} × ${min * 60} = ${Q} C; n(e⁻) = ${Q} ÷ 96500 = ${(Q / ec.F).toPrecision(3)} mol; n(${m}) = ÷ ${n}; mass = × ${Ar} = ${mass.toPrecision(3)} g.` };
+    const tgt = +mass.toPrecision(3);
+    return { q: `How many minutes must a current of ${I} A flow to deposit ${tgt} g of ${m} (Ar ${Ar}, M${['', '⁺', '²⁺', '³⁺'][n]} + ${n === 1 ? '' : n}e⁻ → M)? (F = 96500 C mol⁻¹)`, a: +(tgt / Ar * n * ec.F / I / 60).toFixed(3), tol: 0.1, unit: 'min',
+      why: `n(${m}) = ${tgt} ÷ ${Ar}; × ${n} for moles of e⁻; Q = × 96500; t = Q ÷ ${I} = ${(tgt / Ar * n * ec.F / I).toPrecision(3)} s = ${(tgt / Ar * n * ec.F / I / 60).toPrecision(3)} min.` };
+  };
+
   // ===== UI =====
   const fmtE = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
   const kj = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
@@ -64,6 +90,9 @@
         <label for="ec-a"><b>Half-cell 1</b></label><select id="ec-a">${opts(s.a)}</select>
         <label for="ec-b"><b>Half-cell 2</b></label><select id="ec-b">${opts(s.b)}</select>
         <p class="big" id="ec-big" aria-live="polite"></p><ol class="steps" id="ec-w"></ol>
+        <div class="card"><b>Challenge</b><p id="ec-q">Press New challenge.</p>
+          <div class="row"><label for="ec-in" style="margin:0">Answer</label><input id="ec-in" inputmode="decimal" style="max-width:160px"><span id="ec-u"></span><button id="ec-chk">Check</button><button class="pri" id="ec-new">New challenge</button>${TT.levelSel('ec')}</div>
+          <p id="ec-r" aria-live="polite"></p></div>
       </div></div><p class="note">${ec.source}</p></div>`;
       const $ = id => el.querySelector('#' + id);
       const draw = c => {
@@ -99,6 +128,13 @@
       };
       $('ec-a').onchange = e => { s.a = +e.target.value; info(); };
       $('ec-b').onchange = e => { s.b = +e.target.value; info(); };
+      let cq = null;
+      $('ec-new').onclick = () => { cq = ec.makeQ(TT.level('ec')); $('ec-q').textContent = cq.q; $('ec-u').textContent = cq.unit; $('ec-in').value = ''; $('ec-r').textContent = ''; $('ec-in').focus(); };
+      const check = () => {
+        if (!cq) return; const ok = ec.ok(cq, $('ec-in').value);
+        $('ec-r').textContent = (ok ? 'Correct! ' : `Not quite: the answer is ${cq.a} ${cq.unit}. `) + cq.why; $('ec-r').className = ok ? 'ok' : 'bad';
+      };
+      $('ec-chk').onclick = check; $('ec-in').onkeydown = e => { if (e.key === 'Enter') check(); };
       info();
     }
   };

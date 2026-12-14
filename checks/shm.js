@@ -51,4 +51,18 @@ assert.ok(p2.best < p1.best && p2.at < p1.at);
 near(amp(0.1 * w0, 1e-6) * w0 * w0, 1, 1e-6);                                     // very slow driving: static stretch F₀/k
 near(amp(0.1 * w0, w0), 1 / (2 * 0.1 * w0 * w0));                                 // at ω₀: F₀/(2γω₀m)
 assert.equal(S.peak(w0, w0), 0);                                                  // heavy damping: no peak above 0
+
+// ---- Challenge levels: 300 questions per level, all finite, own answer accepted
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = S.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity/.test(q.q + q.ans + q.how) && isFinite(q.ans) && q.ans > 0, JSON.stringify(q));
+  assert.ok(S.check(q, String(q.ans)) && S.check(q, q.ans.toPrecision(3)), JSON.stringify(q));
+}
+const hard = c => { const r = Math.random; Math.random = () => c; try { return S.makeQ(3); } finally { Math.random = r; } };
+const rel = (a, b, e = 0.002) => assert.ok(Math.abs(a - b) <= Math.abs(b) * e, a + ' vs ' + b);
+rel(hard(0).ans, 4.935);     // T = 0.4 s, A = 2 cm: (2π/0.4)² × 0.02
+rel(hard(0.2).ans, 0.5508);  // 0.3 kg, k = 40, A = 0.05, x = 0.015: √(40/0.3) × √(0.0025 − 0.000225)
+rel(hard(0.4).ans, 1.3145);  // T = 2.3 s: L = 9.81 × (2.3/2π)²
+rel(hard(0.6).ans, 1.4201);  // 0.6 kg + 0.4 kg, T₁ = 1.1 s: 1.1 × √(1.0/0.6)
+rel(hard(0.8).ans, 0.5018);  // A = 0.17, T = 3.4, x = 0.136: sin⁻¹(0.8) / (2π/3.4)
 console.log('shm ok');

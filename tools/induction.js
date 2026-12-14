@@ -25,6 +25,31 @@
     peakGen: (N, B, A, f) => N * B * A * 2 * Math.PI * f,
   };
   const n3 = v => { if (!isFinite(v)) return '—'; const x = +(+v).toPrecision(3); return (x < 0 ? '−' : '') + Math.abs(x); };
+  ind.check = (ch, str) => { const x = parseFloat(String(str).replace(/[−–]/g, '-').replace(/\s*[x×]\s*10\^?/i, 'e')); return isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01; };
+  // Question maker: 1 Easy (one step), 2 Medium (the original three), 3 Hard (H2 multi-step).
+  ind.makeQ = (lvl = 2) => {
+    if (lvl === 1) {
+      const k = TT.rint(0, 2);
+      if (k === 0) { const B = TT.rint(1, 9) / 10, A = TT.pick([0.01, 0.02, 0.05, 0.1, 0.2]); return { q: `A flat coil of area ${A} m² is at right angles to a uniform field of ${B} T. Find the magnetic flux through it in Wb.`, ans: B * A, how: `Φ = BA = ${B} × ${A} = ${n3(B * A)} Wb`, hint: 'Flux Φ = BA when the field is at right angles to the coil.' }; }
+      if (k === 1) { const N = TT.pick([10, 20, 50, 100]), P = TT.rint(1, 9) / 100; return { q: `A flux of ${P} Wb passes through each turn of a coil of ${N} turns. Find the flux linkage in Wb.`, ans: N * P, how: `Flux linkage = NΦ = ${N} × ${P} = ${n3(N * P)} Wb`, hint: 'Flux linkage = number of turns × flux through each turn.' }; }
+      const N = TT.pick([10, 20, 50, 100]), P = TT.rint(1, 9) / 100, t = TT.pick([0.5, 1, 2]); return { q: `The flux through each turn of a ${N}-turn coil falls steadily from ${P} Wb to zero in ${t} s. Find the induced e.m.f. in V.`, ans: N * P / t, how: `e = NΔΦ/Δt = ${N} × ${P} / ${t} = ${n3(N * P / t)} V`, hint: 'Use e = N × (change in flux) ÷ time.' };
+    }
+    if (lvl === 3) {
+      const k = TT.rint(0, 3);
+      if (k === 0) { const B = TT.rint(1, 8) / 10, cm = TT.rint(10, 50), L = cm / 100, v = TT.rint(2, 10), R = TT.rint(2, 20) / 10, I = B * L * v / R;
+        return { q: `A metal rod ${cm} cm long slides at ${v} m s⁻¹ along rails at right angles to a uniform ${B} T field. The rails are joined by a ${R} Ω resistor (other resistance negligible). Find the current in A.`, ans: I, how: `e = BLv = ${B} × ${L} × ${v} = ${n3(B * L * v)} V; I = e/R = ${n3(I)} A`, hint: 'First the e.m.f. e = BLv (L in metres), then I = e/R.' }; }
+      if (k === 1) { const N = TT.rint(1, 10) * 20, B = TT.rint(5, 50) / 100, A = TT.rint(10, 80), t = TT.rint(1, 10) / 10, e = 2 * N * B * A / 1e4 / t;
+        return { q: `A coil of ${N} turns and area ${A} cm² is at right angles to a ${B} T field. It is flipped over (turned through 180°) in ${t} s. Find the average induced e.m.f. in V.`, ans: e, how: `The flux reverses, so ΔΦ = 2BA. e = N × 2BA/Δt = ${N} × 2 × ${B} × ${A / 1e4} / ${t} = ${n3(e)} V`, hint: 'Turning through 180° reverses the flux: the change is from +BA to −BA, i.e. 2BA.' }; }
+      if (k === 2) { const N = TT.rint(2, 20) * 10, B = TT.rint(5, 40) / 100, A = TT.rint(10, 60), E0 = TT.rint(5, 60), f = E0 / (2 * Math.PI * N * B * A / 1e4);
+        return { q: `A coil of ${N} turns and area ${A} cm² rotates in a uniform ${B} T field. How many revolutions per second must it make to give a peak e.m.f. of ${E0} V?`, ans: f, how: `E₀ = NBA·2πf, so f = E₀/(2πNBA) = ${E0} / (2π × ${N} × ${B} × ${A / 1e4}) = ${n3(f)} rev s⁻¹`, hint: 'Rearrange E₀ = NBAω with ω = 2πf for f.' }; }
+      const E0 = TT.rint(5, 50) * 2, R = TT.rint(2, 50), P = E0 * E0 / (2 * R);
+      return { q: `A generator's sinusoidal e.m.f. has peak ${E0} V. It is connected to a ${R} Ω resistor (no other resistance). Find the mean power in the resistor in W.`, ans: P, how: `E_rms = E₀/√2, so ⟨P⟩ = E_rms²/R = E₀²/(2R) = ${E0}² / (2 × ${R}) = ${n3(P)} W`, hint: 'Mean power uses the r.m.s. value: ⟨P⟩ = E₀²/(2R), not E₀²/R.' };
+    }
+    const k = TT.rint(0, 2);
+    if (k === 0) { const N = TT.rint(1, 20) * 10, B = TT.rint(5, 40) / 100, A = TT.rint(10, 60), f = TT.rint(2, 50), E0 = ind.peakGen(N, B, A / 1e4, f); return { q: `A coil of ${N} turns and area ${A} cm² spins at ${f} rev s⁻¹ in a uniform field of ${B} T. Find the peak e.m.f. in V.`, ans: E0, how: `E₀ = NBAω = ${N} × ${B} × ${A / 1e4} × 2π × ${f} = ${n3(E0)} V` }; }
+    if (k === 1) { const N = TT.rint(1, 10) * 50, P1 = TT.rint(1, 9), t = TT.rint(1, 20) / 10, e = N * P1 * 1e-4 / t; return { q: `The flux through a coil of ${N} turns falls steadily from ${P1} × 10⁻⁴ Wb to zero in ${t} s. Find the size of the average induced e.m.f. in V.`, ans: e, how: `e = NΔΦ/Δt = ${N} × ${P1} × 10⁻⁴ / ${t} = ${n3(e)} V` }; }
+    const E0 = TT.rint(10, 400) / 10; return { q: `A generator gives a sinusoidal e.m.f. with peak ${E0} V. Find the r.m.s. e.m.f. in V.`, ans: E0 / Math.SQRT2, how: `E_rms = E₀/√2 = ${n3(E0 / Math.SQRT2)} V` };
+  };
   const W = 400;
 
   TT.tools.induction = {
@@ -44,7 +69,7 @@
         <div id="in-ctl"></div>
         <ol class="steps" id="in-w"></ol>
         <div class="card"><b>Try a question</b><p id="in-q">Press New question.</p><label for="in-a">Answer (3 s.f.)</label><input id="in-a" inputmode="decimal" autocomplete="off">
-          <div class="row"><button class="pri" id="in-new">New question</button><button id="in-chk">Check</button></div><p id="in-r" aria-live="polite"></p><p class="note tt-teacher" id="in-t"></p></div>
+          <div class="row"><button class="pri" id="in-new">New question</button>${TT.levelSel('in')}<button id="in-chk">Check</button></div><p id="in-r" aria-live="polite"></p><p class="note tt-teacher" id="in-t"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('in-s');
       const sgn = () => s.flip ? -1 : 1, quiet = () => Math.abs(s.e) < 0.03 * ind.peakMagnet(s.Nm, s.auto ? s.v : 0.5, s.Bm);   // tiny e.m.f. counts as none
@@ -181,16 +206,12 @@
       // Questions
       let ch = null;
       $('in-new').onclick = () => {
-        const k = TT.rint(0, 2);
-        if (k === 0) { const N = TT.rint(1, 20) * 10, B = TT.rint(5, 40) / 100, A = TT.rint(10, 60), f = TT.rint(2, 50), E0 = ind.peakGen(N, B, A / 1e4, f); ch = { q: `A coil of ${N} turns and area ${A} cm² spins at ${f} rev s⁻¹ in a uniform field of ${B} T. Find the peak e.m.f. in V.`, ans: E0, how: `E₀ = NBAω = ${N} × ${B} × ${A / 1e4} × 2π × ${f} = ${n3(E0)} V` }; }
-        else if (k === 1) { const N = TT.rint(1, 10) * 50, P1 = TT.rint(1, 9), t = TT.rint(1, 20) / 10, e = N * P1 * 1e-4 / t; ch = { q: `The flux through a coil of ${N} turns falls steadily from ${P1} × 10⁻⁴ Wb to zero in ${t} s. Find the size of the average induced e.m.f. in V.`, ans: e, how: `e = NΔΦ/Δt = ${N} × ${P1} × 10⁻⁴ / ${t} = ${n3(e)} V` }; }
-        else { const E0 = TT.rint(10, 400) / 10; ch = { q: `A generator gives a sinusoidal e.m.f. with peak ${E0} V. Find the r.m.s. e.m.f. in V.`, ans: E0 / Math.SQRT2, how: `E_rms = E₀/√2 = ${n3(E0 / Math.SQRT2)} V` }; }
+        ch = ind.makeQ(TT.level('in'));
         $('in-q').textContent = ch.q; $('in-r').textContent = ''; $('in-a').value = ''; $('in-t').textContent = 'Teacher: ' + ch.how;
       };
       $('in-chk').onclick = () => {
-        if (!ch) return; const x = parseFloat($('in-a').value.replace(/[−–]/g, '-'));
-        const ok = isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01;
-        $('in-r').className = ok ? 'ok' : 'bad'; $('in-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Use e = NΔΦ/Δt, E₀ = NBAω with ω = 2πf, or E_rms = E₀/√2. Change cm² to m².';
+        if (!ch) return; const ok = ind.check(ch, $('in-a').value);
+        $('in-r').className = ok ? 'ok' : 'bad'; $('in-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. ' + (ch.hint || 'Use e = NΔΦ/Δt, E₀ = NBAω with ω = 2πf, or E_rms = E₀/√2. Change cm² to m².');
       };
       ctl(); info();
       requestAnimationFrame(tick);

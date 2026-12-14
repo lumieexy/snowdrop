@@ -12,6 +12,46 @@
   // Field of view diameter in µm: field number (mm, printed on the eyepiece, 18 here) ÷ objective magnification.
   TT.miFov = (objective, fieldNumber = 18) => clean(fieldNumber * 1000 / objective);
 
+  // Challenge questions: {text, ans, why}. Level 2 (Medium) is the original question set, unchanged.
+  TT.miCheck = (v, ans) => Math.abs(v - ans) < 1e-6 * Math.max(1, Math.abs(ans));
+  TT.miMakeQ = (lv = 2, rng = Math.random) => {
+    const pick = a => a[Math.floor(rng() * a.length)], rint = (a, b) => a + Math.floor(rng() * (b - a + 1));
+    if (lv === 1) {
+      const kind = rint(0, 2);
+      if (kind === 0) { const o = pick([4, 10, 40]); return { text: `An eyepiece of ×10 is used with a ×${o} objective. What is the total magnification? (Multiply the two lenses.)`, ans: 10 * o, why: `Total magnification = eyepiece × objective = 10 × ${o} = ${10 * o}.` }; }
+      if (kind === 1) { const v = pick([1, 2, 3, 5, 8]); return { text: `Convert ${v} mm into µm. (1 mm = 1000 µm)`, ans: v * 1000, why: `${v} mm × 1000 = ${v * 1000} µm.` }; }
+      const act = pick([10, 20, 25, 50]), M = pick([10, 20, 40, 100]), img = act * M;
+      return { text: `A cell is ${act} µm long. Its image is ${img} µm long (both in µm, so no converting). What is the magnification?`, ans: M, why: `Magnification = image size ÷ actual size = ${img} ÷ ${act} = ${M}.` };
+    }
+    if (lv === 3) {
+      const kind = rint(0, 4);
+      if (kind === 0) {
+        const act = pick([15, 24, 36, 45, 60, 75, 120, 150]), M = pick([200, 250, 400, 500, 800, 1000]), cm = clean(act * M / 10000);
+        return { text: `A student's drawing of a cell is ${cm} cm long. The drawing is at ×${M}. What is the actual length of the cell in µm?`, ans: act, why: `${cm} cm = ${clean(cm * 10000)} µm (× 10 000). Actual size = image ÷ magnification = ${clean(cm * 10000)} ÷ ${M} = ${act} µm.` };
+      }
+      if (kind === 1) {
+        const e = pick([10, 15]), o = pick([10, 40]), act = pick([12, 20, 25, 30, 40]), mm = clean(act * e * o / 1000);
+        return { text: `A photo is taken through a microscope with a ×${e} eyepiece and a ×${o} objective, so the photo has the same total magnification. A cell in the photo is ${mm} mm long. What is its actual length in µm?`, ans: act, why: `Total magnification = ${e} × ${o} = ${e * o}. ${mm} mm = ${clean(mm * 1000)} µm, and ${clean(mm * 1000)} ÷ ${e * o} = ${act} µm.` };
+      }
+      if (kind === 2) {
+        const o = pick([4, 10, 40]), fov = TT.miFov(o), L = pick([50, 60, 75, 90, 100, 150, 180, 225, 300, 450, 500].filter(l => fov % l === 0 && fov / l >= 3 && fov / l <= 60)), n = fov / L;
+        return { text: `With the ×${o} objective, the field of view is ${fov} µm across. About ${n} cells fit end to end across its diameter. Estimate the length of one cell in µm.`, ans: L, why: `One cell ≈ field of view ÷ number of cells = ${fov} ÷ ${n} = ${L} µm.` };
+      }
+      if (kind === 3) {
+        const bar = pick([10, 20, 25, 40, 50]), lab = pick([10, 20, 50, 100]), r = pick([0.5, 1.5, 2, 2.5, 3, 4]), img = clean(bar * r);
+        return { text: `On a drawing, a scale bar ${bar} mm long represents ${lab} µm. A cell on the same drawing is ${img} mm long. What is the actual length of the cell in µm?`, ans: clean(lab * r), why: `Magnification = ${bar * 1000} µm ÷ ${lab} µm = ×${clean(bar * 1000 / lab)}. Actual = ${clean(img * 1000)} µm ÷ ${clean(bar * 1000 / lab)} = ${clean(lab * r)} µm (or: the cell is ${r} scale bars long).` };
+      }
+      const act = pick([20, 25, 40, 50, 80]), M = pick([150, 250, 400, 600, 800, 1200]), cm = clean(act * M / 10000);
+      return { text: `A cell that is ${act} µm across appears ${cm} cm across in a textbook photo. What is the magnification of the photo?`, ans: M, why: `${cm} cm = ${clean(cm * 10000)} µm. Magnification = ${clean(cm * 10000)} ÷ ${act} = ×${M}.` };
+    }
+    const why = 'Change mm to µm first (× 1000), then use magnification = image size ÷ actual size.';
+    const kind = rint(0, 3), act = pick([20, 25, 40, 50, 60, 80, 120, 250]), M = pick([40, 100, 200, 250, 400, 500]);
+    if (kind === 0) { const o = pick([4, 10, 40]), e = pick([5, 10, 15]); return { text: `An eyepiece of ×${e} is used with a ×${o} objective. What is the total magnification?`, ans: TT.miTotal(e, o), why }; }
+    if (kind === 1) { const img = TT.miImage(act, 'µm', M, 'mm'); return { text: `A cell is ${act} µm long. In a drawing it is ${img} mm long. What is the magnification of the drawing?`, ans: M, why }; }
+    if (kind === 2) { const img = TT.miImage(act, 'µm', M, 'mm'); return { text: `A drawing of a cell is ${img} mm long at ×${M}. What is the actual length of the cell in µm?`, ans: act, why }; }
+    const v = pick([0.05, 0.2, 0.25, 1.5, 3]); return { text: `Convert ${v} mm into µm.`, ans: TT.miConvert(v, 'mm', 'µm'), why };
+  };
+
   const PARTS = {
     eyepiece: ['Eyepiece lens', 'The lens you look through. It magnifies the image again, usually ×10.'],
     tube: ['Body tube', 'Holds the eyepiece and the objective lens the right distance apart, and keeps out stray light.'],
@@ -140,7 +180,7 @@
       </div>
       <div class="card"><b>Challenge</b><p id="mi-q"></p>
         <div class="row"><label for="mi-a" style="margin-top:0;flex:1">Your answer (number only)<input id="mi-a" inputmode="decimal" autocomplete="off"></label><button class="pri" id="mi-chk">Check</button></div>
-        <div class="row"><button id="mi-new">New challenge</button></div><p id="mi-r" aria-live="polite"></p></div>`;
+        <div class="row"><button id="mi-new">New challenge</button>${TT.levelSel('mi')}</div><p id="mi-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id), nice = x => +(+x).toPrecision(4), svg = $('mi-svg');
 
       const info = () => {
@@ -208,19 +248,15 @@
       // ---- Challenge ----
       const newQ = () => {
         $('mi-r').textContent = ''; $('mi-a').value = '';
-        const kind = TT.rint(0, 3), act = TT.pick([20, 25, 40, 50, 60, 80, 120, 250]), M = TT.pick([40, 100, 200, 250, 400, 500]);
-        if (kind === 0) { const o = TT.pick([4, 10, 40]), e = TT.pick([5, 10, 15]); s.ans = TT.miTotal(e, o); $('mi-q').textContent = `An eyepiece of ×${e} is used with a ×${o} objective. What is the total magnification?`; }
-        else if (kind === 1) { const img = TT.miImage(act, 'µm', M, 'mm'); s.ans = M; $('mi-q').textContent = `A cell is ${act} µm long. In a drawing it is ${img} mm long. What is the magnification of the drawing?`; }
-        else if (kind === 2) { const img = TT.miImage(act, 'µm', M, 'mm'); s.ans = act; $('mi-q').textContent = `A drawing of a cell is ${img} mm long at ×${M}. What is the actual length of the cell in µm?`; }
-        else { const v = TT.pick([0.05, 0.2, 0.25, 1.5, 3]); s.ans = TT.miConvert(v, 'mm', 'µm'); $('mi-q').textContent = `Convert ${v} mm into µm.`; }
+        s.lv = TT.level('mi'); s.q = TT.miMakeQ(s.lv); s.ans = s.q.ans; $('mi-q').textContent = s.q.text;
       };
-      $('mi-new').onclick = newQ;
+      $('mi-new').onclick = newQ; $('mi-lvl').onchange = newQ;
       const check = () => {
         if (s.ans == null) return;
         const v = parseFloat($('mi-a').value.replace(/[×x,\s]/gi, ''));
         if (Number.isNaN(v)) { $('mi-r').textContent = 'Type a number.'; $('mi-r').className = 'bad'; return; }
-        const ok = Math.abs(v - s.ans) < 1e-6 * Math.max(1, Math.abs(s.ans));
-        $('mi-r').textContent = ok ? 'Correct, well done!' : `Not yet: the answer is ${s.ans}. Change mm to µm first (× 1000), then use magnification = image size ÷ actual size.`;
+        const ok = TT.miCheck(v, s.ans);
+        $('mi-r').textContent = ok ? 'Correct, well done!' + (s.lv === 2 ? '' : ' ' + s.q.why) : `Not yet: the answer is ${s.ans}. ${s.q.why}`;
         $('mi-r').className = ok ? 'ok' : 'bad';
       };
       $('mi-chk').onclick = check; $('mi-a').onkeydown = e => { if (e.key === 'Enter') check(); };

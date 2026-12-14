@@ -21,6 +21,29 @@
   const n3 = v => { if (!isFinite(v)) return '—'; const x = +(+v).toPrecision(3); return (x < 0 ? '−' : '') + Math.abs(x); };
   const sci = v => { if (v === 0) return '0'; let p = Math.floor(Math.log10(Math.abs(v))), m = (v / 10 ** p).toFixed(2); if (Math.abs(+m) >= 10) m = (v / 10 ** ++p).toFixed(2); return `${m.replace('-', '−')} × 10${String(p).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}`; };
   qm.sci = sci;
+  // ---- Challenge question maker: lv 1 Easy (one step), 2 Medium, 3 Hard (reverse / multi-step, H2 exam style).
+  // Returns {q, ans, unit, how, k, p}; p holds the givens so checks can re-work the answer.
+  const HC = qm.h * qm.c / qm.e * 1e9;                     // E(eV) = HC / λ(nm)
+  qm.ME = 9.11e-31;
+  qm.makeQ = lv => {
+    const P = TT.pick, R = TT.rint, k = P(lv === 1 ? ['eph', 'ke'] : lv === 2 ? ['vs', 'line', 'lam0'] : ['phi', 'speed', 'flux', 'ion', 'level', 'planck']);
+    const metal = minK => { for (;;) { const [m, phi] = P(qm.METALS), l = R(20, 50) * 10; if (HC / l - phi > minK) return { m, phi, l }; } };
+    let p, q, ans, unit, how;
+    if (k === 'eph') { const l = P([200, 250, 300, 400, 500, 600]); p = { l }; ans = HC / l; unit = 'eV'; q = `Find the energy, in eV, of a photon of wavelength ${l} nm.`; how = `E = hc/λ = (6.63 × 10⁻³⁴)(3.00 × 10⁸)/(${l} × 10⁻⁹) = ${sci(ans * qm.e)} J = ${n3(ans)} eV.`; }
+    else if (k === 'ke') { const E = R(30, 60) / 10, [m, phi] = P(qm.METALS.filter(x => x[1] < E - 0.2)); p = { E, phi }; ans = E - phi; unit = 'eV'; q = `Photons of energy ${E} eV fall on ${m} (work function ${phi} eV). Find the maximum kinetic energy of the emitted electrons, in eV.`; how = `hf = Φ + KEmax, so KEmax = ${E} − ${phi} = ${n3(ans)} eV.`; }
+    else if (k === 'vs') { const { m, phi, l } = metal(0.1); p = { l, phi }; ans = qm.stopV(l * 1e-9, phi); unit = 'V'; q = `Light of wavelength ${l} nm falls on ${m} (work function ${phi} eV). Find the stopping potential, in V.`; how = `E = hc/λ = ${n3(HC / l)} eV; KEmax = ${n3(HC / l)} − ${phi} = ${n3(ans)} eV; eVs = KEmax so Vs = ${n3(ans)} V.`; }
+    else if (k === 'line') { const a = R(2, 6), b = R(1, a - 1); p = { a, b }; ans = qm.lineNm(a, b); unit = 'nm'; q = `An electron in hydrogen falls from n = ${a} to n = ${b} (Eₙ = −13.6/n² eV). Find the wavelength of the photon emitted, in nm.`; how = `ΔE = 13.6(1/${b}² − 1/${a}²) = ${n3(qm.gapEV(a, b))} eV; λ = hc/ΔE = ${n3(ans)} nm.`; }
+    else if (k === 'lam0') { const [m, phi] = P(qm.METALS); p = { phi }; ans = qm.lam0(phi) * 1e9; unit = 'nm'; q = `The work function of ${m} is ${phi} eV. Find its threshold wavelength, in nm.`; how = `λ₀ = hc/Φ = (6.63 × 10⁻³⁴)(3.00 × 10⁸)/(${phi} × 1.60 × 10⁻¹⁹) = ${n3(ans)} nm.`; }
+    else if (k === 'phi') { const { l, phi } = metal(0.3), Vs = +n3(HC / l - phi); p = { l, Vs }; ans = HC / l - Vs; unit = 'eV'; q = `When light of wavelength ${l} nm shines on an unknown metal, the stopping potential is ${Vs} V. Find the work function of the metal, in eV.`; how = `Photon energy = hc/λ = ${n3(HC / l)} eV; KEmax = eVs = ${Vs} eV; Φ = ${n3(HC / l)} − ${Vs} = ${n3(ans)} eV.`; }
+    else if (k === 'speed') { const { m, phi, l } = metal(0.2); p = { l, phi }; const K = qm.kmaxJ(l * 1e-9, phi); ans = Math.sqrt(2 * K / qm.ME) / 1e5; unit = '× 10⁵ m s⁻¹'; q = `Light of wavelength ${l} nm falls on ${m} (Φ = ${phi} eV). Find the maximum speed of the emitted electrons (mₑ = 9.11 × 10⁻³¹ kg), in units of 10⁵ m s⁻¹.`; how = `KEmax = hc/λ − Φ = ${n3(K / qm.e)} eV = ${sci(K)} J; v = √(2KE/m) = ${sci(ans * 1e5)} m s⁻¹.`; }
+    else if (k === 'flux') { const Pw = P([1, 2, 5, 10]), l = P([450, 500, 550, 600, 650]); p = { Pw, l }; ans = Pw * 1e-3 / qm.photonJ(l * 1e-9) / 1e15; unit = '× 10¹⁵ s⁻¹'; q = `A ${Pw} mW laser emits light of wavelength ${l} nm. How many photons does it emit per second, in units of 10¹⁵?`; how = `Energy per photon = hc/λ = ${sci(qm.photonJ(l * 1e-9))} J; N = P/E = ${Pw} × 10⁻³ / ${sci(qm.photonJ(l * 1e-9))} = ${sci(ans * 1e15)} s⁻¹.`; }
+    else if (k === 'ion') { const n = P([2, 3]); p = { n }; ans = 13.6 / (n * n) * qm.e / qm.h / 1e14; unit = '× 10¹⁴ Hz'; q = `Find the minimum frequency of radiation that can ionise a hydrogen atom whose electron is in the n = ${n} level (Eₙ = −13.6/n² eV), in units of 10¹⁴ Hz.`; how = `Energy needed = 0 − (−13.6/${n * n}) = ${n3(13.6 / n / n)} eV = ${sci(13.6 / n / n * qm.e)} J; f = E/h = ${sci(ans * 1e14)} Hz.`; }
+    else if (k === 'level') { const n = R(2, 5), E = +(13.6 * (1 - 1 / n / n)).toFixed(2); p = { E }; ans = n; unit = 'n'; q = `An electron in the ground state of hydrogen (Eₙ = −13.6/n² eV) absorbs a photon of energy ${E} eV. Which level n does it reach?`; how = `Eₙ = −13.6 + ${E} = ${n3(E - 13.6)} eV = −13.6/n², so n² = ${n3(13.6 / (13.6 - E))} and n = ${n}.`; }
+    else { const [l1, l2] = TT.shuffle([250, 300, 350, 400]), phi = P([2.1, 2.3]), V1 = +n3(HC / l1 - phi), V2 = +n3(HC / l2 - phi); p = { l1, l2, V1, V2 }; ans = qm.e * (V1 - V2) / (qm.c * (1 / l1 - 1 / l2) * 1e9) / 1e-34; unit = '× 10⁻³⁴ J s'; q = `On one metal, light of ${l1} nm gives a stopping potential of ${V1} V and light of ${l2} nm gives ${V2} V. Use these results to find the Planck constant, in units of 10⁻³⁴ J s.`; how = `e·Vs = hc/λ − Φ for both; subtract to remove Φ: h = e(V₁ − V₂)/(c(1/λ₁ − 1/λ₂)) = ${n3(ans)} × 10⁻³⁴ J s.`; }
+    return { q, ans, unit, how, k, p };
+  };
+  // Accept within 1% (answers are 3 s.f.); a level number must be exact.
+  qm.check = (Q, v) => { const x = parseFloat(String(v).replace('−', '-')); return Q.k === 'level' ? x === Q.ans : Math.abs(x - Q.ans) <= Math.abs(Q.ans) * 0.01; };
   // Rough colour of visible light, for drawing.
   const rgb = nm => {
     const s = [[380, [130, 0, 200]], [440, [0, 0, 255]], [490, [0, 255, 255]], [510, [0, 255, 0]], [580, [255, 255, 0]], [645, [255, 0, 0]], [750, [160, 0, 0]]];
@@ -43,6 +66,8 @@
       <div class="panel">
         <div class="seg" role="group" aria-label="Topic">${[['pe', 'Photoelectric effect'], ['lv', 'Energy levels']].map(([k, t]) => `<button data-v="${k}">${t}</button>`).join('')}</div>
         <div id="qm-ctl"></div><p class="big" id="qm-big" aria-live="polite"></p><ol class="steps" id="qm-w"></ol>
+        <div class="card"><b>Challenge</b><p id="qm-q">Press New challenge.</p><label for="qm-ans" id="qm-u">Answer</label><input id="qm-ans" inputmode="decimal" autocomplete="off">
+        <div class="row"><button class="pri" id="qm-new">New challenge</button>${TT.levelSel('qm')}<button id="qm-chk">Check</button></div><p id="qm-r" aria-live="polite"></p></div>
       </div></div><p class="note">${qm.source}</p>`;
       const $ = id => el.querySelector('#' + id);
       const chips = (key, label, items) => `<p style="margin:8px 0 2px;font-weight:800">${label}</p><div class="seg" role="group" aria-label="${label}">${items.map(([v, t]) => `<button data-${key}="${v}" aria-pressed="${s[key] === v}">${t}</button>`).join('')}</div>`;
@@ -114,6 +139,9 @@
         $('qm-w').innerHTML = st.map(([t, x]) => `<li>${TT.esc(t)}${x ? `<code>${TT.esc(x)}</code>` : ''}</li>`).join('');
       };
       el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { s.view = b.dataset.v; ctl(); info(); });
+      let cq = null;
+      $('qm-new').onclick = () => { cq = qm.makeQ(TT.level('qm')); $('qm-q').textContent = cq.q; $('qm-u').textContent = `Answer (${cq.unit})`; $('qm-ans').value = ''; $('qm-r').textContent = ''; };
+      $('qm-chk').onclick = () => { if (!cq) return; const ok = qm.check(cq, $('qm-ans').value); $('qm-r').className = ok ? 'ok' : 'bad'; $('qm-r').textContent = (ok ? 'Correct. ' : `Not yet. The answer is ${n3(cq.ans)} ${cq.unit}. `) + cq.how; };
       ctl(); info();
     }
   };

@@ -41,6 +41,64 @@
   };
   ch.f3 = f3;
 
+  // ---- Challenge questions: ch.makeQ(level 1–3, rng) → {kind, text, ans, show, tol | choices, work}; ch.ok(q, typed) ----
+  const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1)), pk = (r, a) => a[Math.floor(r() * a.length)];
+  // Counts scattered round the expected ones (about ±k standard deviations), every expected count ≥ 5.
+  const scatter = (r, ratio, N, k) => { const R = ratio.reduce((a, b) => a + b, 0), o = ratio.map(p => Math.max(0, Math.round(N * p / R + (r() * 2 - 1) * k * Math.sqrt(N * p / R)))); return o; };
+  const NOT = 'Not significant: do not reject the null hypothesis', SIG = 'Significant: reject the null hypothesis';
+  const chiQ = (r, ratio, N, k, words) => {
+    for (;;) { const obs = scatter(r, ratio, N, k), t = ch.test(obs, ratio); if (!t.error && !t.lowE && t.chi > 0.05 && Math.abs(t.chi - t.crit) > 0.1) return { obs, t, words }; }
+  };
+  const work = (obs, t) => `E = ${t.E.map(f2).join(', ')}. χ² = ${t.terms.map(f3).join(' + ')} = ${f3(t.chi)}; df = ${t.df}, critical value ${f3(t.crit)}.`;
+  ch.makeQ = (lv, r = Math.random) => {
+    const num = (kind, text, ans, show, tol, w) => ({ kind, text, ans, show, tol, work: w });
+    if (lv === 1) {
+      const k = pk(r, ['exp', 'df', 'term']);
+      if (k === 'exp') { const N = 4 * ri(r, 10, 50); return num(k, `A monohybrid cross gives ${N} offspring. The expected ratio is 3 dominant : 1 recessive. How many offspring are expected to show the recessive phenotype?`, N / 4, String(N / 4), 0, `E = ${N} × 1/4 = ${N / 4}.`); }
+      if (k === 'df') { const rt = pk(r, ['3:1', '1:2:1', '9:3:3:1', '9:3:4', '9:7', '12:3:1', '1:1:1:1']), c = rt.split(':').length; return num(k, `A χ² test compares observed results with a ${rt} ratio. How many degrees of freedom are there?`, c - 1, String(c - 1), 0, `df = number of classes − 1 = ${c} − 1 = ${c - 1}.`); }
+      const E = ri(r, 10, 60), O = E + pk(r, [-1, 1]) * ri(r, 1, Math.min(12, E - 1)), v = (O - E) ** 2 / E;
+      return num(k, `One class has observed O = ${O} and expected E = ${E}. Calculate (O − E)²/E to 2 decimal places.`, v, f2(v), 0.006, `(${O} − ${E})²/${E} = ${(O - E) ** 2}/${E} = ${f3(v)}.`);
+    }
+    if (lv === 2) {
+      const rt = pk(r, ['3:1', '1:1', '1:2:1', '9:3:3:1']), ratio = ch.parse(rt), R = ratio.reduce((a, b) => a + b, 0), N = R * ri(r, Math.ceil(80 / R), Math.floor(400 / R));
+      const { obs, t } = chiQ(r, ratio, N, 2.5);
+      if (r() < 0.5) return num('chi', `A cross is expected to give a ${rt} ratio. The observed counts are ${obs.join(', ')}. Calculate χ² to 2 decimal places.`, t.chi, f2(t.chi), Math.max(0.02, t.chi * 0.01), work(obs, t));
+      return { kind: 'sig', text: `A cross is expected to give a ${rt} ratio. The observed counts are ${obs.join(', ')}. At p = 0.05, what do you conclude?`, choices: [SIG, NOT], ans: t.reject ? SIG : NOT, show: t.reject ? SIG : NOT, work: work(obs, t) + ` χ² ${t.reject ? '>' : '<'} critical value.` };
+    }
+    const k = pk(r, ['dihybrid', 'reverse', 'which', 'min']);
+    if (k === 'dihybrid') {
+      const tc = r() < 0.5, rt = tc ? '1:1:1:1' : '9:3:3:1', ratio = ch.parse(rt), N = ri(r, 160, 480), { obs, t } = chiQ(r, ratio, N, 3);
+      const what = tc ? `A test cross AaBb × aabb gives ${t.N} offspring in the four phenotype classes ${obs.join(', ')} (AB, Ab, aB, ab). The genes are thought to assort independently.` : `Two heterozygous plants AaBb are crossed. The ${t.N} offspring fall into the phenotype classes AB ${obs[0]}, Ab ${obs[1]}, aB ${obs[2]} and ab ${obs[3]}.`;
+      return { kind: k, text: `${what} Calculate χ² for the expected ${rt} ratio to 2 decimal places.`, obs, ratio, ans: t.chi, show: f2(t.chi), tol: Math.max(0.02, t.chi * 0.01), work: work(obs, t) };
+    }
+    if (k === 'reverse') {
+      const N = 4 * ri(r, 30, 100), E2 = N / 4, E1 = N - E2, d = ri(r, 2, Math.min(15, E2 - 5)), chi = +f3(d * d * (1 / E1 + 1 / E2));
+      return { kind: k, text: `A monohybrid cross gave ${N} offspring and was tested against a 3:1 ratio. Fewer recessive offspring were seen than expected, and χ² = ${f3(chi)}. How many offspring showed the recessive phenotype?`, N, chi, ans: E2 - d, show: String(E2 - d), tol: 0,
+        work: `E = ${E1} and ${E2}. Both classes are off by the same amount d, so χ² = d²(1/${E1} + 1/${E2}). d² = ${f3(chi)} ÷ ${(1 / E1 + 1 / E2).toFixed(5)} = ${(chi / (1 / E1 + 1 / E2)).toFixed(1)}, d = ${d}. Recessive = ${E2} − ${d} = ${E2 - d}.` };
+    }
+    if (k === 'which') {
+      const opts = ['9:3:4', '12:3:1', '9:6:1', '1:2:1'], rt = pk(r, opts);
+      let obs, N;
+      for (let i = 0; i < 200 && !obs; i++) {
+        N = ri(r, 150, 320); const o = scatter(r, ch.parse(rt), N, 1.5), fit = opts.filter(x => { const t = ch.test(o, ch.parse(x)); return !t.error && !t.reject && Math.abs(t.chi - t.crit) > 0.1; });
+        if (fit.length === 1 && fit[0] === rt && opts.every(x => Math.abs(ch.test(o, ch.parse(x)).chi - 5.991) > 0.1)) obs = o;
+      }
+      if (!obs) { obs = ch.parse(rt).map(p => 20 * p); N = obs.reduce((a, b) => a + b, 0); } // shortcut: exact counts if the random draws never single out one ratio
+      N = obs.reduce((a, b) => a + b, 0); const t = ch.test(obs, ch.parse(rt));
+      return { kind: k, text: `A cross gives ${N} offspring in three phenotype classes, in the order ${obs.join(', ')}. Which ratio do the results fit at p = 0.05? (Only one does.)`, obs, choices: opts, ans: rt, show: rt, work: `Against ${rt}: ${work(obs, t)} χ² < critical value, so the fit is good. The other ratios give χ² above ${f3(t.crit)}.` };
+    }
+    const crit = ch.crit(1);
+    let N, d;
+    do { N = 2 * ri(r, 20, 150); d = Math.floor(Math.sqrt(crit * N / 4)) + 1; } while (Math.abs(4 * (d - 1) ** 2 / N - crit) < 0.01 || Math.abs(4 * d * d / N - crit) < 0.01);
+    return { kind: k, text: `A test cross is expected to give a 1:1 ratio of dominant to recessive phenotypes, with ${N} offspring in total. More dominant than recessive offspring were seen. What is the smallest number of dominant-phenotype offspring that would make the difference significant at p = 0.05?`, N, ans: N / 2 + d, show: String(N / 2 + d), tol: 0,
+      work: `E = ${N / 2} each. If the dominant class is ${N / 2} + d, the other is ${N / 2} − d, so χ² = 2d²/${N / 2} = 4d²/${N}. Need 4d²/${N} > 3.841, so d² > ${(crit * N / 4).toFixed(2)}, d = ${d}: ${N / 2 + d} dominant offspring (χ² = ${f3(4 * d * d / N)}).` };
+  };
+  ch.ok = (q, raw) => {
+    if (q.choices) return raw === q.ans;
+    const n = Number(String(raw).trim().replace(/[−–]/g, '-').replace(/[\s,]/g, ''));
+    return String(raw).trim() !== '' && isFinite(n) && Math.abs(n - q.ans) <= q.tol + 1e-9;
+  };
+
   // [ratio, class names, sample observed counts (typical)]
   const PRE = {
     '3:1': [['Dominant phenotype', 'Recessive phenotype'], [705, 224]],
@@ -67,8 +125,27 @@
         <div class="scroll"><table class="cq-t" id="cq-t"></table></div>
         <p class="big" id="cq-big" aria-live="polite"></p>
         <p id="cq-con" class="card" aria-live="polite"></p>
-      </div><div class="panel"><ol class="steps" id="cq-w"></ol></div></div>`;
+      </div><div class="panel"><ol class="steps" id="cq-w"></ol></div></div>
+      <div class="card" style="margin-top:12px"><b>Challenge</b><p id="cq-q">Press New challenge.</p><div class="seg" id="cq-ch" role="group" aria-label="Answer choices"></div>
+        <div class="row"><label for="cq-a" style="margin:0" id="cq-al">Answer</label><input id="cq-a" class="cq-in" inputmode="decimal" autocomplete="off"><button id="cq-chk">Check</button><button class="pri" id="cq-new">New challenge</button>${TT.levelSel('cq')}</div>
+        <p id="cq-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id);
+      let q = null, pick = null;
+      $('cq-new').onclick = () => {
+        q = ch.makeQ(TT.level('cq')); pick = null;
+        $('cq-q').textContent = q.text; $('cq-a').value = ''; $('cq-r').textContent = '';
+        ['cq-a', 'cq-al'].forEach(k => $(k).hidden = !!q.choices);
+        $('cq-ch').innerHTML = (q.choices || []).map((c, i) => `<button aria-pressed="false" data-c="${i}">${TT.esc(c)}</button>`).join('');
+        $('cq-ch').querySelectorAll('button').forEach(b => b.onclick = () => { pick = q.choices[+b.dataset.c]; $('cq-ch').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      };
+      const check = () => {
+        if (!q) return;
+        const raw = q.choices ? pick : $('cq-a').value;
+        if (raw == null || String(raw).trim() === '') { $('cq-r').textContent = q.choices ? 'Pick an answer first.' : 'Type an answer first.'; $('cq-r').className = ''; return; }
+        const ok = ch.ok(q, raw);
+        $('cq-r').textContent = (ok ? 'Correct! ' : `Not yet. The answer is ${q.show}. `) + q.work; $('cq-r').className = ok ? 'ok' : 'bad';
+      };
+      $('cq-chk').onclick = check; $('cq-a').onkeydown = e => { if (e.key === 'Enter') check(); };
       const table = () => {
         $('cq-t').innerHTML = `<tr><th>Class</th><th>Observed O</th><th>Expected E</th><th>O − E</th><th>(O − E)²/E</th></tr>` +
           s.names.map((n, i) => `<tr><td>${TT.esc(n)}</td><td><input class="cq-in" id="cq-o${i}" inputmode="numeric" aria-label="Observed for ${TT.esc(n)}" value="${TT.esc(s.obs[i] ?? '')}"></td><td id="cq-e${i}"></td><td id="cq-d${i}"></td><td id="cq-x${i}"></td></tr>`).join('') +

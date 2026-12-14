@@ -45,6 +45,34 @@
   const sup = n => String(n).replace(/./g, c => c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]);
   const sum = a => a.map((v, i) => i && v < 0 ? `(${sci(v)})` : sci(v)).join(' + ');
   const sci = v => { if (!isFinite(v)) return '—'; const a = Math.abs(v); if (a === 0 || (a >= 0.01 && a < 1e5)) return n3(v); let x = Math.floor(Math.log10(a)), m = +(a / 10 ** x).toPrecision(3); if (m >= 10) { m = +(m / 10).toPrecision(3); x++; } return (v < 0 ? '−' : '') + m + ' × 10' + sup(x); };
+  ef.check = (ch, str) => { const x = parseFloat(String(str).replace(/[−–]/g, '-').replace(/\s*[x×]\s*10\^?/i, 'e')); return isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01; };
+  // Question maker: 1 Easy (one formula), 2 Medium (the original three), 3 Hard (two charges, energy, balance).
+  ef.makeQ = (lvl = 2) => {
+    const sg = q => (q > 0 ? '+' : '−') + Math.abs(q);
+    if (lvl === 1) {
+      if (TT.rint(0, 1)) { const V = TT.rint(1, 10) * 100, d = TT.pick([0.01, 0.02, 0.04, 0.05, 0.1]); return { q: `Two parallel plates are ${d} m apart with a p.d. of ${V} V between them. Find the electric field strength between them, in V m⁻¹.`, ans: V / d, how: `E = V/d = ${V} / ${d} = ${sci(V / d)} V m⁻¹`, hint: 'In a uniform field E = V/d, with d in metres.' }; }
+      const q = TT.rint(1, 9), E = TT.rint(1, 9) * 1000; return { q: `A charge of ${q} μC is placed in a uniform electric field of ${E} N C⁻¹. Find the force on it, in N.`, ans: q * 1e-6 * E, how: `F = qE = ${q} × 10⁻⁶ × ${E} = ${sci(q * 1e-6 * E)} N`, hint: 'F = qE, and 1 μC = 10⁻⁶ C.' };
+    }
+    if (lvl === 3) {
+      const k = TT.rint(0, 3);
+      if (k === 0) { const Q1 = TT.rint(1, 9), Q2 = TT.rint(1, 9), D = TT.rint(5, 20) * 2, x = D * Math.sqrt(Q1) / (Math.sqrt(Q1) + Math.sqrt(Q2));
+        return { q: `Charges of +${Q1} nC and +${Q2} nC are ${D} cm apart. Find the distance from the +${Q1} nC charge, in cm, of the point between them where the electric field strength is zero.`, ans: x, how: `kQ₁/x² = kQ₂/(${D} − x)², so x/(${D} − x) = √(${Q1}/${Q2}); x = ${n3(x)} cm`, hint: 'Set the two field strengths equal: Q₁/x² = Q₂/(D − x)², then take square roots.' }; }
+      if (k === 1) { const Q = TT.rint(1, 9), q = TT.rint(1, 5), r1 = TT.rint(10, 20), r2 = TT.rint(2, 8), W = ef.k * Q * 1e-9 * q * 1e-9 * (1 / (r2 / 100) - 1 / (r1 / 100));
+        return { q: `A +${q} nC charge is moved from ${r1} cm to ${r2} cm away from a fixed +${Q} nC charge. Find the work done on it, in J.`, ans: W, how: `W = qΔV = q·kQ(1/r₂ − 1/r₁) = ${q} × 10⁻⁹ × 8.99 × 10⁹ × ${Q} × 10⁻⁹ × (1/${r2 / 100} − 1/${r1 / 100}) = ${sci(W)} J`, hint: 'Work done = charge × change in potential, with V = kQ/r at each point (r in metres).' }; }
+      if (k === 2) { const m = TT.rint(10, 60) / 10, n = TT.rint(1, 6), d = TT.rint(5, 20), V = m * 1e-15 * ef.g * (d / 1000) / (n * ef.e);
+        return { q: `An oil drop of mass ${m} × 10⁻¹⁵ kg carries ${n} extra electron${n > 1 ? 's' : ''}. It is held still between horizontal plates ${d} mm apart. Find the p.d. between the plates, in V. (g = 9.81 m s⁻², e = 1.60 × 10⁻¹⁹ C)`, ans: V, how: `Electric force balances weight: neV/d = mg, so V = mgd/(ne) = ${sci(V)} V`, hint: 'Balance: qE = mg with q = ne and E = V/d.' }; }
+      const Q1 = TT.rint(1, 9), Q2 = TT.rint(1, 9), D = TT.rint(2, 10) * 2, E = ef.k * (Q1 + Q2) * 1e-9 / (D / 200) ** 2;
+      return { q: `A +${Q1} nC charge and a ${sg(-Q2)} nC charge are ${D} cm apart. Find the electric field strength at the midpoint between them, in N C⁻¹.`, ans: E, how: `Both fields point towards the negative charge, so they add: E = k(${Q1} + ${Q2}) × 10⁻⁹ / ${D / 200}² = ${sci(E)} N C⁻¹`, hint: 'At the midpoint r = D/2. The field from + points away, from − points towards: here they point the same way.' };
+    }
+    const k = TT.rint(0, 2);
+    if (k < 2) {
+      const Q = TT.rint(1, 9) * (TT.rint(0, 1) ? 1 : -1), r = TT.rint(2, 20);
+      return k === 0 ? { q: `A point charge of ${Q > 0 ? '+' : '−'}${Math.abs(Q)} nC sits in air. Find the size of the electric field strength ${r} cm away, in N C⁻¹.`, ans: ef.k * Math.abs(Q) * 1e-9 / (r / 100) ** 2, how: `E = kQ/r² = 8.99 × 10⁹ × ${Math.abs(Q)} × 10⁻⁹ / ${r / 100}² = ${sci(ef.k * Math.abs(Q) * 1e-9 / (r / 100) ** 2)} N C⁻¹` }
+        : { q: `A point charge of ${Q > 0 ? '+' : '−'}${Math.abs(Q)} nC sits in air. Find the electric potential ${r} cm away, in V (give the sign).`, ans: ef.k * Q * 1e-9 / (r / 100), how: `V = kQ/r = 8.99 × 10⁹ × ${Q < 0 ? '(−' + Math.abs(Q) + ')' : Q} × 10⁻⁹ / ${r / 100} = ${sci(ef.k * Q * 1e-9 / (r / 100))} V` };
+    }
+    let V, d, v, b; do { V = TT.rint(5, 40) * 10; d = TT.rint(2, 6); v = TT.rint(20, 50) / 10; b = ef.beam(-ef.e, ef.me, V, d / 100, 0.1, v * 1e7); } while (b.hit);
+    return { q: `An electron enters midway between plates ${d} cm apart and 10.0 cm long, at ${v} × 10⁷ m s⁻¹ along the plates. The p.d. is ${V} V. Find how far it is deflected sideways as it leaves, in mm.`, ans: b.y * 1000, how: `E = V/d, a = eE/m = ${sci(b.a)} m s⁻², t = L/v₀ = ${sci(b.t)} s, y = ½at² = ${n3(b.y * 1000)} mm` };
+  };
   const S = 2500, W = 400, H = 300, PX = x => x * S, PY = y => H - y * S, box = [0, 0, W / S, H / S];   // 25 px = 1 cm
   const PRE = { single: [[0.08, 0.06, 2]], dipole: [[0.05, 0.06, 2], [0.11, 0.06, -2]], like: [[0.05, 0.06, 2], [0.11, 0.06, 2]], uneven: [[0.05, 0.06, 3], [0.11, 0.06, -1]] };
   const LEVELS = [-3200, -1600, -800, -400, -200, 0, 200, 400, 800, 1600, 3200];
@@ -65,7 +93,7 @@
         <div id="efl-ctl"></div>
         <ol class="steps" id="efl-w"></ol>
         <div class="card"><b>Try a question</b><p id="efl-q">Press New question.</p><label for="efl-a">Answer (3 s.f.)</label><input id="efl-a" inputmode="decimal" autocomplete="off">
-          <div class="row"><button class="pri" id="efl-new">New question</button><button id="efl-chk">Check</button></div><p id="efl-r" aria-live="polite"></p><p class="note tt-teacher" id="efl-t"></p></div>
+          <div class="row"><button class="pri" id="efl-new">New question</button>${TT.levelSel('efl')}<button id="efl-chk">Check</button></div><p id="efl-r" aria-live="polite"></p><p class="note tt-teacher" id="efl-t"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('efl-s');
       const SI = () => s.cs.map(c => ({ x: c.x, y: c.y, q: c.q * 1e-9 }));
@@ -195,21 +223,12 @@
       // Questions
       let ch = null;
       $('efl-new').onclick = () => {
-        const k = TT.rint(0, 2);
-        if (k < 2) {
-          const Q = TT.rint(1, 9) * (TT.rint(0, 1) ? 1 : -1), r = TT.rint(2, 20);
-          ch = k === 0 ? { q: `A point charge of ${Q > 0 ? '+' : '−'}${Math.abs(Q)} nC sits in air. Find the size of the electric field strength ${r} cm away, in N C⁻¹.`, ans: ef.k * Math.abs(Q) * 1e-9 / (r / 100) ** 2, how: `E = kQ/r² = 8.99 × 10⁹ × ${Math.abs(Q)} × 10⁻⁹ / ${r / 100}² = ${sci(ef.k * Math.abs(Q) * 1e-9 / (r / 100) ** 2)} N C⁻¹` }
-            : { q: `A point charge of ${Q > 0 ? '+' : '−'}${Math.abs(Q)} nC sits in air. Find the electric potential ${r} cm away, in V (give the sign).`, ans: ef.k * Q * 1e-9 / (r / 100), how: `V = kQ/r = 8.99 × 10⁹ × ${Q < 0 ? '(−' + Math.abs(Q) + ')' : Q} × 10⁻⁹ / ${r / 100} = ${sci(ef.k * Q * 1e-9 / (r / 100))} V` };
-        } else {
-          let V, d, v, b; do { V = TT.rint(5, 40) * 10; d = TT.rint(2, 6); v = TT.rint(20, 50) / 10; b = ef.beam(-ef.e, ef.me, V, d / 100, 0.1, v * 1e7); } while (b.hit);
-          ch = { q: `An electron enters midway between plates ${d} cm apart and 10.0 cm long, at ${v} × 10⁷ m s⁻¹ along the plates. The p.d. is ${V} V. Find how far it is deflected sideways as it leaves, in mm.`, ans: b.y * 1000, how: `E = V/d, a = eE/m = ${sci(b.a)} m s⁻², t = L/v₀ = ${sci(b.t)} s, y = ½at² = ${n3(b.y * 1000)} mm` };
-        }
+        ch = ef.makeQ(TT.level('efl'));
         $('efl-q').textContent = ch.q + ' Type 3.6e4 for 3.6 × 10⁴.'; $('efl-r').textContent = ''; $('efl-a').value = ''; $('efl-t').textContent = 'Teacher: ' + ch.how;
       };
       $('efl-chk').onclick = () => {
-        if (!ch) return; const x = parseFloat($('efl-a').value.replace(/[−–]/g, '-').replace(/\s*[x×]\s*10\^?/i, 'e'));
-        const ok = isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01;
-        $('efl-r').className = ok ? 'ok' : 'bad'; $('efl-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Change cm to m first, and use k = 8.99 × 10⁹ N m² C⁻².';
+        if (!ch) return; const ok = ef.check(ch, $('efl-a').value);
+        $('efl-r').className = ok ? 'ok' : 'bad'; $('efl-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. ' + (ch.hint || 'Change cm to m first, and use k = 8.99 × 10⁹ N m² C⁻².');
       };
       ctl(); draw();
     }

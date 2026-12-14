@@ -18,6 +18,57 @@
     desal: ['Desalinated water', 'Seawater is pushed through reverse-osmosis membranes to remove the salt. It does not depend on rain, but it uses a lot of energy, so it costs more.'],
   };
 
+
+  // Challenge questions: makeQ(level 1–3, rng) → { q, opts, ans, why }. Medium is the original set.
+  const pk = (a, rng) => a[Math.floor(rng() * a.length)];
+  const P = Object.keys(PROC), TN = Object.values(TAPS).map(t => t[0]);
+  TT.wc = {
+    easy: [
+      ['Water vapour is a…', ['gas', 'liquid', 'solid'], 'gas', 'Water vapour is water in its gas state. You cannot see it.'],
+      ['What gives the heat that makes water in the sea evaporate?', ['The sun', 'The wind', 'The moon'], 'The sun', 'The sun heats the water; the water gains heat and evaporates.'],
+      ['Water changing into water vapour is called…', P, 'evaporation', PROC.evaporation],
+      ['Clouds are made of…', ['tiny water droplets', 'smoke', 'water vapour (a gas)'], 'tiny water droplets', PROC.condensation]
+    ],
+    medium: [['Wet clothes dry in the sun. Which process?', 'evaporation', P], ['Water droplets form on a cold window. Which process?', 'condensation', P],
+      ['Rain falls from heavy clouds. Which process?', 'precipitation', P], ['Rain flows into a reservoir. Which process?', 'collection', P],
+      ['Which tap is made by cleaning used water?', 'NEWater', TN], ['Which tap removes salt from seawater?', 'Desalinated water', TN],
+      ['Which tap comes from Johor, Malaysia?', 'Imported water', TN], ['Which tap collects rain in reservoirs?', 'Local catchment water', TN]],
+    hard: [
+      // Which towel dries fastest? Exactly one choice has all three helpful conditions.
+      rng => {
+        const F = [['spread out', 'folded up'], ['in the sun', 'in the shade'], ['on a windy day', 'on a still day']], combos = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0], [0, 0, 1], [1, 1, 1]];
+        const pick = [combos[0], ...combos.slice(1).sort(() => rng() - 0.5).slice(0, 3)], say = c => 'A towel ' + c.map((x, i) => F[i][x]).join(', ');
+        return { q: 'Four identical wet towels are hung up. Which dries fastest?', opts: pick.map(say), ans: say(combos[0]),
+          why: 'Water evaporates faster with a larger exposed surface area, more heat (higher temperature) and wind that carries the water vapour away.' };
+      },
+      // Gain or lose heat?
+      rng => {
+        const [p, g, w] = pk([['evaporation', 1, 'liquid water → water vapour'], ['condensation', 0, 'water vapour → liquid water droplets'], ['boiling', 1, 'liquid water → water vapour at 100 °C'], ['freezing', 0, 'liquid water → ice'], ['melting', 1, 'ice → liquid water']], rng);
+        return { q: `During ${p} (${w}), does the water gain heat or lose heat?`, opts: ['It gains heat', 'It loses heat', 'Neither: no heat moves'], ans: g ? 'It gains heat' : 'It loses heat',
+          why: `Changing towards a gas (solid → liquid → gas) needs heat to be gained; changing the other way gives heat out. ${p[0].toUpperCase() + p.slice(1)}: water ${g ? 'gains' : 'loses'} heat.` };
+      },
+      // Explain an everyday observation.
+      rng => pk([
+        { q: 'Water droplets appear on the OUTSIDE of a glass of iced water. Where does the water come from?', opts: ['Water vapour in the air loses heat to the cold glass and condenses', 'The iced water seeps through the glass', 'The ice melts through the glass'], ans: 'Water vapour in the air loses heat to the cold glass and condenses', why: 'Water vapour in the air touches the cold glass, loses heat and condenses into droplets. The glass is sealed, so none of the water inside gets out.' },
+        { q: 'An open dish and a covered dish each hold 100 ml of water. After a week, which has less water, and why?', opts: ['The open dish: water vapour escapes into the air', 'The covered dish: the cover traps heat', 'Both the same: water cannot escape a dish'], ans: 'The open dish: water vapour escapes into the air', why: 'In the covered dish the water vapour condenses on the cover and drips back, so little water is lost.' },
+        { q: 'After a hot shower the bathroom mirror turns misty. Which TWO processes happened, in order?', opts: ['Evaporation, then condensation', 'Condensation, then evaporation', 'Precipitation, then evaporation'], ans: 'Evaporation, then condensation', why: 'Hot water evaporates into water vapour; the vapour touches the cooler mirror, loses heat and condenses into droplets.' },
+        { q: 'The sun shines more strongly on the sea. What happens to how soon it rains?', opts: ['It rains sooner, because more water evaporates and the clouds fill faster', 'It rains later, because the clouds dry up', 'No change: the sun does not affect rain'], ans: 'It rains sooner, because more water evaporates and the clouds fill faster', why: 'Try the sun slider: a stronger sun means faster evaporation, so the cloud fills sooner.' }
+      ], rng),
+      // Four National Taps reasoning (careful: NEWater and desalination both use reverse osmosis and neither needs rain).
+      rng => pk([
+        { q: 'During a long dry spell the reservoirs run low. Which TWO taps can still supply water, because they do not depend on rain?', opts: ['NEWater and desalinated water', 'Local catchment water and imported water', 'Local catchment water and NEWater', 'Imported water and desalinated water'], ans: 'NEWater and desalinated water', why: TAPS.newater[1] + ' ' + TAPS.desal[1] },
+        { q: 'Which tap turns USED water from homes and factories back into clean water?', opts: TN, ans: 'NEWater', why: TAPS.newater[1] },
+        { q: 'Why is desalinated water more costly than local catchment water?', opts: ['Pushing seawater through membranes uses a lot of energy', 'Seawater must be bought from Johor', 'It only works when it rains'], ans: 'Pushing seawater through membranes uses a lot of energy', why: TAPS.desal[1] }
+      ], rng)
+    ],
+    makeQ(lv, rng = Math.random, kind) {
+      if (lv === 1) { const [q, opts, ans, why] = pk(TT.wc.easy, rng); return { q, opts, ans, why }; }
+      if (lv === 3) return TT.wc.hard[kind ?? Math.floor(rng() * TT.wc.hard.length)](rng);
+      const [q, ans, opts] = pk(TT.wc.medium, rng); return { q, opts, ans, why: '' };
+    },
+    ok: (Q, a) => a === Q.ans
+  };
+
   TT.tools.watercycle = {
     name: 'Water cycle', subject: 'Science', level: 'P3–P5', blurb: 'Turn up the sun and watch water evaporate, condense, fall as rain and collect; Singapore\'s Four National Taps.',
     mount(el) {
@@ -29,7 +80,7 @@
           <p id="wc-exp"></p><p class="note" id="wc-now" aria-live="polite"></p>
           <h3>The Four National Taps</h3><div class="seg" role="group" aria-label="Water source">${Object.entries(TAPS).map(([k, v]) => `<button data-t="${k}">${v[0]}</button>`).join('')}</div><p id="wc-tap"></p>
           <p class="note">Singapore has little land to store rain, so it uses four sources. Saving water still matters: NEWater and desalination use a lot of energy.</p>
-          <div class="card"><b>Challenge</b><p id="wc-q">Press New question.</p><div class="row" id="wc-o"></div><button class="pri" id="wc-new">New question</button><p id="wc-r" aria-live="polite"></p></div></div></div>`;
+          <div class="card"><b>Challenge</b><p id="wc-q">Press New question.</p><div class="row" id="wc-o"></div><div class="row"><button class="pri" id="wc-new">New question</button>${TT.levelSel('wc')}</div><p id="wc-r" aria-live="polite"></p></div></div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('wc-svg');
       const lab = (k, x, y) => `<g data-p="${k}" role="button" aria-label="${k}"><rect x="${x - 55}" y="${y - 15}" width="110" height="22" rx="11" fill="${proc === k ? '#ffcc29' : '#ffffffd0'}" stroke="#14161f"/><text x="${x}" y="${y}" fill="#14161f">${k[0].toUpperCase() + k.slice(1)}</text></g>`;
       const text = () => {
@@ -62,15 +113,12 @@
       $('wc-sun').oninput = e => { sun = +e.target.value; text(); $('wc-now').textContent = sun === 0 ? 'With no heat from the sun, very little water evaporates and the cloud stops growing.' : sun > 70 ? 'A strong sun: water evaporates quickly, so clouds form and it rains sooner.' : 'Water evaporates steadily.'; };
       el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { proc = b.dataset.q; text(); });
       el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tap = b.dataset.t; text(); });
-      const QS = [['Wet clothes dry in the sun. Which process?', 'evaporation', Object.keys(PROC)], ['Water droplets form on a cold window. Which process?', 'condensation', Object.keys(PROC)],
-        ['Rain falls from heavy clouds. Which process?', 'precipitation', Object.keys(PROC)], ['Rain flows into a reservoir. Which process?', 'collection', Object.keys(PROC)],
-        ['Which tap is made by cleaning used water?', 'NEWater', Object.values(TAPS).map(t => t[0])], ['Which tap removes salt from seawater?', 'Desalinated water', Object.values(TAPS).map(t => t[0])],
-        ['Which tap comes from Johor, Malaysia?', 'Imported water', Object.values(TAPS).map(t => t[0])], ['Which tap collects rain in reservoirs?', 'Local catchment water', Object.values(TAPS).map(t => t[0])]];
       $('wc-new').onclick = () => {
-        const [q, a, o] = TT.pick(QS); quiz = a; $('wc-q').textContent = q; $('wc-r').textContent = '';
-        $('wc-o').innerHTML = o.map(x => `<button data-o="${x}">${x}</button>`).join('');
-        $('wc-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz; $('wc-r').textContent = ok ? 'Correct!' : `No: ${quiz}.`; $('wc-r').className = ok ? 'ok' : 'bad'; });
+        const Q = TT.wc.makeQ(TT.level('wc')); quiz = Q.ans; $('wc-q').textContent = Q.q; $('wc-r').textContent = '';
+        $('wc-o').innerHTML = (TT.level('wc') === 2 ? Q.opts : TT.shuffle(Q.opts)).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('wc-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = TT.wc.ok(Q, b.dataset.o); $('wc-r').textContent = (ok ? 'Correct!' : `No: ${Q.ans}.`) + (Q.why ? ' ' + Q.why : ''); $('wc-r').className = ok ? 'ok' : 'bad'; });
       };
+      $('wc-lvl').onchange = () => $('wc-new').click();
       text(); requestAnimationFrame(frame);
     }
   };

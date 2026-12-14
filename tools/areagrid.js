@@ -14,6 +14,53 @@
     return f();
   };
   TT.circumference = r => 2 * Math.PI * r;
+  // ---- Challenge maker (pure): lv 1 Easy, 2 Medium (today's), 3 Hard. {q, ch: {ans, hint} | {build: [area, perimeter]}}.
+  const f4 = (x, d = 2) => +x.toFixed(d);
+  TT.agQ = (lv = 2) => {
+    const R = TT.rint;
+    if (lv === 3) { const i = R(0, TT.agHard.length - 1), h = TT.agHard[i](); return { q: h.q, ch: { ans: h.ans, hint: h.hint, why: h.why }, kind: i }; }
+    const t = lv === 1 ? TT.pick(['build', 'tri', 'para', 'rect']) : TT.pick(['build', 'tri', 'para', 'trap', 'circ', 'rect']);
+    let q, ans, hint;
+    if (t === 'build') { const l = lv === 1 ? R(2, 4) : R(2, 6), w = lv === 1 ? R(1, 3) : R(2, 5); return { q: `On the Grid, colour a shape with area ${l * w} cm² and perimeter ${2 * (l + w)} cm. Then press Check.`, ch: { build: [l * w, 2 * (l + w)] } }; }
+    if (lv === 1) {
+      if (t === 'tri') { const b = R(1, 5) * 2, h = R(2, 6); ans = b * h / 2; q = `A triangle has base ${b} cm and height ${h} cm. Find its area in cm².`; hint = '½ × base × height'; }
+      if (t === 'para') { const b = R(2, 6), h = R(2, 5); ans = b * h; q = `A parallelogram has base ${b} cm and height ${h} cm. Find its area in cm².`; hint = 'base × height'; }
+      if (t === 'rect') { const l = R(2, 9), w = R(1, 5); ans = 2 * (l + w); q = `A rectangle is ${l} cm long and ${w} cm wide. Find its perimeter in cm.`; hint = '2 × (length + width)'; }
+      return { q, ch: { ans, hint } };
+    }
+    if (t === 'tri') { const b = R(3, 12), h = R(2, 10); ans = b * h / 2; q = `A triangle has base ${b} cm and height ${h} cm. Find its area in cm².`; hint = '½ × base × height'; }
+    if (t === 'para') { const b = R(3, 12), h = R(2, 9); ans = b * h; q = `A parallelogram has base ${b} cm and height ${h} cm. Find its area in cm².`; hint = 'base × height'; }
+    if (t === 'trap') { const a = R(2, 8), b = a + R(1, 6), h = R(2, 9); ans = (a + b) * h / 2; q = `A trapezium has parallel sides ${a} cm and ${b} cm, and height ${h} cm. Find its area in cm².`; hint = '½ × (a + b) × h'; }
+    if (t === 'rect') { const l = R(3, 15), w = R(2, 9); ans = 2 * (l + w); q = `A rectangle is ${l} cm long and ${w} cm wide. Find its perimeter in cm.`; hint = '2 × (length + width)'; }
+    if (t === 'circ') {
+      const seven = Math.random() < .5, r = seven ? TT.pick([7, 14, 21]) : R(1, 10), area = Math.random() < .5, pi = seven ? 22 / 7 : 3.14;
+      ans = f4(area ? pi * r * r : 2 * pi * r, 4); q = `Take π = ${seven ? '22/7' : '3.14'}. Find the ${area ? 'area (cm²)' : 'circumference (cm)'} of a circle with radius ${r} cm.`; hint = area ? 'π × r × r' : '2 × π × r';
+    }
+    return { q, ch: { ans, hint } };
+  };
+  // Hard kinds (P6–Sec 2) from explicit numbers.
+  TT.agHardQ = {
+    triH: (b, h) => ({ q: `A triangle has area ${b * h / 2} cm² and base ${b} cm. Find its height in cm.`, ans: h, hint: 'height = 2 × area ÷ base', why: `2 × ${b * h / 2} ÷ ${b} = ${h}` }),
+    trapH: (a, b, h) => ({ q: `A trapezium has area ${(a + b) * h / 2} cm² and parallel sides ${a} cm and ${b} cm. Find its height in cm.`, ans: h, hint: 'height = 2 × area ÷ (a + b)', why: `2 × ${(a + b) * h / 2} ÷ ${a + b} = ${h}` }),
+    radius: r => ({ q: `Take π = 22/7. A circle has circumference ${44 * r / 7} cm. Find its radius in cm.`, ans: r, hint: 'r = circumference ÷ (2 × π)', why: `${44 * r / 7} ÷ (2 × 22/7) = ${r}` }),
+    semi: d => ({ q: `Take π = 22/7. Find the perimeter of a semicircle with diameter ${d} cm (curved edge plus the straight edge), in cm.`, ans: 11 * d / 7 + d, hint: '½ × π × d + d', why: `½ × 22/7 × ${d} = ${11 * d / 7}, plus ${d} = ${11 * d / 7 + d}` }),
+    rectP: (P, l) => ({ q: `A rectangle has perimeter ${P} cm and length ${l} cm. Find its area in cm².`, ans: l * (P / 2 - l), hint: 'width = perimeter ÷ 2 − length', why: `width = ${P / 2} − ${l} = ${P / 2 - l}, area = ${l} × ${P / 2 - l} = ${l * (P / 2 - l)}` }),
+    ring: (R, r) => ({ q: `Take π = 3.14. A path ${R - r} m wide runs around a circular pond of radius ${r} m. Find the area of the path in m².`, ans: f4(3.14 * (R * R - r * r), 4), hint: 'big circle − small circle', why: `3.14 × (${R}² − ${r}²) = 3.14 × ${R * R - r * r} = ${f4(3.14 * (R * R - r * r), 4)}` })
+  };
+  TT.agHard = [
+    () => TT.agHardQ.triH(TT.rint(2, 9) * 2, TT.rint(3, 15)),
+    () => { const a = TT.rint(2, 9), b = a + TT.rint(2, 8); return TT.agHardQ.trapH(a, b, (a + b) % 2 ? TT.rint(1, 6) * 2 : TT.rint(2, 12)); },
+    () => TT.agHardQ.radius(TT.pick([7, 14, 21, 28, 35])),
+    () => TT.agHardQ.semi(TT.pick([7, 14, 21, 28, 42])),
+    () => { const l = TT.rint(4, 15), w = TT.rint(2, l - 1); return TT.agHardQ.rectP(2 * (l + w), l); },
+    () => { const r = TT.rint(2, 10); return TT.agHardQ.ring(r + TT.rint(1, 3), r); }
+  ];
+  // {ok, msg}: raw = typed answer, cells = shaded grid cells for build questions.
+  TT.agCheck = (ch, raw, cells = []) => {
+    if (ch.build) { const N = TT.gridArea(cells), p = TT.gridPerimeter(cells), ok = N === ch.build[0] && p === ch.build[1]; return { ok, msg: ok ? 'Correct, well done!' : `Not yet: your shape has area ${N} cm² and perimeter ${p} cm.` }; }
+    const x = parseFloat(String(raw).replace(',', '.')), ok = Math.abs(x - ch.ans) < 0.006;
+    return { ok, msg: ok ? 'Correct, well done!' + (ch.why ? ` ${ch.why}.` : '') : isNaN(x) ? 'Type a number first.' : `Not yet. Use ${ch.hint}.` };
+  };
 
   TT.tools.areagrid = {
     name: 'Area & perimeter', subject: 'Maths', level: 'P3–Sec 2',
@@ -57,7 +104,7 @@
           <p class="note" id="ag-why"></p>
           <div class="card"><b>Challenge</b><p id="ag-q">Press New challenge.</p>
             <div id="ag-in"><label for="ag-a">Your answer</label><input id="ag-a" inputmode="decimal" autocomplete="off"></div>
-            <div class="row"><button class="pri" id="ag-new">New challenge</button><button id="ag-chk">Check</button></div>
+            <div class="row"><button class="pri" id="ag-new">New challenge</button>${TT.levelSel('ag')}<button id="ag-chk">Check</button></div>
             <p id="ag-r" aria-live="polite"></p></div>
         </div>
       </div>`;
@@ -257,35 +304,14 @@
 
       // ---- Challenge ----
       $('ag-new').onclick = () => {
-        const t = TT.pick(['build', 'tri', 'para', 'trap', 'circ', 'rect']), R = TT.rint;
-        let q, ans, hint;
-        if (t === 'build') { const l = R(2, 6), w = R(2, 5); ch = { build: [l * w, 2 * (l + w)] }; q = `On the Grid, colour a shape with area ${l * w} cm² and perimeter ${2 * (l + w)} cm. Then press Check.`; setMode('grid'); }
-        else {
-          if (t === 'tri') { const b = R(3, 12), h = R(2, 10); ans = b * h / 2; q = `A triangle has base ${b} cm and height ${h} cm. Find its area in cm².`; hint = '½ × base × height'; }
-          if (t === 'para') { const b = R(3, 12), h = R(2, 9); ans = b * h; q = `A parallelogram has base ${b} cm and height ${h} cm. Find its area in cm².`; hint = 'base × height'; }
-          if (t === 'trap') { const a = R(2, 8), b = a + R(1, 6), h = R(2, 9); ans = (a + b) * h / 2; q = `A trapezium has parallel sides ${a} cm and ${b} cm, and height ${h} cm. Find its area in cm².`; hint = '½ × (a + b) × h'; }
-          if (t === 'rect') { const l = R(3, 15), w = R(2, 9); ans = 2 * (l + w); q = `A rectangle is ${l} cm long and ${w} cm wide. Find its perimeter in cm.`; hint = '2 × (length + width)'; }
-          if (t === 'circ') {
-            const seven = Math.random() < .5, r = seven ? TT.pick([7, 14, 21]) : R(1, 10), area = Math.random() < .5, pi = seven ? 22 / 7 : 3.14;
-            ans = f(area ? pi * r * r : 2 * pi * r, 4); q = `Take π = ${seven ? '22/7' : '3.14'}. Find the ${area ? 'area (cm²)' : 'circumference (cm)'} of a circle with radius ${r} cm.`; hint = area ? 'π × r × r' : '2 × π × r';
-          }
-          ch = { ans, hint };
-        }
-        $('ag-in').hidden = !!ch.build; $('ag-q').textContent = q; $('ag-a').value = ''; $('ag-r').textContent = '';
+        const g = TT.agQ(TT.level('ag'));
+        ch = g.ch; if (ch.build) setMode('grid');
+        $('ag-in').hidden = !!ch.build; $('ag-q').textContent = g.q; $('ag-a').value = ''; $('ag-r').textContent = '';
       };
       $('ag-chk').onclick = () => {
         if (!ch) return;
-        let ok, msg;
-        if (ch.build) {
-          const a = [...cells], N = TT.gridArea(a), p = TT.gridPerimeter(a);
-          ok = N === ch.build[0] && p === ch.build[1];
-          msg = ok ? 'Correct, well done!' : `Not yet: your shape has area ${N} cm² and perimeter ${p} cm.`;
-        } else {
-          const x = parseFloat($('ag-a').value.replace(',', '.'));
-          ok = Math.abs(x - ch.ans) < 0.006;
-          msg = ok ? 'Correct, well done!' : isNaN(x) ? 'Type a number first.' : `Not yet. Use ${ch.hint}.`;
-        }
-        $('ag-r').textContent = msg; $('ag-r').className = ok ? 'ok' : 'bad';
+        const res = TT.agCheck(ch, $('ag-a').value, [...cells]);
+        $('ag-r').textContent = res.msg; $('ag-r').className = res.ok ? 'ok' : 'bad';
       };
 
       setMode('grid');

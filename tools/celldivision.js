@@ -68,6 +68,47 @@
   // The four gametes' chromatids, as strings like "Am Bp" with "*" on a recombinant chromatid.
   cd.gametes = orient => cd.scene('meiosis', 'telo2', orient).map(c => c.items.map(i => i.h + (i.cts[0].tip ? '*' : '')).join(' '));
 
+  // ---- Challenge: cd.makeQ(level 1–3, rng) → {kind, text, choices, ans, work, pic?}. Medium is the original which-stage picture quiz. ----
+  const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1)), pk = (r, a) => a[Math.floor(r() * a.length)];
+  const shuf = (r, a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const DIV = p => cd.stages[p].filter(s => !['g1', 's', 'g2'].includes(s.id)).map(s => [p, s]);
+  const POOL = [...DIV('mitosis'), ...DIV('meiosis'), ['mitosis', cd.stages.mitosis[0]]], EASY = [...DIV('mitosis'), ['mitosis', cd.stages.mitosis[0]]];
+  cd.label = ([p, s]) => s.id === 'g1' ? 'Interphase' : p === 'mitosis' ? s.name + ' (mitosis)' : s.name;
+  const SPECIES = [['human', 46], ['fruit fly', 8], ['garden pea', 14], ['maize', 20], ['tomato', 24], ['dog', 78]];
+  const where = ([p, s]) => /^Interphase/.test(s.name) ? s.name.replace(/^Interphase \((\w+)\)$/, 'the $1 phase of interphase') : p === 'mitosis' ? `${s.name.toLowerCase()} of mitosis` : s.name;
+  // Telophase counts are for each new cell, so there is no before/after-cytokinesis doubt.
+  const inCell = P => P[1].id.startsWith('telo') ? `each new cell formed at the end of ${where(P)}` : `one cell in ${where(P)}`;
+  // Four different numbers: the answer and the nearest distractors from the list.
+  const opts = (r, ans, cands) => shuf(r, [ans, ...shuf(r, [...new Set(cands.filter(v => v !== ans && v > 0 && Number.isInteger(v)))]).slice(0, 3)]).map(fmt);
+  const fmt = v => v.toLocaleString('en');
+  cd.makeQ = (lv, r = Math.random) => {
+    if (lv < 3) {
+      const pool = lv === 1 ? EASY : POOL, Q = pk(r, pool), a = cd.label(Q);
+      return { kind: 'stage', text: 'Which stage is this?', pic: [Q[0], Q[1].id, [r() < .5, r() < .5]], ans: a,
+        choices: shuf(r, [a, ...shuf(r, [...new Set(pool.map(cd.label))].filter(x => x !== a)).slice(0, lv === 1 ? 2 : 3)]), work: Q[1].desc };
+    }
+    const k = pk(r, ['chromosomes', 'dna', 'combos', 'reverse']), [sp, twoN] = pk(r, k === 'combos' ? SPECIES.slice(0, 5) : SPECIES), n = twoN / 2;
+    if (k === 'chromosomes') {
+      const P = pk(r, [...DIV('mitosis'), ...DIV('meiosis')]), v = cd.row(P[1], twoN).chr;
+      return { kind: k, twoN, stage: P, text: `A ${sp} cell (2n = ${twoN}) is dividing. How many chromosomes (counted by centromeres) are in ${inCell(P)}?`, ans: fmt(v), choices: opts(r, v, [n, twoN, 2 * twoN, n / 2, 3 * n]),
+        work: `${P[1].name}: ${cd.row(P[1], twoN).ploidy} = ${v} chromosomes per cell. ${P[1].desc}` };
+    }
+    if (k === 'dna') {
+      const P = pk(r, [...cd.stages.mitosis.map(s => ['mitosis', s]), ...DIV('meiosis')].filter(([, s]) => s.id !== 's' && s.id !== 'g1')), g1 = 4 * ri(r, 1, 5), v = g1 * P[1].d / 2;
+      return { kind: k, g1, stage: P, text: `A ${sp} cell in G1 contains ${g1} pg of DNA. How much DNA (in pg) is in ${inCell(P)}?`, ans: fmt(v), choices: opts(r, v, [g1 / 4, g1 / 2, g1, 2 * g1, 4 * g1]),
+        work: `G1 is 2C = ${g1} pg, so 1C = ${g1 / 2} pg. ${P[1].name} has ${P[1].d}C per cell = ${v} pg.` };
+    }
+    if (k === 'combos') {
+      const v = cd.combos(n);
+      return { kind: k, twoN, text: `The ${sp} has 2n = ${twoN}. Ignoring crossing over, how many genetically different gametes can one individual make by independent assortment alone?`, ans: fmt(v), choices: opts(r, v, [2 ** twoN, twoN, n * n, 2 ** (n - 1), 2 ** (n + 1)]),
+        work: `n = ${n} homologous pairs, and each pair can line up either way at metaphase I: 2ⁿ = 2^${n} = ${v}.` };
+    }
+    const P = pk(r, [['mitosis', 'meta', 'chromatids'], ['meiosis', 'meta1', 'chromatids'], ['meiosis', 'meta2', 'chromatids'], ['meiosis', 'meta1', 'bivalents'], ['meiosis', 'telo2', 'chromosomes']]);
+    const s = cd.stages[P[0]].find(x => x.id === P[1]), count = P[2] === 'chromatids' ? s.d * n : P[2] === 'bivalents' ? n : cd.row(s, twoN).chr;
+    return { kind: k, twoN, stage: [P[0], s], what: P[2], count, text: `${inCell([P[0], s]).replace(/^./, c => c.toUpperCase())} contains ${count} ${P[2]}. What is the diploid number (2n) of this species?`, ans: fmt(twoN), choices: opts(r, twoN, [count, 2 * count, count / 2, 4 * twoN, n, 2 * twoN]),
+      work: P[2] === 'bivalents' ? `One bivalent is one homologous pair, so n = ${count} and 2n = ${twoN}.` : P[2] === 'chromatids' ? `${s.name} has ${s.d}C: every chromosome has two chromatids${s.d === 4 ? ' and the cell is diploid, so chromatids = 2 × 2n' : ' and the cell is haploid, so chromatids = 2 × n = 2n'}. 2n = ${twoN}.` : `Each cell after telophase II is haploid: n = ${count}, so 2n = ${twoN}.` };
+  };
+
   // ===== UI =====
   const COL = { m: '#e03131', p: '#1c7ed6' };
   const CSS = `.cd-root .seg button,.cd-root .chip{min-height:44px}.cd-root .chips{margin:4px 0 10px}
@@ -104,7 +145,7 @@
     name: 'Mitosis and meiosis', subject: 'Biology', level: 'JC1–2',
     blurb: 'Step through mitosis and meiosis with homologous pairs coloured, crossing over and independent assortment, chromosome number and DNA content per cell, and a which-stage quiz.',
     mount(el) {
-      const TABS = [['mitosis', 'Mitosis'], ['meiosis', 'Meiosis'], ['graph', 'Chromosomes and DNA'], ['quiz', 'Which stage?']];
+      const TABS = [['mitosis', 'Mitosis'], ['meiosis', 'Meiosis'], ['graph', 'Chromosomes and DNA'], ['quiz', 'Challenge']];
       el.innerHTML = `<div class="cd-root"><style>${CSS}</style>
         <div class="seg" id="cd-tabs" role="group" aria-label="Choose a view">${TABS.map(([k, t]) => `<button data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div><div id="cd-body"></div>
         <p class="note cd-key">Model cell with 2n = 4:<span style="background:${COL.m}"></span>from the mother<span style="background:${COL.p}"></span>from the father. Long and short chromosomes are the two homologous pairs.</p></div>`;
@@ -155,25 +196,23 @@
       };
 
       const quizTab = () => {
-        const pool = [...cd.stages.mitosis.filter(s => !['g1', 's', 'g2'].includes(s.id)).map(s => ['mitosis', s]), ...cd.stages.meiosis.filter(s => !['g1', 's', 'g2'].includes(s.id)).map(s => ['meiosis', s]), ['mitosis', cd.stages.mitosis[0]]];
-        const label = ([p, s]) => s.id === 'g1' ? 'Interphase' : p === 'mitosis' ? s.name + ' (mitosis)' : s.name;
         let Q, pick, score = 0, n = 0;
-        $('cd-body').innerHTML = `<div class="split"><div><svg class="cd-svg" id="cd-pic" viewBox="0 0 520 340" role="img" aria-label="A dividing cell"></svg></div>
-          <div class="panel"><div class="card"><b>Which stage is this?</b><div class="seg" id="cd-o" role="group" aria-label="Answer choices" style="margin-top:8px"></div>
-          <div class="row"><button class="pri" id="cd-chk">Check</button><button id="cd-new">Next cell</button></div><p id="cd-r" aria-live="polite"></p><p class="note" id="cd-sc"></p></div></div></div>`;
+        $('cd-body').innerHTML = `<div class="split"><div><svg class="cd-svg" id="cd-pic" viewBox="0 0 520 340" role="img" aria-label="A dividing cell"></svg><p class="big" id="cd-qt" hidden></p></div>
+          <div class="panel"><div class="card"><b id="cd-qh">Which stage is this?</b><div class="seg" id="cd-o" role="group" aria-label="Answer choices" style="margin-top:8px"></div>
+          <div class="row"><button class="pri" id="cd-chk">Check</button><button id="cd-new">New challenge</button>${TT.levelSel('cd')}</div><p id="cd-r" aria-live="polite"></p><p class="note" id="cd-sc"></p></div></div></div>`;
         const newQ = () => {
-          Q = TT.pick(pool); pick = null; const a = label(Q);
-          $('cd-pic').innerHTML = drawScene(cd.scene(Q[0], Q[1].id, [Math.random() < .5, Math.random() < .5]));
-          const opts = TT.shuffle([a, ...TT.shuffle([...new Set(pool.map(label))].filter(x => x !== a)).slice(0, 3)]);
-          $('cd-o').innerHTML = opts.map(o => `<button aria-pressed="false" data-o="${o}">${o}</button>`).join(''); $('cd-r').textContent = ''; $('cd-r').className = '';
-          $('cd-o').querySelectorAll('button').forEach(b => b.onclick = () => { pick = b.dataset.o; $('cd-o').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+          Q = cd.makeQ(TT.level('cd')); pick = null;
+          $('cd-pic').style.display = Q.pic ? '' : 'none'; $('cd-qt').hidden = !!Q.pic; $('cd-qt').textContent = Q.pic ? '' : Q.text; $('cd-qh').textContent = Q.pic ? Q.text : 'Challenge';
+          if (Q.pic) $('cd-pic').innerHTML = drawScene(cd.scene(...Q.pic));
+          $('cd-o').innerHTML = Q.choices.map((o, i) => `<button aria-pressed="false" data-c="${i}">${TT.esc(o)}</button>`).join(''); $('cd-r').textContent = ''; $('cd-r').className = '';
+          $('cd-o').querySelectorAll('button').forEach(b => b.onclick = () => { pick = Q.choices[+b.dataset.c]; $('cd-o').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
         };
         $('cd-chk').onclick = () => {
           if (!pick) { $('cd-r').textContent = 'Pick an answer first.'; return; }
-          const a = label(Q), ok = pick === a; n++; if (ok) score++;
-          $('cd-r').textContent = (ok ? 'Correct! ' : `Not quite: this is ${a}. `) + Q[1].desc; $('cd-r').className = ok ? 'ok' : 'bad'; $('cd-sc').textContent = `Score: ${score} / ${n}`;
+          const ok = pick === Q.ans; n++; if (ok) score++;
+          $('cd-r').textContent = (ok ? 'Correct! ' : `Not quite: the answer is ${Q.ans}. `) + Q.work; $('cd-r').className = ok ? 'ok' : 'bad'; $('cd-sc').textContent = `Score: ${score} / ${n}`;
         };
-        $('cd-new').onclick = newQ; newQ();
+        $('cd-new').onclick = newQ; el.querySelector('#cd-lvl').onchange = newQ; newQ();
       };
 
       const tabs = { mitosis: () => stepTab('mitosis'), meiosis: () => stepTab('meiosis'), graph: graphTab, quiz: quizTab };

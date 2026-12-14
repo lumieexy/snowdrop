@@ -24,6 +24,49 @@
   TT.CORES = { air: 1, iron: 12, steel: 8 };
   TT.clips = (turns, current, core, on = true) => Math.min(40, Math.floor((on ? turns * current : core === 'steel' ? 40 : 0) * TT.CORES[core] / 40));
 
+  // Which way is the force on the wire? Field left → right (or right → left if flip), current into (or out of) the page.
+  TT.mgDir = (into, flip) => TT.wireForceDir([0, 0, into ? -1 : 1], [flip ? -1 : 1, 0, 0])[1] > 0 ? 'Up' : 'Down';
+  const s3 = x => String(+(+x).toPrecision(3));
+  // Challenge at level 1 Easy, 2 Medium, 3 Hard: {q, a, o (options), why, wire?: {into, flip} drawn with the arrow hidden}.
+  TT.mgQ = lv => {
+    if (lv === 1) {
+      const k = TT.rint(0, 2);
+      if (k === 0) { const [p1, p2] = TT.pick([['N', 'N'], ['S', 'S'], ['N', 'S'], ['S', 'N']]), a = p1 === p2 ? 'They repel' : 'They attract';
+        return { q: `The ${p1} pole of one magnet is brought near the ${p2} pole of another. What happens?`, a, o: ['They attract', 'They repel'], why: 'Like poles repel, unlike poles attract.' }; }
+      if (k === 1) { const [m, yes] = TT.pick([['an iron nail', 1], ['a steel paper clip', 1], ['a nickel coin', 1], ['a copper wire', 0], ['an aluminium can', 0], ['a wooden ruler', 0], ['a plastic spoon', 0], ['a gold ring', 0]]);
+        return { q: `Is ${m} attracted to a magnet?`, a: yes ? 'Yes' : 'No', o: ['Yes', 'No'], why: 'Only iron, steel, nickel and cobalt (and their alloys) are magnetic. Other metals such as copper, aluminium and gold are not.' }; }
+      return { q: 'Which way do magnetic field lines point outside a bar magnet?', a: 'From N to S', o: ['From N to S', 'From S to N'], why: 'Field lines leave the north pole and go into the south pole.' };
+    }
+    if (lv === 3) {
+      const k = TT.rint(0, 3);
+      if (k === 0) {
+        const into = TT.rint(0, 1) === 1, flip = TT.rint(0, 1) === 1, [txt, ri, rf, dbl] = TT.pick([['the current is reversed', 1, 0, 0], ['the magnet poles are swapped', 0, 1, 0], ['the current is reversed and the magnet poles are swapped', 1, 1, 0], ['the current is doubled and reversed', 1, 0, 1]]);
+        const a = TT.mgDir(ri ? !into : into, rf ? !flip : flip);
+        return { q: `The force arrow is hidden. Find the force on the wire shown, then predict: which way would it be if ${txt}?`, a, o: ['Up', 'Down'], wire: { into, flip },
+          why: `Reversing the current or the field reverses the force; reversing both leaves it unchanged.${dbl ? ' Doubling the current doubles the size of the force but not its direction.' : ''}` };
+      }
+      if (k === 1) {
+        const B = TT.pick([0.04, 0.15, 0.25, 0.6]), I = TT.pick([1.5, 2.5, 4, 6]), Lc = TT.pick([5, 8, 12, 15]), F = B * I * Lc / 100;
+        return { q: `A wire ${Lc} cm long carries a current of ${I} A at right angles to a magnetic field of ${B} T. What is the force on it?`, a: s3(F) + ' N', o: [F, B * I * Lc, F * 10, B * I].map(v => s3(v) + ' N'),
+          why: `F = BIL = ${B} × ${I} × ${Lc / 100} m = ${s3(F)} N. Convert cm to m first.` };
+      }
+      if (k === 2) {
+        const B = TT.pick([0.2, 0.4, 0.5, 0.8]), Lc = TT.pick([10, 20, 25, 40]), I = TT.pick([1.5, 2, 3, 5]), F = +(B * I * Lc / 100).toFixed(4);
+        return { q: `A wire with ${Lc} cm inside a ${B} T field (at right angles) feels a force of ${s3(F)} N. What current flows in it?`, a: s3(I) + ' A', o: [I, I * 100, F * B * Lc / 100, I / 2].map(v => s3(v) + ' A'),
+          why: `I = F ÷ (BL) = ${s3(F)} ÷ (${B} × ${Lc / 100}) = ${s3(I)} A.` };
+      }
+      return TT.pick([
+        { q: 'A current-carrying wire lies along the magnetic field lines (parallel to them). What force acts on it?', a: 'No force', o: ['No force', 'The largest possible force', 'A force along the wire', 'A force that reverses every second'], why: 'F = BIL only for the part of the current at right angles to the field. Parallel to the field the force is zero.' },
+        { q: 'Which change would NOT make a simple d.c. motor turn faster?', a: 'Reversing the current', o: ['Reversing the current', 'Increasing the current', 'Using more turns on the coil', 'Using a stronger magnet'], why: 'Reversing the current only reverses the direction of rotation.' },
+        { q: 'Why is the core of an electromagnet in a relay made of soft iron rather than steel?', a: 'Soft iron loses its magnetism when the current stops', o: ['Soft iron loses its magnetism when the current stops', 'Soft iron is a permanent magnet', 'Steel does not conduct electricity', 'Soft iron is lighter than steel'], why: 'Soft iron is magnetised and demagnetised easily, so the relay switches off when the current is switched off. Steel would stay magnetised.' },
+        { q: 'What does the split-ring commutator in a d.c. motor do?', a: 'Reverses the current in the coil every half turn', o: ['Reverses the current in the coil every half turn', 'Reverses the magnetic field every half turn', 'Increases the current in the coil', 'Stops the coil at the vertical position'], why: 'Reversing the current every half turn keeps the forces turning the coil the same way.' },
+      ]);
+    }
+    const into = TT.rint(0, 1) === 1, flip = TT.rint(0, 1) === 1;
+    return { q: 'The force arrow is hidden. Use your left hand: which way is the force on the wire?', a: TT.mgDir(into, flip), o: ['Up', 'Down'], wire: { into, flip }, why: '' };
+  };
+  TT.mgQ.check = (q, choice) => String(choice) === q.a;
+
   TT.tools.magnets = {
     name: 'Magnetism lab', subject: 'Physics', level: 'P4–Sec 4',
     blurb: 'See field lines between bar magnets, sort magnetic materials, build an electromagnet, and find the force on a wire with Fleming\'s left-hand rule.',
@@ -107,9 +150,9 @@
         body.innerHTML = `<div class="split"><svg id="mg-s" class="mg-svg" viewBox="0 0 520 300" role="img" aria-label="Wire between magnet poles"></svg>
           <div class="panel">${sl(s, 'B', 'Field strength B', 0.1, 1, 0.1, 'T')}${sl(s, 'I', 'Current I', 0.5, 5, 0.5, 'A')}${sl(s, 'L', 'Length in field L', 0.05, 0.3, 0.05, 'm')}
           <div class="row"><button id="mg-ci">Reverse current</button><button id="mg-fm">Swap the magnet poles</button></div><div class="big" id="mg-big"></div><ul class="facts" id="mg-w" aria-live="polite"></ul>
-          <div class="card"><b>Challenge</b><p id="mg-q">Press New challenge.</p><div class="row"><button data-a="up">Up</button><button data-a="down">Down</button></div><div class="row"><button class="pri" id="mg-new">New challenge</button></div><p id="mg-r" aria-live="polite"></p></div></div></div>`;
+          <div class="card"><b>Challenge</b><p id="mg-q">Press New challenge.</p><div class="row" id="mg-o"></div><div class="row"><button class="pri" id="mg-new">New challenge</button>${TT.levelSel('mg')}</div><p id="mg-r" aria-live="polite"></p></div></div></div>`;
         let ch = null;
-        const dirOf = (into, flip) => { const F = TT.wireForceDir([0, 0, into ? -1 : 1], [flip ? -1 : 1, 0, 0]); return F[1] > 0 ? 'up' : 'down'; };
+        const dirOf = (into, flip) => TT.mgDir(into, flip).toLowerCase();
         const draw = (hide = false) => {
           const F = TT.wireForce(s.B, s.I, s.L), d = dirOf(s.into, s.flip), len = 30 + F * 40;
           let g = `<rect x="20" y="70" width="110" height="160" style="fill:${s.flip ? '#2f54eb' : '#e4002b'}"/><rect x="390" y="70" width="110" height="160" style="fill:${s.flip ? '#e4002b' : '#2f54eb'}"/><text x="75" y="150" class="t" style="font-size:40px">${s.flip ? 'S' : 'N'}</text><text x="445" y="150" class="t" style="font-size:40px">${s.flip ? 'N' : 'S'}</text>`;
@@ -124,8 +167,12 @@
         };
         bind(s, ['B', 'I', 'L'], draw);
         $('mg-ci').onclick = () => { s.into = !s.into; draw(); }; $('mg-fm').onclick = () => { s.flip = !s.flip; draw(); };
-        $('mg-new').onclick = () => { s.into = TT.rint(0, 1) === 1; s.flip = TT.rint(0, 1) === 1; ch = dirOf(s.into, s.flip); draw(true); $('mg-q').textContent = 'The force arrow is hidden. Use your left hand: which way is the force on the wire?'; $('mg-r').textContent = ''; };
-        el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (!ch) return; const ok = b.dataset.a === ch; $('mg-r').className = ok ? 'ok' : 'bad'; $('mg-r').textContent = ok ? 'Correct!' : 'Not quite. First finger along the field (N → S), second finger along the current, then read your thumb.'; if (ok) { ch = null; draw(); } });
+        $('mg-new').onclick = () => {
+          ch = TT.mgQ(TT.level('mg')); if (ch.wire) { s.into = ch.wire.into; s.flip = ch.wire.flip; } draw(!!ch.wire); $('mg-q').textContent = ch.q; $('mg-r').textContent = '';
+          $('mg-o').innerHTML = (ch.o.length > 2 ? TT.shuffle : x => x)([...new Set(ch.o)]).map(x => `<button data-a="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+          $('mg-o').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (!ch) return; const ok = TT.mgQ.check(ch, b.dataset.a); $('mg-r').className = ok ? 'ok' : 'bad';
+            $('mg-r').textContent = ok ? `Correct! ${ch.why}` : ch.wire ? `Not quite. First finger along the field (N → S), second finger along the current, then read your thumb. ${ch.why}` : `Not quite. ${ch.why}`; if (ok) { ch = null; draw(); } });
+        };
         draw();
       };
 

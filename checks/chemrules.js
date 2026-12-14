@@ -95,4 +95,31 @@ assert.throws(() => t('Cu2+', 'test')); assert.throws(() => t('Xx', 'NaOH'));
 assert.match(cr.haber.catalyst, /iron/); assert.match(cr.haber.temp, /450/);
 
 assert.ok(globalThis.TT.tools.chemrules.mount);
+// ---- Challenge: every tab and level gives a sound question with exactly one right option
+const bad = /NaN(?![A-Z₀-₉])|undefined|Infinity|null/;   // "NaNO₃" is a real formula
+for (const tab of ['sol', 'react', 'redox', 'qa', 'haber']) for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = cr.makeQ(tab, lv), o = [...new Set(q.opts)];
+  assert.ok(!bad.test(q.q + q.a + q.opts + q.why), tab + lv + JSON.stringify(q));
+  assert.ok(!/[\d⁰-⁹₀-₉] [A-Z]/.test(q.why), "why steps run together: " + q.why);
+  assert.ok(!/(copper\(II\)|iron\(III\)) iodide/.test(q.q + q.opts), "salt that does not exist: " + JSON.stringify(q));
+  assert.equal(o.filter(x => x === q.a).length, 1, tab + lv + JSON.stringify(q)); assert.ok(o.length >= 2);
+}
+// Hard answers worked out independently for fixed cases.
+const OSX = { 'K₂Cr₂O₇': '+6', 'NaClO': '+1', 'KIO₃': '+5', 'N₂O₄': '+4', 'H₂SO₃': '+4', 'Na₂S₂O₃': '+2', 'ClO₄⁻': '+7', 'NO₂⁻': '+3', 'VO₂⁺': '+5', 'MnO₄²⁻': '+6', 'NH₂OH': '−1', 'CrO₄²⁻': '+6' };
+const SAL = { 'Ba2+:SO42-': 'insoluble', 'Ag+:Cl-': 'insoluble', 'Cu2+:CO32-': 'insoluble', 'Cu2+:Cl-': 'soluble', 'Zn2+:SO42-': 'soluble', 'Pb2+:Cl-': 'insoluble', 'Mg2+:OH-': 'insoluble', 'Fe3+:OH-': 'insoluble', 'Ag+:SO42-': 'soluble' };
+let seen = 0;
+for (let i = 0; i < 3000; i++) {
+  const t = ['redox', 'haber', 'sol', 'react'][i % 4], q = cr.makeQ(t, 3); let m;
+  if ((m = q.q.match(/oxidation state of \w+ in (.+)\?$/)) && OSX[m[1]]) { seen++; assert.equal(q.a, OSX[m[1]], q.q); }
+  if ((m = q.q.match(/^(\d+) dm³ of nitrogen reacts completely/))) { seen++; assert.equal(q.a, 3 * m[1] + ' dm³'); }
+  if ((m = q.q.match(/^If (\d+) dm³ of nitrogen were completely converted/))) assert.equal(q.a, 2 * m[1] + ' dm³');
+  if ((m = q.q.match(/^(\d+) dm³ of nitrogen .* only (\d+)% is converted/))) assert.equal(q.a, +(2 * m[1] * m[2] / 100).toFixed(1) + ' dm³');
+  if ((m = q.q.match(/^Aqueous (.+) nitrate is mixed with aqueous sodium (\w+)\./))) {
+    const c = Object.keys(cr.cations).find(k => cr.cations[k][1] === m[1]), a = Object.keys(cr.anions).find(k => cr.anions[k][1] === m[2]), want = SAL[c + ':' + a];
+    if (want) { seen++; assert.equal(q.a === 'no precipitate', want === 'soluble', q.q); }
+  }
+  if ((m = q.q.match(/^Metal (\w) displaces (\w) .* Metal \w displaces (\w) /))) assert.equal(q.a, `${m[1]} > ${m[2]} > ${m[3]}`);
+}
+assert.ok(seen > 100);
+assert.equal(cr.displaceEq('Al', 'Cu'), '2Al + 3Cu²⁺ → 2Al³⁺ + 3Cu');
 console.log('chemrules checks passed');

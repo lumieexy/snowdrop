@@ -149,4 +149,35 @@ for (const id of ids) for (let s = 1; s <= 200; s++) {
   assert.ok(e.sizes.includes(q.v) && q.kind === e.kind);
 }
 
+// ---- Challenge levels: every practical, Easy / Medium / Hard
+{
+  const T = globalThis.TT, ids = Object.keys(P.labs);
+  assert.equal(ids.length, 10);
+  for (const id of ids) for (const lv of [1, 2, 3]) for (let k = 0; k < 300; k++) {
+    const q = P.makeQ(id, lv), txt = q.q + q.work + q.hint + q.a + q.unit;
+    assert.ok(Number.isFinite(q.a) && q.q && q.work && q.hint && !/NaN|undefined|Infinity/.test(txt), `${id} L${lv}: ${txt}`);
+    assert.ok(P.checkQ(q, q.a), `${id} L${lv}: own answer rejected`);
+    if (!(q.abs < 0.01)) assert.ok(P.checkQ(q, parseFloat(P.sf(q.a))), `${id} L${lv}: 3 s.f. answer ${P.sf(q.a)} rejected for ${q.a}`);
+  }
+  // Hard answers worked out by hand: pin the random picks to the first (or second) choice of each list.
+  const pick0 = T.pick, rint0 = T.rint;
+  const pinned = (n, f) => { T.pick = a => typeof a[0] === 'function' ? a[n] : a[0]; T.rint = a => a; try { return f(); } finally { T.pick = pick0; T.rint = rint0; } };
+  const hard = (id, n = 0) => pinned(n, () => P.makeQ(id, 3)).a;
+  near(hard('inst'), 1);                // reading = 1.49 + 0.02 = 1.51 mm; (1.51 − 1.5) ÷ 0.01 = 1
+  near(hard('pend'), 9.79, 0.01);       // 20T = 25.4 s, T = 1.27 s; g = 4π² × 0.40 ÷ 1.27²
+  near(hard('hooke'), 14.5, 1e-9);      // 3.0 cm per 2 N → 4.5 cm for 3 N; 10.0 + 4.5
+  near(hard('hooke', 2), 5, 1e-9);      // parallel: 2 N shared, 1 N ÷ 20 N/m = 0.05 m
+  near(hard('dens'), 16.2, 1e-9);       // 2.7 g/cm³ × 6 cm³
+  near(hard('mom'), 25, 1e-9);          // M × 20 = 20 × 25
+  near(hard('mom', 1), 64, 1e-9);       // 20 × 40 + 30 × 20 = 1400 = 100 × d → d = 14 → 64 cm mark
+  near(hard('shc'), 61.92, 0.01);       // 24 × 300 = 7200 J; 7200 ÷ (0.5 × 390) = 36.92 °C rise
+  near(hard('refr'), 22.08, 0.01);      // sin r = 0.5 ÷ 1.33
+  near(hard('crit'), 41.81, 0.01);      // sin c = 2.0 ÷ 3.0
+  near(hard('sound'), 66, 1e-9);        // 330 × 0.40 ÷ 2
+  near(hard('sound', 1), 255, 1e-9);    // v = 170 ÷ 0.5 = 340; far cliff 340 × 1.0 ÷ 2 = 170; 85 + 170
+  near(hard('ohm'), 0.75, 1e-9);        // 6 V ÷ (2 + 6) Ω
+  near(hard('ohm', 1), 2, 1e-9);        // 3 × 6 ÷ 9
+  near(hard('ohm', 2), 1, 1e-9);        // 2 Ω × 2 (twice as long) ÷ 2² (twice the diameter)
+}
+
 console.log('physlab checks passed');

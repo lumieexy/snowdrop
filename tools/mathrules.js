@@ -361,7 +361,77 @@
     const a = Fr().F(q.ans); return v.n === a.n && v.d === a.d;
   };
 
-  TT.mr = { tokens, parse, evaluate, render, numStr, DIVS, divis, LAWS, indices, ipow, signs, poly, sidesFromExterior, surd, sstr, surdSteps, mulRoot, divRoot, rationalise, dir, angle, arcAway, roundTo, gen, readNum, mark };
+  // -- Easy (lv 1) and Hard (lv 3) challenges; Medium (lv 2) is gen[rule](sub) unchanged.
+  const exprQ = tpl => { for (let t = 0; t < 300; t++) { const s = tpl(), e = evaluate(s); if (!e.error && e.value.d === 1 && Math.abs(e.value.n) <= 999 && e.steps.length >= 2) return { q: `Work out <b>${s}</b>`, kind: 'num', ans: e.value.n, how: e.steps.map(x => x.calc).join(', then ') + '.', set: { expr: s } }; } return { q: 'Work out <b>2 + 3 × 4</b>', kind: 'num', ans: 14, how: '3 × 4 = 12, then 2 + 12 = 14.', set: { expr: '2 + 3 × 4' } }; };
+  const easy = {
+    order: () => exprQ(pick([() => `${R(2, 9)} + ${R(2, 5)} × ${R(2, 5)}`, () => `(${R(2, 9)} + ${R(2, 5)}) × ${R(2, 5)}`, () => `${R(10, 20)} − ${R(2, 4)} × ${R(2, 3)}`])),
+    divis: () => { const d = pick([2, 5, 10]), n = Math.random() < .5 ? d * R(3, 99) : (() => { let m = R(11, 999); while (m % d === 0) m++; return m; })(), row = divis(String(n)).rows.find(r => r.d === d); return { q: `Is <b>${n}</b> divisible by <b>${d}</b>?`, kind: 'yn', ans: row.yes, how: row.work, set: { num: String(n), d } }; },
+    indices: () => { const a = R(2, 3), m = R(2, 4), n = R(2, 4); return { q: `${a}${sup(m)} × ${a}${sup(n)} = ${a}${sup('?')}`, kind: 'num', ans: m + n, how: `Same base, multiplying: add the indices. ${m} + ${n} = ${m + n}.`, set: { a, m, n } }; },
+    signs: () => { const a = R(1, 6), b = R(1, 6), op = pick(['+', '-']), neg = Math.random() < .5; const x = neg ? -a : a, y = neg ? b : -b, v = op === '+' ? x + y : x - y; return { q: `${M(x)} ${SYM[op]} ${y < 0 ? `(${M(y)})` : y} = ?`, kind: 'num', ans: v, how: `${op === '-' && y < 0 ? 'Taking away a negative is adding: ' : ''}the answer is ${M(v)}.`, set: { a: x, op, b: y } }; },
+    angles: () => { const a = R(2, 16) * 10; return { q: `Two angles sit next to each other on a straight line. One is ${a}°. Find the other.`, kind: 'num', ans: 180 - a, how: `180° − ${a}° = ${180 - a}° (adj. ∠s on a str. line)`, unit: '°' }; },
+    circles: () => { const x = R(2, 8) * 10; return { q: `An angle at the circumference is ${x}°. Find the angle at the centre standing on the same arc.`, kind: 'num', ans: 2 * x, how: `2 × ${x}° = ${2 * x}° (∠ at centre = 2 ∠ at circumference)`, unit: '°' }; },
+    surds: () => { const k = R(2, 3), r = pick([2, 3]), n = k * k * r; return { q: `Simplify √${n}`, kind: 'surd', ans: { k, r }, how: surdSteps(n).join(' '), set: { n } }; }
+  };
+  // Hard kinds from explicit numbers; each rule has several, picked at random.
+  const hardQ = {
+    fracPow: (b, p, q) => { const r = Math.round(b ** (1 / q)); return { q: `${b}<sup>${p}/${q}</sup> = ?`, kind: 'num', ans: r ** p, how: `Root first: ${b}<sup>1/${q}</sup> = ${r}, then power: ${r}${sup(p)} = ${r ** p}.` }; },
+    negFrac: (b, n) => ({ q: `(1/${b})${sup(-n)} = ?`, kind: 'num', ans: b ** n, how: `A negative index flips the fraction: (1/${b})${sup(-n)} = ${b}${sup(n)} = ${b ** n}.` }),
+    solveX: (b, n) => ({ q: `Find x if ${b}<sup>x</sup> = 1/${b ** n}.`, kind: 'num', ans: -n, how: `1/${b ** n} = 1/${b}${sup(n)} = ${b}${sup(-n)}, so x = ${M(-n)}.` }),
+    laws: (a, m, n, p, q) => ({ q: `(${a}${sup(m)})${sup(n)} × ${a}${sup(p)} ÷ ${a}${sup(q)} = ${a}${sup('?')}`, kind: 'num', ans: m * n + p - q, how: `${m} × ${n} + ${p} − ${q} = ${m * n + p - q}.` }),
+    digit: (pre, post, d) => { const s = [...pre, ...post].reduce((x, c) => x + +c, 0), ok = x => (s + x) % d === 0, ans = [...Array(10).keys()].find(ok); return { q: `What is the smallest digit that can go in the box so that <b>${pre}□${post}</b> is divisible by ${d}?`, kind: 'num', ans, how: `The digits add up to ${s} + □. ${d === 9 ? 'For 9' : 'For 3'} the digit sum must be a multiple of ${d}: ${s} + ${ans} = ${s + ans}.` }; },
+    both: (n, a, b) => { const d = a * b, yes = n % d === 0; return { q: `Is <b>${n}</b> divisible by <b>${d}</b>? (Hint: ${d} = ${a} × ${b}.)`, kind: 'yn', ans: yes, how: `${n} is divisible by ${d} only if it passes both the ${a} test and the ${b} test. ${n} ${n % a ? 'fails' : 'passes'} the ${a} test and ${n % b ? 'fails' : 'passes'} the ${b} test, so ${yes ? 'yes' : 'no'}.` }; },
+    mixSigns: (a, b, c, d) => { const v = a * b - c / d; return { q: `${a < 0 ? `(${M(a)})` : a} × ${b < 0 ? `(${M(b)})` : b} − ${c < 0 ? `(${M(c)})` : c} ÷ ${d < 0 ? `(${M(d)})` : d} = ?`, kind: 'num', ans: v, how: `× and ÷ first: ${M(a * b)} and ${M(c / d)}. Then ${M(a * b)} − ${c / d < 0 ? `(${M(c / d)})` : c / d} = ${M(v)}.` }; },
+    powSigns: (a, n, b) => { const v = (-a) ** n - b * b; return { q: `(−${a})${sup(n)} − ${b}${sup(2)} = ?`, kind: 'num', ans: v, how: `(−${a})${sup(n)} = ${M((-a) ** n)} (${n % 2 ? 'odd power keeps the minus' : 'even power makes it positive'}), ${b}${sup(2)} = ${b * b}, so ${M((-a) ** n)} − ${b * b} = ${M(v)}.` }; },
+    sides: n => ({ q: `Each interior angle of a regular polygon is ${180 - 360 / n}°. How many sides does it have?`, kind: 'num', ans: n, how: `Exterior ∠ = 180° − ${180 - 360 / n}° = ${360 / n}°, and 360° ÷ ${360 / n}° = ${n} sides.` }),
+    quadX: (p, k) => { const t = p.reduce((a, b) => a + b, 0); return { q: `The angles of a quadrilateral are ${p.map(c => (c === 1 ? '' : c) + 'x°').join(', ')}. Find the largest angle.`, kind: 'num', ans: Math.max(...p) * 360 / t, unit: '°', how: `${t}x = 360°, so x = ${360 / t}° and the largest angle is ${Math.max(...p)} × ${360 / t}° = ${Math.max(...p) * 360 / t}°.` }; },
+    isoExt: x => ({ q: `Triangle ABC has AB = AC and ∠BAC = ${x}°. BC is extended to D. Find ∠ACD.`, kind: 'num', ans: 180 - (180 - x) / 2, unit: '°', how: `Base angles: (180° − ${x}°) ÷ 2 = ${(180 - x) / 2}° (base ∠s of isos. △). ∠ACD = 180° − ${(180 - x) / 2}° = ${180 - (180 - x) / 2}° (adj. ∠s on a str. line).` }),
+    isoCentre: x => ({ q: `A and B lie on a circle with centre O. ∠AOB = ${x}°. Find ∠OAB.`, kind: 'num', ans: (180 - x) / 2, unit: '°', how: `OA = OB (radii), so △OAB is isosceles: (180° − ${x}°) ÷ 2 = ${(180 - x) / 2}°.` }),
+    twoTan: x => ({ q: `PA and PB are tangents from P to a circle with centre O. ∠APB = ${x}°. Find ∠AOB.`, kind: 'num', ans: 180 - x, unit: '°', how: `∠OAP = ∠OBP = 90° (tan. ⊥ rad.). Angles in quadrilateral OAPB add to 360°: 360° − 90° − 90° − ${x}° = ${180 - x}°.` }),
+    centreCyc: x => ({ q: `A, B, C and D lie on a circle with centre O, with B on the major arc AC and D on the minor arc AC. ∠AOC = ${2 * x}°. Find ∠ADC.`, kind: 'num', ans: 180 - x, unit: '°', how: `∠ABC = ${2 * x}° ÷ 2 = ${x}° (∠ at centre = 2 ∠ at circumference). ABCD is cyclic, so ∠ADC = 180° − ${x}° = ${180 - x}° (∠s in opp. segments).` }),
+    sSum: (a, b, r, minus) => ({ q: `Simplify √${a * a * r} ${minus ? '−' : '+'} √${b * b * r}`, kind: 'surd', ans: { k: minus ? a - b : a + b, r }, how: `√${a * a * r} = ${a}√${r} and √${b * b * r} = ${b}√${r}, so ${minus ? a - b : a + b}√${r}.` }),
+    sProd: (p, m, q, n) => { const s = surd(m * n); return { q: `Simplify ${p}√${m} × ${q}√${n}`, kind: 'surd', ans: { k: p * q * s.k, r: s.r }, how: `${p} × ${q} = ${p * q} and √${m} × √${n} = √${m * n} = ${sstr(s.k, s.r)}, so ${sstr(p * q * s.k, s.r)}.` }; }
+  };
+  const H = hardQ;
+  const hard = {
+    order: [
+      () => exprQ(() => `${R(2, 9)} × (${R(10, 30)} − ${R(2, 5)}²) ÷ ${R(2, 4)}`),
+      () => exprQ(() => `(${R(2, 9)} − ${R(10, 20)}) × ${R(2, 6)} + ${R(20, 60)} ÷ ${R(2, 5)}`),
+      () => exprQ(() => `${R(2, 4)} × [${R(20, 40)} − (${R(2, 9)} + ${R(2, 9)}) × ${R(2, 3)}] ÷ ${R(2, 4)}`),
+      () => exprQ(() => `${R(48, 96)} ÷ (${R(2, 4)} × ${R(2, 3)}) − ${R(2, 9)} × ${R(2, 9)}`)
+    ],
+    divis: [
+      () => { const d = pick([3, 9]), pre = String(R(1, 99)), post = String(R(10, 99)); return H.digit(pre, post, d); },
+      () => { const [a, b] = pick([[3, 4], [3, 5], [2, 9], [3, 8], [4, 9]]), n = Math.random() < .5 ? a * b * R(50, 900) : a * R(100, 3000) + (Math.random() < .5 ? 0 : 1); return H.both(n, a, b); },
+      () => { const n = Math.random() < .5 ? 11 * R(1000, 90000) : R(10000, 999999), row = divis(String(n)).rows.find(r => r.d === 11); return { q: `Is <b>${n}</b> divisible by <b>11</b>? Use the test, not a calculator.`, kind: 'yn', ans: row.yes, how: row.work, set: { num: String(n), d: 11 } }; }
+    ],
+    indices: [
+      () => H.fracPow(...pick([[8, 2, 3], [27, 2, 3], [16, 3, 4], [125, 2, 3], [32, 3, 5], [4, 3, 2], [9, 3, 2], [64, 2, 3], [81, 3, 4], [25, 3, 2]])),
+      () => H.negFrac(R(2, 5), R(2, 3)),
+      () => H.solveX(R(2, 5), R(2, 4)),
+      () => H.laws(R(2, 9), R(2, 4), R(2, 3), R(2, 9), R(2, 9))
+    ],
+    signs: [
+      () => { const d = nz(-6, 6), c = d * nz(-9, 9); return H.mixSigns(nz(-9, 9) * (Math.random() < .5 ? -1 : 1), -R(2, 9), c, d); },
+      () => H.powSigns(R(2, 4), R(2, 3), R(2, 6))
+    ],
+    angles: [
+      () => H.sides(pick([5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 36])),
+      () => H.quadX(pick([[1, 2, 3, 4], [2, 3, 4, 6], [1, 2, 2, 3], [3, 4, 5, 6], [1, 1, 2, 2]])),
+      () => H.isoExt(2 * R(10, 70))
+    ],
+    circles: [() => H.isoCentre(2 * R(15, 75)), () => H.twoTan(R(25, 110)), () => H.centreCyc(R(25, 85))],
+    surds: [
+      () => { const r = pick(SQF), a = R(2, 6), b = R(1, 5), minus = Math.random() < .5; return a === b ? H.sSum(a, b, r, false) : H.sSum(Math.max(a, b), Math.min(a, b), r, minus); },
+      () => { const [m, n] = pick([[6, 3], [2, 10], [3, 15], [6, 10], [5, 10], [2, 6], [3, 6], [7, 14]]); return H.sProd(R(2, 5), m, R(2, 4), n); }
+    ]
+  };
+  const makeQ = (rule, sub, lv = 2) => {
+    if (lv === 1) return easy[rule](sub);
+    if (lv === 3) { const i = R(0, hard[rule].length - 1); return { ...hard[rule][i](), hk: i }; }
+    return gen[rule](sub);
+  };
+
+  TT.mr = { tokens, parse, evaluate, render, numStr, DIVS, divis, LAWS, indices, ipow, signs, poly, sidesFromExterior, surd, sstr, surdSteps, mulRoot, divRoot, rationalise, dir, angle, arcAway, roundTo, gen, readNum, mark, makeQ, hardQ, hard };
 
   // ---- Drawing helpers (all numbers, never user text).
   const f1 = v => (Math.round(v * 10) / 10).toString();
@@ -1009,10 +1079,10 @@
 
       // ---- Challenge
       const newQ = () => {
-        q = TT.mr.gen[st.rule](st.sub[st.rule]);
+        q = TT.mr.makeQ(st.rule, st.sub[st.rule], TT.level('mr'));
         $('mr-q').innerHTML = q.q; $('mr-r').textContent = ''; $('mr-r').className = '';
-        const a = $('mr-cha'), tail = `<button id="mr-chk">Check</button><button id="mr-show">Show me</button><button class="pri" id="mr-new">New question</button>`;
-        if (q.kind === 'yn') a.innerHTML = `<button data-v="yes">Yes</button><button data-v="no">No</button><button id="mr-show">Show me</button><button class="pri" id="mr-new">New question</button>`;
+        const a = $('mr-cha'), tail = `<button id="mr-chk">Check</button><button id="mr-show">Show me</button><button class="pri" id="mr-new">New question</button>${TT.levelSel('mr')}`;
+        if (q.kind === 'yn') a.innerHTML = `<button data-v="yes">Yes</button><button data-v="no">No</button><button id="mr-show">Show me</button><button class="pri" id="mr-new">New question</button>${TT.levelSel('mr')}`;
         else if (q.kind === 'surd') a.innerHTML = `<input id="mr-k" type="number" inputmode="numeric" aria-label="Number in front of the root" style="width:80px"><span class="mr-rt" aria-hidden="true">√</span><input id="mr-rr" type="number" inputmode="numeric" aria-label="Number under the root" style="width:80px">${tail}`;
         else a.innerHTML = `<label for="mr-ans" style="margin:0">Answer</label><input id="mr-ans" inputmode="decimal" autocomplete="off" style="width:120px">${q.unit ? `<span>${q.unit}</span>` : ''}${tail}`;
         const out = (ok, m) => { $('mr-r').className = ok ? 'ok' : 'bad'; $('mr-r').innerHTML = m; };

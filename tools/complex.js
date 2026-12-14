@@ -38,6 +38,51 @@
   const angle = t => cx.piFrac(t) ?? n3(t), ex = a => a.startsWith('−') ? `(${a})` : a;
   cx.polar = z => { const t = cx.arg(z); if (t === null) return '0'; const r = cx.surd(z) ?? n3(cx.mod(z)), a = angle(t); return `${r}(cos(${a}) + i sin(${a})) = ${r}e^(i${ex(a)})`; };
 
+  // ---- Challenge questions: one number each (Re, Im, modulus or principal argument). tol: allowed error for exact answers ----
+  const sh = cx.show, br = z => `(${sh(z)})`, cl = v => Math.round(v * 1e9) / 1e9, sg = v => (v < 0 ? '− ' : '+ ') + Math.abs(v);
+  const pw = (z, n) => { let w = [1, 0]; for (let i = 0; i < n; i++) w = cx.mul(w, z); return w; };
+  cx.pw = pw;
+  // z for de Moivre questions: text, [re, im], modulus text, argument.
+  const DM = [['1 + i', [1, 1], '√2', Math.PI / 4], ['1 + i√3', [1, Math.sqrt(3)], '2', Math.PI / 3], ['√3 + i', [Math.sqrt(3), 1], '2', Math.PI / 6], ['−1 + i', [-1, 1], '√2', 3 * Math.PI / 4], ['1 − i√3', [1, -Math.sqrt(3)], '2', -Math.PI / 3]];
+  cx.hard = {
+    // z + k i z* = d: compare real and imaginary parts, then |z|.
+    conjEq: (x, y, k) => { const d = [x + k * y, y + k * x], m = Math.hypot(x, y); return { q: `Find |z| given that z + ${k}iz* = ${sh(d)}, to 3 s.f.`, ans: m,
+      how: `Let z = x + iy: (x + ${k}y) + i(y + ${k}x) = ${sh(d)} ⇒ x + ${k}y = ${n3(d[0])}, ${k}x + y = ${n3(d[1])} ⇒ z = ${sh([x, y])}, |z| = ${cx.modText([x, y])}` }; },
+    // Real cubic with roots p ± qi and r.
+    realRoot: (p, q, r) => { const s = p * p + q * q, b = -2 * p - r, c = s + 2 * p * r, d = -r * s; const poly = [[b, 'z²'], [c, 'z'], [d, '']].filter(([v]) => v).map(([v, t]) => ` ${sg(v).replace(/ 1$/, t ? ' ' : ' 1')}${t}`.replace('  ', ' ')).join('');
+      return { q: `The equation z³${poly} = 0 has a root ${sh([p, q])}. Find the real root.`, ans: r, tol: 1e-6,
+      how: `Real coefficients, so ${sh([p, -q])} is also a root: (z − (${sh([p, q])}))(z − (${sh([p, -q])})) = z²${p ? ' ' + sg(-2 * p).replace(/ 1$/, ' ') + 'z' : ''} + ${s}. Dividing, or comparing the constant term: −${s}r = ${n3(d)}, so r = ${n3(r)}` }; },
+    // de Moivre: Re(zⁿ).
+    deMoivre: (i, n) => { const [t, z, m, th] = DM[i], w = pw(z, n), R = cl(w[0]); return { q: `z = ${t}. Use de Moivre's theorem to find Re(z${'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]}), to 3 s.f. if not exact.`, ans: R, tol: 1e-6,
+      how: `z = ${m}e^(i${ex(angle(th))}), so z^${n} = (${m})^${n} e^(i${ex(angle(n * th))}); Re = (${m})^${n} cos(${angle(n * th)}) = ${n3(R)}` }; },
+    // Principal argument of zⁿ: n·arg z brought back into (−π, π].
+    argPow: (a, b, n) => { const t = cx.arg([a, b]), w = pw([a, b], n), A = cx.arg(w); return { q: `z = ${sh([a, b])}. Find the principal argument of z${'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]} in radians, to 3 s.f.`, ans: A,
+      how: `arg z = ${n3(t)}, so arg z^${n} = ${n}(${n3(t)}) = ${n3(n * t)}; add or take away 2π until it is in (−π, π]: ${n3(A)}` }; },
+  };
+  cx.makeQ = level => {
+    const r = () => TT.rint(-6, 6), nz = () => { let z; do z = [r(), r()]; while (!z[0] && !z[1]); return z; };
+    if (level === 1) {
+      const z = [TT.rint(1, 6), TT.rint(1, 6) * TT.pick([-1, 1])], w = [TT.rint(-4, 4), TT.rint(1, 4)];
+      if (TT.rint(0, 1)) return { q: `Find |z| for z = ${sh(z)}, to 3 s.f. if not exact.`, ans: cx.mod(z), how: `|z| = √(${z[0]}² + ${z[1] < 0 ? '(' + sh([z[1], 0]) + ')' : z[1]}²) = ${cx.modText(z)}` };
+      const p = cx.mul(z, w); return { q: `z = ${sh(z)} and w = ${sh(w)}. Find Re(zw).`, ans: p[0], tol: 1e-6, how: `zw = ${br(z)}${br(w)} = ${sh(p)} (remember i² = −1)` };
+    }
+    if (level === 3) {
+      const H = cx.hard, k = TT.rint(0, 3);
+      if (k === 0) { let x, y; do { x = r(); y = r(); } while (!x || !y); return H.conjEq(x, y, TT.pick([2, 3])); }
+      if (k === 1) return H.realRoot(TT.rint(-3, 3), TT.rint(1, 4), TT.pick([-4, -3, -2, -1, 1, 2, 3, 4]));
+      if (k === 2) return H.deMoivre(TT.rint(0, 4), TT.rint(3, 8));
+      let a, b, n; do { a = TT.rint(-4, 4); b = TT.rint(-4, 4); n = TT.rint(2, 6); } while (!a || !b || Math.abs(Math.abs(cx.arg(pw([a, b], n))) - Math.PI) < 0.01); return H.argPow(a, b, n);
+    }
+    const z = nz(), w = nz();
+    if (TT.rint(0, 1)) return { q: `Find the principal argument of z = ${sh(z)}, in radians to 3 s.f.`, ans: cx.arg(z), how: `Sketch z on the Argand diagram (quadrant matters), then arg z = ${cx.argText(z)}` };
+    const d = cx.div(z, w); return { q: `z = ${sh(z)} and w = ${sh(w)}. Find Im(z/w), to 3 s.f. if not exact.`, ans: d[1], how: `Multiply top and bottom by w* = ${sh(cx.conj(w))}: z/w = (${sh(cx.mul(z, cx.conj(w)))}) ÷ ${w[0] ** 2 + w[1] ** 2} = ${sh(d)}` };
+  };
+  // The Check button's test: a decimal or fraction, exact (within tol) or to 3 s.f. or better.
+  cx.accept = (ch, text) => {
+    const t = String(text).replace(/[−–]/g, '-').replace(/\s/g, ''), m = t.match(/^(-?\d*\.?\d+)\/(\d*\.?\d+)$/), x = m ? m[1] / m[2] : /^-?\d*\.?\d+$/.test(t) ? +t : NaN;
+    const near = y => Math.abs(x - y) <= Math.abs(ch.ans) * 0.002 + 1e-9; return isFinite(x) && (Math.abs(x - ch.ans) <= (ch.tol || 0) || near(+ch.ans.toPrecision(3)) || near(ch.ans));
+  };
+
   const COL = { z: 'var(--blue)', w: 'var(--red)', res: 'var(--ok)' };
   const OPS = [['add', 'z + w'], ['mul', 'zw'], ['div', 'z / w'], ['conj', 'z*']];
 
@@ -56,6 +101,8 @@
       <div class="panel">
         <div class="seg" role="group" aria-label="Mode">${[['ops', 'z and w'], ['roots', 'Roots of zⁿ = a']].map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('')}</div>
         <div id="cx-ctl"></div><ol class="steps" id="cx-w"></ol>
+        <div class="card"><b>Challenge</b><p id="cx-cq">Press New challenge.</p><label for="cx-ca">Answer</label><input id="cx-ca" inputmode="decimal" autocomplete="off">
+          <div class="row"><button class="pri" id="cx-cnew">New challenge</button>${TT.levelSel('cx')}<button id="cx-cchk">Check</button></div><p id="cx-cr" aria-live="polite"></p><p class="note tt-teacher" id="cx-ct"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id);
       const num = v => { const x = parseFloat(String(v).replace(/[−–]/g, '-')); return isFinite(x) ? x : 0; };
@@ -118,6 +165,12 @@
         $('cx-w').innerHTML = st.map(([t, x]) => `<li>${TT.esc(t)}${x ? `<code style="white-space:pre-line">${TT.esc(x)}</code>` : ''}</li>`).join('');
       };
       el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { s.mode = b.dataset.m; ctl(); info(); });
+      let ch = null;
+      $('cx-cnew').onclick = () => { ch = cx.makeQ(TT.level('cx')); $('cx-cq').textContent = ch.q; $('cx-ca').value = ''; $('cx-cr').textContent = ''; $('cx-ct').textContent = 'Teacher: ' + ch.how; };
+      $('cx-cchk').onclick = () => {
+        if (!ch) return; const ok = cx.accept(ch, $('cx-ca').value);
+        $('cx-cr').className = ok ? 'ok' : 'bad'; $('cx-cr').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Write z = x + iy and compare real and imaginary parts, or sketch it on the Argand diagram.';
+      };
       ctl(); info();
     }
   };

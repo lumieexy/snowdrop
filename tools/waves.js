@@ -15,6 +15,50 @@
     { name: 'Gamma rays', min: 1e-16, max: 1e-11, use: 'Killing cancer cells (radiotherapy), sterilising medical equipment', danger: 'Ionising: cell damage, cancer, mutations' }
   ];
   TT.emBand = lambda => TT.EM.find(b => lambda >= b.min && lambda < b.max) || null;
+  // ---- Challenge for the wave tab ('wave', numeric) and the EM tab ('em', choices): lv 1 Easy, 2 Medium (unchanged), 3 Hard.
+  // Returns {q, ans, good, hint, k, p}; 'em' adds choices (ans = index) and hint(i) for a wrong pick.
+  const sup = n => String(n).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]), nice = x => +(+x).toPrecision(6);
+  TT.wvMakeQ = (topic, lv) => {
+    const P = TT.pick, R = TT.rint;
+    if (topic === 'wave') {
+      const num = (k, p, q, ans, how) => ({ k, p, q, ans, good: `Correct: ${nice(ans)}. ${how} = ${nice(ans)}.`, hint: `Not yet. ${how}.` });
+      if (lv === 1) {
+        if (R(0, 1)) { const f = R(2, 5), l = R(1, 3); return num('v', { f, l }, `A wave has frequency ${f} Hz and wavelength ${l} m. Find its speed in m/s.`, f * l, `v = fλ = ${f} × ${l}`); }
+        const f = P([2, 4, 5, 10]); return num('T', { f }, `A wave has frequency ${f} Hz. Find its period in s.`, 1 / f, `T = 1/f = 1 ÷ ${f}`);
+      }
+      if (lv === 2) {
+        const f = P([2, 5, 10, 50, 200]), l = P([0.5, 1.5, 2, 3, 4]), k = R(0, 2), ans = [f * l, f, l][k];
+        return { k: 'm' + k, ans, q: k === 0 ? `A wave has frequency ${f} Hz and wavelength ${l} m. Find its speed in m/s.` : k === 1 ? `A wave travels at ${f * l} m/s with wavelength ${l} m. Find its frequency in Hz.` : `A wave travels at ${f * l} m/s with frequency ${f} Hz. Find its wavelength in m.`, good: `Correct: ${ans}.`, hint: 'Not yet. Use v = fλ and rearrange: f = v/λ, λ = v/f.' };
+      }
+      const k = P(['count', 'periodV', 'water', 'sonar', 'crests']);
+      if (k === 'count') { const n = P([20, 30, 60]), t = P([4, 5, 10]), l = P([0.5, 2, 3]); return num(k, { n, t, l }, `${n} waves pass a point in ${t} s. The wavelength is ${l} m. Find the speed of the waves in m/s.`, n / t * l, `f = ${n} ÷ ${t} = ${nice(n / t)} Hz, then v = fλ = ${nice(n / t)} × ${l}`); }
+      if (k === 'periodV') { const T = P([0.02, 0.05, 0.1, 0.25]), l = P([0.5, 1.5, 2, 3]); return num(k, { T, l }, `A wave has a period of ${T} s and a wavelength of ${l} m. Find its speed in m/s.`, l / T, `f = 1/T = ${nice(1 / T)} Hz, then v = fλ = ${nice(1 / T)} × ${l}`); }
+      if (k === 'water') { const f = P([250, 500, 750, 1000]); return num(k, { f }, `A sound has wavelength ${nice(330 / f)} m in air, where sound travels at 330 m/s. It passes into water, where sound travels at 1500 m/s. Find its wavelength in water, in m.`, 1500 / f, `The frequency stays the same: f = 330 ÷ ${nice(330 / f)} = ${f} Hz, then λ = 1500 ÷ ${f}`); }
+      if (k === 'sonar') { const t = P([0.4, 0.6, 0.8, 1.2, 2]); return num(k, { t }, `A ship's sonar pulse returns from the sea bed ${t} s after it is sent. Sound travels at 1500 m/s in sea water. How deep is the sea, in m?`, 1500 * t / 2, `The pulse goes down and back, so depth = v × t ÷ 2 = 1500 × ${t} ÷ 2`); }
+      const c = P([3, 4, 5, 6]), d = (c - 1) * P([1.5, 2, 3]), f = P([2, 3, 5]); return num(k, { c, d, f }, `The distance from the 1st crest to the ${c}${c === 3 ? 'rd' : 'th'} crest of a water wave is ${d} m. The frequency is ${f} Hz. Find the speed of the wave in m/s.`, d / (c - 1) * f, `From crest 1 to crest ${c} is ${c - 1} wavelengths, so λ = ${d} ÷ ${c - 1} = ${nice(d / (c - 1))} m, then v = fλ = ${f} × ${nice(d / (c - 1))}`);
+    }
+    // EM spectrum: choices are band names
+    const names = TT.EM.map(b => b.name), opts = (i, n) => TT.shuffle([i, ...TT.shuffle(names.map((_, j) => j).filter(j => j !== i)).slice(0, n - 1)]);
+    const mc = (k, q, order, i, good) => ({ k, q, choices: order.map(j => names[j]), ans: order.indexOf(i), good, hint: j => `No, that is not ${names[order[j]].toLowerCase()}. Try again.` });
+    if (lv === 1) { const i = R(0, 6), o = opts(i, 3); return { ...mc('use', `Which EM wave is used for: ${TT.EM[i].use.split(',')[0].toLowerCase()}?`, o, i, 'Correct!'), hint: j => `No, that is ${names[o[j]]}.` }; }
+    if (lv === 2) { const i = R(0, 6), useQ = R(0, 1), q = TT.EM[i], o = opts(i, 4); return { ...mc('m', useQ ? `Which EM wave is used for: ${q.use.split(',')[0].toLowerCase()}?` : `Which EM wave can cause: ${q.danger.split(',')[0].toLowerCase()}?`, o, i, 'Correct!'), hint: () => `No, that is ${q.name}.` }; }
+    const k = P(['lam', 'freq', 'order', 'same']);
+    if (k === 'lam' || k === 'freq') {
+      const i = R(0, 6), b = TT.EM[i]; let lam, e, m;
+      do { e = R(Math.floor(Math.log10(b.min)), Math.ceil(Math.log10(b.max))); m = R(1, 9); lam = m * 10 ** e; } while (TT.emBand(lam) !== b || TT.emBand(lam * 1.25) !== b || TT.emBand(lam / 1.25) !== b);
+      const sci = x => { const [m, e] = x.toExponential(0).split('e'); return (m === '1' ? '' : m + ' × ') + '10' + sup(+e); };   // 4e-7 → 4 × 10⁻⁷
+      if (k === 'lam') return mc(k, `An EM wave has a wavelength of ${m} × 10${sup(e)} m. Which part of the spectrum is it?`, opts(i, 4), i, `Correct: ${b.name}, wavelengths from about ${sci(b.min)} m to ${sci(b.max)} m.`);
+      const [fm, fe] = (3e8 / lam).toExponential(1).split('e'), f = +(fm + 'e' + fe);
+      return { ...mc(k, `An EM wave has a frequency of ${fm} × 10${sup(+fe)} Hz. Which part of the spectrum is it? (c = 3 × 10⁸ m/s)`, opts(i, 4), i, `Correct: λ = c ÷ f = ${(3e8 / f).toExponential(2).replace(/e(.+)/, (_, x) => ' × 10' + sup(+x))} m, which is ${b.name.toLowerCase()}.`), p: { f } };
+    }
+    if (k === 'order') {
+      const right = 'Radio, infrared, ultraviolet, gamma', wrong = ['Gamma, ultraviolet, infrared, radio', 'Infrared, radio, gamma, ultraviolet', 'Radio, ultraviolet, infrared, gamma'], o = TT.shuffle([right, ...wrong]);
+      return { k, q: 'Which list is in order of increasing frequency?', choices: o, ans: o.indexOf(right), good: 'Correct: frequency rises from radio to gamma (and wavelength falls).', hint: () => 'Not yet. Frequency rises along radio, microwaves, infrared, visible, ultraviolet, X-rays, gamma.' };
+    }
+    const right = 'Their speed in a vacuum', o = TT.shuffle([right, 'Their frequency', 'Their wavelength', 'Whether they are ionising']);
+    return { k, q: 'What do all electromagnetic waves have in common?', choices: o, ans: o.indexOf(right), good: 'Correct: all EM waves are transverse and travel at 3 × 10⁸ m/s in a vacuum.', hint: () => 'Not yet. Frequency and wavelength change across the spectrum, and only UV, X-rays and gamma are ionising.' };
+  };
+  TT.wvCheck = (Q, v) => Q.choices ? +v === Q.ans : Math.abs(parseFloat(v) - Q.ans) < 1e-6 * Math.max(1, Q.ans) + 1e-9;
 
   TT.tools.waves = {
     name: 'Waves & sound', subject: 'Physics', level: 'Sec 3–4',
@@ -40,7 +84,7 @@
           <div class="panel"><div class="seg" role="group" aria-label="Wave type"><button data-w="trans">Transverse</button><button data-w="long">Longitudinal</button></div>
           ${sl(s, 'A', 'Amplitude', 0.5, 3, 0.5, 'cm')}${sl(s, 'lam', 'Wavelength λ', 2, 8, 0.5, 'm')}${sl(s, 'f', 'Frequency f', 0.1, 2, 0.1, 'Hz')}${playRow}
           <div class="big" id="wv-big"></div><ul class="facts" id="wv-w" aria-live="polite"></ul>
-          <div class="card"><b>Challenge</b><p id="wv-q">Press New challenge.</p><label for="wv-a">Answer</label><input id="wv-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="wv-new">New challenge</button><button id="wv-chk">Check</button></div><p id="wv-r" aria-live="polite"></p></div></div></div>`;
+          <div class="card"><b>Challenge</b><p id="wv-q">Press New challenge.</p><label for="wv-a">Answer</label><input id="wv-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="wv-new">New challenge</button>${TT.levelSel('wv')}<button id="wv-chk">Check</button></div><p id="wv-r" aria-live="polite"></p></div></div></div>`;
         const px = 20, W = 480, span = 24, X = x => px + x / span * W; // 24 m shown
         const draw = () => {
           const k = 2 * Math.PI / s.lam, w = 2 * Math.PI * s.f, ph = x => k * x - w * t, a = s.A * 14;
@@ -71,8 +115,9 @@
         el.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { s.kind = b.dataset.w; draw(); });
         $('wv-p').onclick = () => { play = !play; draw(); };
         let ans = null;
-        $('wv-new').onclick = () => { const f = TT.pick([2, 5, 10, 50, 200]), l = TT.pick([0.5, 1.5, 2, 3, 4]), k = TT.rint(0, 2); ans = [f * l, f, l][k]; $('wv-q').textContent = k === 0 ? `A wave has frequency ${f} Hz and wavelength ${l} m. Find its speed in m/s.` : k === 1 ? `A wave travels at ${f * l} m/s with wavelength ${l} m. Find its frequency in Hz.` : `A wave travels at ${f * l} m/s with frequency ${f} Hz. Find its wavelength in m.`; $('wv-r').textContent = ''; $('wv-a').value = ''; };
-        $('wv-chk').onclick = () => { if (ans == null) return; const ok = Math.abs(parseFloat($('wv-a').value) - ans) < 1e-6 * Math.max(1, ans) + 1e-9; $('wv-r').className = ok ? 'ok' : 'bad'; $('wv-r').textContent = ok ? `Correct: ${ans}.` : 'Not yet. Use v = fλ and rearrange: f = v/λ, λ = v/f.'; };
+        let Q = null;
+        $('wv-new').onclick = () => { Q = TT.wvMakeQ('wave', TT.level('wv')); $('wv-q').textContent = Q.q; $('wv-r').textContent = ''; $('wv-a').value = ''; };
+        $('wv-chk').onclick = () => { if (!Q) return; const ok = TT.wvCheck(Q, $('wv-a').value); $('wv-r').className = ok ? 'ok' : 'bad'; $('wv-r').textContent = ok ? Q.good : Q.hint; };
         loop(tok, dt => { if (play) { t += dt; draw(); } });
         draw();
       };
@@ -120,7 +165,7 @@
         const cols = ['#e8590c', '#f08c00', '#e03131', 'linear-gradient(90deg,#f03e3e,#fab005,#40c057,#228be6,#7048e8)', '#9775fa', '#74c0fc', '#63e6be'];
         body.innerHTML = `<div class="panel wide"><p class="note">Long wavelength, low frequency ← → short wavelength, high frequency. All EM waves are transverse and travel at 3 × 10⁸ m/s in a vacuum.</p>
           <div class="wv-em">${TT.EM.map((b, i) => `<button data-b="${i}" style="background:${cols[i]}">${b.name}</button>`).join('')}</div><div class="card" id="wv-c"></div>
-          <div class="card"><b>Challenge</b><p id="wv-q">Press New challenge.</p><div class="row" id="wv-opts"></div><div class="row"><button class="pri" id="wv-new">New challenge</button></div><p id="wv-r" aria-live="polite"></p></div></div>`;
+          <div class="card"><b>Challenge</b><p id="wv-q">Press New challenge.</p><div class="row" id="wv-opts"></div><div class="row"><button class="pri" id="wv-new">New challenge</button>${TT.levelSel('wv')}</div><p id="wv-r" aria-live="polite"></p></div></div>`;
         const pick = i => {
           const b = TT.EM[i], sci = x => { const e = Math.floor(Math.log10(x)); return `10<sup>${e}</sup>`; };
           el.querySelectorAll('[data-b]').forEach(x => x.setAttribute('aria-pressed', x.dataset.b == i));
@@ -128,10 +173,10 @@
         };
         el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => pick(+b.dataset.b));
         $('wv-new').onclick = () => {
-          const i = TT.rint(0, 6), useQ = TT.rint(0, 1), q = TT.EM[i];
-          $('wv-q').textContent = useQ ? `Which EM wave is used for: ${q.use.split(',')[0].toLowerCase()}?` : `Which EM wave can cause: ${q.danger.split(',')[0].toLowerCase()}?`; $('wv-r').textContent = '';
-          $('wv-opts').innerHTML = TT.shuffle([i, ...TT.shuffle([0, 1, 2, 3, 4, 5, 6].filter(j => j !== i)).slice(0, 3)]).map(j => `<button data-o="${j}">${TT.EM[j].name}</button>`).join('');
-          $('wv-opts').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = +b.dataset.o === i; $('wv-r').className = ok ? 'ok' : 'bad'; $('wv-r').textContent = ok ? 'Correct!' : `No, that is ${q.name}.`; });
+          const Q = TT.wvMakeQ('em', TT.level('wv'));
+          $('wv-q').textContent = Q.q; $('wv-r').textContent = '';
+          $('wv-opts').innerHTML = Q.choices.map((c, j) => `<button data-o="${j}">${TT.esc(c)}</button>`).join('');
+          $('wv-opts').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = TT.wvCheck(Q, b.dataset.o); $('wv-r').className = ok ? 'ok' : 'bad'; $('wv-r').textContent = ok ? Q.good : Q.hint(+b.dataset.o); });
         };
         pick(3);
       };

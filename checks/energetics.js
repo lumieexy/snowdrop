@@ -49,4 +49,27 @@ assert.ok(!en.bondTerms(en.bondRxns[4]).some(t => t.label === 'BE(C–H)')); ass
 assert.equal(en.bondTerms(en.bondRxns[5]).find(t => t.label === 'BE(C–H)').c, -1);
 assert.equal(en.kj(-890.3), '−890.3'); assert.equal(en.kj(178.3), '+178.3');
 assert.equal(globalThis.TT.tools.energetics.level, 'JC1–2');
+
+// ---- Practice levels: sound questions, accepted by the tool's own checker
+const bad = /NaN|undefined|Infinity/;
+for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const P = en.makeQ(lv);
+  assert.ok(!bad.test(P.q + P.ans + JSON.stringify(P.rows) + P.steps.join(' ')) && isFinite(P.ans), JSON.stringify(P));
+  assert.equal(P.rows.filter(r => r[1] === '?').length, 1, P.q);
+  assert.ok(en.ok(P, String(P.ans)) && en.ok(P, String(P.ans.toFixed(1)).replace('-', '−')) && !en.ok(P, String(P.ans + Math.max(5, Math.abs(P.ans) * 0.1))) && !en.ok(P, ''), P.q);
+  if (lv === 1) assert.equal(P.rows[0][1], '?');
+}
+// Hard answers worked out independently from the question text.
+let hn = 0;
+for (let i = 0; i < 3000; i++) {
+  const P = en.makeQ(3); let m;
+  if ((m = P.q.match(/^(\d+)\.0 cm³ of (\d)\.00 .* rises by ([\d.]+) °C/))) { hn++; assert.ok(Math.abs(P.ans - -(2 * m[1] * 4.18 * m[3]) / (m[1] * m[2] / 1000) / 1000) < 1e-9); assert.ok(P.ans < -50 && P.ans > -62, P.q); }
+  if ((m = P.q.match(/^Burning ([\d.]+) g of \S+ \(\S+, Mr (\d+)\) heats (\d+) g of water by ([\d.]+) °C/))) { hn++; assert.ok(Math.abs(P.ans - -(m[3] * 4.18 * m[4]) / (m[1] / m[2]) / 1000) < 1e-9); }
+  if ((m = P.q.match(/ΔH = \+([\d.]+) kJ mol⁻¹, ΔS = \+(\d+) J K⁻¹ mol⁻¹\. Find ΔG at (\d+) K/))) { hn++; assert.ok(Math.abs(P.ans - (m[1] - m[3] * m[2] / 1000)) < 1e-9); }
+  if ((m = P.q.match(/ΔH = \+([\d.]+) kJ mol⁻¹, ΔS = \+(\d+) J K⁻¹ mol⁻¹\. Above/))) { hn++; assert.ok(Math.abs(P.ans - m[1] * 1000 / m[2]) < 1e-9); }
+  if (/reversed/.test(P.q)) assert.ok(P.rows[0][1] === '?');
+}
+assert.ok(hn > 1000);
+// Fixed cases by hand: 50 + 50 cm³ of 1.00 M acid and alkali, ΔT 6.8 K → −56.8 kJ mol⁻¹; CaCO₃ feasible above 178000/161 ≈ 1106 K.
+assert.ok(en.ok({ ans: -(100 * 4.18 * 6.8) / 0.05 / 1000, tol: 0.6 }, '-56.8')); assert.ok(en.ok({ ans: 178000 / 161, tol: 2 }, '1106'));
 console.log('energetics checks passed');

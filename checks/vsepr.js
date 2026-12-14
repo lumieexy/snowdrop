@@ -40,4 +40,25 @@ assert.deepEqual(angles(5, 1), [90, 180]); assert.deepEqual(angles(4, 1), [90, 1
 for (let n = 2; n <= 6; n++) vs.positions(n, 0).bonds.forEach(v => assert.ok(Math.abs(Math.hypot(...v) - 1) < 1e-3, 'unit ' + n));
 vs.positions(2, 3).lps.forEach(v => assert.equal(v[1], 0)); assert.equal(vs.angleBetween(...vs.positions(4, 2).lps), 180);
 assert.equal(globalThis.TT.tools.vsepr.level, 'JC1–2');
+
+// ---- Challenge: sound questions at every level, exactly one right button
+const V = globalThis.TT.vs, bad = /NaN|undefined|Infinity/;
+for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = V.makeQ(lv);
+  assert.ok(!bad.test(q.q + q.a + q.o + q.why), JSON.stringify(q));
+  assert.equal(q.o.filter(o => o === q.a).length, 1, JSON.stringify(q)); assert.equal(new Set(q.o).size, q.o.length); assert.ok(q.o.length >= 3);
+}
+// Hard species worked out by hand.
+const X = Object.fromEntries(V.extra.map(e => [e.f, e]));
+assert.equal(X['PCl₃'].name, 'trigonal pyramidal'); assert.equal(X['SCl₂'].name, 'bent'); assert.equal(X['ICl₄⁻'].name, 'square planar'); assert.equal(X['ICl₄⁻'].lp, 2);
+assert.equal(X['ICl₂⁻'].name, 'linear'); assert.equal(X['ICl₂⁻'].lp, 3); assert.equal(X['BrF₃'].name, 'T-shaped'); assert.equal(X['IF₅'].name, 'square pyramidal');
+assert.equal(X['PF₆⁻'].name, 'octahedral'); assert.equal(X['PH₄⁺'].name, 'tetrahedral'); assert.equal(X['NH₂⁻'].name, 'bent'); assert.equal(X['AlCl₄⁻'].name, 'tetrahedral'); assert.equal(X['CS₂'].name, 'linear');
+const ANG = { 'H₂O': 104.5, 'NH₃': 107, 'CH₄': 109.5, 'BF₃': 120, 'CO₂': 180, 'SF₆': 90 };
+for (let i = 0; i < 1500; i++) {
+  const q = V.makeQ(3);
+  if (/bond angle\?$/.test(q.q)) { const v = q.o.map(o => ANG[o]), want = /largest/.test(q.q) ? Math.max(...v) : Math.min(...v); assert.equal(ANG[q.a], want); }
+  if (/^Which one of these molecules is (polar|non-polar)/.test(q.q)) { const want = /is polar/.test(q.q), key = Object.keys(V.molecules).find(k => V.pretty(k) === q.a); assert.equal(V.analyse(key).polar, want, q.q);
+    for (const o of q.o) if (o !== q.a) assert.equal(V.analyse(Object.keys(V.molecules).find(k => V.pretty(k) === o)).polar, !want); }
+  let m; if ((m = q.q.match(/^How many lone pairs are on the central \w+ atom in (.+)\?$/))) assert.equal(+q.a, X[m[1]].lp);
+}
 console.log('vsepr checks passed');

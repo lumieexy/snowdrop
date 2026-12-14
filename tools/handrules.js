@@ -325,6 +325,104 @@
     Z: 'The induced current opposes the change: a magnet coming in is repelled (like poles), a magnet leaving is attracted (unlike poles). Reversing the pole or the motion reverses the current.'
   };
 
+  // ---- Challenges: a random setup, the student picks the missing direction. lv: 1 Easy, 2 Medium (the original set), 3 Hard.
+  // show(S, Z) sets the diagram to the question's setup once it is answered.
+  const perp = () => { const a = TT.pick(DIRS); return [a, TT.pick(DIRS.filter(d => d !== a && d !== OPP[a]))]; };
+  const AT = { up: 'above', down: 'below', left: 'to the left of', right: 'to the right of' };
+  const dirs = DIRS.map(d => [d, SHORT[d]]);
+  const swing = d => !d ? 'zero' : Math.sign(d) === Math.sign(hr.lenz('N', 'in').deflect) ? 'right' : 'left'; // relative to "N pushed in swings right"
+  const flipTxt = f => f === 'both' ? 'both the field and the current are' : f === 'B' ? 'only the field is' : 'only the current is';
+  const MAKE = {
+    L: lv => {
+      if (lv === 3) {
+        const k = TT.rint(0, 2);
+        if (k === 0) {
+          const [v, B] = perp(), I = OPP[v], F = hr.leftHand(B, I);
+          return { q: `A beam of electrons travels ${LAB[v]} through a magnetic field pointing ${LAB[B]}. Which way is the force on the beam?`, opts: dirs, ans: F,
+            why: `Electrons are negative, so the conventional current is ${LAB[I]}, opposite to their motion. Left hand: field ${LAB[B]}, current ${LAB[I]}, thumb gives ${LAB[F]}.`, show: S => { S.L.f = B; S.L.c = I; } };
+        }
+        if (k === 1) {
+          const side = TT.pick(['out', 'in']), m = hr.motor(side);
+          return { q: `End view of a d.c. motor: the N pole is on the left and the S pole on the right. In the coil side next to the N pole the current flows ${LAB[side]}. Seen from this end, which way does the coil turn?`,
+            opts: [['clockwise', '↻ Clockwise'], ['anticlockwise', '↺ Anticlockwise']], ans: m.turn,
+            why: `The field points right (N → S). Left side: current ${LAB[side]}, force ${LAB[m.left]}. The right side carries the current back the other way, so its force is ${LAB[m.right]}. The coil turns ${m.turn}.`, show: S => { S.motor = side; } };
+        }
+        const [B, I] = perp(), F = hr.leftHand(B, I), f = TT.pick(['B', 'I', 'both']), B2 = f === 'I' ? B : OPP[B], I2 = f === 'B' ? I : OPP[I], ans = hr.leftHand(B2, I2);
+        return { q: `With the field ${LAB[B]} and the current ${LAB[I]}, the force on a wire is ${LAB[F]}. Now ${flipTxt(f)} reversed. Which way is the force?`, opts: dirs, ans,
+          why: f === 'both' ? 'Reversing both the field and the current leaves the force the same.' : `Reversing one of them reverses the force: it is now ${LAB[ans]}.`, show: S => { S.L.f = B2; S.L.c = I2; } };
+      }
+      const [B, I] = perp(), F = hr.leftHand(B, I), miss = lv === 1 ? 'F' : TT.pick(['F', 'F', 'B', 'I']);
+      const q = { F: `The field points ${LAB[B]} and the current flows ${LAB[I]}. Which way is the force on the wire?`, B: `The current flows ${LAB[I]} and the force on the wire is ${LAB[F]}. Which way does the magnetic field point?`, I: `The field points ${LAB[B]} and the force on the wire is ${LAB[F]}. Which way does the current flow?` }[miss];
+      return { q: q + (lv === 1 ? ' (Left hand: First finger = Field, seCond finger = Current, thuMb = force.)' : ''), opts: dirs, ans: { F, B, I }[miss], why: `Left hand: First finger along the field (${LAB[B]}), seCond finger along the current (${LAB[I]}), thuMb gives the force (${LAB[F]}).`, show: S => { S.L.f = B; S.L.c = I; } };
+    },
+    R: lv => {
+      if (lv === 3) {
+        if (TT.rint(0, 1)) {
+          const v = TT.pick(['up', 'down']), I = hr.rightHand(v, 'right');
+          return { q: `End view of a generator: the N pole is on the left and the S pole on the right. At this instant the coil side nearest the N pole is moving ${LAB[v]}. Which way is the induced current in that side?`,
+            opts: [['out', SHORT.out], ['in', SHORT.in]], ans: I, why: `Right hand: thuMb ${LAB[v]}, First finger along the field (right, N → S), seCond finger gives ${LAB[I]}.`, show: S => { S.R.v = v; S.R.f = 'right'; } };
+        }
+        const [v, B] = perp(), I = hr.rightHand(v, B), f = TT.pick(['v', 'B', 'both']), v2 = f === 'B' ? v : OPP[v], B2 = f === 'v' ? B : OPP[B], ans = hr.rightHand(v2, B2);
+        const what = f === 'both' ? 'the wire moves the opposite way and the field is reversed' : f === 'v' ? 'the wire moves the opposite way (same field)' : 'the field is reversed (same motion)';
+        return { q: `A wire moved ${LAB[v]} through a field pointing ${LAB[B]} has an induced current ${LAB[I]}. Now ${what}. Which way is the induced current?`, opts: dirs, ans,
+          why: f === 'both' ? 'Reversing both the motion and the field leaves the current the same.' : `Reversing one of them reverses the current: it is now ${LAB[ans]}.`, show: S => { S.R.v = v2; S.R.f = B2; } };
+      }
+      const [v, B] = perp(), I = hr.rightHand(v, B), miss = lv === 1 ? 'I' : TT.pick(['I', 'I', 'v', 'B']);
+      const q = { I: `A wire is moved ${LAB[v]} through a field pointing ${LAB[B]}. Which way is the induced current?`, v: `The field points ${LAB[B]} and the induced current flows ${LAB[I]}. Which way is the wire moving?`, B: `A wire moving ${LAB[v]} has an induced current ${LAB[I]}. Which way does the field point?` }[miss];
+      return { q: q + (lv === 1 ? ' (Right hand: thuMb = Motion, First finger = Field, seCond finger = Current.)' : ''), opts: dirs, ans: { I, v, B }[miss], why: `Right hand: thuMb along the motion (${LAB[v]}), First finger along the field (${LAB[B]}), seCond finger gives the current (${LAB[I]}).`, show: S => { S.R.v = v; S.R.f = B; } };
+    },
+    G: lv => {
+      const t = lv === 1 ? TT.pick([0, 2]) : TT.rint(0, 3), cur = TT.pick(['out', 'in']), front = TT.pick(['up', 'down']), n = hr.gripSolenoid(front);
+      const four = ['up', 'down', 'left', 'right'].map(d => [d, SHORT[d]]), wire = S => { S.G.kind = 'wire'; S.G.cur = cur; }, sol = S => { S.G.kind = 'sol'; S.G.front = front; };
+      const ends = [['left', '← Left end'], ['right', 'Right end →']];
+      if (lv === 3) {
+        const k = TT.rint(0, 2);
+        if (k === 0) {
+          const c = TT.pick(['up', 'down', 'left', 'right']), at = TT.pick(['up', 'down', 'left', 'right'].filter(d => d !== c && d !== OPP[c])), ans = hr.wireField(c, at);
+          return { q: `A straight wire lies on the page and carries a current ${LAB[c]}. Which way does the magnetic field point at a spot just ${AT[at]} the wire?`, opts: [['out', SHORT.out], ['in', SHORT.in]], ans,
+            why: `Right thumb along the current (${LAB[c]}): your fingers curl ${LAB[ans]} on the side ${AT[at]} the wire.`, show: () => { } };
+        }
+        if (k === 1) return { q: `In a horizontal solenoid the current flows ${front} the near side of each turn. A plotting compass is placed inside the solenoid, on its axis. Which way does the compass's N end point?`, opts: four.slice(2), ans: n,
+          why: `Grip rule: the ${n} end is N. Inside a solenoid the field runs from the S end to the N end, so the compass points ${n}.`, show: sol };
+        return { q: `A horizontal solenoid has its N pole at the ${n} end. The battery is then connected the other way round. Which end is the N pole now?`, opts: ends, ans: OPP[n],
+          why: `Reversing the current reverses the field, so N moves to the ${OPP[n]} end.`, show: S => { S.G.kind = 'sol'; S.G.front = OPP[front]; } };
+      }
+      if (t === 0) return { q: `Current flows ${LAB[cur]} along a straight wire. Seen from the front, which way do the field lines go round?` + (lv === 1 ? ' (Point your right thumb along the current.)' : ''), opts: [['clockwise', '↻ Clockwise'], ['anticlockwise', '↺ Anticlockwise']], ans: hr.wireSense(cur), why: `Right thumb ${cur === 'out' ? 'towards you' : 'into the page'}: your fingers curl ${hr.wireSense(cur)}.`, show: wire };
+      if (t === 1) { const at = TT.pick(Object.keys(AT)), ans = hr.wireField(cur, at); return { q: `Current flows ${LAB[cur]} along a straight wire. A plotting compass sits just ${AT[at]} the wire. Which way does its N end point?`, opts: four, ans, why: `The field circles ${hr.wireSense(cur)}; just ${AT[at]} the wire that is ${LAB[ans]}.`, show: wire }; }
+      if (t === 2) return { q: `In a horizontal solenoid the current flows ${front} the near side of each turn. Which end is the N pole?` + (lv === 1 ? ' (Curl your right fingers with the current; your thumb points to N.)' : ''), opts: ends, ans: n, why: `Curl your right fingers ${front} at the front: your thumb points ${n}, so the ${n} end is N.`, show: sol };
+      return { q: `A horizontal solenoid has its N pole at the ${n} end. Which way does the current flow on the near side of each turn?`, opts: [['up', '↑ Up'], ['down', '↓ Down']], ans: front, why: `Thumb ${n} (to N): your fingers curl ${front} on the near side.`, show: sol };
+    },
+    Z: lv => {
+      const t = lv === 1 ? TT.rint(0, 1) : TT.rint(0, 3), pole = TT.pick(['N', 'S']), move = TT.pick(['in', 'out']), r = hr.lenz(pole, move), act = move === 'in' ? 'pushed into' : 'pulled out of';
+      const show = m => (S, Z) => { Z.pole = pole; Z.speed = 1; Z.mx = Z.to = LX.out; S.pendingLenz = m; };
+      const three = [['left', '← Left'], ['zero', 'No swing'], ['right', 'Right →']];
+      if (lv === 3) {
+        const k = TT.rint(0, 2);
+        if (k === 0) {
+          const first = TT.pick(['left', 'right']), ans = first === 'left' ? 'right' : 'left';
+          return { q: `A bar magnet falls ${pole}-pole first straight through a vertical coil. As it enters the coil the galvanometer swings ${first}. Which way does it swing as the magnet leaves the bottom of the coil?`, opts: three, ans,
+            why: `Entering, the flux through the coil grows; leaving, it shrinks, so the induced current reverses and the needle swings ${ans} (further, as the magnet is falling faster).`, show: show('in') };
+        }
+        if (k === 1) return { q: `The switch in the coil's circuit is open. The ${pole} pole of a magnet is ${act} the coil. Does the coil attract or repel the magnet?`, opts: [['attract', 'Attracts'], ['repel', 'Repels'], ['neither', 'Neither']], ans: 'neither',
+          why: 'An e.m.f. is still induced, but with no complete circuit there is no current, so the coil has no magnetic field and exerts no force.', show: show(move) };
+        const a = swing(hr.lenz(pole, 'in').deflect), b = swing(hr.lenz(pole, 'out').deflect), W = { left: 'left', right: 'right', zero: 'no swing' };
+        const seq = (x, y, z) => [`${x}-${y}-${z}`, `${W[x]}, ${W[y]}, ${W[z]}`.replace(/^./, c => c.toUpperCase())];
+        return { q: `Pushing the N pole into a coil makes the galvanometer swing right. The ${pole} pole is pushed in, held still inside the coil, then pulled out. What does the needle do?`,
+          opts: TT.shuffle([seq(a, 'zero', b), seq(a, 'zero', a), seq(a, b, 'zero'), seq(b, 'zero', a)]), ans: `${a}-zero-${b}`,
+          why: `Pushing the ${pole} pole in swings it ${a}; held still there is no change of flux, so no current; pulling out reverses the current, so it swings ${b}.`, show: show('in') };
+      }
+      if (t === 0) return { q: `The ${pole} pole of a magnet is ${act} a coil. What pole forms at the end of the coil nearest the magnet?` + (lv === 1 ? ' (The coil opposes the motion.)' : ''), opts: [['N', 'N'], ['S', 'S']], ans: r.near, why: `The induced current opposes the ${move === 'in' ? 'approach: like poles repel' : 'removal: unlike poles attract'}, so the near end is ${r.near}.`, show: show(move) };
+      if (t === 1) return { q: `The ${pole} pole of a magnet is ${act} a coil. Does the coil attract or repel the magnet?` + (lv === 1 ? ' (The coil opposes the motion.)' : ''), opts: [['attract', 'Attracts'], ['repel', 'Repels']], ans: r.force, why: `Lenz's law: the coil opposes the motion, so it ${r.force}s a magnet that is ${move === 'in' ? 'coming in' : 'going away'}.`, show: show(move) };
+      if (t === 2) {
+        const m = TT.pick(['in', 'out', 'still']), ans = swing(hr.lenz(pole, m).deflect);
+        return { q: `Pushing the N pole into a coil makes the galvanometer swing right. Which way does it swing when the ${pole} pole is ${m === 'still' ? 'held still inside the coil' : m === 'in' ? 'pushed in' : 'pulled out'}?`, opts: three, ans,
+          why: m === 'still' ? 'No motion, no change in flux, so no induced current.' : 'Reversing the pole or the motion reverses the current; reversing both keeps it the same.', show: show(m) };
+      }
+      return { q: `A magnet is pushed into a coil, then pushed in again twice as fast. Compared with the first time, the galvanometer deflection is…`, opts: [['smaller', 'Smaller'], ['same', 'The same'], ['bigger', 'Bigger']], ans: 'bigger', why: 'Faster motion means a faster change of flux, so a bigger induced e.m.f. and current (Faraday\'s law).', show: (S, Z) => { Z.pole = pole; Z.speed = 2; Z.mx = Z.to = LX.out; S.pendingLenz = 'in'; } };
+    }
+  };
+  hr.makeQ = (mode, lv = 2) => MAKE[mode](lv);
+
   TT.tools.handrules = {
     name: 'Physics rules: Fleming & grip', subject: 'Physics', level: 'Sec 3–4',
     blurb: 'Fleming\'s left- and right-hand rules, the right-hand grip rule and Lenz\'s law, with a 3D hand that turns to match the field, current and motion.',
@@ -372,7 +470,7 @@
             <div class="card"><b>The rule</b><p id="hr-rule"></p></div>
             <div class="card"><b>Worked example</b><p id="hr-ex"></p></div>
             <div class="card"><b>Challenge</b><p id="hr-q"></p><div class="seg" id="hr-opts" role="group" aria-label="Your answer"></div>
-              <div class="row"><button class="pri" id="hr-chk">Check</button><button id="hr-new">New challenge</button></div><p id="hr-r" aria-live="polite"></p></div>
+              <div class="row"><button class="pri" id="hr-chk">Check</button><button id="hr-new">New challenge</button>${TT.levelSel('hr')}</div><p id="hr-r" aria-live="polite"></p></div>
           </div>
         </div>
       </div>`;
@@ -429,7 +527,6 @@
 
       // ---- controls
       const segRow = (label, key, vals, cur) => `<p class="hr-lab">${label}</p><div class="seg" role="group" aria-label="${label}">${vals.map(([v, t]) => `<button data-k="${key}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
-      const dirs = DIRS.map(d => [d, SHORT[d]]);
       const controls = () => {
         if (S.mode === 'L') return segRow('Field: First finger (N → S)', 'f', dirs, S.L.f) + segRow('Current: seCond finger (+ → −)', 'c', dirs, S.L.c)
           + `<div class="row" style="margin-top:8px"><button data-act="rf">Reverse the field</button><button data-act="rc">Reverse the current</button></div>`;
@@ -527,53 +624,17 @@
       $('hr-mrev').onclick = () => { S.motor = OPP[S.motor]; render(); };
       el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (S.mode === b.dataset.m) return; S.mode = b.dataset.m; render(); newCh(); if (S.mode === 'Z') lenzGo('in'); });
 
-      // ---- challenges: a random setup, the student picks the missing direction
-      const perp = () => { const a = TT.pick(DIRS); return [a, TT.pick(DIRS.filter(d => d !== a && d !== OPP[a]))]; };
-      const AT = { up: 'above', down: 'below', left: 'to the left of', right: 'to the right of' };
-      const MAKE = {
-        L: () => {
-          const [B, I] = perp(), F = hr.leftHand(B, I), miss = TT.pick(['F', 'F', 'B', 'I']);
-          const q = { F: `The field points ${LAB[B]} and the current flows ${LAB[I]}. Which way is the force on the wire?`, B: `The current flows ${LAB[I]} and the force on the wire is ${LAB[F]}. Which way does the magnetic field point?`, I: `The field points ${LAB[B]} and the force on the wire is ${LAB[F]}. Which way does the current flow?` }[miss];
-          return { q, opts: dirs, ans: { F, B, I }[miss], why: `Left hand: First finger along the field (${LAB[B]}), seCond finger along the current (${LAB[I]}), thuMb gives the force (${LAB[F]}).`, show: () => { S.L.f = B; S.L.c = I; } };
-        },
-        R: () => {
-          const [v, B] = perp(), I = hr.rightHand(v, B), miss = TT.pick(['I', 'I', 'v', 'B']);
-          const q = { I: `A wire is moved ${LAB[v]} through a field pointing ${LAB[B]}. Which way is the induced current?`, v: `The field points ${LAB[B]} and the induced current flows ${LAB[I]}. Which way is the wire moving?`, B: `A wire moving ${LAB[v]} has an induced current ${LAB[I]}. Which way does the field point?` }[miss];
-          return { q, opts: dirs, ans: { I, v, B }[miss], why: `Right hand: thuMb along the motion (${LAB[v]}), First finger along the field (${LAB[B]}), seCond finger gives the current (${LAB[I]}).`, show: () => { S.R.v = v; S.R.f = B; } };
-        },
-        G: () => {
-          const t = TT.rint(0, 3), cur = TT.pick(['out', 'in']), front = TT.pick(['up', 'down']);
-          const four = ['up', 'down', 'left', 'right'].map(d => [d, SHORT[d]]), wire = () => { S.G.kind = 'wire'; S.G.cur = cur; }, sol = () => { S.G.kind = 'sol'; S.G.front = front; };
-          if (t === 0) return { q: `Current flows ${LAB[cur]} along a straight wire. Seen from the front, which way do the field lines go round?`, opts: [['clockwise', '↻ Clockwise'], ['anticlockwise', '↺ Anticlockwise']], ans: hr.wireSense(cur), why: `Right thumb ${cur === 'out' ? 'towards you' : 'into the page'}: your fingers curl ${hr.wireSense(cur)}.`, show: wire };
-          if (t === 1) { const at = TT.pick(Object.keys(AT)), ans = hr.wireField(cur, at); return { q: `Current flows ${LAB[cur]} along a straight wire. A plotting compass sits just ${AT[at]} the wire. Which way does its N end point?`, opts: four, ans, why: `The field circles ${hr.wireSense(cur)}; just ${AT[at]} the wire that is ${LAB[ans]}.`, show: wire }; }
-          const n = hr.gripSolenoid(front);
-          if (t === 2) return { q: `In a horizontal solenoid the current flows ${front} the near side of each turn. Which end is the N pole?`, opts: [['left', '← Left end'], ['right', 'Right end →']], ans: n, why: `Curl your right fingers ${front} at the front: your thumb points ${n}, so the ${n} end is N.`, show: sol };
-          return { q: `A horizontal solenoid has its N pole at the ${n} end. Which way does the current flow on the near side of each turn?`, opts: [['up', '↑ Up'], ['down', '↓ Down']], ans: front, why: `Thumb ${n} (to N): your fingers curl ${front} on the near side.`, show: sol };
-        },
-        Z: () => {
-          const t = TT.rint(0, 3), pole = TT.pick(['N', 'S']), move = TT.pick(['in', 'out']), r = hr.lenz(pole, move), act = move === 'in' ? 'pushed into' : 'pulled out of';
-          const show = m => () => { Z.pole = pole; Z.speed = 1; Z.mx = Z.to = LX.out; S.pendingLenz = m; };
-          if (t === 0) return { q: `The ${pole} pole of a magnet is ${act} a coil. What pole forms at the end of the coil nearest the magnet?`, opts: [['N', 'N'], ['S', 'S']], ans: r.near, why: `The induced current opposes the ${move === 'in' ? 'approach: like poles repel' : 'removal: unlike poles attract'}, so the near end is ${r.near}.`, show: show(move) };
-          if (t === 1) return { q: `The ${pole} pole of a magnet is ${act} a coil. Does the coil attract or repel the magnet?`, opts: [['attract', 'Attracts'], ['repel', 'Repels']], ans: r.force, why: `Lenz's law: the coil opposes the motion, so it ${r.force}s a magnet that is ${move === 'in' ? 'coming in' : 'going away'}.`, show: show(move) };
-          if (t === 2) {
-            const m = TT.pick(['in', 'out', 'still']), d = hr.lenz(pole, m).deflect, ref = hr.lenz('N', 'in').deflect, ans = !d ? 'zero' : Math.sign(d) === Math.sign(ref) ? 'right' : 'left';
-            return { q: `Pushing the N pole into a coil makes the galvanometer swing right. Which way does it swing when the ${pole} pole is ${m === 'still' ? 'held still inside the coil' : m === 'in' ? 'pushed in' : 'pulled out'}?`, opts: [['left', '← Left'], ['zero', 'No swing'], ['right', 'Right →']], ans,
-              why: m === 'still' ? 'No motion, no change in flux, so no induced current.' : 'Reversing the pole or the motion reverses the current; reversing both keeps it the same.', show: show(m) };
-          }
-          return { q: `A magnet is pushed into a coil, then pushed in again twice as fast. Compared with the first time, the galvanometer deflection is…`, opts: [['smaller', 'Smaller'], ['same', 'The same'], ['bigger', 'Bigger']], ans: 'bigger', why: 'Faster motion means a faster change of flux, so a bigger induced e.m.f. and current (Faraday\'s law).', show: () => { Z.pole = pole; Z.speed = 2; Z.mx = Z.to = LX.out; S.pendingLenz = 'in'; } };
-        }
-      };
       const drawOpts = () => { $('hr-opts').innerHTML = ch.opts.map(([v, t]) => `<button data-a="${v}" aria-pressed="${pick === v}">${t}</button>`).join(''); };
-      const newCh = () => { ch = MAKE[S.mode](); pick = null; $('hr-q').textContent = ch.q; $('hr-r').textContent = ''; $('hr-r').className = ''; drawOpts(); };
+      const newCh = () => { ch = hr.makeQ(S.mode, TT.level('hr')); pick = null; $('hr-q').textContent = ch.q; $('hr-r').textContent = ''; $('hr-r').className = ''; drawOpts(); };
       $('hr-opts').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; pick = b.dataset.a; drawOpts(); };
-      $('hr-new').onclick = newCh;
+      $('hr-new').onclick = $('hr-lvl').onchange = newCh;
       $('hr-chk').onclick = () => {
         const r = $('hr-r');
         if (pick == null) { r.className = 'bad'; r.textContent = 'Pick an answer first.'; return; }
         const ok = pick === ch.ans;
         r.className = ok ? 'ok' : 'bad';
         r.textContent = ok ? `Correct. ${ch.why} The diagram now shows it.` : `Not yet. ${HINT[S.mode]}`;
-        if (ok) { ch.show(); render(); if (S.pendingLenz) { lenzGo(S.pendingLenz); S.pendingLenz = null; } }
+        if (ok) { ch.show(S, Z); render(); if (S.pendingLenz) { lenzGo(S.pendingLenz); S.pendingLenz = null; } }
       };
 
       render(); newCh();

@@ -42,4 +42,17 @@ assert.deepEqual(B.missing([null], [[234, 90], [4, 2]], 'L'), { A: 238, Z: 92 })
 assert.equal(B.particle(4, 2), 'an alpha particle'); assert.equal(B.particle(0, -1), 'a beta-minus particle (electron)'); assert.equal(B.particle(1, 0), 'a neutron');
 assert.equal(B.particle(92, 36), 'a Kr-92 nucleus'); assert.equal(B.particle(90, 39), 'a Y-90 nucleus'); assert.equal(B.particle(222, 86), 'a Rn-222 nucleus');
 assert.equal(B.particle(3, 5), null); assert.equal(B.particle(-4, 2), null); assert.equal(B.particle(2.5, 1), null); assert.equal(B.particle(300, 120), null);
+
+// ---- Challenge levels: 300 questions per level, all finite, own answer accepted
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = B.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity/.test(q.q + q.ans + q.how) && isFinite(q.ans) && q.ans > 0, JSON.stringify(q));
+  assert.ok(B.check(q, String(q.ans)) && B.check(q, q.ans.toPrecision(3)), JSON.stringify(q));
+}
+const hard = c => { const r = Math.random; Math.random = () => c; try { return B.makeQ(3); } finally { Math.random = r; } };
+const rel = (a, b, e = 0.002) => assert.ok(Math.abs(a - b) <= Math.abs(b) * e, a + ' vs ' + b);
+rel(hard(0).ans, 17.63);        // D-T fusion from atomic masses: (2.014102 + 3.016049 − 4.002603 − 1.008665) u × 933.75 MeV/u
+rel(hard(0.4).ans, 173.7, 0.005); // U-235 fission from BE per nucleon: 141 × 8.346 + 92 × 8.533 − 235 × 7.609
+rel(hard(0.9).ans, 2.0833e20);  // 2800 MW at 40%, 210 MeV: 7e9 W / 3.36e-11 J
+assert.ok(B.check({ ans: 3.2e19 }, '3.2 × 10^19') && !B.check({ ans: 3.2e19 }, '3.2'));
 console.log('binding ok');

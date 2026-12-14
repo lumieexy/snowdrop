@@ -16,6 +16,53 @@
   TT.time12 = (h, m) => `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`;
   TT.time24 = (h, m) => `${pad(h)}${pad(m)}`;
 
+  // Clock challenge: { text, target (minutes after midnight), exact (am/pm must match), why? }. Medium is the original question.
+  const at12 = t => TT.time12(Math.floor(t / 60) % 24, t % 60), at24 = t => TT.time24(Math.floor(t / 60) % 24, t % 60);
+  const dur = x => ((x >= 60 ? Math.floor(x / 60) + ' h ' : '') + (x % 60 ? x % 60 + ' min' : '')).trim();
+  const part = t => { const h = Math.floor(t / 60); return h < 12 ? 'in the morning' : h < 18 ? 'in the afternoon' : h < 20 ? 'in the evening' : 'at night'; };
+  TT.ckQ = (level, h24) => {
+    if (level === 1) {
+      const h = TT.rint(1, 12), m = TT.pick([0, 30, 15, 45]);
+      return { text: 'Set the clock to ' + TT.pick([TT.timeWords(h, m), `${h}:${pad(m)}`]), target: h % 12 * 60 + m, exact: false };
+    }
+    if (level !== 3) {
+      let target = TT.rint(0, 143) * 10 + TT.pick([0, 5]);
+      if (!h24) target %= 720;
+      const h = Math.floor(target / 60), m = target % 60;
+      return { text: 'Set the clock to ' + (h24 ? TT.time24(h, m) : TT.pick([TT.timeWords(h, m), `${h % 12 || 12}:${pad(m)}`])), target, exact: h24 };
+    }
+    const k = TT.rint(0, 4), five = (a, b) => TT.rint(a, b) * 5;
+    // A start late in the morning or night, and a duration that carries it past noon or midnight.
+    const cross = () => { let s, d; do { s = TT.pick([9, 10, 11, 21, 22, 23]) * 60 + five(1, 11); d = five(13, 52); } while (s % 720 + d < 720); return [s, d]; };
+    let s, d, e, text, why;
+    if (k === 0) {
+      [s, d] = cross(); e = (s + d) % 1440;
+      text = `${TT.pick(['A coach leaves', 'A ferry sets off', 'A train leaves'])} at ${at12(s)}. The journey takes ${dur(d)}. Set the clock to the time it arrives.`;
+      why = `${at12(s)} + ${dur(d)} = ${at12(e)} (${at24(e)}). It goes past ${s < 720 ? 'noon, so am becomes pm' : 'midnight, so pm becomes am'}.`;
+    } else if (k === 1) {
+      [s, d] = cross(); e = (s + d) % 1440;
+      text = `A ${TT.pick(['concert', 'party', 'film marathon'])} ends at ${at12(e)}. It lasted ${dur(d)}. Set the clock to the time it started.`;
+      why = `Count back: ${at12(e)} − ${dur(d)} = ${at12(s)} (${at24(s)}).`; e = s;
+    } else if (k === 2) {
+      s = five(0, 287); d = five(13, 70); e = (s + d) % 1440;
+      text = h24 ? `A flight leaves at ${at12(s)} and lands ${dur(d)} later. Set the clock (in 24-hour time) to the landing time.`
+        : `A flight leaves at ${at24(s)} (24-hour time) and lands ${dur(d)} later. Set the clock to the landing time, with the right am or pm.`;
+      why = `${at24(s)} = ${at12(s)}. Add ${dur(d)}: ${at24(e)}, which is ${at12(e)}.`;
+    } else if (k === 3) {
+      s = TT.rint(1, 23) * 60 + TT.pick([15, 20, 25, 35, 40, 45, 50]); d = TT.pick([25, 35, 40, 50, 55, 65, 75, 80, 95, 110]); e = (s + d) % 1440;
+      text = `It is ${TT.timeWords(Math.floor(s / 60), s % 60)} ${part(s)}. Set the clock to the time ${dur(d)} later.`;
+      why = `${TT.timeWords(Math.floor(s / 60), s % 60)} ${part(s)} is ${at12(s)}. Add ${dur(d)}: ${at12(e)}.`;
+    } else {
+      s = TT.pick([7, 8, 9, 13, 14, 15, 16, 19, 20]) * 60 + five(0, 11);
+      const a = five(9, 23), b = TT.pick([10, 15, 20]), c = five(6, 15), who = TT.pick(['Mei', 'Ravi', 'Ahmad', 'Hui Min']);
+      d = a + b + c; e = (s + d) % 1440;
+      text = `${who} starts revising at ${at12(s)}. ${who} does ${dur(a)} of Maths, takes a ${dur(b)} break, then does ${dur(c)} of Science. Set the clock to when ${who} finishes.`;
+      why = `${dur(a)} + ${dur(b)} + ${dur(c)} = ${dur(d)}. ${at12(s)} + ${dur(d)} = ${at12(e)}.`;
+    }
+    return { text, target: e, exact: true, why };
+  };
+  TT.ckOk = (q, t) => q.exact ? t === q.target : t % 720 === q.target % 720;
+
   TT.gens.clock = {
     name: 'Telling the time', level: 'P1–P3', make() {
       const h = TT.rint(1, 12), m = TT.pick([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
@@ -54,7 +101,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="ck-q">Press New challenge. Set the clock, then press Check.</p>
-            <div class="row"><button class="pri" id="ck-new">New challenge</button><button id="ck-chk">Check</button></div>
+            <div class="row"><button class="pri" id="ck-new">New challenge</button><button id="ck-chk">Check</button>${TT.levelSel('ck')}</div>
             <p id="ck-r" aria-live="polite"></p>
           </div>
         </div>
@@ -104,17 +151,18 @@
       $('ck-24').onchange = e => { h24 = e.target.checked; draw(); };
       $('ck-wd').onchange = e => { words = e.target.checked; draw(); };
       $('ck-sn').onchange = e => { snap = e.target.checked ? 5 : 1; };
+      let tries = 0;
       $('ck-new').onclick = () => {
-        target = TT.rint(0, 143) * 10 + TT.pick([0, 5]);
-        if (!h24) target %= 720;
-        const h = Math.floor(target / 60), m = target % 60;
-        $('ck-q').textContent = 'Set the clock to ' + (h24 ? TT.time24(h, m) : TT.pick([TT.timeWords(h, m), `${h % 12 || 12}:${pad(m)}`]));
+        target = TT.ckQ(TT.level('ck'), h24); tries = 0;
+        $('ck-q').textContent = target.text;
         $('ck-r').textContent = '';
       };
       $('ck-chk').onclick = () => {
         if (target == null) return;
-        const ok = h24 ? t === target : t % 720 === target % 720;
-        $('ck-r').textContent = ok ? 'Correct, well done!' : 'Not yet. Look at the minute hand first, then the hour hand.';
+        const ok = TT.ckOk(target, t), w = target.why; tries++;
+        $('ck-r').textContent = ok ? 'Correct, well done!' + (w ? ' ' + w : '')
+          : target.exact && t % 720 === target.target % 720 ? 'The hands are right, but check am or pm: go round 12 more hours.'
+            : w && tries > 1 ? 'Not quite. ' + w : 'Not yet. Look at the minute hand first, then the hour hand.';
         $('ck-r').className = ok ? 'ok' : 'bad';
       };
       draw();

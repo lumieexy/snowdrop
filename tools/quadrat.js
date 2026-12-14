@@ -18,6 +18,39 @@
   // Estimated population = mean number per quadrat × (area of field ÷ area of one quadrat).
   TT.qdEstimate = (counts, fieldArea, quadArea) => counts.length && quadArea > 0 ? TT.qdMean(counts) * fieldArea / quadArea : null;
 
+  // Challenge questions: {text, ans, label, tol?, why}. Level 2 (Medium) is the original question set, unchanged.
+  TT.qdCheck = (v, q) => Math.abs(v - q.ans) <= (q.tol ?? Math.max(0.5, q.ans * 0.005));
+  TT.qdMakeQ = (lv = 2, rng = Math.random) => {
+    const pick = a => a[Math.floor(rng() * a.length)], rint = (a, b) => a + Math.floor(rng() * (b - a + 1)), sum = a => a.reduce((x, y) => x + y, 0);
+    const P = 'Estimated population';
+    if (lv === 1) {
+      const area = pick([50, 100, 200]), counts = [...Array(4)].map(() => rint(1, 6));
+      counts[3] += (4 - sum(counts) % 4) % 4; // whole-number mean
+      const m = sum(counts) / 4;
+      return { text: `4 quadrats, each 1 m², were placed in a field of ${area} m². The counts were ${counts.join(', ')}. The mean is ${m} plants per m². Estimate the population (mean × field area).`, ans: m * area, label: P, why: `${m} × ${area} = ${m * area}.` };
+    }
+    if (lv === 3) {
+      const kind = rint(0, 3), k = rint(4, 6), counts = [...Array(k)].map(() => rint(0, 12)), t = sum(counts);
+      if (kind === 0) { // quadrat side in cm, field as length × width
+        const cm = pick([50, 25]), q = (cm / 100) ** 2, L = pick([20, 30, 40, 50]), Wd = pick([10, 15, 25]), ans = t / k * L * Wd / q;
+        return { text: `${k} square quadrats, each ${cm} cm × ${cm} cm, were placed at random in a field ${L} m long and ${Wd} m wide. The counts were ${counts.join(', ')}. Estimate the population.`, ans, label: P, why: `Quadrat area = ${cm / 100} × ${cm / 100} = ${q} m²; field area = ${L * Wd} m². Mean = ${t} ÷ ${k} = ${+(t / k).toFixed(3)}, so estimate = ${+(t / k).toFixed(3)} × ${L * Wd} ÷ ${q} ≈ ${+ans.toFixed(1)}.` };
+      }
+      if (kind === 1) { // reverse: find the missing count
+        const q = pick([1, 4]), area = pick([200, 400, 600, 800]), i = rint(0, k - 1), shown = counts.map((c, j) => j === i ? '?' : c), est = t / k * area / q;
+        return { text: `${k} quadrats, each ${q} m², were used in a field of ${area} m², and the estimated population was ${Number.isInteger(+est.toFixed(6)) ? "" : "about "}${Math.round(est)}. The counts were ${shown.join(', ')}. What was the missing count?`, ans: counts[i], tol: 0.01, label: 'Missing count', why: `Mean ≈ ${Math.round(est)} × ${q} ÷ ${area} ≈ ${+(t / k).toFixed(3)}, so the total of the counts ≈ ${+(t / k).toFixed(3)} × ${k} = ${t} (counts are whole numbers). Missing count = ${t} − ${t - counts[i]} = ${counts[i]}.` };
+      }
+      if (kind === 2) { // density per m² with a cm quadrat
+        const cm = pick([50, 25]), q = (cm / 100) ** 2, d = t / k / q;
+        return { text: `${k} quadrats, each ${cm} cm × ${cm} cm, gave counts of ${counts.join(', ')}. What is the mean population density, in plants per m²? (2 d.p. if needed)`, ans: d, tol: 0.006, label: 'Plants per m²', why: `Quadrat area = ${q} m². Density = mean ÷ quadrat area = ${+(t / k).toFixed(3)} ÷ ${q} ≈ ${+d.toFixed(2)} per m².` };
+      }
+      // compare two areas: how many more plants in field A than field B
+      const q = 1, a1 = pick([300, 500]), a2 = pick([200, 400]), c2 = [...Array(k)].map(() => rint(0, 12)), t2 = sum(c2), e1 = t / k * a1, e2 = t2 / k * a2, ans = Math.abs(e1 - e2);
+      return { text: `Two fields were sampled with ${k} quadrats of ${q} m² each. Field A (${a1} m²): ${counts.join(', ')}. Field B (${a2} m²): ${c2.join(', ')}. By how many plants do the two estimated populations differ? (Give a positive number.)`, ans, label: 'Difference', why: `A: ${+(t / k).toFixed(3)} × ${a1} ≈ ${+e1.toFixed(1)}. B: ${+(t2 / k).toFixed(3)} × ${a2} ≈ ${+e2.toFixed(1)}. Difference ≈ ${+ans.toFixed(1)}.` };
+    }
+    const q = pick([0.25, 1, 4]), area = pick([100, 200, 400, 500, 1000]), k = rint(4, 6), counts = [...Array(k)].map(() => rint(0, 9));
+    return { text: `${k} quadrats, each ${q} m², were placed at random in a field of ${area} m². The counts were ${counts.join(', ')}. Estimate the population.`, ans: TT.qdEstimate(counts, area, q), label: P, why: 'Find the mean count, then multiply by field area ÷ quadrat area.' };
+  };
+
   const W = 25, H = 15, PX = 20; // field in metres; 20 px per metre
 
   TT.tools.quadrat = {
@@ -65,8 +98,8 @@
         </div>
       </div>
       <div class="card"><b>Challenge</b><p id="qd-q"></p>
-        <div class="row"><label for="qd-a" style="margin-top:0;flex:1">Estimated population<input id="qd-a" inputmode="decimal" autocomplete="off"></label><button class="pri" id="qd-chk">Check</button></div>
-        <div class="row"><button id="qd-nq">New challenge</button></div><p id="qd-r" aria-live="polite"></p></div>`;
+        <div class="row"><label for="qd-a" style="margin-top:0;flex:1"><span id="qd-al">Estimated population</span><input id="qd-a" inputmode="decimal" autocomplete="off"></label><button class="pri" id="qd-chk">Check</button></div>
+        <div class="row"><button id="qd-nq">New challenge</button>${TT.levelSel('qd')}</div><p id="qd-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id), nice = x => +(+x).toFixed(2);
 
       const field = () => {
@@ -133,19 +166,18 @@
 
       // ---- Challenge ----
       const newQ = () => {
-        const q = TT.pick([0.25, 1, 4]), area = TT.pick([100, 200, 400, 500, 1000]), k = TT.rint(4, 6), counts = [...Array(k)].map(() => TT.rint(0, 9));
-        s.ans = TT.qdEstimate(counts, area, q);
-        $('qd-q').textContent = `${k} quadrats, each ${q} m², were placed at random in a field of ${area} m². The counts were ${counts.join(', ')}. Estimate the population.`;
+        s.lv = TT.level('qd'); s.cq = TT.qdMakeQ(s.lv); s.ans = s.cq.ans;
+        $('qd-q').textContent = s.cq.text; $('qd-al').textContent = s.cq.label;
         $('qd-a').value = ''; $('qd-r').textContent = '';
       };
       const check = () => {
         const v = parseFloat($('qd-a').value.replace(/[, ]/g, ''));
         if (Number.isNaN(v)) { $('qd-r').textContent = 'Type a number.'; $('qd-r').className = 'bad'; return; }
-        const ok = Math.abs(v - s.ans) <= Math.max(0.5, s.ans * 0.005);
-        $('qd-r').textContent = ok ? `Correct: about ${+s.ans.toFixed(1)}.` : `Not yet: the estimate is ${+s.ans.toFixed(1)}. Find the mean count, then multiply by field area ÷ quadrat area.`;
+        const ok = TT.qdCheck(v, s.cq), a = +s.ans.toFixed(2);
+        $('qd-r').textContent = s.lv === 2 ? (ok ? `Correct: about ${+s.ans.toFixed(1)}.` : `Not yet: the estimate is ${+s.ans.toFixed(1)}. ${s.cq.why}`) : `${ok ? 'Correct' : 'Not yet: the answer is ' + a}. ${s.cq.why}`;
         $('qd-r').className = ok ? 'ok' : 'bad';
       };
-      $('qd-nq').onclick = newQ; $('qd-chk').onclick = check; $('qd-a').onkeydown = e => { if (e.key === 'Enter') check(); };
+      $('qd-nq').onclick = newQ; $('qd-lvl').onchange = newQ; $('qd-chk').onclick = check; $('qd-a').onkeydown = e => { if (e.key === 'Enter') check(); };
 
       field();
       // Open in a working state: five quadrats already down.

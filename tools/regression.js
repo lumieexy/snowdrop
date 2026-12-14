@@ -21,6 +21,53 @@
   const n4 = v => { if (!isFinite(v)) return '—'; const x = +(+v).toPrecision(4); return (x < 0 ? '−' : '') + Math.abs(x); };
   const pm = v => (v < 0 ? '− ' : '+ ') + n4(Math.abs(v));
   rg.n4 = n4;
+  // ---- Challenge questions. tol: allowed error for exact answers; otherwise to 3 s.f. or better ----
+  const s3 = v => (Math.abs(v) >= 100 ? String(+(+v).toPrecision(3)) : (+v).toPrecision(3)).replace('-', '−'), d4 = v => { const x = +(+v).toFixed(4); return (x < 0 ? '−' : '') + Math.abs(x); }  , nm = v => (v < 0 ? '−' : '') + Math.abs(v), sg = v => (v < 0 ? '− ' : '+ ') + d4(Math.abs(v));
+  const tbl = (xs, ys, yName = 'y') => `x: ${xs.map(n4).join(', ')};  ${yName}: ${ys.map(v => typeof v === 'string' ? v : n4(v)).join(', ')}`;
+  // n distinct whole-number x values with y roughly c + mx; never all y equal.
+  rg.data = (n, m, c, noise) => { let xs, ys; do { const pool = TT.shuffle(Array.from({ length: 12 }, (_, i) => i + 1)); xs = pool.slice(0, n).sort((a, b) => a - b); ys = xs.map(x => c + m * x + TT.rint(-noise, noise)); } while (!(rg.fit(xs, ys).Syy > 0)); return [xs, ys]; };
+  rg.hard = {
+    // One y value missing; the y-on-x line passes through (x̄, ȳ).
+    missing: (xs, ys, i) => { const f = rg.fit(xs, ys), a = d4(f.a), b = d4(f.b), sum = ys.reduce((s, v, j) => j === i ? s : s + v, 0), k = ys[i];
+      return { q: `For the data ${tbl(xs, ys.map((v, j) => j === i ? 'k' : v))}, the regression line of y on x is y = ${b}x ${sg(f.a)}. Find k.`, ans: k, tol: 0.05,
+        how: `The line passes through (x̄, ȳ): x̄ = ${n4(f.xbar)}, so ȳ = ${b}(${n4(f.xbar)}) ${sg(f.a)} = ${n4(f.ybar)}. Then ${n4(sum)} + k = ${xs.length} × ${n4(f.ybar)}, k = ${n4(k)}` }; },
+    // r from summary statistics.
+    summary: (xs, ys) => { const f = rg.fit(xs, ys); return { q: `For ${f.n} pairs: Σx = ${nm(f.sx)}, Σy = ${nm(f.sy)}, Σx² = ${nm(f.sxx)}, Σy² = ${nm(f.syy)}, Σxy = ${nm(f.sxy)}. Find the product moment correlation coefficient r, to 3 s.f.`, ans: f.r,
+      how: `Sxy = Σxy − ΣxΣy/n = ${n4(f.Sxy)}, Sxx = ${n4(f.Sxx)}, Syy = ${n4(f.Syy)}; r = Sxy ÷ √(Sxx Syy) = ${s3(f.r)}` }; },
+    // y is the controlled variable, so estimate x with the x-on-y line.
+    xOnY: (xs, ys, y0) => { const f = rg.fit(ys, xs), x = f.a + f.b * y0; return { q: `A scientist sets the values of y and measures x. Data: ${tbl(xs, ys)}. Using the appropriate regression line, estimate x when y = ${n4(y0)}, to 3 s.f.`, ans: x,
+      how: `y is controlled (independent), so use the line of x on y: x = ${d4(f.b)}y ${sg(f.a)}; at y = ${n4(y0)}, x = ${s3(x)}` }; },
+    // Exponential model: regress ln y on x.
+    lnFit: (xs, ys, x0) => { const f = rg.fit(xs, ys.map(Math.log)), y = Math.exp(f.a + f.b * x0); return { q: `The data ${tbl(xs, ys)} fit a model y = Aeᵇˣ. Using the regression line of ln y on x, estimate y when x = ${x0}, to 3 s.f.`, ans: y,
+      how: `ln y = ${d4(f.b)}x ${sg(f.a)} (r = ${n4(f.r)}); at x = ${x0}, ln y = ${n4(f.a + f.b * x0)}, y = e^(${n4(f.a + f.b * x0)}) = ${s3(y)}` }; },
+    // Coding: r is unchanged by u = (x − p)/q, and changes sign if one scale is reversed.
+    coded: (r, p, q, c, flip) => ({ q: `For some data, r = ${n4(r)}. The data are coded as u = (x − ${p})/${q} and v = ${flip ? `${c} − 2y` : `2y + ${c}`}. Find the value of r between u and v.`, ans: flip ? -r : r, tol: 1e-9,
+      how: `Adding a constant or multiplying by a positive number does not change r. ${flip ? 'Multiplying y by −2 reverses the direction, so r changes sign' : 'Both codings keep the direction'}: r = ${n4(flip ? -r : r)}` }),
+  };
+  rg.makeQ = level => {
+    const k = TT.rint(0, level === 3 ? 4 : 1), m = TT.pick([-3, -2, -1, 1, 2, 3, 4]);
+    if (level === 1) {
+      const a = TT.rint(-20, 20) / 2, b = TT.rint(-10, 10) / 2 || 1.5, x0 = TT.rint(1, 12);
+      if (k) return { q: `The regression line of y on x is y = ${b === 1 ? '' : b === -1 ? '−' : n4(b)}x${a ? ' ' + sg(a) : ''}. Estimate y when x = ${x0}.`, ans: a + b * x0, tol: 1e-6, how: `y = ${n4(b)}(${x0}) ${sg(a)} = ${n4(a + b * x0)}` };
+      const xb = TT.rint(2, 10), yb = TT.rint(5, 40); return { q: `x̄ = ${xb}, ȳ = ${yb} and the regression line of y on x has gradient ${n4(b)}. Find its y-intercept.`, ans: yb - b * xb, tol: 1e-6, how: `The line passes through (x̄, ȳ): ${yb} = ${n4(b)}(${xb}) + a, so a = ${n4(yb - b * xb)}` };
+    }
+    if (level === 3) {
+      const H = rg.hard;
+      if (k === 0) { const [xs, ys] = rg.data(5, m, TT.rint(10, 30), 3); return H.missing(xs, ys, TT.rint(0, 4)); }
+      if (k === 1) { const [xs, ys] = rg.data(TT.rint(6, 8), m, TT.rint(10, 30), 4); return H.summary(xs, ys); }
+      if (k === 2) { const [xs, ys] = rg.data(6, m, TT.rint(10, 30), 2); return H.xOnY(xs, ys, TT.rint(Math.min(...ys), Math.max(...ys))); }
+      if (k === 3) { const xs = [1, 2, 3, 4, 5, 6], A = TT.rint(2, 9), b = TT.pick([0.2, 0.3, 0.4, 0.5, -0.3]); return H.lnFit(xs, xs.map(x => +(A * Math.exp(b * x) * (1 + TT.rint(-4, 4) / 100)).toFixed(1)), TT.pick([2.5, 3.5, 4.5])); }
+      return H.coded(TT.pick([1, -1]) * TT.rint(30, 98) / 100, TT.rint(10, 50) * 10, TT.pick([2, 5, 10]), TT.rint(1, 9), TT.rint(0, 1));
+    }
+    const [xs, ys] = rg.data(TT.rint(5, 6), m, TT.rint(10, 30), 3), f = rg.fit(xs, ys);
+    if (k) return { q: `Find the product moment correlation coefficient r for ${tbl(xs, ys)}, to 3 s.f.`, ans: f.r, how: `r = Sxy ÷ √(Sxx Syy) = ${n4(f.Sxy)} ÷ √(${n4(f.Sxx)} × ${n4(f.Syy)}) = ${s3(f.r)}` };
+    return { q: `Find the gradient b of the regression line of y on x for ${tbl(xs, ys)}, to 3 s.f.`, ans: f.b, how: `b = Sxy ÷ Sxx = ${n4(f.Sxy)} ÷ ${n4(f.Sxx)} = ${s3(f.b)}` };
+  };
+  // The Check button's test: a decimal or fraction, exact (within tol) or to 3 s.f. or better.
+  rg.accept = (ch, text) => {
+    const t = String(text).replace(/[−–]/g, '-').replace(/\s/g, ''), m = t.match(/^(-?\d*\.?\d+)\/(\d*\.?\d+)$/), x = m ? m[1] / m[2] : /^-?\d*\.?\d+$/.test(t) ? +t : NaN;
+    const near = y => Math.abs(x - y) <= Math.abs(ch.ans) * 0.002 + 1e-9; return isFinite(x) && (Math.abs(x - ch.ans) <= (ch.tol || 0) || near(+ch.ans.toPrecision(3)) || near(ch.ans));
+  };
 
   TT.tools.regression = {
     name: 'Correlation and regression', subject: 'Mathematics', level: 'JC1–2',
@@ -43,6 +90,8 @@
         <label for="rg-e">Estimate y when x =</label><input id="rg-e" inputmode="decimal" value="${s.est}" style="font-size:20px;min-height:44px;width:100%">
         <p id="rg-ev" aria-live="polite"></p>
         <ol class="steps" id="rg-w"></ol>
+        <div class="card"><b>Challenge</b><p id="rg-cq">Press New challenge.</p><label for="rg-ca">Answer</label><input id="rg-ca" inputmode="decimal" autocomplete="off">
+          <div class="row"><button class="pri" id="rg-cnew">New challenge</button>${TT.levelSel('rg')}<button id="rg-cchk">Check</button></div><p id="rg-cr" aria-live="polite"></p><p class="note tt-teacher" id="rg-ct"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('rg-s');
       let W = [0, 10, 0, 10];
@@ -124,6 +173,12 @@
       el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { s.tx = b.dataset.x; draw(); });
       el.querySelectorAll('[data-y]').forEach(b => b.onclick = () => { s.ty = b.dataset.y; draw(); });
       $('rg-e').oninput = e => { s.est = parseFloat(e.target.value.replace(/[−–]/g, '-')); draw(); };
+      let ch = null;
+      $('rg-cnew').onclick = () => { ch = rg.makeQ(TT.level('rg')); $('rg-cq').textContent = ch.q; $('rg-ca').value = ''; $('rg-cr').textContent = ''; $('rg-ct').textContent = 'Teacher: ' + ch.how; };
+      $('rg-cchk').onclick = () => {
+        if (!ch) return; const ok = rg.accept(ch, $('rg-ca').value);
+        $('rg-cr').className = ok ? 'ok' : 'bad'; $('rg-cr').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Check which line to use (y on x, or x on y) and that it passes through (x̄, ȳ).';
+      };
       syncText(); draw();
     }
   };

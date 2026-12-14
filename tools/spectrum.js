@@ -36,6 +36,44 @@
     if (m) return +m[1] * (m[2] != null ? 10 ** +m[2] : 1);
     return /^[+-]?(?:\d+\.?\d*|\.\d+)e[+-]?\d+$/i.test(s) ? +s : NaN;
   };
+  // A tidy wavelength inside band i: mantissa 1–9 times a power of ten, kept clear of the band edges.
+  TT.spTidy = i => {
+    const b = TT.SP_BANDS[i], lo = Math.log10(b.min || 1e-14), hi = Math.log10(b.max === Infinity ? 1e3 : b.max);
+    let lam; do { const e = TT.rint(Math.floor(lo), Math.ceil(hi)); lam = TT.rint(1, 9) * 10 ** e; lam = +lam.toPrecision(1); } while (TT.spRegion(lam) !== b || TT.spRegion(lam * 1.25) !== b || TT.spRegion(lam / 1.25) !== b);
+    return lam;
+  };
+  // ---- Challenge: lv 1 Easy (uses, order, plain numbers), 2 Medium (unchanged), 3 Hard (multi-step / in glass / concepts).
+  // Returns {q, ans, ok, hint, k, p} plus choices (ans = index) or ask (ans = number, 2% tolerance).
+  TT.spMakeQ = lv => {
+    const B = TT.SP_BANDS, S = TT.spSci, c = TT.SP_C, P = TT.pick, R = TT.rint, region = B.map(x => x.short);
+    const num = (k, q, ask, ans, unit, how, p) => ({ k, q, ask, ans, p, ok: `Correct: ${ask} = ${S(ans, 2)} ${unit}. ${how}`, hint: `Not yet. ${how} Write powers of ten like 10^-7.` });
+    if (lv === 1) {
+      const k = P(['use', 'order', 'radio']);
+      if (k === 'use') { const i = R(0, 6), use = B[i].use.split(',')[0]; return { k, q: `Which region of the EM spectrum is used for: ${use.toLowerCase()}?`, choices: region, ans: i, ok: `Correct: ${B[i].name}.`, hint: 'Not yet. Look at the uses listed for each region above.' }; }
+      if (k === 'order') { const [i, j] = TT.shuffle([0, 1, 2, 3, 4, 5, 6]), hiF = Math.max(i, j); return { k, q: `Which has the higher frequency: ${B[i].name.toLowerCase()} or ${B[j].name.toLowerCase()}?`, choices: [B[i].short, B[j].short], ans: hiF === i ? 0 : 1, ok: `Correct: ${B[hiF].name} is further towards gamma, so it has the shorter wavelength and higher frequency.`, hint: 'Not yet. The order is radio, microwaves, infrared, visible, UV, X-rays, gamma: frequency rises along it.' }; }
+      const lam = P([1, 2, 3, 5, 10, 100]);
+      return num(k, `A radio wave has wavelength ${lam} m. Find its frequency in Hz (c = 3.0 × 10⁸ m/s).`, 'f', c / lam, 'Hz', `f = c ÷ λ = 3.0 × 10⁸ ÷ ${lam}.`, { lam });
+    }
+    if (lv === 2) {
+      const i = R(0, 6), b = B[i], k = R(0, 2), lam = TT.spTidy(i);
+      if (k === 2) return { k: 'region', q: `An EM wave has frequency ${S(TT.spFreq(lam), 1)} Hz. Which region is it in?`, choices: region, ans: i, ok: `Correct: λ = c ÷ f = ${S(lam)} m, which is ${b.name}.`, hint: 'Not yet. Find λ = c ÷ f first, then place it on the scale.' };
+      const ask = k ? 'λ' : 'f', given = k ? TT.spFreq(lam) : lam, ans = k ? lam : TT.spFreq(lam);
+      return { k: ask, ask, ans, q: k ? `${b.name} with frequency ${S(given)} Hz. Find its wavelength in m.` : `${b.name} with wavelength ${S(given)} m. Find its frequency in Hz.`, ok: `Correct: ${ask} = ${S(ans)} ${k ? 'm' : 'Hz'}.`, hint: `Not yet. Use ${k ? 'λ = c ÷ f' : 'f = c ÷ λ'} with c = 3.0 × 10⁸ m/s. Write powers of ten like 10^-7.` };
+    }
+    const k = P(['time', 'glass', 'ratio', 'period', 'concept']);
+    if (k === 'time') { const [what, d] = P([['a geostationary satellite 3.6 × 10⁷ m above the ground', 3.6e7], ['the Moon, 3.84 × 10⁸ m away', 3.84e8], ['the Sun, 1.5 × 10¹¹ m away', 1.5e11], ['a GPS satellite 2.0 × 10⁷ m away', 2.0e7]]); return num(k, `A signal is sent to ${what}, which reflects it straight back. How long, in s, after sending is the echo received?`, 't', 2 * d / c, 's', `The signal goes there and back: t = 2d ÷ c = 2 × ${S(d, 2)} ÷ 3.0 × 10⁸.`, { d }); }
+    if (k === 'glass') { const [m, v] = P([['glass', 2.0e8], ['water', 2.25e8]]), f = R(4, 7) * 1e14; return num(k, `Light of frequency ${S(f)} Hz passes from air into ${m}, where it travels at ${S(v, 2)} m/s. Find its wavelength in the ${m}, in m.`, 'λ', v / f, 'm', `The frequency does not change, only the speed: λ = v ÷ f = ${S(v, 2)} ÷ ${S(f)}.`, { f, v }); }
+    if (k === 'ratio') { const a = R(0, 1), b = R(3, 5), la = TT.spTidy(a), lb = TT.spTidy(b), fa = TT.spParse(S(c / la)), fb = TT.spParse(S(c / lb)); return num(k, `${B[a].name} have frequency ${S(fa)} Hz and ${B[b].name.toLowerCase()} have frequency ${S(fb)} Hz. How many times longer is the wavelength of the ${B[a].name.toLowerCase()}?`, 'ratio', fb / fa, '', `λ = c ÷ f, so the ratio of wavelengths is the inverse ratio of frequencies: ${S(fb)} ÷ ${S(fa)}.`, { fa, fb }); }
+    if (k === 'period') { const i = R(1, 5), lam = TT.spTidy(i), T = TT.spParse(S(lam / c, 1)); return { k, p: { T }, q: `An EM wave has a period of ${S(T, 1)} s. Which region is it in?`, choices: region, ans: i, ok: `Correct: f = 1/T = ${S(1 / T)} Hz and λ = c ÷ f = ${S(c * T)} m, which is ${B[i].name}.`, hint: 'Not yet. Find f = 1/T, then λ = c ÷ f, then place it on the scale.' }; }
+    const [q, choices, ans, why] = P([
+      ['Which of these is the same for every EM wave in a vacuum?', ['Speed', 'Frequency', 'Wavelength', 'Energy'], 0, 'All EM waves travel at 3.0 × 10⁸ m/s in a vacuum.'],
+      ['Light passes from air into glass. Which quantity stays the same?', ['Frequency', 'Speed', 'Wavelength', 'Direction'], 0, 'The source sets the frequency; the speed and wavelength both fall in glass.'],
+      ['Which region has the lowest frequency that can still ionise atoms?', ['Ultraviolet', 'Visible', 'Infrared', 'Gamma'], 0, 'Ultraviolet (at high frequencies), X-rays and gamma are ionising; UV has the lowest frequency of the three.'],
+      ['Why are X-rays, not visible light, used to image bones?', ['They pass through soft tissue but are absorbed by bone', 'They travel faster than light', 'They have a longer wavelength', 'They are not ionising'], 0, 'X-rays pass through flesh but bone absorbs more of them, leaving a shadow.']]);
+    const order = TT.shuffle(choices.map((_, j) => j));
+    return { k, q, choices: order.map(j => choices[j]), ans: order.indexOf(ans), ok: 'Correct. ' + why, hint: 'Not yet. Try another option.' };
+  };
+  TT.spCheck = (Q, v) => Q.choices ? +v === Q.ans : Math.abs(TT.spParse(v) / Q.ans - 1) < 0.02;
   // Approximate colour of visible light (380–750 nm) for the animated wave.
   TT.spHue = nm => {
     const h = nm < 440 ? 270 - (nm - 380) / 60 * 30 : nm < 490 ? 240 - (nm - 440) / 50 * 50 : nm < 510 ? 190 - (nm - 490) / 20 * 50 : nm < 580 ? 140 - (nm - 510) / 70 * 85 : nm < 645 ? 55 - (nm - 580) / 65 * 50 : 0;
@@ -69,7 +107,7 @@
             <label for="sp-in" id="sp-inl">Wavelength λ in m (e.g. 5 × 10^-7)</label><input id="sp-in" autocomplete="off" value="5 × 10^-7">
             <ol class="steps" id="sp-w"></ol></div>
           <div class="card"><b>Challenge</b><p id="sp-q">Press New challenge.</p><div id="sp-qa"></div>
-            <div class="row"><button class="pri" id="sp-new">New challenge</button></div><p id="sp-res" aria-live="polite"></p></div>
+            <div class="row"><button class="pri" id="sp-new">New challenge</button>${TT.levelSel('sp')}</div><p id="sp-res" aria-live="polite"></p></div>
           <ul class="facts"><li>All EM waves are transverse, need no medium and travel at 3.0 × 10⁸ m/s in a vacuum.</li><li>Going from radio to gamma: wavelength decreases, frequency and energy increase.</li><li>UV (high frequency), X-rays and gamma rays are ionising.</li></ul>
         </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('sp-s');
@@ -135,21 +173,16 @@
       el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (b.dataset.m === mode) return; mode = b.dataset.m; const v = TT.spParse($('sp-in').value); if (v > 0) $('sp-in').value = TT.spSci(TT.SP_C / v, 2); calc(); });
 
       $('sp-new').onclick = () => {
-        const i = TT.rint(0, 6), b = TT.SP_BANDS[i], k = TT.rint(0, 2);
-        // A tidy wavelength inside the region: mantissa 1–9 times a power of ten.
-        const lo = Math.log10(b.min || 1e-14), hi = Math.log10(b.max === Infinity ? 1e3 : b.max);
-        let lam; do { const e = TT.rint(Math.floor(lo), Math.ceil(hi)); lam = TT.rint(1, 9) * 10 ** e; lam = +lam.toPrecision(1); } while (TT.spRegion(lam) !== b || TT.spRegion(lam * 1.25) !== b || TT.spRegion(lam / 1.25) !== b); // keep clear of band edges
-        $('sp-res').textContent = '';
-        if (k === 2) {
-          $('sp-q').textContent = `An EM wave has frequency ${TT.spSci(TT.spFreq(lam), 1)} Hz. Which region is it in?`;
-          $('sp-qa').innerHTML = `<div class="row">${TT.SP_BANDS.map((x, j) => `<button data-o="${j}">${x.short}</button>`).join('')}</div>`;
-          $('sp-qa').querySelectorAll('[data-o]').forEach(x => x.onclick = () => { const ok = +x.dataset.o === i; $('sp-res').className = ok ? 'ok' : 'bad'; $('sp-res').textContent = ok ? `Correct: λ = c ÷ f = ${TT.spSci(lam)} m, which is ${b.name}.` : 'Not yet. Find λ = c ÷ f first, then place it on the scale.'; });
+        const Q = TT.spMakeQ(TT.level('sp')), res = $('sp-res');
+        const mark = v => { const ok = TT.spCheck(Q, v); res.className = ok ? 'ok' : 'bad'; res.textContent = ok ? Q.ok : Q.hint; };
+        $('sp-q').textContent = Q.q; res.textContent = '';
+        if (Q.choices) {
+          $('sp-qa').innerHTML = `<div class="row">${Q.choices.map((x, j) => `<button data-o="${j}">${TT.esc(x)}</button>`).join('')}</div>`;
+          $('sp-qa').querySelectorAll('[data-o]').forEach(x => x.onclick = () => mark(x.dataset.o));
           return;
         }
-        const ask = k ? 'λ' : 'f', given = k ? TT.spFreq(lam) : lam, ans = k ? lam : TT.spFreq(lam);
-        $('sp-q').textContent = k ? `${b.name} with frequency ${TT.spSci(given)} Hz. Find its wavelength in m.` : `${b.name} with wavelength ${TT.spSci(given)} m. Find its frequency in Hz.`;
-        $('sp-qa').innerHTML = `<label for="sp-a">${ask} = (e.g. 2 × 10^5)</label><input id="sp-a" autocomplete="off"><div class="row"><button id="sp-chk">Check</button></div>`;
-        $('sp-chk').onclick = () => { const v = TT.spParse($('sp-a').value), ok = Math.abs(v / ans - 1) < 0.02; $('sp-res').className = ok ? 'ok' : 'bad'; $('sp-res').textContent = ok ? `Correct: ${ask} = ${TT.spSci(ans)} ${k ? 'm' : 'Hz'}.` : `Not yet. Use ${k ? 'λ = c ÷ f' : 'f = c ÷ λ'} with c = 3.0 × 10⁸ m/s. Write powers of ten like 10^-7.`; };
+        $('sp-qa').innerHTML = `<label for="sp-a">${TT.esc(Q.ask)} = (e.g. 2 × 10^5)</label><input id="sp-a" autocomplete="off"><div class="row"><button id="sp-chk">Check</button></div>`;
+        $('sp-chk').onclick = () => mark($('sp-a').value);
       };
 
       info(); calc(); draw();

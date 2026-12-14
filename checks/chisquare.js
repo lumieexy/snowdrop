@@ -29,4 +29,35 @@ assert.ok(C.test([-1, 3], [1, 1]).error); assert.ok(C.test([1e300, 3], [1, 1]).e
 // ---- Ratio parsing
 assert.deepEqual(C.parse('9:3:3:1'), [9, 3, 3, 1]); assert.deepEqual(C.parse(' 15 : 1 '), [15, 1]);
 assert.equal(C.parse('3'), null); assert.equal(C.parse('3:0'), null); assert.equal(C.parse('a:b'), null); assert.equal(C.parse(''), null);
+
+// ---- Challenge questions (Easy / Medium / Hard) ----
+const seeded = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const bad = /NaN|undefined|Infinity/;
+const myChi = (obs, ratio) => { const N = obs.reduce((a, b) => a + b, 0), R = ratio.reduce((a, b) => a + b, 0); return obs.reduce((a, o, i) => a + (o - N * ratio[i] / R) ** 2 / (N * ratio[i] / R), 0); };
+const CRIT = { 1: 3.841, 2: 5.991, 3: 7.815 };
+const seen = new Set();
+for (const lv of [1, 2, 3]) {
+  const rng = seeded(lv * 101);
+  for (let i = 0; i < 300; i++) {
+    const q = C.makeQ(lv, rng); seen.add(lv + q.kind);
+    for (const v of [q.text, q.show, q.work, String(q.ans)]) assert.ok(typeof v === 'string' && v && !bad.test(v), `${lv} ${q.kind}: ${v}`);
+    assert.ok(C.ok(q, q.show), `shown answer accepted: ${q.text} ${q.show}`);
+    if (q.choices) { assert.ok(q.choices.includes(q.ans)); assert.ok(!C.ok(q, q.choices.find(c => c !== q.ans))); }
+    else { assert.ok(C.ok(q, String(q.ans))); assert.ok(!C.ok(q, String(q.ans + 1))); }
+    // Hard answers worked out again here, independently of the tool.
+    if (q.kind === 'term') assert.ok(+q.text.match(/O = (-?\d+)/)[1] > 0, q.text);
+    if (q.kind === 'dihybrid') { near(q.ans, myChi(q.obs, q.ratio), 1e-9); assert.equal(+q.text.match(/(\d+) offspring/)[1], q.obs.reduce((a, b) => a + b, 0), 'stated total = sum of classes: ' + q.text); }
+    if (q.kind === 'reverse') { const E2 = q.N / 4, O2 = q.ans; near(myChi([q.N - O2, O2], [3, 1]), q.chi, 5e-4); assert.ok(O2 < E2); }
+    if (q.kind === 'which') { const fits = q.choices.filter(x => myChi(q.obs, x.split(':').map(Number)) < CRIT[2]); assert.deepEqual(fits, [q.ans], q.text); }
+    if (q.kind === 'min') { const D = q.ans, N = q.N; assert.ok(myChi([D, N - D], [1, 1]) > CRIT[1] && myChi([D - 1, N - D + 1], [1, 1]) < CRIT[1], q.text); }
+    if (q.kind === 'sig') { const o = q.text.match(/counts are ([\d, ]+)\./)[1].split(', ').map(Number), rt = q.text.match(/a ([\d:]+) ratio/)[1].split(':').map(Number);
+      assert.equal(q.ans.startsWith('Significant'), myChi(o, rt) > CRIT[rt.length - 1]); }
+  }
+}
+['1exp', '1df', '1term', '2chi', '2sig', '3dihybrid', '3reverse', '3which', '3min'].forEach(k => assert.ok(seen.has(k), 'kind made: ' + k));
+// Fixed cases worked by hand: 3:1 with 120 offspring and 24 recessive → χ² = 36/90 + 36/30 = 1.6; 1:1 with 100 offspring needs 60 (χ² = 4 > 3.841; 59 gives 3.24).
+near(myChi([96, 24], [3, 1]), 1.6, 1e-12); assert.ok(C.ok({ ans: 1.6, tol: 0.02 }, '1.60') && !C.ok({ ans: 1.6, tol: 0.02 }, '1.7'));
 console.log('chisquare ok');
+// The stated total in "which ratio fits" must equal the counts given.
+for (let i = 0; i < 2000; i++) { const q = globalThis.TT.chi.makeQ(3); if (q.kind !== 'which') continue; const m = q.text.match(/gives (\d+) offspring/); require('assert').equal(+m[1], q.obs.reduce((a, b) => a + b, 0), q.text); }
+console.log('chisquare totals ok');

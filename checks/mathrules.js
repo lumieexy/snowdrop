@@ -126,4 +126,29 @@ assert.equal(R.mark({ kind: 'surd', ans: { k: 6, r: 2 } }, ['', '2']), null);
 assert.equal(R.mark({ kind: 'num', ans: 14 }, ' 14 '), true);
 assert.equal(R.mark({ kind: 'num', ans: 14 }, 'fourteen'), null);
 assert.equal(R.readNum('7/2').n, 7); assert.equal(R.readNum('3.5').d, 2); assert.equal(R.readNum('1/0'), null);
+// ---- Easy / Hard challenges (Medium is gen, above): accepted keys, wrong answers refused, every Hard kind used.
+for (const lv of [1, 2, 3]) for (const [rule, list] of Object.entries(subs)) for (const sub of list) for (let i = 0; i < (lv === 2 ? 20 : 300 / list.length); i++) {
+  const q = R.makeQ(rule, sub, lv), w = lv + ' ' + rule + '/' + sub + ': ' + JSON.stringify(q);
+  assert.ok(q.q && q.how && !/NaN|undefined|Infinity|\[object/.test(q.q + q.how + JSON.stringify(q.ans)), w);
+  if (q.kind === 'yn') { assert.equal(R.mark(q, q.ans ? 'yes' : 'no'), true, w); assert.equal(R.mark(q, q.ans ? 'no' : 'yes'), false, w); }
+  else if (q.kind === 'surd') { assert.ok(q.ans.k >= 1, w); assert.equal(R.mark(q, [q.ans.k, q.ans.r]), true, w); assert.equal(R.surd(q.ans.r).k, 1, w); assert.notEqual(R.mark(q, [q.ans.k + 1, q.ans.r]), true, w); }
+  else { assert.ok(Number.isInteger(q.ans), w); assert.equal(R.mark(q, String(q.ans).replace('-', '−')), true, w); assert.equal(R.mark(q, String(q.ans + 1)), false, w); if (rule === 'angles' || rule === 'circles') assert.ok(q.ans > 0 && q.ans <= 1800, w); }
+}
+for (const rule of Object.keys(subs)) { const ks = new Set(); for (let i = 0; i < 300; i++) ks.add(R.makeQ(rule, undefined, 3).hk); assert.equal(ks.size, R.hard[rule].length, rule); }
+// Hard, worked by hand.
+const HQ = R.hardQ;
+assert.equal(HQ.fracPow(8, 2, 3).ans, 4); assert.equal(HQ.fracPow(16, 3, 4).ans, 8);
+assert.equal(HQ.negFrac(2, 3).ans, 8);
+assert.equal(HQ.solveX(2, 3).ans, -3); assert.equal(R.mark(HQ.solveX(2, 3), '−3'), true);
+assert.equal(HQ.laws(5, 4, 2, 4, 3).ans, 9);                 // 8 + 4 − 3
+assert.equal(HQ.digit('3', '52', 9).ans, 8);                 // 3 + 5 + 2 = 10, + 8 = 18
+assert.equal(HQ.digit('3', '52', 3).ans, 2);                 // 10 + 2 = 12
+assert.equal(HQ.both(3 * 4 * 77, 3, 4).ans, true); assert.equal(HQ.both(3 * 101, 3, 4).ans, false);
+assert.equal(HQ.mixSigns(-4, -3, -12, 3).ans, 16);           // 12 − (−4)
+assert.equal(HQ.powSigns(2, 3, 3).ans, -17);                 // −8 − 9
+assert.equal(HQ.sides(10).ans, 10); assert.equal(HQ.quadX([1, 2, 3, 4]).ans, 144);
+assert.equal(HQ.isoExt(40).ans, 110);                        // base ∠s 70°, 180 − 70
+assert.equal(HQ.isoCentre(130).ans, 25); assert.equal(HQ.twoTan(86).ans, 94); assert.equal(HQ.centreCyc(50).ans, 130);
+assert.deepEqual(HQ.sSum(5, 2, 2, false).ans, { k: 7, r: 2 }); // √50 + √8
+assert.deepEqual(HQ.sProd(2, 6, 3, 3).ans, { k: 18, r: 2 });   // 6√18
 console.log('mathrules ok');

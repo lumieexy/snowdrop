@@ -31,6 +31,57 @@
     ['III-2', 'f', 0, 170, 235, 'AA or Aa', 'Unaffected, so at least one A. From Aa × Aa she could be AA (1 in 3 chance) or Aa (2 in 3), since we know she is not aa. We cannot tell which.']
   ];
 
+
+  // Challenge questions: makeQ(level 1–3, rng) → { q, ans (a percentage), tol, why }. Medium is the original question.
+  const pk = (a, rng) => a[Math.floor(rng() * a.length)];
+  const pct = x => +(x * 100).toFixed(2);
+  TT.ge = {
+    hard: [
+      // Unaffected child of two carriers: chance it is a carrier is 2/3.
+      rng => {
+        const [k, who, carrier] = pk([['cf', 'healthy', 'a carrier (Ff)'], ['height', 'tall', 'heterozygous (Tt)'], ['seed', 'yellow', 'heterozygous (Yy)']], rng), t = TT.TRAITS[k], [A, a] = t.al;
+        return { q: `${t.name}: ${t.key.split('.')[0]}. Two ${A}${a} parents have offspring. One offspring is ${who}. What is the chance (as a %) that it is ${carrier}? Give 1 decimal place.`, ans: 66.7, tol: 0.05,
+          why: `Punnett square: ${A}${A}, ${A}${a}, ${A}${a}, ${a}${a}. ${who[0].toUpperCase() + who.slice(1)} rules out ${a}${a}, leaving 3 equally likely boxes, 2 of them ${A}${a}: 2/3 = 66.7%.` };
+      },
+      // Two (or three) children: multiply the chances.
+      rng => {
+        const [p1, p2, f, fs] = pk([['Ff', 'Ff', 1 / 4, '1/4'], ['Ff', 'ff', 1 / 2, '1/2']], rng), n = pk([2, 3], rng), ans = pct(f ** n);
+        return { q: `Cystic fibrosis: F = normal (dominant), f = cystic fibrosis (recessive). Parents ${p1} × ${p2} plan to have ${n} children. What is the chance (as a %) that ALL ${n} have cystic fibrosis?`, ans, tol: 0.05,
+          why: `Each child is independent, with a ${fs} chance of ff. Multiply: (${fs})^${n} = ${ans}%.` };
+      },
+      // Sex and a trait together.
+      rng => {
+        const [p2, f, fs] = pk([['Ff', 1 / 4, '1/4'], ['ff', 1 / 2, '1/2']], rng), sex = pk(['boy', 'girl'], rng), ans = pct(f / 2);
+        return { q: `Cystic fibrosis: F = normal (dominant), f = cystic fibrosis (recessive). An Ff mother and an ${p2} father have a baby. What is the chance (as a %) that it is a ${sex} WITH cystic fibrosis?`, ans, tol: 0.05,
+          why: `Chance of ff = ${fs}; chance of a ${sex} = 1/2 (XX × XY). Both must happen: ${fs} × 1/2 = ${ans}%.` };
+      },
+      // Test cross: find the unknown parent from the offspring, then predict a second cross.
+      rng => {
+        const k = pk(['height', 'seed'], rng), t = TT.TRAITS[k], [A, a] = t.al, het = rng() < 0.5, dom = t.pheno(A + A), rec = t.pheno(a + a);
+        const g = het ? A + a : A + A, self = TT.punnett(g, g, t.pheno), ans = (self.phenos[rec] || 0) * 25;
+        return { q: `${t.name}: ${t.key.split('.')[0]}. A ${dom} plant is crossed with a ${rec} plant. ${het ? `About half of the offspring are ${rec}` : `All 60 offspring are ${dom}`}. The same ${dom} parent is now self-pollinated. What percentage of its offspring are expected to be ${rec}?`, ans, tol: 0,
+          why: `${het ? `${rec[0].toUpperCase() + rec.slice(1)} offspring (${a}${a}) got an ${a} from the ${dom} parent` : `No ${rec} offspring, so the ${dom} parent has no ${a} to give`}: it is ${g}. ${g} × ${g} gives ${ans}% ${rec}.` };
+      },
+      // ABO blood groups: codominance and multiple alleles.
+      rng => {
+        const G = ['IAIA', 'IAIO', 'IBIB', 'IBIO', 'IAIB', 'IOIO'], gr = g => g.includes('IA') && g.includes('IB') ? 'AB' : g.includes('IA') ? 'A' : g.includes('IB') ? 'B' : 'O';
+        const m = pk(G, rng), d = pk(G, rng), al = g => [g.slice(0, 2), g.slice(2)], kids = al(m).flatMap(x => al(d).map(y => gr(x + y)));
+        const want = rng() < 0.75 ? pk(kids, rng) : pk(['A', 'B', 'AB', 'O'], rng), n = kids.filter(x => x === want).length, sp = g => g.slice(0, 2) + ' ' + g.slice(2);
+        return { q: `ABO blood groups: alleles IA and IB are codominant, and both are dominant to IO. A mother with genotype ${sp(m)} and a father with genotype ${sp(d)} have a child. What is the chance (as a %) that the child is blood group ${want}?`, ans: n * 25, tol: 0,
+          why: `Gametes ${al(m).join(' or ')} × ${al(d).join(' or ')} give the 4 boxes: ${al(m).flatMap(x => al(d).map(y => `${x} ${y} (${gr(x + y)})`)).join(', ')}. ${n} of 4 are group ${want}: ${n * 25}%.` };
+      }
+    ],
+    makeQ(lv, rng = Math.random, kind) {
+      if (lv === 3) return TT.ge.hard[kind ?? Math.floor(rng() * TT.ge.hard.length)](rng);
+      const k = pk(lv === 1 ? ['height', 'seed'] : ['height', 'seed', 'cf', 'roan'], rng), t = TT.TRAITS[k], [A, a] = t.al, o = [A + A, A + a, a + a];
+      // Easy: one parent is always homozygous, and the hint says how to count.
+      const p1 = lv === 1 ? pk([A + A, a + a], rng) : pk(o, rng), p2 = pk(o, rng), r = TT.punnett(p1, p2, t.pheno), want = pk(Object.keys(r.phenos), rng);
+      return { q: `${t.name}: ${t.key.split('.')[0]}. A ${p1} parent is crossed with a ${p2} parent. What percentage of the offspring are expected to be ${want}?` + (lv === 1 ? ' (Hint: draw a 2 × 2 Punnett square. Each box is 25%.)' : ''),
+        ans: r.phenos[want] * 25, tol: 0, why: '' };
+    },
+    ok: (Q, v) => Math.abs(parseFloat(v) - Q.ans) <= Q.tol + 1e-9
+  };
+
   TT.tools.genetics = {
     name: 'Genetics lab', subject: 'Biology', level: 'Sec 3–4', blurb: 'Build Punnett squares, see genotype and phenotype ratios, breed thousands of offspring, and read a family pedigree.',
     mount(el) {
@@ -69,7 +120,7 @@
           <p class="note">How to read a pedigree: (1) If two unaffected parents have an affected child, the allele is recessive and both parents are carriers. (2) Every affected person (recessive) is aa. (3) An unaffected person with an aa parent or an aa child must be Aa.</p></div>
       </div>
       <div class="card"><b>Challenge</b><p id="ge-q"></p>
-        <div class="row"><input id="ge-a" aria-label="Your answer" inputmode="decimal" style="width:8em"><span>%</span><button class="pri" id="ge-chk">Check</button><button id="ge-new">New challenge</button></div>
+        <div class="row"><input id="ge-a" aria-label="Your answer" inputmode="decimal" style="width:8em"><span>%</span><button class="pri" id="ge-chk">Check</button><button id="ge-new">New challenge</button>${TT.levelSel('ge')}</div>
         <p id="ge-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id);
       const T = () => TT.TRAITS[s.t], options = () => { const [A, a] = T().al; return [A + A, TT.geno(A, a), a + a]; };
@@ -108,16 +159,10 @@
       const tabs = () => { $('ge-cross').hidden = s.tab !== 'cross'; $('ge-ped').hidden = s.tab !== 'ped'; el.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === s.tab)); };
       el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { s.tab = b.dataset.tab; tabs(); });
 
-      let ans;
-      const newQ = () => {
-        const k = TT.pick(['height', 'seed', 'cf', 'roan']), t = TT.TRAITS[k], [A, a] = t.al, o = [A + A, A + a, a + a];
-        const p1 = TT.pick(o), p2 = TT.pick(o), r = TT.punnett(p1, p2, t.pheno), want = TT.pick(Object.keys(r.phenos));
-        ans = r.phenos[want] * 25;
-        $('ge-q').textContent = `${t.name}: ${t.key.split('.')[0]}. A ${p1} parent is crossed with a ${p2} parent. What percentage of the offspring are expected to be ${want}?`;
-        $('ge-a').value = ''; $('ge-r').textContent = '';
-      };
-      $('ge-new').onclick = newQ;
-      $('ge-chk').onclick = () => { const ok = parseFloat($('ge-a').value) === ans; $('ge-r').textContent = ok ? 'Correct, well done!' : `Not yet: ${ans}%. Draw the Punnett square: each of the 4 boxes is 25%.`; $('ge-r').className = ok ? 'ok' : 'bad'; };
+      let Q;
+      const newQ = () => { Q = TT.ge.makeQ(TT.level('ge')); $('ge-q').textContent = Q.q; $('ge-a').value = ''; $('ge-r').textContent = ''; };
+      $('ge-new').onclick = newQ; $('ge-lvl').onchange = newQ;
+      $('ge-chk').onclick = () => { const ok = TT.ge.ok(Q, $('ge-a').value); $('ge-r').textContent = ok ? 'Correct, well done!' + (Q.why ? ' ' + Q.why : '') : `Not yet: ${Q.ans}%. ` + (Q.why || 'Draw the Punnett square: each of the 4 boxes is 25%.'); $('ge-r').className = ok ? 'ok' : 'bad'; };
       cross(); ped(); tabs(); newQ();
     }
   };

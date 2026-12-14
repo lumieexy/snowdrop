@@ -33,8 +33,54 @@
       return { a: u(m[1]), d: (m[2] === '-' ? -1 : 1) * u(m[3]), den };
     }
   };
+  const spanOf0 = den => den === 1 ? 30 : isDec(den) ? 20 : 3 * den;
+  // A challenge on a line of 1/den units at lv 1 Easy, 2 Medium (today's), 3 Hard: {s, d, end, lo, t, show?}. Answer = end.
+  TT.nl.makeQ = (den, lv = 2) => {
+    const G = isDec(den) ? 10 : den, sp = spanOf0(den), f = k => TT.nl.fmt(k, den), r = TT.rint;
+    let q;
+    if (lv === 3) { const i = r(0, TT.nl.hard.length - 1); q = { ...TT.nl.hard[i](den), kind: i }; }
+    else if (lv === 1) {
+      const up = Math.random() < .5, s = up ? r(0, den === 1 ? 10 : G) : r(den === 1 ? 5 : Math.ceil(G / 2), den === 1 ? 15 : 2 * G), d = (up ? 1 : -1) * r(1, Math.min(up ? (den === 1 ? 8 : G) : s, den === 1 ? 8 : G));
+      q = { s, d, end: s + d, t: `Start at ${f(s)}. ${d > 0 ? 'Add' : 'Take away'} ${f(Math.abs(d))}. Where do you land?` };
+    } else {
+      const d = TT.pick([-1, 1]) * TT.rint(Math.max(2, Math.round(G / 3)), Math.min(sp - 6, den === 1 ? 15 : 2 * G));
+      // Whole numbers sometimes cross zero so negatives get practice.
+      let s = den === 1 ? TT.rint(-5, 15) : TT.rint(0, 3 * G);
+      if (den !== 1 && s + d < 0) s -= d;
+      q = { s, d, end: s + d, t: `Start at ${f(s)}. ${d > 0 ? 'Add' : 'Take away'} ${f(Math.abs(d))}. Where do you land?` };
+    }
+    const pts = q.pts || [q.s, q.end], a = Math.min(...pts), b = Math.max(...pts);
+    q.lo = a - TT.rint(1, Math.max(1, sp - (b - a) - 2));
+    q.key = q.end;
+    return q;
+  };
+  // Hard kinds from explicit units.
+  TT.nl.hardQ = {
+    two: (den, s, a, b) => { const f = k => TT.nl.fmt(k, den); return { s, d: a - b, end: s + a - b, pts: [s, s + a, s + a - b], t: `Start at ${f(s)}. Add ${f(a)}, then take away ${f(b)}. Where do you land?`, show: `${f(s)} + ${f(a)} − ${f(b)} = ?`, why: `${f(s)} + ${f(a)} = ${f(s + a)}, then ${f(s + a)} − ${f(b)} = ${f(s + a - b)}.` }; },
+    half: (den, A, B) => { const f = k => TT.nl.fmt(k, den); return { s: A, d: (B - A) / 2, end: (A + B) / 2, pts: [A, B], t: `What number is exactly halfway between ${f(A)} and ${f(B)}? Drag the blue dot there.`, show: `Halfway between ${f(A)} and ${f(B)} = ?`, why: `The gap is ${f(B - A)}; half of it is ${f((B - A) / 2)}, so ${f(A)} + ${f((B - A) / 2)} = ${f((A + B) / 2)}.` }; },
+    word: (den, s, d) => {
+      const f = k => TT.nl.fmt(k, den);
+      if (den === 1) return { s, d: -d, end: s - d, t: `At 6 pm the temperature was ${s} °C. By midnight it had fallen by ${d} °C. Drag the blue dot to the temperature at midnight.`, show: `${f(s)} − ${f(d)} = ?`, why: `${s} − ${d} = ${f(s - d)} °C.` };
+      return { s, d: -d, end: s - d, t: `A jug holds ${f(s)} litres of water. ${f(d)} ${d <= den ? 'litre is' : 'litres are'} poured out. Drag the blue dot to how much is left.`, show: `${f(s)} − ${f(d)} = ?`, why: `${f(s)} − ${f(d)} = ${f(s - d)} litres.` };
+    }
+  };
+  TT.nl.hard = [
+    den => {
+      const G = isDec(den) ? 10 : den, sp = spanOf0(den), r = TT.rint, lo = den === 1 ? 5 : Math.max(1, Math.ceil(G / 2)), hi = den === 1 ? 15 : Math.max(lo + 1, Math.min(2 * G, sp - 4));
+      for (let n = 0; ; n++) {
+        const s = den === 1 ? r(-5, 15) : r(1, 2 * G), a = r(lo, hi), b = r(lo, hi), p = [s, s + a, s + a - b];
+        if ((Math.max(...p) - Math.min(...p) <= sp - 2 && b !== a && (den === 1 || s + a - b >= 0)) || n > 500) return TT.nl.hardQ.two(den, s, a, b === a ? a + 1 : b);
+      }
+    },
+    den => { const G = isDec(den) ? 10 : den, sp = spanOf0(den), r = TT.rint, gap = 2 * r(2, Math.floor((sp - 6) / 2)), A = den === 1 ? r(-8, 20) : r(0, 2 * G) + (den > 1 && !isDec(den) ? 0 : 0); return TT.nl.hardQ.half(den, A, A + gap); },
+    den => { const G = isDec(den) ? 10 : den, sp = spanOf0(den), r = TT.rint; if (den === 1) { const s = r(2, 9); return TT.nl.hardQ.word(1, s, r(s + 2, Math.min(sp - 6, s + 12))); } const s = r(G + 1, 2 * G + G - 1), d = r(Math.ceil(G / 2) + 1, Math.min(s - 1, sp - 6)); return TT.nl.hardQ.word(den, s, d); }
+  ];
+  TT.nl.checkQ = (q, e, den) => {
+    const f = k => TT.nl.fmt(k, den), ok = e === q.end;
+    return { ok, msg: ok ? `Correct! ${q.show ? q.show.replace('?', f(q.end)) : `${f(q.s)} ${q.d > 0 ? '+' : '−'} ${f(Math.abs(q.d))} = ${f(e)}`}.` + (q.why ? ' ' + q.why : '') : `Not yet. You are on ${f(e)}. Count the small steps: each one is ${den === 1 ? '1' : isDec(den) ? f(1) : '1/' + den}.` };
+  };
   const MODES = [[1, 'Whole numbers'], [10, 'Tenths'], [100, 'Hundredths'], [2, 'Halves'], [4, 'Quarters'], [3, 'Thirds'], [5, 'Fifths'], [8, 'Eighths']];
-  const spanOf = den => den === 1 ? 30 : isDec(den) ? 20 : 3 * den;
+  const spanOf = spanOf0;
 
   TT.tools.numberline = {
     name: 'Number line', subject: 'Maths', level: 'P1–P6', blurb: 'Drag jumps to add and subtract with whole numbers, negatives, decimals and fractions.',
@@ -65,7 +111,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="nl-q">Press New challenge, drag the blue dot to where you land, then Check.</p>
-            <div class="row"><button class="pri" id="nl-new">New challenge</button><button id="nl-chk">Check</button></div>
+            <div class="row"><button class="pri" id="nl-new">New challenge</button>${TT.levelSel('nl')}<button id="nl-chk">Check</button></div>
             <p id="nl-r" aria-live="polite"></p>
           </div>
         </div>
@@ -96,7 +142,7 @@
         svg.innerHTML = h;
         el.querySelectorAll('#nl-m button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === den));
         const d = e - s;
-        $('nl-d').textContent = target ? `${f(s)} ${target.d < 0 ? '−' : '+'} ${f(Math.abs(target.d))} = ?` : `${f(s)} ${d < 0 ? '−' : '+'} ${f(Math.abs(d))} = ${f(e)}`;
+        $('nl-d').textContent = target ? target.show || `${f(s)} ${target.d < 0 ? '−' : '+'} ${f(Math.abs(target.d))} = ?` : `${f(s)} ${d < 0 ? '−' : '+'} ${f(Math.abs(d))} = ${f(e)}`;
         $('nl-w').textContent = target ? 'Drag the blue dot to where you land.' : d === 0 ? `Start at ${f(s)}. Drag the blue dot to make a jump.` :
           `Start at ${f(s)}, jump ${f(Math.abs(d))} to the ${d > 0 ? 'right' : 'left'}, land on ${f(e)}.`;
         $('nl-x').textContent = jumps && jumps.length > 1 ? `Break the jump into friendly pieces: ${jumps.map(j => (j > 0 ? '+' : '−') + f(Math.abs(j))).join(', then ')}. ${isDec(den) && den > 1 ? 'Jump to the next ' + (den === 10 ? 'whole number' : 'tenth') + ' first.' : den === 1 ? 'Jump to the next ten first, then the tens, then the ones.' : 'Jump to the next whole first.'}`
@@ -144,22 +190,15 @@
       };
       $('nl-new').onclick = () => {
         wide = 0;
-        const G = isDec(den) ? 10 : den, sp = span();
-        const d = TT.pick([-1, 1]) * TT.rint(Math.max(2, Math.round(G / 3)), Math.min(sp - 6, den === 1 ? 15 : 2 * G));
-        // Whole numbers sometimes cross zero so negatives get practice.
-        s = den === 1 ? TT.rint(-5, 15) : TT.rint(0, 3 * G);
-        if (den !== 1 && s + d < 0) s -= d;
-        target = { d, end: s + d }; e = s; jumps = null;
-        lo = Math.min(s, s + d) - TT.rint(1, Math.max(1, sp - Math.abs(d) - 2));
-        $('nl-q').textContent = `Start at ${f(s)}. ${d > 0 ? 'Add' : 'Take away'} ${f(Math.abs(d))}. Where do you land?`;
+        target = TT.nl.makeQ(den, TT.level('nl')); s = target.s; e = s; jumps = null; lo = target.lo;
+        $('nl-q').textContent = target.t;
         $('nl-r').textContent = ''; draw();
       };
       $('nl-chk').onclick = () => {
         if (!target) return;
-        const ok = e === target.end;
-        $('nl-r').textContent = ok ? `Correct! ${f(s)} ${target.d > 0 ? '+' : '−'} ${f(Math.abs(target.d))} = ${f(e)}.` : `Not yet. You are on ${f(e)}. Count the small steps: each one is ${den === 1 ? '1' : isDec(den) ? f(1) : '1/' + den}.`;
-        $('nl-r').className = ok ? 'ok' : 'bad';
-        if (ok) { target = null; draw(); }
+        const res = TT.nl.checkQ(target, e, den);
+        $('nl-r').textContent = res.msg; $('nl-r').className = res.ok ? 'ok' : 'bad';
+        if (res.ok) { target = null; draw(); }
       };
       draw();
     }

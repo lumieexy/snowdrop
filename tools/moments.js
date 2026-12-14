@@ -21,6 +21,43 @@
     return F >= 0 ? F : null;
   };
 
+  // Beam challenge at level 1 Easy, 2 Medium, 3 Hard: {q, a, tol, unit, ws (masses to draw), work}. Masses 0.5/1/2 kg on 10 cm marks.
+  TT.mmQ = lv => {
+    const M = [0.5, 1, 2], G = TT.MM_G;
+    if (lv === 1) {
+      if (TT.rint(0, 1)) { const m = TT.pick(M), d = TT.rint(1, 5) / 10, a = r9(m * G * d);
+        return { q: `A ${m} kg mass hangs ${d * 100} cm from the pivot. Its weight is ${m * G} N. What is its moment about the pivot? (moment = force × distance, in N m)`, a, tol: 1e-6, unit: 'N m', ws: [{ m, d: -d }], work: `${m * G} N × ${d} m = ${a} N m.` }; }
+      let m1, m2, d1, d2;
+      do { m1 = TT.pick(M); m2 = TT.pick([m1, m1 / 2, m1 * 2].filter(x => M.includes(x))); d1 = TT.rint(1, 4) / 10; d2 = r9(m1 * d1 / m2); } while (d2 > 0.5);
+      return { q: `A ${m1} kg mass hangs ${d1 * 100} cm left of the pivot. How far right of the pivot must a ${m2} kg mass hang to balance it? Hint: ${m1 === m2 ? 'the masses are equal' : m2 < m1 ? 'half the mass needs twice the distance' : 'double the mass needs half the distance'}.`, a: r9(d2 * 100), tol: 1e-6, unit: 'cm', ws: [{ m: m1, d: -d1 }], work: `${m1 * G} × ${d1 * 100} = ${m2 * G} × d, so d = ${r9(d2 * 100)} cm.` };
+    }
+    if (lv === 3) {
+      const k = TT.rint(0, 2);
+      if (k === 0) { // two masses already on the beam; where does a third go?
+        let ws, m, d;
+        do { ws = [{ m: TT.pick(M), d: -TT.rint(1, 5) / 10 }, { m: TT.pick(M), d: TT.rint(1, 5) / 10 }]; m = TT.pick(M); d = TT.mmBalanceDist(ws, m); } while (!d);
+        const mo = TT.mmMoments(ws), a = r9(Math.abs(d) * 100);
+        return { q: `A ${ws[0].m} kg mass hangs ${-ws[0].d * 100} cm left of the pivot and a ${ws[1].m} kg mass hangs ${ws[1].d * 100} cm right of it. How far from the pivot must a ${m} kg mass hang to balance the beam? Give your answer in cm to 1 d.p.`, a, tol: 0.051, unit: 'cm', ws,
+          work: `Anticlockwise ${mo.acw} N m, clockwise ${mo.cw} N m, so ${r9(Math.abs(mo.net))} N m is missing on the ${mo.net > 0 ? 'left' : 'right'}. d = ${r9(Math.abs(mo.net))} ÷ ${m * G} = ${+(Math.abs(d)).toFixed(4)} m = ${a.toFixed(1)} cm, on the ${mo.net > 0 ? 'left' : 'right'}.` };
+      }
+      // two masses on the left; one unknown mass on the right at a given mark
+      let ws, d, m;
+      do { ws = [{ m: TT.pick(M), d: -TT.rint(1, 5) / 10 }, { m: TT.pick(M), d: -TT.rint(1, 5) / 10 }]; d = TT.rint(2, 5) / 10; m = r9(TT.mmMoments(ws).acw / (G * d)); } while (ws[0].d === ws[1].d);
+      const acw = TT.mmMoments(ws).acw;
+      if (k === 1) return { q: `A ${ws[0].m} kg mass hangs ${-ws[0].d * 100} cm and a ${ws[1].m} kg mass hangs ${-ws[1].d * 100} cm left of the pivot. What mass, hung ${d * 100} cm right of the pivot, balances the beam? Give your answer in kg to 2 d.p.`, a: m, tol: 0.0051, unit: 'kg', ws,
+        work: `Anticlockwise = ${ws[0].m * G} × ${-ws[0].d} + ${ws[1].m * G} × ${-ws[1].d} = ${acw} N m. W = ${acw} ÷ ${d} = ${r9(acw / d)} N, so m = ${+m.toFixed(3)} kg.` };
+      const R = r9((ws[0].m + ws[1].m + m) * G);
+      return { q: `A ${ws[0].m} kg mass hangs ${-ws[0].d * 100} cm and a ${ws[1].m} kg mass hangs ${-ws[1].d * 100} cm left of the pivot. A third mass hung ${d * 100} cm right of the pivot balances the beam. Ignoring the beam's own weight, what is the upward force of the pivot on the beam (g = 10 N/kg)? Give your answer in N to 1 d.p.`, a: R, tol: 0.051, unit: 'N', ws,
+        work: `First the third mass: ${acw} N m ÷ ${d} m = ${r9(acw / d)} N. Balanced, so the pivot holds up every weight: ${ws[0].m * G} + ${ws[1].m * G} + ${r9(acw / d)} = ${+R.toFixed(2)} N.` };
+    }
+    let m1, d1, m2, d2;
+    do { m1 = TT.pick(M); d1 = TT.rint(1, 5) / 10; m2 = TT.pick(M); d2 = r9(m1 * d1 / m2); } while (d2 > 0.5 || Math.abs(d2 * 10 - Math.round(d2 * 10)) > 1e-9 || m1 === m2);
+    const ws = [{ m: m1, d: -d1 }];
+    if (TT.rint(0, 1)) return { q: `A ${m1} kg mass hangs ${d1 * 100} cm left of the pivot. How far right of the pivot must a ${m2} kg mass hang to balance it? (g = 10 N/kg)`, a: d2 * 100, tol: 1e-6, unit: 'cm', ws, work: `${r9(d2 * 100)} cm.` };
+    return { q: `A ${m1} kg mass hangs ${d1 * 100} cm left of the pivot. What downward force ${d2 * 100} cm right of the pivot balances it? (g = 10 N/kg)`, a: m2 * 10, tol: 1e-6, unit: 'N', ws, work: `${m2 * 10} N.` };
+  };
+  TT.mmQ.check = (q, s) => Math.abs(parseFloat(s) - q.a) < q.tol;
+
   const COL = { 0.5: ['#3fb27f', '#0b7a4b'], 1: ['#6d86f0', '#3653d4'], 2: ['#8f6fe6', '#5f3dc4'] };
   const cm = d => Math.round(Math.abs(d) * 100), side = d => d < 0 ? 'left' : 'right', n2 = x => +(+x).toFixed(2);
 
@@ -55,7 +92,7 @@
             <div class="seg" role="group" aria-label="Mass to add">${[0.5, 1, 2].map(m => `<button data-bm="${m}">${m} kg</button>`).join('')}</div>
             <p id="mm-bal" aria-live="polite"></p><div class="row"><button class="pri" id="mm-place">Hang it there</button></div></div>
           <div class="card"><b>Challenge</b><p id="mm-q">Press New challenge.</p><label for="mm-a" id="mm-al">Answer</label><input id="mm-a" inputmode="decimal" autocomplete="off">
-            <div class="row"><button class="pri" id="mm-new">New challenge</button><button id="mm-chk">Check</button></div><p id="mm-r" aria-live="polite"></p></div>
+            <div class="row"><button class="pri" id="mm-new">New challenge</button>${TT.levelSel('mm')}<button id="mm-chk">Check</button></div><p id="mm-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id), svg = $('mm-s');
@@ -180,20 +217,17 @@
       el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { quiz = false; ws = PRE[+b.dataset.p].map(w => ({ ...w })); update(); });
       el.querySelectorAll('[data-bm]').forEach(b => b.onclick = () => { bm = +b.dataset.bm; update(); });
 
-      let ans = null, unit = '';
+      let ch = null;
       $('mm-new').onclick = () => {
-        let m1, d1, m2, d2;
-        do { m1 = TT.pick([0.5, 1, 2]); d1 = TT.rint(1, 5) / 10; m2 = TT.pick([0.5, 1, 2]); d2 = r9(m1 * d1 / m2); } while (d2 > 0.5 || Math.abs(d2 * 10 - Math.round(d2 * 10)) > 1e-9 || m1 === m2);
-        if (TT.rint(0, 1)) { ans = d2 * 100; unit = 'cm'; $('mm-q').textContent = `A ${m1} kg mass hangs ${d1 * 100} cm left of the pivot. How far right of the pivot must a ${m2} kg mass hang to balance it? (g = 10 N/kg)`; }
-        else { ans = m2 * 10; unit = 'N'; $('mm-q').textContent = `A ${m1} kg mass hangs ${d1 * 100} cm left of the pivot. What downward force ${d2 * 100} cm right of the pivot balances it? (g = 10 N/kg)`; }
-        $('mm-al').textContent = `Answer (${unit})`; $('mm-a').value = ''; $('mm-r').textContent = '';
-        quiz = true; ws = [{ m: m1, d: -d1 }]; update();
+        ch = TT.mmQ(TT.level('mm')); $('mm-q').textContent = ch.q;
+        $('mm-al').textContent = `Answer (${ch.unit})`; $('mm-a').value = ''; $('mm-r').textContent = '';
+        quiz = true; ws = ch.ws.map(w => ({ ...w })); update();
       };
       $('mm-chk').onclick = () => {
-        if (ans == null) return;
-        const ok = Math.abs(parseFloat($('mm-a').value) - ans) < 1e-6;
+        if (ch == null) return;
+        const ok = TT.mmQ.check(ch, $('mm-a').value);
         $('mm-r').className = ok ? 'ok' : 'bad'; if (ok) { quiz = false; update(); }
-        $('mm-r').textContent = ok ? `Correct: ${ans} ${unit}. Clockwise moment = anticlockwise moment.` : 'Not yet. Set Σ clockwise = Σ anticlockwise, then divide the moment by the force (or the distance).';
+        $('mm-r').textContent = ok ? `Correct: ${ch.work} Clockwise moment = anticlockwise moment.` : 'Not yet. Set Σ clockwise = Σ anticlockwise, then divide the moment by the force (or the distance).';
       };
       update();
     }

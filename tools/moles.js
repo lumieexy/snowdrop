@@ -41,6 +41,53 @@
     return { ...b, k: r(k), limiting: lim, moles: b.coef.map(c => r(c * k)), excess: idx.filter(i => i !== lim && i < b.nL).map(i => ({ i, left: r(known[i] - b.coef[i] * k) })) };
   };
   TT.moPercent = (part, whole) => r(part / whole * 100);
+  // The challenge checker: within 1% of the answer (3 s.f. answers pass).
+  TT.moOk = (ans, v) => { v = parseFloat(v); return isFinite(v) && Math.abs(v - ans) <= Math.abs(ans) * 0.01; };
+  // One challenge {q, a, work?} at level 1 Easy, 2 Medium (the original one-step question), 3 Hard (multi-step, exam style).
+  TT.moQ = lv => {
+    const Mr = f => TT.moMr(f).Mr, s3 = x => +x.toPrecision(3), f3 = TT.mo3;
+    if (lv === 1) {
+      const s = TT.pick(['H2O', 'CO2', 'O2', 'NaCl', 'MgO', 'CH4', 'N2', 'HCl']), M = Mr(s), n = TT.pick([1, 2, 0.5]), k = TT.rint(0, 3);
+      const [q, a] = [[`How many moles are in ${r(n * M)} g of ${s}?`, n], [`What is the mass of ${n} mol of ${s} in g?`, n * M], [`What is the Mr of ${s}?`, M],
+        [`What volume (dm³) does ${n} mol of a gas take up at r.t.p.?`, n * 24]][k];
+      return { q, a: r(a) };
+    }
+    if (lv === 2) {
+      const s = TT.pick(['H2O', 'CO2', 'NaCl', 'CaCO3', 'MgO', 'NaOH', 'H2SO4', 'O2', 'NH3', 'CuSO4']), M = Mr(s), n = TT.pick([0.1, 0.2, 0.25, 0.5, 2]), k = TT.rint(0, 3);
+      const [q, a] = [[`How many moles are in ${r(n * M)} g of ${s}?`, n], [`What is the mass of ${n} mol of ${s} in g?`, n * M], [`What is the Mr of ${s}?`, M],
+        [`What volume (dm³) does ${n} mol of a gas take up at r.t.p.?`, n * 24]][k];
+      return { q, a: r(a) };
+    }
+    const k = TT.pick(['react', 'titre', 'yield', 'limit', 'water', 'ar']);
+    // [equation, reactant, product, mol product per mol reactant, product is a gas]
+    const RX = [['CaCO3 → CaO + CO2', 'CaCO3', 'CaO', 1], ['2Mg + O2 → 2MgO', 'Mg', 'MgO', 1], ['CuO + H2SO4 → CuSO4 + H2O', 'CuO', 'CuSO4', 1], ['2NaHCO3 → Na2CO3 + H2O + CO2', 'NaHCO3', 'Na2CO3', 0.5],
+      ['Zn + 2HCl → ZnCl2 + H2', 'Zn', 'H2', 1, 1], ['2H2O2 → 2H2O + O2', 'H2O2', 'O2', 0.5, 1], ['Mg + 2HCl → MgCl2 + H2', 'Mg', 'H2', 1, 1], ['CaCO3 → CaO + CO2', 'CaCO3', 'CO2', 1, 1]];
+    if (k === 'react' || k === 'yield') {
+      const [eq, x, y, ratio, gas] = TT.pick(k === 'yield' ? RX.filter(e => !e[4]) : RX), mx = s3(TT.pick([0.05, 0.08, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4]) * Mr(x)), ny = mx / Mr(x) * ratio;
+      if (k === 'react') return gas
+        ? { q: `${eq}. What volume of ${y} (dm³, r.t.p.) is made from ${mx} g of ${x}?`, a: ny * 24, work: `n(${x}) = ${mx} ÷ ${Mr(x)} = ${f3(mx / Mr(x))} mol; n(${y}) = ${f3(ny)} mol; volume = ${f3(ny)} × 24 = ${f3(ny * 24)} dm³.` }
+        : { q: `${eq}. What mass of ${y} (g) is made from ${mx} g of ${x}?`, a: ny * Mr(y), work: `n(${x}) = ${mx} ÷ ${Mr(x)} = ${f3(mx / Mr(x))} mol; n(${y}) = ${f3(ny)} mol; mass = ${f3(ny)} × ${Mr(y)} = ${f3(ny * Mr(y))} g.` };
+      const th = ny * Mr(y), got = s3(th * TT.rint(55, 95) / 100);
+      return { q: `${eq}. ${mx} g of ${x} gave ${got} g of ${y}. What is the percentage yield (%)?`, a: got / th * 100, work: `Theoretical mass of ${y} = ${f3(mx / Mr(x))} × ${ratio === 1 ? '' : ratio + ' × '}${Mr(y)} = ${f3(th)} g; yield = ${got} ÷ ${f3(th)} × 100 = ${f3(got / th * 100)}%.` };
+    }
+    if (k === 'titre') {
+      const [acid, p] = TT.pick([['HCl', 1], ['H2SO4', 2], ['HNO3', 1]]), base = TT.pick(['NaOH', 'KOH']), ca = TT.pick([0.1, 0.05, 0.2]), va = TT.rint(150, 300) / 10, nb = ca * va / 1000 * p;
+      return { q: `25.0 cm³ of ${base} solution is exactly neutralised by ${va.toFixed(1)} cm³ of ${ca} mol/dm³ ${acid}. What is the concentration of the ${base} (mol/dm³)?`, a: nb / 0.025,
+        work: `n(${acid}) = ${ca} × ${va.toFixed(1)}/1000 = ${f3(ca * va / 1000)} mol; ${p === 2 ? `the acid is dibasic, so n(${base}) = 2 × that = ` : `1 : 1, so n(${base}) = `}${f3(nb)} mol; concentration = ${f3(nb)} ÷ 0.0250 = ${f3(nb / 0.025)} mol/dm³.` };
+    }
+    if (k === 'limit') {
+      const nMg = TT.pick([0.1, 0.15, 0.2, 0.25]); let nH; do nH = TT.pick([0.1, 0.2, 0.3, 0.4, 0.5, 0.6]); while (nH === 2 * nMg);
+      const h2 = Math.min(nMg, nH / 2), lim = nMg < nH / 2 ? 'Mg' : 'HCl';
+      return { q: `Mg + 2HCl → MgCl2 + H2. ${r(nMg * 24)} g of magnesium is added to ${r(nH / 2 * 1000)} cm³ of 2.00 mol/dm³ hydrochloric acid. What volume of hydrogen (dm³, r.t.p.) is made?`, a: h2 * 24,
+        work: `n(Mg) = ${r(nMg * 24)} ÷ 24 = ${nMg} mol; n(HCl) = 2.00 × ${r(nH / 2)} = ${r(nH)} mol, which reacts with ${r(nH / 2)} mol Mg; so ${lim} is limiting, n(H2) = ${r(h2)} mol, volume = ${f3(h2 * 24)} dm³.` };
+    }
+    if (k === 'water') {
+      const [f, n] = TT.pick([['CuSO4.5H2O', 5], ['MgSO4.7H2O', 7], ['Na2CO3.10H2O', 10], ['FeSO4.7H2O', 7], ['CaCl2.2H2O', 2]]), M = Mr(f);
+      return { q: `What is the percentage by mass of water in ${f.replace('.', '·')} (%)?`, a: n * 18 / M * 100, work: `Mr = ${M}; water = ${n} × 18 = ${n * 18}; ${n * 18} ÷ ${M} × 100 = ${f3(n * 18 / M * 100)}%.` };
+    }
+    const [e, n] = [TT.pick(['Na', 'Mg', 'Al', 'Ca', 'Fe', 'Cu', 'Zn', 'K']), TT.pick([0.15, 0.25, 0.4, 0.75, 1.5])], m = s3(n * TT.moAR[e]);
+    return { q: `${n} mol of a metal X has a mass of ${m} g. What is the relative atomic mass of X?`, a: m / n, work: `Ar = mass ÷ moles = ${m} ÷ ${n} = ${f3(m / n)} (so X is ${e}).` };
+  };
 
   TT.tools.moles = {
     name: 'Mole calculator', subject: 'Chemistry', level: 'Sec 3–4', blurb: 'Mr, moles, gas volumes, concentration, reacting masses, limiting reagent and yield, with the working shown.',
@@ -59,7 +106,7 @@
           <ol class="steps mo-out" id="mo-steps"></ol>
           <div class="card"><b>Challenge</b><p id="mo-q">Press New question.</p>
             <label for="mo-a">Your answer (3 s.f.)</label><input id="mo-a" inputmode="decimal">
-            <div class="row"><button class="pri" id="mo-new">New question</button><button id="mo-chk">Check</button></div><p id="mo-r" aria-live="polite"></p></div>
+            <div class="row"><button class="pri" id="mo-new">New question</button>${TT.levelSel('mo')}<button id="mo-chk">Check</button></div><p id="mo-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id), f3 = TT.mo3, num = id => parseFloat($(id).value);
@@ -128,18 +175,15 @@
         calc();
       };
       el.querySelectorAll('.seg button').forEach(b => b.onclick = () => setTab(b.dataset.t));
-      // Challenge: one-step conversions with clean numbers.
-      let ans = null;
+      // Challenge: TT.moQ makes it; Medium is the original one-step conversion.
+      let cq = null;
       $('mo-new').onclick = () => {
-        const s = TT.pick(['H2O', 'CO2', 'NaCl', 'CaCO3', 'MgO', 'NaOH', 'H2SO4', 'O2', 'NH3', 'CuSO4']), Mr = TT.moMr(s).Mr, n = TT.pick([0.1, 0.2, 0.25, 0.5, 2]), k = TT.rint(0, 3);
-        const [q, a] = [[`How many moles are in ${r(n * Mr)} g of ${s}?`, n], [`What is the mass of ${n} mol of ${s} in g?`, n * Mr], [`What is the Mr of ${s}?`, Mr],
-          [`What volume (dm³) does ${n} mol of a gas take up at r.t.p.?`, n * 24]][k];
-        ans = r(a); $('mo-q').textContent = q; $('mo-a').value = ''; $('mo-r').textContent = '';
+        cq = TT.moQ(TT.level('mo')); $('mo-q').textContent = cq.q; $('mo-a').value = ''; $('mo-r').textContent = '';
       };
       $('mo-chk').onclick = () => {
-        if (ans == null) return;
-        const v = parseFloat($('mo-a').value), ok = Math.abs(v - ans) <= Math.abs(ans) * 0.01;
-        $('mo-r').textContent = ok ? 'Correct!' : `Not quite: the answer is ${f3(ans)}. Use the steps on the Moles tab to see why.`;
+        if (!cq) return;
+        const ok = TT.moOk(cq.a, $('mo-a').value);
+        $('mo-r').textContent = (ok ? 'Correct!' : `Not quite: the answer is ${f3(cq.a)}.`) + (cq.work ? ' ' + cq.work : ok ? '' : ' Use the steps on the Moles tab to see why.');
         $('mo-r').className = ok ? 'ok' : 'bad';
       };
       setTab('amt');

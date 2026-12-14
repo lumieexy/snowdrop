@@ -58,4 +58,39 @@ for (let p = 0; p < s.length; p++) for (const b of 'ATCG') { const r = e('sub', 
 assert.deepEqual(dp.newStrand('3'), { left: '5', grows: 'right', kind: 'leading' }); // template 3′→5′ towards a right-moving fork
 assert.deepEqual(dp.newStrand('5'), { left: '3', grows: 'left', kind: 'lagging' });
 assert.equal(globalThis.TT.tools.dnaprotein.level, 'JC1–2');
+
+// ---- Challenge questions (Easy / Medium / Hard) ----
+const seeded = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const bad = /NaN|undefined|Infinity|null/, seen = new Set();
+// Independent helpers: my own template → mRNA and translation from the first AUG.
+const T2M = { A: 'U', T: 'A', C: 'G', G: 'C' };
+const myPep = m => { const out = []; for (let i = m.indexOf('AUG'); i + 3 <= m.length; i += 3) { const a = dp.codon(m.slice(i, i + 3)); if (a === '*') break; out.push(dp.AA[a]); } return out.join('–'); };
+const CODONS = { Ala: 4, Arg: 6, Asn: 2, Asp: 2, Cys: 2, Gln: 2, Glu: 2, Gly: 4, His: 2, Ile: 3, Leu: 6, Lys: 2, Met: 1, Phe: 2, Pro: 4, Ser: 6, Thr: 4, Trp: 1, Tyr: 2, Val: 4 };
+for (const lv of [1, 2, 3]) {
+  const rng = seeded(lv * 31);
+  for (let i = 0; i < 300; i++) {
+    const q = dp.makeQ(lv, rng); seen.add(lv + q.kind);
+    for (const v of [q.text, q.show, q.work, String(q.ans)]) assert.ok(typeof v === 'string' && v && !bad.test(v), `${lv} ${q.kind}: ${v}`);
+    assert.ok(dp.ok(q, q.show) && dp.ok(q, q.ans), `answer accepted: ${q.text} ${q.show}`);
+    if (q.choices) { assert.ok(q.choices.includes(q.ans), q.ans); assert.ok(!dp.ok(q, q.choices.find(c => c !== q.ans))); }
+    if (q.type === 'aa') { assert.ok(dp.ok(q, q.ans.toUpperCase().replace(/–/g, ' '))); assert.ok(!dp.ok(q, q.ans + '–Gly')); }
+    if (q.type === 'seq') assert.ok(!dp.ok(q, q.ans.slice(1)) && !dp.ok(q, ''));
+    if (q.kind === 'template' && lv === 3) { const t = q.text.match(/3′-([ATCG]+)-5′/)[1]; assert.equal(q.ans, myPep([...t].map(b => T2M[b]).join(''))); }
+    if (q.kind === 'degeneracy') assert.equal(+q.ans, q.text.match(/is ([A-Za-z–]+)\./)[1].split('–').reduce((t, a) => t * CODONS[a], 1));
+    if (q.kind === 'meselson') assert.equal(+q.ans, q.light ? 1 - 2 / 2 ** q.g : 2 / 2 ** q.g);
+    if (q.kind === 'mutation') {
+      const before = myPep(dp.transcribe(q.dna)), after = myPep(dp.transcribe(q.mut)), d = q.mut.length - q.dna.length;
+      const want = d % 3 ? 'frameshift' : d ? 'in-frame deletion' : before === after ? 'silent' : after.split('–').length < before.split('–').length ? 'nonsense' : 'missense';
+      assert.equal(q.ans, want, q.text);
+      if (want === 'in-frame deletion') assert.equal(after.split('–').length, before.split('–').length - 1, 'a whole codon goes: ' + q.text);
+    }
+  }
+}
+['1coding', '1template', '1anticodon', '2translate', '2transcribe', '3template', '3mutation', '3degeneracy', '3meselson'].forEach(k => assert.ok(seen.has(k), 'kind made: ' + k));
+// Fixed cases by hand.
+assert.equal(myPep('GCAUGGCUAAAUAAGG'), 'Met–Ala–Lys');
+assert.ok(dp.ok({ type: 'aa', ans: 'Met–Ala–Lys' }, 'met-ala-lys') && dp.ok({ type: 'aa', ans: 'Met–Ala–Lys' }, 'Met Ala Lys Stop') && !dp.ok({ type: 'aa', ans: 'Met–Ala–Lys' }, 'Met-Lys-Ala'));
+assert.ok(dp.ok({ type: 'seq', ans: 'UAC' }, "3'-uac-5'") && !dp.ok({ type: 'seq', ans: 'UAC' }, 'TAC'));
+assert.ok(dp.ok({ type: 'num', ans: '0.25' }, '2/8') && dp.ok({ type: 'num', ans: '0.25' }, '0.25') && !dp.ok({ type: 'num', ans: '0.25' }, '1/2'));
+assert.equal(dp.effect('GCATGGCTAAATTCTAAGC', 'sub', 8, 'T').type, 'nonsense'); // AAA (Lys) → TAA, a stop
 console.log('dnaprotein checks passed');

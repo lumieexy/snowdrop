@@ -12,6 +12,40 @@
   };
   // Point source: shadow height on a screen, by similar triangles.
   TT.shadowSize = (hObj, dObj, dScreen) => hObj * dScreen / dObj;
+  // ---- Challenge for the refraction ('ref') and lens ('lens') tabs: lv 1 Easy (one step), 2 Medium (unchanged), 3 Hard (reverse / two-step).
+  // Returns {q, ans, tol, label, good, hint, k, p}.
+  const r1 = x => +(+x).toFixed(1), r2 = x => +(+x).toFixed(2);
+  TT.liMakeQ = (topic, lv) => {
+    const P = TT.pick, R = TT.rint, Q = (k, p, q, ans, tol, label, good, hint) => ({ k, p, q, ans, tol, label, good, hint });
+    if (topic === 'ref') {
+      if (lv === 1) {
+        if (R(0, 1)) { const [v, n] = P([[2.0, 1.5], [2.25, 1.33], [1.5, 2], [1.25, 2.4]]); return Q('nv', { v }, `Light travels at 3.0 × 10⁸ m/s in air and ${v.toFixed(2)} × 10⁸ m/s in a material. Find the refractive index n to 2 d.p.`, 3 / v, 0.01, 'Refractive index n', `Correct: n = ${r2(3 / v)}.`, 'Not yet. n = speed in air ÷ speed in the material.'); }
+        const [si, sr] = P([[0.6, 0.4], [0.9, 0.6], [0.8, 0.5], [0.5, 0.25], [0.75, 0.5]]);
+        return Q('nsin', { si, sr }, `A ray enters a block with sin i = ${si} and sin r = ${sr}. Find the refractive index n.`, si / sr, 0.01, 'Refractive index n', `Correct: n = ${si} ÷ ${sr} = ${r2(si / sr)}.`, 'Not yet. n = sin i ÷ sin r.');
+      }
+      if (lv === 2) { const i = R(15, 70), n = P([1.33, 1.5, 1.6, 2.42]); return Q('r', { i, n }, `Light enters a material with n = ${n} at i = ${i}°. Find the angle of refraction to 1 d.p.`, TT.snell(1, n, i), 0.15, 'Angle of refraction r (°)', `Correct: r = ${r1(TT.snell(1, n, i))}°.`, 'Not yet. sin r = sin i ÷ n, then press sin⁻¹.'); }
+      const k = P(['findn', 'nfromC', 'out', 'speedC']), n = P([1.33, 1.5, 1.6, 2.42]);
+      if (k === 'findn') { const i = R(30, 70), r = r1(TT.snell(1, n, i)), ans = Math.sin(i * D) / Math.sin(r * D); return Q(k, { i, r }, `A ray in air hits a transparent block at an angle of incidence of ${i}° and refracts at ${r}°. Find the refractive index of the block to 2 d.p.`, ans, 0.01, 'Refractive index n', `Correct: n = sin ${i}° ÷ sin ${r}° = ${r2(ans)}.`, 'Not yet. n = sin i ÷ sin r, with i in air.'); }
+      if (k === 'nfromC') { const C = R(25, 50), ans = 1 / Math.sin(C * D); return Q(k, { C }, `The critical angle of a material is ${C}°. Find its refractive index to 2 d.p.`, ans, 0.01, 'Refractive index n', `Correct: sin C = 1/n, so n = 1 ÷ sin ${C}° = ${r2(ans)}.`, 'Not yet. Use sin C = 1/n.'); }
+      if (k === 'out') { const C = TT.criticalAngle(n), i = R(10, Math.floor(C) - 2), ans = TT.snell(n, 1, i); return Q(k, { n, i }, `A ray travels inside a material (n = ${n}) and meets the surface with air at an angle of incidence of ${i}°. Find the angle of refraction in the air to 1 d.p.`, ans, 0.15, 'Angle in air (°)', `Correct: sin r = ${n} × sin ${i}° so r = ${r1(ans)}°. It bends away from the normal.`, `Not yet. Now the light goes from dense to less dense: n sin i = sin r (the critical angle is ${r1(C)}°, so it does escape).`); }
+      const C = R(25, 50), ans = 3 * Math.sin(C * D);
+      return Q(k, { C }, `The critical angle of a material is ${C}°. Find the speed of light in it, in units of 10⁸ m/s, to 2 d.p. (c = 3.0 × 10⁸ m/s).`, ans, 0.01, 'Speed (× 10⁸ m/s)', `Correct: n = 1 ÷ sin ${C}° = ${r2(1 / Math.sin(C * D))}, and v = c ÷ n = ${r2(ans)} × 10⁸ m/s.`, 'Not yet. Two steps: n = 1 ÷ sin C, then v = c ÷ n.');
+    }
+    // Lens
+    if (lv === 1) {
+      if (R(0, 1)) { const f = P([5, 8, 10, 12, 15]); return Q('2f', { f }, `An object is placed ${2 * f} cm from a converging lens of focal length ${f} cm (that is, at 2F). How far from the lens is the image?`, 2 * f, 0.15, 'Image distance v (cm)', `Correct: an object at 2F gives an image at 2F on the other side, ${2 * f} cm away, the same size and inverted.`, 'Not yet. An object at 2F makes an image at 2F on the other side.'); }
+      const u = P([5, 10, 20]), m = P([2, 3, 4]);
+      return Q('mag', { u, v: u * m }, `An object is ${u} cm from a lens and its image is ${u * m} cm from the lens. Find the magnification.`, m, 0.01, 'Magnification', `Correct: magnification = v ÷ u = ${u * m} ÷ ${u} = ${m}.`, 'Not yet. Magnification = image distance ÷ object distance.');
+    }
+    if (lv === 2) { const f = P([5, 10, 12, 15, 20]), u = P([1.5, 2, 3, 4, 0.5]) * f, v = TT.lens(f, u).v; return Q('v', { f, u }, `A converging lens has f = ${f} cm. An object is ${u} cm away. Find the image distance v (negative if virtual).`, v, 0.15, 'Image distance v (cm)', `Correct: v = ${r1(v)} cm.`, 'Not yet. 1/v = 1/f − 1/u. Work it out, then take the reciprocal.'); }
+    const k = P(['findf', 'height', 'findu', 'glass']), f = P([4, 8, 12, 16, 20]);
+    if (k === 'findf') { const u = P([1.5, 2, 3, 5]) * f, v = TT.lens(f, u).v; return Q(k, { u, v }, `An object ${u} cm from a converging lens forms a sharp real image on a screen ${r1(v)} cm from the lens. Find the focal length.`, f, 0.15, 'Focal length f (cm)', `Correct: 1/f = 1/${u} + 1/${r1(v)}, so f = ${f} cm.`, 'Not yet. 1/f = 1/u + 1/v, then take the reciprocal.'); }
+    if (k === 'height') { const u = P([1.5, 3, 4]) * f, h = P([2, 3, 4, 5]), v = TT.lens(f, u).v, ans = h * v / u; return Q(k, { f, u, h }, `An object ${h} cm tall stands ${u} cm from a converging lens of focal length ${f} cm. How tall is the image?`, ans, 0.15, 'Image height (cm)', `Correct: v = ${r1(v)} cm, magnification = v ÷ u = ${r2(v / u)}, so the image is ${r1(ans)} cm tall.`, 'Not yet. Find v from 1/f = 1/u + 1/v first, then image height = object height × v ÷ u.'); }
+    if (k === 'findu') { const m = P([2, 3, 4]), ans = f * (m + 1) / m; return Q(k, { f, m }, `A converging lens of focal length ${f} cm forms a real image ${m} times the size of the object. How far is the object from the lens?`, ans, 0.15, 'Object distance u (cm)', `Correct: v = ${m}u, so 1/${f} = 1/u + 1/${m}u = ${m + 1}/${m}u, giving u = ${r1(ans)} cm.`, `Not yet. A real image ${m} times as big means v = ${m}u. Put that into 1/f = 1/u + 1/v.`); }
+    const u = r2(f * P([0.5, 0.6, 0.75, 0.8])), v = TT.lens(f, u).v;
+    return Q(k, { f, u }, `A magnifying glass has focal length ${f} cm. An insect is ${u} cm from it. Find the magnification of the image.`, Math.abs(v / u), 0.05, 'Magnification', `Correct: 1/v = 1/${f} − 1/${u} gives v = ${r1(v)} cm (virtual, same side), so magnification = ${r1(-v)} ÷ ${u} = ${r2(Math.abs(v / u))}.`, 'Not yet. 1/v = 1/f − 1/u gives a negative v (virtual image). Magnification = |v| ÷ u.');
+  };
+  TT.liCheck = (Q, v) => Math.abs(parseFloat(String(v).replace('−', '-')) - Q.ans) <= Q.tol;
 
   TT.tools.light = {
     name: 'Light & optics', subject: 'Science', level: 'P5–Sec 4',
@@ -32,8 +66,8 @@
       const L = (x1, y1, x2, y2, c = 'ray') => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" class="${c}"/>`;
       // Ray with an arrowhead halfway along.
       const R = (x1, y1, x2, y2, c = 'ray') => { const a = Math.atan2(y2 - y1, x2 - x1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2; return L(x1, y1, x2, y2, c) + `<path d="M${f1(mx - 9 * Math.cos(a - .45))} ${f1(my - 9 * Math.sin(a - .45))}L${f1(mx)} ${f1(my)}L${f1(mx - 9 * Math.cos(a + .45))} ${f1(my - 9 * Math.sin(a + .45))}" class="${c}"/>`; };
-      const challenge = (id, label) => `<div class="card"><b>Challenge</b><p id="li-q">Press New challenge.</p><label for="li-a">${label}</label><input id="li-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="li-new">New challenge</button><button id="li-chk">Check</button></div><p id="li-r" aria-live="polite"></p></div>`;
-      const wireChallenge = (make, tol, good, hint) => { let ans = null; $('li-new').onclick = () => { const [q, a] = make(); ans = a; $('li-q').textContent = q; $('li-r').textContent = ''; $('li-a').value = ''; }; $('li-chk').onclick = () => { if (ans == null) return; const ok = Math.abs(parseFloat($('li-a').value) - ans) <= tol; $('li-r').className = ok ? 'ok' : 'bad'; $('li-r').textContent = ok ? good(ans) : hint; }; };
+      const challenge = (id, label) => `<div class="card"><b>Challenge</b><p id="li-q">Press New challenge.</p><label for="li-a" id="li-lab">${label}</label><input id="li-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="li-new">New challenge</button>${TT.levelSel('li')}<button id="li-chk">Check</button></div><p id="li-r" aria-live="polite"></p></div>`;
+      const wireChallenge = topic => { let Q = null; $('li-new').onclick = () => { Q = TT.liMakeQ(topic, TT.level('li')); $('li-q').textContent = Q.q; $('li-lab').textContent = Q.label; $('li-r').textContent = ''; $('li-a').value = ''; }; $('li-chk').onclick = () => { if (!Q) return; const ok = TT.liCheck(Q, $('li-a').value); $('li-r').className = ok ? 'ok' : 'bad'; $('li-r').textContent = ok ? Q.good : Q.hint; }; };
 
       const shadow = () => {
         const s = { tx: 80, kind: 'opaque' }, ox = 300, sx = 480, oy0 = 120, oy1 = 180, ay = 150;
@@ -93,7 +127,7 @@
         };
         bind(s, ['i', 'n'], draw);
         el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { s.n = +b.dataset.n; $('li-n').value = s.n; $('li-nv').textContent = s.n; draw(); });
-        wireChallenge(() => { const i = TT.rint(15, 70), n = TT.pick([1.33, 1.5, 1.6, 2.42]); return [`Light enters a material with n = ${n} at i = ${i}°. Find the angle of refraction to 1 d.p.`, TT.snell(1, n, i)]; }, 0.15, a => `Correct: r = ${f1(a)}°.`, 'Not yet. sin r = sin i ÷ n, then press sin⁻¹.');
+        wireChallenge('ref');
         draw();
       };
 
@@ -146,7 +180,7 @@
         };
         drag($('li-s'), p => { s.u = Math.max(2, Math.min(65, Math.round((lx - p.x) / k * 2) / 2)); $('li-u').value = s.u; $('li-uv').textContent = s.u; draw(); });
         bind(s, ['u', 'f'], draw);
-        wireChallenge(() => { const f = TT.pick([5, 10, 12, 15, 20]), u = TT.pick([1.5, 2, 3, 4, 0.5]) * f; return [`A converging lens has f = ${f} cm. An object is ${u} cm away. Find the image distance v (negative if virtual).`, TT.lens(f, u).v]; }, 0.15, a => `Correct: v = ${f1(a)} cm.`, 'Not yet. 1/v = 1/f − 1/u. Work it out, then take the reciprocal.');
+        wireChallenge('lens');
         draw();
       };
 

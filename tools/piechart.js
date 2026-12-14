@@ -16,6 +16,47 @@
     return { total, slices: values.map((v, i) => ({ value: v, angle: v / total * 360, pct: v / total * 100, deg: deg[i], pct1: tenths[i] / 10 })) };
   };
 
+  // A challenge about the pie on screen at lv 1 Easy, 2 Medium (today's), 3 Hard.
+  // names = the category names; returns [question, exact answer, working, tolerance, value the chart shows] or null.
+  TT.pieQ = (pie, names, lv = 2) => {
+    if (!pie) return null;
+    const idx = pie.slices.map((s, i) => i).filter(i => pie.slices[i].value > 0), i = TT.pick(idx), s = pie.slices[i], n = names[i] || 'that category', T = pie.total;
+    if (lv === 1) {
+      const whole = idx.filter(j => Number.isInteger(+pie.slices[j].angle.toFixed(6))), w = whole.length ? TT.pick(whole) : -1;
+      const kinds = [[`What is the total of all the values?`, T, `Add them up: ${pie.slices.map(x => x.value).join(' + ')} = ${T}`, 0.001, T],
+        [`What is the value for "${n}"? (Look at the key.)`, s.value, `The key shows ${s.value}`, 0.001, s.value]];
+      if (w >= 0) { const x = pie.slices[w]; kinds.push([`What angle does "${names[w]}" get in the pie chart?`, x.angle, `${x.value} ÷ ${T} × 360° = ${+x.angle.toFixed(2)}°`, 0.5, x.deg]); }
+      return TT.pick(kinds);
+    }
+    if (lv === 3) {
+      const k = TT.rint(0, TT.pieHard.length - 1), H = TT.pieHardQ, r = TT.rint;
+      let q;
+      if (k === 0) { const A = TT.pick([24, 36, 45, 60, 72, 90, 120]), tot = (360 / A) * r(3, 20); q = H.total('', A, tot * A / 360); }
+      else if (k === 1) { const p = TT.pick([[1, 2, 3], [2, 3, 4], [1, 3, 5], [3, 4, 5], [2, 3, 7], [1, 2, 6]]); q = H.ratio(p, r(0, 2)); }
+      else if (k === 2) { const a = r(5, 12) * 5, b = r(2, a / 5 - 1) * 5, tot = TT.pick([120, 240, 360, 400, 600, 800]); q = H.pctDiff(a, b, tot); }
+      else { const two = idx.length > 1 ? TT.shuffle(idx).slice(0, 2) : [i, i]; q = two[0] === two[1] ? H.total('', 90, 25) : H.both(names[two[0]], names[two[1]], pie.slices[two[0]].value + pie.slices[two[1]].value, T); }
+      q.kind = k; return q;
+    }
+    const kinds = [
+      [`What angle does "${n}" get in the pie chart? (to the nearest degree)`, s.angle, `${s.value} ÷ ${T} × 360° = ${+s.angle.toFixed(2)}°`, 0.5, s.deg],
+      [`What percentage is "${n}"? (to 1 decimal place)`, s.pct, `${s.value} ÷ ${T} × 100% = ${+s.pct.toFixed(2)}%`, 0.05, s.pct1],
+      [`The "${n}" slice has an angle of ${+s.angle.toFixed(2)}° and the total is ${T}. How many is that?`, s.value, `${+s.angle.toFixed(2)}° ÷ 360° × ${T} = ${s.value}`, 0.001, s.value]
+    ];
+    const two = idx.length > 1 ? TT.shuffle(idx).slice(0, 2) : null;
+    if (two) { const [p, q] = two.sort((x, y) => pie.slices[y].value - pie.slices[x].value), d = pie.slices[p].value - pie.slices[q].value; kinds.push([`How many more is "${names[p]}" than "${names[q]}"?`, d, `${pie.slices[p].value} − ${pie.slices[q].value} = ${d}`, 0.001, d]); }
+    return TT.pick(kinds);
+  };
+  // Hard kinds from explicit numbers; each returns the same array shape.
+  TT.pieHardQ = {
+    total: (n, A, v) => [`In a survey shown as a pie chart, one sector has an angle of ${A}° and stands for ${v} people. How many people are there altogether?`, v * 360 / A, `${A}° is ${v} people, so 1° is ${+(v / A).toFixed(4)} and 360° is ${v} ÷ ${A} × 360 = ${v * 360 / A}`, 0.001, v * 360 / A],
+    ratio: (p, which) => { const sum = p.reduce((a, b) => a + b, 0), ang = p.map(x => x * 360 / sum), nm = ['smallest', 'middle', 'largest'][which]; return [`The angles of the three sectors of a pie chart are in the ratio ${p.join(' : ')}. Find the ${nm} angle.`, ang[which], `${sum} parts = 360°, so 1 part = ${+(360 / sum).toFixed(4)}°; ${p[which]} parts = ${+ang[which].toFixed(2)}°`, 0.05, +ang[which].toFixed(1)]; },
+    pctDiff: (a, b, tot) => [`In a survey of ${tot} students, ${a}% go to school by bus and ${b}% walk. How many more students take the bus than walk?`, (a - b) * tot / 100, `${a}% − ${b}% = ${a - b}%, and ${a - b}% of ${tot} = ${(a - b) * tot / 100}`, 0.001, (a - b) * tot / 100],
+    both: (n, m, v, T) => [`What angle do "${n}" and "${m}" make together in this pie chart? (to the nearest degree)`, v / T * 360, `(${v} ÷ ${T}) × 360° = ${+(v / T * 360).toFixed(2)}°`, 0.5, Math.round(v / T * 360)]
+  };
+  TT.pieHard = ['total', 'ratio', 'pctDiff', 'both'];
+  // {ok, msg}: exact ± half a unit, or the chart's shown value.
+  TT.pieCheck = (ch, raw) => { const v = parseFloat(raw), ok = Math.abs(v - ch[1]) <= ch[3] + 1e-9 || Math.abs(v - ch[4]) < 1e-9; return { ok, msg: (ok ? 'Correct! ' : 'Not yet. ') + ch[2] + '.' }; };
+
   TT.tools.piechart = {
     name: 'Pie chart maker', subject: 'Maths', level: 'P6–Sec 2',
     blurb: 'Type categories and values and watch the pie build: each angle is value ÷ total × 360°.',
@@ -56,7 +97,7 @@
           <div class="scroll"><table class="pc-key"><thead><tr><th>Category</th><th>Value</th><th>Angle</th><th>%</th></tr></thead><tbody id="pc-key"></tbody></table></div>
           <div class="card"><b>Challenge</b><p id="pc-q"></p>
             <label for="pc-a">Your answer</label><input id="pc-a" inputmode="decimal" autocomplete="off">
-            <div class="row"><button class="pri" id="pc-new">New question</button><button id="pc-chk">Check</button></div><p id="pc-r" aria-live="polite"></p></div>
+            <div class="row"><button class="pri" id="pc-new">New question</button>${TT.levelSel('pc')}<button id="pc-chk">Check</button></div><p id="pc-r" aria-live="polite"></p></div>
         </div></div>`;
       const $ = id => el.querySelector('#' + id);
       let rows = [], title = '', pie = null, sel = -1, run = 0;
@@ -124,22 +165,14 @@
       let ch = null;
       const question = () => {
         $('pc-r').textContent = ''; $('pc-a').value = '';
-        if (!pie) { ch = null; $('pc-q').textContent = 'Fix the values first.'; return; }
-        const idx = pie.slices.map((s, i) => i).filter(i => pie.slices[i].value > 0), i = TT.pick(idx), s = pie.slices[i], n = rows[i][0] || 'that category', T = pie.total;
-        const kinds = [
-          [`What angle does "${n}" get in the pie chart? (to the nearest degree)`, s.angle, `${s.value} ÷ ${T} × 360° = ${+s.angle.toFixed(2)}°`, 0.5, s.deg],
-          [`What percentage is "${n}"? (to 1 decimal place)`, s.pct, `${s.value} ÷ ${T} × 100% = ${+s.pct.toFixed(2)}%`, 0.05, s.pct1],
-          [`The "${n}" slice has an angle of ${+s.angle.toFixed(2)}° and the total is ${T}. How many is that?`, s.value, `${+s.angle.toFixed(2)}° ÷ 360° × ${T} = ${s.value}`, 0.001, s.value]
-        ];
-        const two = idx.length > 1 ? TT.shuffle(idx).slice(0, 2) : null;
-        if (two) { const [p, q] = two.sort((x, y) => pie.slices[y].value - pie.slices[x].value), d = pie.slices[p].value - pie.slices[q].value; kinds.push([`How many more is "${rows[p][0]}" than "${rows[q][0]}"?`, d, `${pie.slices[p].value} − ${pie.slices[q].value} = ${d}`, 0.001, d]); }
-        ch = TT.pick(kinds); $('pc-q').textContent = ch[0];
+        ch = TT.pieQ(pie, rows.map(r => r[0]), TT.level('pc'));
+        $('pc-q').textContent = ch ? ch[0] : 'Fix the values first.';
       };
       $('pc-new').onclick = question;
       $('pc-chk').onclick = () => {
         if (!ch) return;
-        const v = parseFloat($('pc-a').value), ok = Math.abs(v - ch[1]) <= ch[3] + 1e-9 || Math.abs(v - ch[4]) < 1e-9; // exact ± half a unit, or the chart's shown value
-        $('pc-r').className = ok ? 'ok' : 'bad'; $('pc-r').textContent = (ok ? 'Correct! ' : 'Not yet. ') + ch[2] + '.';
+        const res = TT.pieCheck(ch, $('pc-a').value);
+        $('pc-r').className = res.ok ? 'ok' : 'bad'; $('pc-r').textContent = res.msg;
       };
       load('travel');
     }

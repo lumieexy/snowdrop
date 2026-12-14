@@ -28,7 +28,9 @@
     return { R, I, Vbank: Vb, Rbank: Rb, parts: comps.map(c => { const v = c.par ? Vb : I * c.R, i = c.par ? Vb / c.R : I; return { V: v, I: i, P: v * i }; }) };
   };
   // Random resistor network question; answer rounded to 2 d.p.
-  TT.ciChallenge = () => {
+  TT.ciChallenge = (level = 2) => {
+    if (level === 1) return ciEasy();
+    if (level === 3) return ciHard();
     const r = () => TT.pick([2, 3, 4, 5, 6, 8, 10, 12]), pair = TT.pick([[3, 6], [4, 4], [6, 12], [10, 10], [4, 12], [6, 6], [12, 12], [2, 2]]);
     const k = TT.rint(0, 2), V = TT.pick([3, 6, 9, 12]);
     const comps = (k === 0 ? [r(), r(), ...(TT.rint(0, 1) ? [r()] : [])].map(R => ({ R, par: false }))
@@ -38,6 +40,49 @@
     const answer = +(ask === 'R' ? n.R : ask === 'I' ? n.I : n.parts[j].V).toFixed(2);
     const q = ask === 'R' ? 'What is the total (effective) resistance?' : ask === 'I' ? 'What does the ammeter read?' : `The voltmeter is across R${j + 1}. What does it read?`;
     return { V, comps, ask, j, answer, unit: { R: 'Ω', I: 'A', V: 'V' }[ask], q };
+  };
+  const res = R => ({ R, par: false, kind: 'res' }), resP = R => ({ R, par: true, kind: 'res' }), f2 = x => +x.toFixed(2);
+  // Easy: two resistors in series, whole-number answers.
+  const ciEasy = () => {
+    const a = TT.pick([1, 2, 3, 4, 5]), b = TT.pick([1, 2, 3, 5, 7]), I = TT.pick([1, 2]), comps = [res(a), res(b)], V = (a + b) * I, ask = TT.pick(['R', 'I', 'V']), j = TT.rint(0, 1);
+    const answer = ask === 'R' ? a + b : ask === 'I' ? I : comps[j].R * I;
+    const q = ask === 'R' ? 'Series resistances just add. What is the total resistance?' : ask === 'I' ? 'Add the resistances, then use I = V ÷ R. What does the ammeter read?' : `The current is ${I} A. The voltmeter is across R${j + 1}. What does it read? (V = I × R)`;
+    return { V, comps, ask, j, answer, unit: { R: 'Ω', I: 'A', V: 'V' }[ask], q };
+  };
+  // Hard (O-level): mixed networks, an unknown resistor from a meter reading, power, branch-current ratio.
+  const nice = x => Math.abs(x * 100 - Math.round(x * 100)) < 1e-9;
+  const ciHard = () => {
+    const k = TT.rint(0, 3), r = () => TT.pick([2, 3, 4, 5, 6, 8, 10, 12]), pair = () => TT.pick([[3, 6], [4, 12], [6, 12], [10, 10], [12, 12], [4, 4], [6, 6], [2, 6]]);
+    let V, comps, n, ask, j = 0, answer, q, why, unk = -1, show = '', vm = -1;
+    if (k === 0) { // current in one branch of a mixed network
+      do { V = TT.pick([6, 9, 12, 18, 24]); comps = [res(r()), ...(TT.rint(0, 1) ? [res(r())] : []), ...pair().map(resP)]; n = TT.ciSolve(comps, V); } while (!nice(n.I));
+      j = comps.length - TT.rint(1, 2); ask = 'I'; answer = f2(n.parts[j].I);
+      q = `What is the current through R${j + 1}?`;
+      why = `Parallel part: ${f2(n.Rbank)} Ω. Total R = ${f2(n.R)} Ω, so I = ${V} ÷ ${f2(n.R)} = ${f2(n.I)} A. The parallel part gets ${f2(n.I)} × ${f2(n.Rbank)} = ${f2(n.Vbank)} V, so I in R${j + 1} = ${f2(n.Vbank)} ÷ ${comps[j].R} = ${answer} A.`;
+    } else if (k === 1) { // find the unknown resistor from a meter reading
+      const t = TT.rint(0, 2);
+      do {
+        V = TT.pick([6, 9, 12, 18, 24]);
+        comps = t === 2 ? [resP(r()), resP(r())] : [res(r()), res(r())];
+        n = TT.ciSolve(comps, V);
+      } while (!nice(n.I) || !nice(t === 2 ? n.parts[0].I : n.parts[0].V));
+      unk = 1; ask = 'R'; j = 1; answer = comps[1].R;
+      if (t === 0) { show = 'A'; q = `The ammeter reads ${f2(n.I)} A. What is the resistance of R2?`; why = `Total R = ${V} ÷ ${f2(n.I)} = ${f2(n.R)} Ω, so R2 = ${f2(n.R)} − ${comps[0].R} = ${answer} Ω.`; }
+      else if (t === 1) { show = 'V'; vm = 0; q = `The voltmeter across R1 reads ${f2(n.parts[0].V)} V. What is the resistance of R2?`; why = `I = ${f2(n.parts[0].V)} ÷ ${comps[0].R} = ${f2(n.I)} A. R2 gets ${V} − ${f2(n.parts[0].V)} = ${f2(n.parts[1].V)} V, so R2 = ${f2(n.parts[1].V)} ÷ ${f2(n.I)} = ${answer} Ω.`; }
+      else { show = 'A'; q = `The ammeter reads ${f2(n.I)} A. What is the resistance of R2?`; why = `R1 takes ${V} ÷ ${comps[0].R} = ${f2(n.parts[0].I)} A, so R2 takes ${f2(n.I)} − ${f2(n.parts[0].I)} = ${f2(n.parts[1].I)} A. R2 = ${V} ÷ ${f2(n.parts[1].I)} = ${answer} Ω.`; }
+    } else if (k === 2) { // power in one resistor
+      do { V = TT.pick([6, 9, 12, 18, 24]); comps = [res(r()), ...pair().map(resP)]; n = TT.ciSolve(comps, V); } while (!nice(n.I));
+      j = TT.rint(0, 2); ask = 'P'; answer = f2(n.parts[j].P);
+      q = `What power is dissipated in R${j + 1}?`;
+      why = `Total R = ${comps[0].R} + ${f2(n.Rbank)} = ${f2(n.R)} Ω, I = ${f2(n.I)} A. R${j + 1} has ${f2(n.parts[j].V)} V across it and ${f2(n.parts[j].I)} A through it, so P = V × I = ${answer} W.`;
+    } else { // ratio of branch currents
+      const p = TT.pick([[2, 4], [3, 6], [4, 12], [6, 4], [12, 3], [5, 10], [8, 2], [6, 9]]);
+      V = TT.pick([6, 12, 24]); comps = [...(TT.rint(0, 1) ? [res(r())] : []), ...p.map(resP)]; n = TT.ciSolve(comps, V);
+      const a = comps.length - 2, b = a + 1; j = a; ask = 'ratio'; answer = f2(comps[b].R / comps[a].R);
+      q = `What is (current in R${a + 1}) ÷ (current in R${b + 1})?`;
+      why = `Parallel branches share the same voltage, so current ∝ 1/R: I${a + 1} ÷ I${b + 1} = R${b + 1} ÷ R${a + 1} = ${comps[b].R} ÷ ${comps[a].R} = ${answer}.`;
+    }
+    return { V, comps, ask, j, answer, unit: { R: 'Ω', I: 'A', P: 'W', ratio: '' }[ask], q, why, unk, show, vm };
   };
   TT.ciCheck = (guess, answer) => Number.isFinite(guess) && Math.abs(guess - answer) <= Math.max(0.011, Math.abs(answer) * 0.01);
 
@@ -66,7 +111,7 @@
         <svg id="ci-qsvg" class="circ" role="img"></svg>
         <p id="ci-q"></p>
         <div class="row"><label for="ci-ans">Answer <span id="ci-unit"></span></label><input id="ci-ans" type="number" inputmode="decimal" step="any" style="width:7em;font-size:18px">
-          <button id="ci-chk" class="pri">Check</button><button id="ci-new">New question</button></div>
+          <button id="ci-chk" class="pri">Check</button><button id="ci-new">New question</button>${TT.levelSel('ci')}</div>
         <p id="ci-fb" aria-live="polite"></p>
       </div>`;
       const $ = id => el.querySelector('#' + id), f = x => +x.toFixed(2);
@@ -74,7 +119,7 @@
       const live = () => s.comps.map(c => ({ ...c, par: s.mode === 'parallel' || (s.mode === 'mixed' && c.p) }));
 
       // Diagram: cell left, switch and ammeter on top, series parts along the bottom, the parallel bank as vertical branches on the right.
-      const svgNet = (comps, nm, V, closed, n, vm, hide) => {
+      const svgNet = (comps, nm, V, closed, n, vm, hide, show = '') => {
         const LX = 50, TY = 40, BY = 270, MY = 155, pos = [];
         const ser = comps.map((c, i) => i).filter(i => !comps[i].par), par = comps.map((c, i) => i).filter(i => comps[i].par);
         const xL = Math.max(260, ser.length ? 110 + ser.length * 70 : 0), xR = par.length ? xL + (par.length - 1) * 100 : xL, W = xR + 70;
@@ -94,16 +139,16 @@
         }
         g += `<g transform="translate(${LX},${MY})"><rect x="-22" y="-14" width="44" height="28" class="bg"/><line x1="-18" y1="-6" x2="18" y2="-6" class="wire" stroke-width="4"/><line x1="-10" y1="6" x2="10" y2="6" class="wire" stroke-width="8"/><text x="26" y="5" class="lbl" text-anchor="start">${V} V</text></g>`;
         g += `<g transform="translate(110,${TY})"><rect x="-26" y="-10" width="52" height="20" class="bg"/><circle cx="-20" r="4" class="dot"/><circle cx="20" r="4" class="dot"/><line x1="-20" x2="${closed ? 20 : 12}" y2="${closed ? 0 : -16}" class="wire"/></g>`;
-        g += `<g transform="translate(190,${TY})"><circle r="15" class="meter"/><text y="5" class="lbl">A</text><text y="-22" class="lbl">${hide ? '?' : f(n.I)} A</text></g>`;
+        g += `<g transform="translate(190,${TY})"><circle r="15" class="meter"/><text y="5" class="lbl">A</text><text y="-22" class="lbl">${hide && show !== 'A' ? '?' : f(n.I)} A</text></g>`;
         comps.forEach((c, i) => {
           const [x, y, v] = pos[i], gl = c.kind === 'bulb' ? Math.min(1, n.parts[i].P / 9) : 0;
           const sym = c.kind === 'bulb' ? `<circle r="${16 + 22 * gl}" fill="#ffd23f" opacity="${gl * .55}"/><circle r="15" class="bulb" style="fill:${gl ? `rgb(255,${200 + 40 * gl | 0},${60 + 80 * (1 - gl) | 0})` : ''}"/><path d="M-10.6 -10.6 L10.6 10.6 M10.6 -10.6 L-10.6 10.6" class="wire"/>`
             : v ? '<rect x="-9" y="-21" width="18" height="42" class="ci-res"/>' : '<rect x="-21" y="-9" width="42" height="18" class="ci-res"/>';
-          const lab = v ? `<text x="22" y="0" class="lbl" text-anchor="start">${nm[i]}</text><text x="22" y="16" class="lbl" text-anchor="start">${c.R} Ω</text>` : `<text y="-26" class="lbl">${nm[i]}: ${c.R} Ω</text>`;
+          const lab = v ? `<text x="22" y="0" class="lbl" text-anchor="start">${nm[i]}</text><text x="22" y="16" class="lbl" text-anchor="start">${c.lab ?? c.R} Ω</text>` : `<text y="-26" class="lbl">${nm[i]}: ${c.lab ?? c.R} Ω</text>`;
           g += `<g transform="translate(${x},${y})">${sym}${lab}</g>`;
         });
         if (vm >= 0 && vm < comps.length) {
-          const [x, y, v] = pos[vm], rd = `${hide ? '?' : f(n.parts[vm].V)} V`;
+          const [x, y, v] = pos[vm], rd = `${hide && show !== 'V' ? '?' : f(n.parts[vm].V)} V`;
           g += v ? `<path class="wire" d="M${x} ${y - 34} H${x - 38} V${y - 13} M${x - 38} ${y + 13} V${y + 34} H${x}"/><g transform="translate(${x - 38},${y})"><circle r="13" class="meter"/><text y="5" class="lbl">V</text><text y="32" class="lbl">${rd}</text></g>`
             : `<path class="wire" d="M${x - 30} ${y} V${y + 36} H${x - 13} M${x + 13} ${y + 36} H${x + 30} V${y}"/><g transform="translate(${x},${y + 36})"><circle r="13" class="meter"/><text y="5" class="lbl">V</text><text x="18" y="5" class="lbl" text-anchor="start">${rd}</text></g>`;
         }
@@ -111,7 +156,7 @@
       };
       const paint = (svg, net) => { svg.setAttribute('viewBox', `0 0 ${net.W} ${net.H}`); svg.innerHTML = net.g; };
       const describe = (comps, nm) => {
-        const one = i => `${nm[i]} = ${comps[i].R} Ω`, ser = comps.map((c, i) => i).filter(i => !comps[i].par), par = comps.map((c, i) => i).filter(i => comps[i].par);
+        const one = i => `${nm[i]} = ${comps[i].lab ?? comps[i].R} Ω`, ser = comps.map((c, i) => i).filter(i => !comps[i].par), par = comps.map((c, i) => i).filter(i => comps[i].par);
         return [ser.length ? ser.map(one).join(', ') + (ser.length > 1 || par.length ? ' in series' : '') : '', par.length > 1 ? par.map(one).join(', ') + ' in parallel' : par.map(one).join('')].filter(Boolean).join(par.length && ser.length ? ' with ' : '');
       };
 
@@ -187,12 +232,12 @@
 
       let ch, tries;
       const newQ = () => {
-        ch = TT.ciChallenge(); tries = 0;
-        const nm = names(ch.comps), n = TT.ciSolve(ch.comps, ch.V);
-        paint($('ci-qsvg'), svgNet(ch.comps, nm, ch.V, true, n, ch.ask === 'V' ? ch.j : -1, true));
-        $('ci-qsvg').setAttribute('aria-label', `Challenge circuit: ${ch.V} V cell, ${describe(ch.comps, nm)}`);
-        $('ci-q').textContent = `A ${ch.V} V battery with ${describe(ch.comps, nm)}. ${ch.q}`;
-        $('ci-unit').textContent = `(${ch.unit})`; $('ci-ans').value = ''; $('ci-fb').textContent = ''; $('ci-fb').className = '';
+        ch = TT.ciChallenge(TT.level('ci')); tries = 0;
+        const shown = ch.comps.map((c, i) => i === ch.unk ? { ...c, lab: '?' } : c), nm = names(shown), n = TT.ciSolve(ch.comps, ch.V);
+        paint($('ci-qsvg'), svgNet(shown, nm, ch.V, true, n, ch.vm >= 0 ? ch.vm : ch.ask === 'V' ? ch.j : -1, true, ch.show));
+        $('ci-qsvg').setAttribute('aria-label', `Challenge circuit: ${ch.V} V cell, ${describe(shown, nm)}`);
+        $('ci-q').textContent = `A ${ch.V} V battery with ${describe(shown, nm)}. ${ch.q}`;
+        $('ci-unit').textContent = ch.unit ? `(${ch.unit})` : ''; $('ci-ans').value = ''; $('ci-fb').textContent = ''; $('ci-fb').className = '';
       };
       $('ci-new').onclick = newQ;
       $('ci-chk').onclick = () => {
@@ -200,8 +245,8 @@
         if (!Number.isFinite(g)) { fb.className = 'bad'; fb.textContent = 'Type a number first.'; return; }
         const ok = TT.ciCheck(g, ch.answer); tries++;
         fb.className = ok ? 'ok' : 'bad';
-        fb.textContent = ok ? `Correct: ${ch.answer} ${ch.unit}.` : tries < 2 ? `Not quite. ${ch.ask === 'R' ? 'Work out any parallel part first (1/R = 1/R₁ + 1/R₂), then add series parts.' : ch.ask === 'I' ? 'Find the total resistance first, then I = V ÷ R.' : 'Find the current first. Series: V = I × R. Parallel branches share the same voltage.'} Try again.`
-          : `Not quite. The answer is ${ch.answer} ${ch.unit}.`;
+        fb.textContent = ok ? `Correct: ${ch.answer}${ch.unit && ' ' + ch.unit}.${ch.why ? ' ' + ch.why : ''}` : tries < 2 ? `Not quite. ${ch.ask === 'P' ? 'Find the voltage across it and the current through it, then P = V × I.' : ch.ask === 'ratio' ? 'Parallel branches have the same voltage, so I = V ÷ R in each.' : ch.unk >= 0 ? 'Use the reading to find the current or voltage you are missing, then R = V ÷ I.' : ch.ask === 'R' ? 'Work out any parallel part first (1/R = 1/R₁ + 1/R₂), then add series parts.' : ch.ask === 'I' ? 'Find the total resistance first, then I = V ÷ R.' : 'Find the current first. Series: V = I × R. Parallel branches share the same voltage.'} Try again.`
+          : `Not quite. The answer is ${ch.answer}${ch.unit && ' ' + ch.unit}.${ch.why ? ' ' + ch.why : ''}`;
       };
 
       redo(); newQ();

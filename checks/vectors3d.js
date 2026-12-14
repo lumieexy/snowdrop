@@ -76,4 +76,24 @@ assert.deepEqual(V.parse('1, −2, 3'), [1, -2, 3]);
 assert.deepEqual(V.parse('(1 2.5 -3)'), [1, 2.5, -3]);
 assert.equal(V.parse('1, 2'), null);
 assert.equal(V.parse('1, x, 2'), null);
+
+// ---- Try a question: every level, no broken text, the stored answer (and its 3 s.f. / 0.1° form) passes the Check button's test
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const c = V.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity/.test(c.q + c.how + c.ans) && isFinite(c.ans), `level ${lvl}: ${c.q}`);
+  assert.ok(V.accept(c, String(c.ans)), `level ${lvl} answer refused: ${c.q}`);
+  assert.ok(V.accept(c, c.tol === 0.06 ? c.ans.toFixed(1) : String(+c.ans.toPrecision(3)).replace('-', '−')), `level ${lvl} rounded answer refused: ${c.q}`);
+  assert.ok(!V.accept(c, String(c.ans + Math.max(1, Math.abs(c.ans) * 0.02))), `level ${lvl} wrong answer accepted: ${c.q}`);
+}
+// Hard, worked by hand
+const H = V.hard, dLine = (A, d, P) => V.len(V.cross(V.sub(P, A), d)) / V.len(d);
+near(H.footLine([1, 0, 0], [1, 0, 0], [3, 4, 0]).ans, 4);
+near(H.footLine([0, 0, 0], [1, 1, 0], [1, 0, 0]).ans, Math.SQRT1_2);
+near(H.footLine([1, -2, 3], [2, 1, -2], [4, 0, 1]).ans, dLine([1, -2, 3], [2, 1, -2], [4, 0, 1]));
+near(H.linePlane([1, 0, 0], [1, 0, 1], 3).ans, 45); near(H.linePlane([0, 0, 2], [0, 0, 1], 0).ans, 90);
+near(H.linePlane([1, 2, 2], [2, -1, 2], 1).ans, Math.asin(4 / 9) * 180 / Math.PI);
+let m = H.meet([1, 2, 3], [1, 1, 1], [1, 0, 0], 2); assert.equal(m.ans, 5); assert.ok(m.q.includes('= 3 '));   // Q = (3, 4, 5), plane x = 3
+near(H.triangle([0, 0, 0], [2, 0, 0], [0, 3, 0]).ans, 3);
+near(H.triangle([1, 1, 1], [2, 3, 1], [1, 1, 4]).ans, 0.5 * Math.sqrt(45));                    // AB = (1,2,0), AC = (0,0,3)
+assert.equal(H.perp(1, 2, [3, 4, -1]).ans, 11);                                               // 3 + 8 − k = 0
 console.log('vectors3d ok');

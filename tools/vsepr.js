@@ -52,6 +52,36 @@
     if (key === 'SO4^2-') steps.splice(1, 0, 'Draw S with two S=O and two S–O⁻: the negative charges sit on the O atoms, not on S.');
     return { key, formula: name, shape: S.name, regions: S.regions, geom: S.geom, sym: S.sym, central: c, outer, bp, lp, angle: real || S.angle, polar, why, steps, charge };
   };
+  // Challenge {q, a, o, why}: 1 Easy (shape from bp/lp), 2 Medium (shape of a listed molecule, the original), 3 Hard (new species, angles, polarity, lone pairs).
+  const SHN = [...new Set(Object.values(vs.shapes).map(x => x.name))];
+  // Extra species for Hard: [formula, central, valence electrons, charge on centre, outer atoms with bond order]
+  const EXTRA = [['PCl₃', 'P', 5, 0, Array(3).fill(1)], ['NF₃', 'N', 5, 0, Array(3).fill(1)], ['SCl₂', 'S', 6, 0, [1, 1]], ['BCl₃', 'B', 3, 0, Array(3).fill(1)], ['SiCl₄', 'Si', 4, 0, Array(4).fill(1)],
+    ['CS₂', 'C', 4, 0, [2, 2]], ['ICl₄⁻', 'I', 7, -1, Array(4).fill(1)], ['ICl₂⁻', 'I', 7, -1, [1, 1]], ['PF₆⁻', 'P', 5, -1, Array(6).fill(1)], ['BrF₃', 'Br', 7, 0, Array(3).fill(1)],
+    ['IF₅', 'I', 7, 0, Array(5).fill(1)], ['PH₄⁺', 'P', 5, 1, Array(4).fill(1)], ['NH₂⁻', 'N', 5, -1, [1, 1]], ['AlCl₄⁻', 'Al', 3, -1, Array(4).fill(1)]];
+  const ex = ([f, c, ve, qc, b]) => { const bp = b.length, lp = (ve - qc - b.reduce((a, x) => a + x, 0)) / 2; return { f, c, bp, lp, ...vs.shape(bp, lp) }; };
+  vs.extra = EXTRA.map(ex);
+  const ANG = [['H₂O', 104.5], ['NH₃', 107], ['CH₄', 109.5], ['BF₃', 120], ['CO₂', 180], ['SF₆', 90]];
+  const shapeQ = (q, a, why) => ({ q, a, o: [a, ...TT.shuffle(SHN.filter(x => x !== a)).slice(0, 3)], why });
+  vs.makeQ = lv => {
+    if (lv === 1) { const [bp, lp] = TT.pick([[2, 0], [3, 0], [4, 0], [3, 1], [2, 2]]), S = vs.shape(bp, lp);
+      return shapeQ(`The central atom has ${bp} bond pairs and ${lp} lone pair${lp === 1 ? '' : 's'}. What is the shape?`, S.name, `${bp + lp} regions: ${S.geom} arrangement; ${lp ? 'only the atoms count, so' : 'no lone pairs, so'} the shape is ${S.name}.`); }
+    if (lv === 2) { const A = vs.analyse(TT.pick(Object.keys(vs.molecules)));
+      return shapeQ(`What is the shape of ${A.formula}?`, A.shape, `${A.formula} has ${A.bp} bond pairs and ${A.lp} lone pair${A.lp === 1 ? '' : 's'} around ${A.central}.`); }
+    const k = TT.pick(['new', 'lp', 'angle', 'polar', 'order']);
+    if (k === 'new') { const E = TT.pick(vs.extra); return shapeQ(`What is the shape of ${E.f}?`, E.name, `${E.c} has ${E.bp} bond pairs and ${E.lp} lone pair${E.lp === 1 ? '' : 's'}: ${E.regions} regions (${E.geom}), so ${E.name}, bond angle ${E.angle}.`); }
+    if (k === 'lp') { const E = TT.pick(vs.extra); return { q: `How many lone pairs are on the central ${E.c} atom in ${E.f}?`, a: String(E.lp), o: ['0', '1', '2', '3'], why: `${E.c} keeps ${E.lp * 2} non-bonding electrons after forming ${E.bp} bonds (allowing for the charge): ${E.lp} lone pair${E.lp === 1 ? '' : 's'}.` }; }
+    if (k === 'angle') { const A = vs.analyse(TT.pick(['CH4', 'NH3', 'H2O', 'BF3', 'CO2', 'SF6', 'PCl5', 'XeF4', 'NH4+', 'BeCl2']));
+      return { q: `What is the bond angle in ${A.formula}?`, a: A.angle, o: [A.angle, ...TT.shuffle(['109.5°', 'about 107°', '104.5°', '120°', '180°', '90°', '90° and 120°'].filter(x => x !== A.angle)).slice(0, 3)],
+        why: `${A.bp} bond pairs and ${A.lp} lone pair${A.lp === 1 ? '' : 's'}: ${A.shape}, ${A.angle}.` }; }
+    if (k === 'polar') {
+      const pol = Object.keys(vs.molecules).map(vs.analyse).filter(A => A.polar === true), non = Object.keys(vs.molecules).map(vs.analyse).filter(A => A.polar === false), want = TT.rint(0, 1);
+      const [one, many] = want ? [pol, non] : [non, pol], A = TT.pick(one), o = [A.formula, ...TT.shuffle(many).slice(0, 3).map(x => x.formula)];
+      return { q: `Which one of these molecules is ${want ? 'polar' : 'non-polar'}?`, a: A.formula, o, why: A.why };
+    }
+    const set = TT.shuffle(ANG).slice(0, 4), big = TT.rint(0, 1), best = set.reduce((x, y) => (big ? y[1] > x[1] : y[1] < x[1]) ? y : x);
+    return { q: `Which of these has the ${big ? 'largest' : 'smallest'} bond angle?`, a: best[0], o: set.map(x => x[0]), why: set.map(x => `${x[0]} ${x[1]}°`).join(', ') + '. More lone pairs on the centre squeeze the angle (lone pair–bond pair repulsion is stronger).' };
+  };
+
   vs.generic = (bp, lp) => {
     const S = vs.shape(bp, lp); if (S.error) return S;
     return { shape: S.name, regions: S.regions, geom: S.geom, sym: S.sym, angle: S.angle, polar: !S.sym, why: S.sym ? 'With identical outer atoms this shape is symmetrical, so the bond dipoles cancel: non-polar.' : 'The lone pairs make the shape unsymmetrical, so the bond dipoles do not cancel: polar (if the bonds are polar).' };
@@ -89,7 +119,7 @@
           <div id="vs-in"></div><p class="vs-out" id="vs-shape"></p><table><tr><th>Bond angle</th><td id="vs-ang"></td></tr><tr><th>Polarity</th><td id="vs-pol"></td></tr></table>
           <p id="vs-why"></p><ol class="steps" id="vs-steps"></ol>
           <div class="card"><b>Challenge</b><p id="vs-q"></p><div class="seg" id="vs-o" role="group" aria-label="Answer choices"></div>
-          <div class="row"><button class="pri" id="vs-chk">Check</button><button id="vs-new">New question</button></div><p id="vs-r" aria-live="polite"></p></div></div></div></div>`;
+          <div class="row"><button class="pri" id="vs-chk">Check</button><button id="vs-new">New question</button>${TT.levelSel('vs')}</div><p id="vs-r" aria-live="polite"></p></div></div></div></div>`;
       const $ = id => el.querySelector('#' + id);
 
       const cur = () => mode === 'mol' ? vs.analyse(key) : { ...vs.generic(bp, lp), bp, lp, central: 'A', outer: Array(bp).fill(['X', 1]) };
@@ -147,12 +177,10 @@
 
       // Challenge: name the shape.
       let Q = null, pick = null;
-      const SH = [...new Set(Object.values(vs.shapes).map(s => s.name))];
       const newQ = () => {
-        const A = vs.analyse(TT.pick(Object.keys(vs.molecules))); pick = null;
-        Q = { a: A.shape, why: `${A.formula} has ${A.bp} bond pairs and ${A.lp} lone pair${A.lp === 1 ? '' : 's'} around ${A.central}.` };
-        $('vs-q').textContent = `What is the shape of ${A.formula}?`; $('vs-r').textContent = ''; $('vs-r').className = '';
-        $('vs-o').innerHTML = TT.shuffle([Q.a, ...TT.shuffle(SH.filter(s => s !== Q.a)).slice(0, 3)]).map(o => `<button aria-pressed="false" data-o="${o}">${o}</button>`).join('');
+        Q = vs.makeQ(TT.level('vs')); pick = null;
+        $('vs-q').textContent = Q.q; $('vs-r').textContent = ''; $('vs-r').className = '';
+        $('vs-o').innerHTML = TT.shuffle(Q.o).map(o => `<button aria-pressed="false" data-o="${TT.esc(o)}">${TT.esc(o)}</button>`).join('');
         $('vs-o').querySelectorAll('button').forEach(b => b.onclick = () => { pick = b.dataset.o; $('vs-o').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       };
       $('vs-chk').onclick = () => { const r = $('vs-r'); if (!pick) { r.textContent = 'Pick an answer first.'; r.className = ''; return; } const ok = pick === Q.a; r.textContent = (ok ? 'Correct! ' : `Not quite: it is ${Q.a}. `) + Q.why; r.className = ok ? 'ok' : 'bad'; };

@@ -68,3 +68,30 @@ assert.ok(diff(C.hash('password'), C.hash('passwore')) >= 5);
 assert.match(C.hash(''), /^[0-9a-f]{8}$/);
 assert.equal(new Set(C.COMMON.map(C.hash)).size, C.COMMON.length);                     // no clashes in the demo table
 console.log('crypto ok');
+
+// ---- Challenge levels: 300 seeded questions per level, all clean and accepted by the tool's own checker
+{
+  let seed = 12345; const rng = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const kinds = { 1: ['caesar', 'n', 'gcd'], 2: ['caesar', 'phi', 'd'], 3: ['vig', 'crib', 'pqd', 'enc', 'dec'] };
+  for (const lv of [1, 2, 3]) {
+    const seen = new Set();
+    for (let i = 0; i < 300; i++) {
+      const q = C.makeQ(lv, rng); seen.add(q.kind);
+      assert.ok(kinds[lv].includes(q.kind), lv + ' ' + q.kind);
+      assert.ok(!/NaN|undefined|Infinity|null/.test(q.q + q.ans + q.how), JSON.stringify(q));
+      assert.ok(C.check(q, q.ans) && C.check(q, ' ' + q.ans.toLowerCase() + ' '), JSON.stringify(q));
+      assert.ok(!C.check(q, q.ans + '1'));
+    }
+    assert.equal(seen.size, kinds[lv].length, 'level ' + lv + ' uses every kind');
+  }
+  assert.ok(['caesar', 'phi', 'd'].includes(C.makeQ(undefined, rng).kind));               // default level is Medium
+  // Hard answers worked by hand
+  let q = C.Q.vig('CAT', 'KEY'); assert.match(q.q, /: MER$/); assert.equal(q.ans, 'CAT');   // C+10 = M, A+4 = E, T(19)+24 = 43 − 26 = 17 = R
+  q = C.Q.crib('BINARY', 3); assert.match(q.q, /ELQDUB/); assert.ok(C.check(q, 'binary'));
+  assert.equal(C.Q.pqd(11, 13, 7).ans, '103');                                               // φ = 120, 7 × 103 = 721 = 6 × 120 + 1
+  assert.equal(C.Q.pqd(61, 53, 17).ans, '2753');                                             // the textbook example
+  assert.equal(C.Q.enc(5, 11, 3, 8).ans, '17');                                              // 8³ = 512 = 9 × 55 + 17
+  assert.equal(C.Q.dec(5, 11, 3, 17).ans, '8');                                              // φ = 40, d = 27, and decrypting 17 gives 8 back
+  assert.equal(C.Q.gcd(6, 20).ans, '2'); assert.equal(C.Q.n(7, 13).ans, '91');               // Easy
+}
+console.log('crypto challenges ok');

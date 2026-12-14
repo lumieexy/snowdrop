@@ -13,6 +13,62 @@
   };
   TT.spinnerProbs = sectors => { const t = sectors.reduce((s, x) => s + x.size, 0); return sectors.map(x => x.size / t); };
 
+  // Challenge questions: lvl 1 Easy, 2 Medium (the original set), 3 Hard. Answer is n/d; p holds the numbers for checks.
+  const dicePairs = f => { let c = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (f(a, b)) c++; return c; };
+  TT.probQ = {
+    make(lvl) {
+      if (lvl === 1) {
+        const k = TT.rint(0, 2);
+        if (k === 0) { const r = TT.rint(1, 6), b = TT.rint(1, 6), c = TT.pick([['red', r], ['blue', b]]);
+          return { n: c[1], d: r + b, q: `A bag has ${r} red and ${b} blue balls. One ball is taken at random. What is P(${c[0]})?`, why: `${c[1]} ${c[0]} out of ${r + b} balls.` }; }
+        if (k === 1) { const m = TT.rint(1, 6); return { n: 1, d: 6, q: `A fair dice is rolled. What is the probability of getting a ${m}?`, why: `only 1 of the 6 numbers is ${m}.` }; }
+        const ev = Math.random() < .5; return { n: 3, d: 6, q: `A fair dice is rolled. What is the probability of an ${ev ? 'even' : 'odd'} number?`, why: `${ev ? '2, 4, 6' : '1, 3, 5'} are 3 of the 6 numbers.` };
+      }
+      if (lvl !== 3) {
+        const k = TT.rint(0, 3);
+        if (k === 0) {
+          const r = TT.rint(1, 6), b = TT.rint(1, 6), g = TT.rint(1, 5), n = r + b + g, c = TT.pick([['red', r], ['blue', b], ['green', g]]);
+          return { n: c[1], d: n, q: `A bag has ${r} red, ${b} blue and ${g} green balls. One ball is taken at random. What is P(${c[0]})?`, why: `${c[1]} ${c[0]} out of ${n} balls.` };
+        }
+        if (k === 1) { const s = TT.rint(2, 12), h = TT.diceSumProbs()[s];
+          return { n: h, d: 36, q: `Two fair dice are thrown. What is the probability that the sum is ${s}?`, why: `${h} of the 36 cells in the possibility diagram have sum ${s}.` }; }
+        if (k === 2) { const m = TT.rint(1, 5);
+          return { n: 6 - m, d: 6, q: `A fair dice is rolled. What is the probability of a number greater than ${m}?`, why: `${6 - m} of the 6 numbers are greater than ${m}.` }; }
+        const r = TT.rint(2, 5), b = TT.rint(1, 5), rep = Math.random() < .5, n = r + b;
+        const t = rep ? { n: r * r, d: n * n } : { n: r * (r - 1), d: n * (n - 1) };
+        t.q = `A bag has ${r} red and ${b} blue balls. Two are taken one after the other ${rep ? 'with' : 'without'} replacement. What is P(both red)?`;
+        t.why = `${r}/${n} × ${rep ? r : r - 1}/${rep ? n : n - 1}.`;
+        return t;
+      }
+      const kind = TT.pick(['mixed', 'atleast', 'dice', 'three', 'reverse']), r = TT.rint(2, 7), b = TT.rint(2, 7), n = r + b, p = { r, b };
+      const bag = `A bag has ${r} red and ${b} blue balls. Two are taken at random without replacement.`;
+      if (kind === 'mixed') return { kind, p, n: 2 * r * b, d: n * (n - 1), q: `${bag} Find the probability that they are different colours.`,
+        why: `P(RB) + P(BR) = ${r}/${n} × ${b}/${n - 1} + ${b}/${n} × ${r}/${n - 1}.`, hint: 'Two branches give different colours: red then blue, and blue then red. Add them.' };
+      if (kind === 'atleast') return { kind, p, n: n * (n - 1) - b * (b - 1), d: n * (n - 1), q: `${bag} Find the probability that at least one is red.`,
+        why: `1 − P(both blue) = 1 − ${b}/${n} × ${b - 1}/${n - 1}.`, hint: '"At least one" = 1 − P(none). Find P(both blue) first.' };
+      if (kind === 'three') { const m = r + 1; return { kind, p: { r: m, b }, n: m * (m - 1) * (m - 2), d: (m + b) * (m + b - 1) * (m + b - 2),
+        q: `A bag has ${m} red and ${b} blue balls. Three are taken at random without replacement. Find the probability that all three are red.`,
+        why: `${m}/${m + b} × ${m - 1}/${m + b - 1} × ${m - 2}/${m + b - 2}.`, hint: 'Multiply along the branches; each draw has one fewer ball, and one fewer red.' }; }
+      if (kind === 'reverse') { const k = TT.rint(2, 6), x = TT.rint(1, 4), y = TT.rint(x + 1, 9), g = gcd(x, y); if (g > 1) return TT.probQ.make(3);
+        // red = kx, total = ky, so blue = k(y − x)
+        return { kind, p: { red: k * x, x, y }, n: k * (y - x), d: 1, label: 'Number of blue balls', q: `A bag has ${k * x} red balls and some blue balls. The probability of taking a red ball is ${x}/${y}. How many blue balls are there?`,
+          why: `${k * x} red is ${x}/${y} of the bag, so the bag has ${k * y} balls and ${k * y} − ${k * x} = ${k * (y - x)} are blue.`, hint: 'Red ÷ total = the probability, so total = red ÷ probability. Then subtract the red balls.' }; }
+      const ev = TT.pick([
+        ['the product of the two numbers is even', (x, y) => x * y % 2 === 0],
+        ['at least one dice shows a 6', (x, y) => x === 6 || y === 6],
+        [`the sum is at least ${TT.rint(8, 11)}`, null],
+        ['the two numbers differ by 2', (x, y) => Math.abs(x - y) === 2],
+        [`the product is greater than ${TT.rint(10, 20)}`, null]]);
+      const lim = +(ev[0].match(/\d+$/) || [])[0], f = ev[1] || (ev[0].includes('sum') ? (x, y) => x + y >= lim : (x, y) => x * y > lim), h = dicePairs(f);
+      return { kind, p: { ev: ev[0] }, n: h, d: 36, q: `Two fair dice are thrown. Find the probability that ${ev[0]}.`, why: `${h} of the 36 cells in the possibility diagram work.`, hint: 'Draw the 6 × 6 possibility diagram and count the cells that work.' };
+    },
+    // A fraction must be exactly right; a decimal to 3 d.p. is fine.
+    isRight(t, s) {
+      s = String(s).trim(); const m = s.match(/^(\d+)\s*\/\s*(\d+)$/), v = m ? +m[1] / +m[2] : parseFloat(s), p = t.n / t.d;
+      return m ? Math.abs(v - p) < 1e-12 : Math.abs(v - p) < 0.0005 + 1e-12;
+    }
+  };
+
   const PAL = ['#e4002b', '#2f54eb', '#0a8754', '#ffcc29', '#8a4fff', '#ff7a1a'], BALL = { red: '#e4002b', blue: '#2f54eb', green: '#0a8754', yellow: '#ffcc29' };
   const dec = x => +x.toFixed(3);
   const COND = [
@@ -46,7 +102,7 @@
             <b>Challenge</b>
             <p id="pr-cq">Press New challenge. Answer as a fraction (like 3/8) or a decimal.</p>
             <label for="pr-ans">Your answer</label><input id="pr-ans" autocomplete="off">
-            <div class="row"><button class="pri" id="pr-new">New challenge</button><button id="pr-chk">Check</button></div>
+            <div class="row"><button class="pri" id="pr-new">New challenge</button>${TT.levelSel('pr')}<button id="pr-chk">Check</button></div>
             <p id="pr-cr" aria-live="polite"></p>
           </div>
         </div>
@@ -165,29 +221,13 @@
       $('pr-reset').onclick = reset;
 
       $('pr-new').onclick = () => {
-        const k = TT.rint(0, 3);
-        if (k === 0) {
-          const r = TT.rint(1, 6), b = TT.rint(1, 6), g = TT.rint(1, 5), n = r + b + g, c = TT.pick([['red', r], ['blue', b], ['green', g]]);
-          target = { n: c[1], d: n, q: `A bag has ${r} red, ${b} blue and ${g} green balls. One ball is taken at random. What is P(${c[0]})?`, why: `${c[1]} ${c[0]} out of ${n} balls.` };
-        } else if (k === 1) {
-          const s = TT.rint(2, 12), h = TT.diceSumProbs()[s];
-          target = { n: h, d: 36, q: `Two fair dice are thrown. What is the probability that the sum is ${s}?`, why: `${h} of the 36 cells in the possibility diagram have sum ${s}.` };
-        } else if (k === 2) {
-          const m = TT.rint(1, 5);
-          target = { n: 6 - m, d: 6, q: `A fair dice is rolled. What is the probability of a number greater than ${m}?`, why: `${6 - m} of the 6 numbers are greater than ${m}.` };
-        } else {
-          const r = TT.rint(2, 5), b = TT.rint(1, 5), rep = Math.random() < .5, n = r + b;
-          target = rep ? { n: r * r, d: n * n } : { n: r * (r - 1), d: n * (n - 1) };
-          target.q = `A bag has ${r} red and ${b} blue balls. Two are taken one after the other ${rep ? 'with' : 'without'} replacement. What is P(both red)?`;
-          target.why = `${r}/${n} × ${rep ? r : r - 1}/${rep ? n : n - 1}.`;
-        }
+        target = TT.probQ.make(TT.level('pr'));
         $('pr-cq').textContent = target.q; $('pr-ans').value = ''; $('pr-cr').textContent = '';
       };
       $('pr-chk').onclick = () => {
         if (!target) return;
-        const s = $('pr-ans').value.trim(), m = s.match(/^(\d+)\s*\/\s*(\d+)$/), v = m ? +m[1] / +m[2] : parseFloat(s), p = target.n / target.d;
-        const ok = m ? Math.abs(v - p) < 1e-12 : Math.abs(v - p) < 0.0005 + 1e-12;
-        $('pr-cr').textContent = ok ? `Correct! P = ${TT.frac(target.n, target.d)} because ${target.why}` : 'Not yet. P = favourable outcomes ÷ total equally likely outcomes. For two draws, multiply along the branches.';
+        const ok = TT.probQ.isRight(target, $('pr-ans').value);
+        $('pr-cr').textContent = ok ? `Correct! ${target.label || 'P'} = ${TT.frac(target.n, target.d)} because ${target.why}` : 'Not yet. ' + (target.hint || 'P = favourable outcomes ÷ total equally likely outcomes. For two draws, multiply along the branches.');
         $('pr-cr').className = ok ? 'ok' : 'bad';
       };
       controls();

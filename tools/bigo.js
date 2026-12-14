@@ -75,6 +75,35 @@
     }
   };
 
+  // Challenge questions: level 1 Easy, 2 Medium (the original set), 3 Hard. Returns {text, ans, why}.
+  bigo.makeQ = (level = 2, rnd = Math.random) => {
+    const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pk = x => x[Math.floor(rnd() * x.length)];
+    const t = ri(1, 6), N = pk([100, 200, 500, 1000]), k = pk([2, 3, 4, 10]);
+    const Q = level === 1 ? [
+      () => { const N = pk([10, 50, 100]); return { ans: t * 2, text: `An O(n) algorithm takes ${t} s when n = ${N}. About how many seconds when n = ${N * 2}?`, why: 'O(n): double n, double the time.' }; },
+      () => { const n = ri(2, 6); return { ans: n * n, text: `for i in range(${n}): for j in range(${n}): count += 1. What is count at the end?`, why: `${n} × ${n}.` }; },
+      () => { const n = ri(5, 50); return { ans: n, text: `Linear search on a list of ${n} items. The target is not in the list. How many comparisons?`, why: 'Every item is checked once.' }; },
+      () => { const n = ri(3, 6); return { ans: n - 1, text: `Bubble sort (stopping when a pass makes no swaps) on an already sorted list of ${n} items. How many comparisons?`, why: 'One pass of n − 1 comparisons, no swaps, stop.' }; }
+    ] : level === 3 ? [
+      () => { const [a, b] = pk([[8, 16], [10, 20], [8, 24], [5, 10], [5, 15]]); return { ans: t * 2 ** (b - a) * b / a, text: `An O(n log n) algorithm takes ${t} ms when n = 2^${a}. About how many ms when n = 2^${b}?`, why: `Ratio = (2^${b} × ${b}) ÷ (2^${a} × ${a}) = ${2 ** (b - a) * b / a}.` }; },
+      () => ({ ans: N * k, text: `An O(n²) algorithm takes ${t} s when n = ${N}. For what n does it take about ${t * k * k} s?`, why: `Time grew ×${k * k}, so n grew ×√${k * k} = ×${k}.` }),
+      () => { const m = ri(3, 6), n = 2 ** m; return { ans: n * m / 2, text: `Merge sort on an already sorted list of ${n} items. How many comparisons (left[i] <= right[j]) does it make in total?`, why: `Each merge only compares until the left half runs out: ${m} levels × ${n / 2} = ${n * m / 2}.` }; },
+      () => { const n = ri(6, 15); return { ans: n * (n - 1) / 2, text: `Quick sort with the LAST item as pivot on an already sorted list of ${n} items. How many comparisons?`, why: `Each partition removes only the pivot: (n − 1) + (n − 2) + … + 1 = ${n * (n - 1) / 2}.` }; },
+      () => { const n = ri(6, 30), up = rnd() < .5; return { ans: up ? n * (n + 1) / 2 : n * (n - 1) / 2, text: `for i in range(${n}): for j in range(${up ? `i, ${n}` : 'i'}): count += 1. What is count at the end?`, why: up ? `${n} + ${n - 1} + … + 1 = n(n + 1)/2.` : `0 + 1 + … + ${n - 1} = n(n − 1)/2. Still O(n²).` }; },
+      () => { const n = ri(6, 14); return { ans: n * (n - 1) / 2, text: `Insertion sort on a list of ${n} items in reverse order. How many comparisons (items[j] > key)?`, why: `Item i is compared with all i items before it: 1 + 2 + … + ${n - 1}.` }; }
+    ] : [
+      () => ({ ans: t * k * k, text: `An O(n²) algorithm takes ${t} s when n = ${N}. About how many seconds when n = ${N * k}?` }),
+      () => ({ ans: t * k, text: `An O(n) algorithm takes ${t} s when n = ${N}. About how many seconds when n = ${N * k}?` }),
+      () => { const n = pk([15, 100, 1000, 1024, 5000, 1000000]); return { ans: Math.floor(Math.log2(n)) + 1, text: `Binary search on a sorted list of ${n.toLocaleString('en-GB')} items. What is the greatest number of comparisons it can need?` }; },
+      () => { const n = ri(5, 20); return { ans: n - 1, text: `Bubble sort (stopping when a pass makes no swaps) on an already sorted list of ${n} items. How many comparisons?` }; },
+      () => { const n = ri(5, 12); return { ans: n * (n - 1) / 2, text: `Bubble sort on a list of ${n} items in reverse order. How many comparisons? (Hint: (n − 1) + (n − 2) + … + 1)` }; },
+      () => { const n = ri(5, 30); return { ans: n * n, text: `for i in range(${n}): for j in range(${n}): count += 1. What is count at the end?` }; }
+    ];
+    return Q[ri(0, Q.length - 1)]();
+  };
+  bigo.num = v => parseFloat((String(v).replace(/,/g, '').match(/-?\d+(\.\d+)?/) || [])[0]);
+  bigo.check = (q, input) => bigo.num(input) === q.ans;
+
   const NAMES = { linear: 'Linear search', binary: 'Binary search', bubble: 'Bubble sort', insertion: 'Insertion sort', merge: 'Merge sort', quick: 'Quick sort', nested: 'Nested loops' };
   // Best / average / worst: [Big-O, when it happens, how to make it here ([order, target] or null)]
   const CASES = {
@@ -134,7 +163,7 @@
           <b style="display:block;margin-top:12px">Best, average and worst case</b>
           <div class="scroll"><table class="bgo-t" id="bgo-cases"></table></div>
           <div class="card"><b>Challenge</b><p id="bgo-q"></p>
-            <div class="row"><input id="bgo-a" aria-label="Your answer" class="mono" autocomplete="off" inputmode="decimal"><button class="pri" id="bgo-chk">Check</button><button id="bgo-cnew">New challenge</button></div>
+            <div class="row"><input id="bgo-a" aria-label="Your answer" class="mono" autocomplete="off" inputmode="decimal"><button class="pri" id="bgo-chk">Check</button><button id="bgo-cnew">New challenge</button>${TT.levelSel('bgo')}</div>
             <p id="bgo-r" aria-live="polite"></p></div>
         </div>
       </div>`;
@@ -177,23 +206,12 @@
       $('bgo-n').onchange = e => { s.N = +e.target.value; update(); };
       $('bgo-new').onclick = () => { s.seed = TT.rint(2, 1e6); update(); };
 
-      let ans;
-      const newQ = () => {
-        const t = TT.rint(1, 6), N = TT.pick([100, 200, 500, 1000]), k = TT.pick([2, 3, 4, 10]);
-        const Q = [
-          () => { ans = t * k * k; return `An O(n²) algorithm takes ${t} s when n = ${N}. About how many seconds when n = ${N * k}?`; },
-          () => { ans = t * k; return `An O(n) algorithm takes ${t} s when n = ${N}. About how many seconds when n = ${N * k}?`; },
-          () => { const n = TT.pick([15, 100, 1000, 1024, 5000, 1000000]); ans = Math.floor(Math.log2(n)) + 1; return `Binary search on a sorted list of ${n.toLocaleString('en-GB')} items. What is the greatest number of comparisons it can need?`; },
-          () => { const n = TT.rint(5, 20); ans = n - 1; return `Bubble sort (stopping when a pass makes no swaps) on an already sorted list of ${n} items. How many comparisons?`; },
-          () => { const n = TT.rint(5, 12); ans = n * (n - 1) / 2; return `Bubble sort on a list of ${n} items in reverse order. How many comparisons? (Hint: (n − 1) + (n − 2) + … + 1)`; },
-          () => { const n = TT.rint(5, 30); ans = n * n; return `for i in range(${n}): for j in range(${n}): count += 1. What is count at the end?`; }
-        ];
-        $('bgo-q').textContent = Q[TT.rint(0, Q.length - 1)](); $('bgo-a').value = ''; $('bgo-r').textContent = '';
-      };
+      let q;
+      const newQ = () => { q = bigo.makeQ(TT.level('bgo')); $('bgo-q').textContent = q.text; $('bgo-a').value = ''; $('bgo-r').textContent = ''; };
       $('bgo-cnew').onclick = newQ;
       $('bgo-chk').onclick = () => {
-        const g = parseFloat(($('bgo-a').value.replace(/,/g, '').match(/-?\d+(\.\d+)?/) || [])[0]), ok = g === ans;
-        $('bgo-r').textContent = isNaN(g) ? 'Type a number.' : ok ? 'Correct, well done!' : `Not yet. The answer is ${ans.toLocaleString('en-GB')}.`; $('bgo-r').className = ok ? 'ok' : 'bad';
+        const g = bigo.num($('bgo-a').value), ok = bigo.check(q, $('bgo-a').value);
+        $('bgo-r').textContent = isNaN(g) ? 'Type a number.' : (ok ? 'Correct, well done!' : `Not yet. The answer is ${q.ans.toLocaleString('en-GB')}.`) + (q.why ? ' ' + q.why : ''); $('bgo-r').className = ok ? 'ok' : 'bad';
       };
       update(); newQ();
     }

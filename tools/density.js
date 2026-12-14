@@ -9,6 +9,38 @@
   // Pressure from a liquid column, ρ in kg/m³, h in m → Pa.
   TT.liquidPressure = (h, rho, g = G) => h * rho * g;
   TT.ATM = 1.0e5; // Pa, approximate atmospheric pressure at sea level
+  // Displacement-can challenge at level 1 Easy, 2 Medium, 3 Hard: {q, a, tol, label, work}. g = 10 N/kg, water 1000 kg/m³.
+  const d2 = x => +(+x).toFixed(2);
+  TT.densityQ = lv => {
+    if (lv === 1) {
+      const V = TT.pick([10, 20, 50]), rho = TT.pick([2, 3, 4, 5]);
+      return { q: `A stone has mass ${rho * V} g. It pushes ${V} cm³ of water out of a displacement can, so its volume is ${V} cm³. Density = mass ÷ volume. Find its density.`, a: rho, tol: 0.01, label: 'Density (g/cm³)', work: `${rho * V} ÷ ${V} = ${rho} g/cm³.` };
+    }
+    if (lv === 3) {
+      const kind = TT.rint(0, 3);
+      if (kind === 0) { // measuring cylinder, answer in kg/m³
+        const V1 = TT.pick([30, 40, 45, 52]), V = TT.pick([12, 15, 18, 24]), rho = TT.pick([2.6, 2.7, 7.8, 8.9, 11.3]), m = d2(rho * V);
+        return { q: `The water in a measuring cylinder reads ${V1} cm³. A metal block of mass ${m} g is lowered in and the reading rises to ${V1 + V} cm³. Find the density of the metal in kg/m³.`, a: rho * 1000, tol: 5, label: 'Density (kg/m³)',
+          work: `Volume = ${V1 + V} − ${V1} = ${V} cm³. Density = ${m} ÷ ${V} = ${rho} g/cm³ = ${rho * 1000} kg/m³ (× 1000).` };
+      }
+      if (kind === 1) { // reverse: find the mass
+        const V = TT.pick([35, 48, 64, 75]), rho = TT.pick([0.92, 2.7, 7.9, 19.3]);
+        return { q: `An object pushes ${V} cm³ of water out of a displacement can. Its material has density ${rho} g/cm³. What is its mass? Give your answer to 1 d.p.`, a: rho * V, tol: 0.051, label: 'Mass (g)', work: `Mass = density × volume = ${rho} × ${V} = ${+(rho * V).toFixed(1)} g.` };
+      }
+      if (kind === 2) { // depth from total pressure
+        const h = TT.pick([4, 7.5, 12, 18, 25]), rho = TT.pick([[1000, 'fresh water'], [1030, 'sea water']]), P = TT.ATM + TT.liquidPressure(h, rho[0]);
+        return { q: `The total pressure on a diver in ${rho[1]} (density ${rho[0]} kg/m³) is ${+(P / 1000).toFixed(2)} kPa. Atmospheric pressure is 100 kPa and g = 10 N/kg. How deep is the diver? Give your answer to 1 d.p.`, a: h, tol: 0.06, label: 'Depth (m)',
+          work: `Pressure from the water = ${+(P / 1000).toFixed(2)} − 100 = ${+((P - TT.ATM) / 1000).toFixed(2)} kPa. h = P ÷ (ρg) = ${+(P - TT.ATM).toFixed(0)} ÷ (${rho[0]} × 10) = ${h} m.` };
+      }
+      // block standing on its smallest face: largest pressure
+      const [a, b, c] = TT.pick([[10, 20, 40], [5, 10, 20], [8, 15, 25], [4, 12, 30]]), m = TT.pick([2, 4.8, 6, 12]), A = a * b / 1e4, P = m * 10 / A;
+      return { q: `A block of mass ${m} kg measures ${a} cm × ${b} cm × ${c} cm. It can rest on any face. What is the greatest pressure it can exert on the floor? (g = 10 N/kg)`, a: P, tol: Math.max(0.5, P * 0.005), label: 'Pressure (Pa)',
+        work: `Greatest pressure on the smallest face: ${a} cm × ${b} cm = ${d2(A * 1e4)} cm² = ${A} m². Weight = ${m} × 10 = ${m * 10} N. P = ${m * 10} ÷ ${A} = ${+P.toFixed(1)} Pa.` };
+    }
+    const V = TT.pick([10, 20, 25, 40, 50]), rho = TT.pick([0.8, 1.5, 2.5, 2.7, 7.9, 8.5]);
+    return { q: `An object has mass ${d2(rho * V)} g. It pushes ${V} cm³ of water out of a displacement can. Find its density.`, a: rho, tol: 0.01, label: 'Density (g/cm³)', work: `${rho} g/cm³. ${rho < 1 ? 'It would float in water.' : 'It would sink in water.'}` };
+  };
+  TT.densityQ.check = (q, s) => Math.abs(parseFloat(s) - q.a) < q.tol;
 
   TT.tools.density = {
     name: 'Density & pressure', subject: 'Physics', level: 'P5–Sec 4',
@@ -56,7 +88,7 @@
         let k = 0, p = still ? 1 : 0, go = false, ch = null;
         body.innerHTML = `<div class="split"><svg id="de-s" class="de-svg" viewBox="0 0 520 300" role="img" aria-label="Displacement can and measuring cylinder"></svg>
           <div class="panel"><label for="de-o">Object</label><select id="de-o">${S.map((o, i) => `<option value="${i}">${o[0]}</option>`).join('')}</select><div class="row"><button id="de-go" class="pri">Lower it in</button></div><ol class="steps" id="de-w"></ol>
-          <div class="card"><b>Challenge</b><p id="de-q">Press New challenge.</p><label for="de-a">Density (g/cm³)</label><input id="de-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="de-new">New challenge</button><button id="de-chk">Check</button></div><p id="de-r" aria-live="polite"></p></div></div></div>`;
+          <div class="card"><b>Challenge</b><p id="de-q">Press New challenge.</p><label for="de-a" id="de-al">Density (g/cm³)</label><input id="de-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="de-new">New challenge</button>${TT.levelSel('de')}<button id="de-chk">Check</button></div><p id="de-r" aria-live="polite"></p></div></div></div>`;
         const draw = () => {
           const [name, m, V] = S[k], q = Math.min(1, p * 2), out = Math.max(0, p * 2 - 1) * V, oy = 30 + q * 150;
           $('de-s').innerHTML = `<path d="M60 90 V270 H200 V90 M200 120 L250 140" class="ax" style="stroke-width:4"/><rect x="62" y="120" width="136" height="148" class="wt"/>
@@ -71,8 +103,8 @@
         $('de-go').onclick = () => { if (still) { p = 1; draw(); } else { p = 0; go = true; } };
         const step = () => { if (!el.isConnected || tok !== run) return; if (go) { p = Math.min(1, p + 0.006); if (p >= 1) go = false; draw(); } requestAnimationFrame(step); };
         requestAnimationFrame(step);
-        $('de-new').onclick = () => { const V = TT.pick([10, 20, 25, 40, 50]), rho = TT.pick([0.8, 1.5, 2.5, 2.7, 7.9, 8.5]); ch = rho; $('de-q').textContent = `An object has mass ${f2(rho * V)} g. It pushes ${V} cm³ of water out of a displacement can. Find its density.`; $('de-r').textContent = ''; $('de-a').value = ''; };
-        $('de-chk').onclick = () => { if (ch == null) return; const ok = Math.abs(parseFloat($('de-a').value) - ch) < 0.01; $('de-r').className = ok ? 'ok' : 'bad'; $('de-r').textContent = ok ? `Correct: ${ch} g/cm³. ${ch < 1 ? 'It would float in water.' : 'It would sink in water.'}` : 'Not yet. Density = mass ÷ volume, and the volume is the water pushed out.'; };
+        $('de-new').onclick = () => { ch = TT.densityQ(TT.level('de')); $('de-q').textContent = ch.q; $('de-al').textContent = ch.label; $('de-r').textContent = ''; $('de-a').value = ''; };
+        $('de-chk').onclick = () => { if (ch == null) return; const ok = TT.densityQ.check(ch, $('de-a').value); $('de-r').className = ok ? 'ok' : 'bad'; $('de-r').textContent = ok ? `Correct: ${ch.work}` : 'Not yet. Density = mass ÷ volume (the volume is the water pushed out), pressure = force ÷ area, and liquid pressure = hρg.'; };
         draw();
       };
 

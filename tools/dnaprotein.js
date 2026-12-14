@@ -55,6 +55,68 @@
   // Semi-conservative: each daughter duplex keeps one parental strand and pairs it with a new one.
   dp.replicate = coding => [{ old: coding, made: dp.complement(coding), oldIs: 'coding' }, { old: dp.complement(coding), made: coding, oldIs: 'template' }];
 
+  // ===== Challenge questions: dp.makeQ(level 1–3, rng) → {kind, type, text, ans, show, work, choices?}; dp.ok(q, typed) =====
+  const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1)), pk = (r, a) => a[Math.floor(r() * a.length)];
+  const SENSE = dp.codons.filter(c => dp.codon(c) !== '*' && c !== 'AUG'), STOPS = ['UAA', 'UAG', 'UGA'];
+  const rbases = (r, n) => Array.from({ length: n }, () => pk(r, [...B])).join('');
+  const orf = (r, n) => 'AUG' + Array.from({ length: n }, () => pk(r, SENSE)).join('') + pk(r, STOPS);   // mRNA reading frame
+  const toDNA = m => m.replace(/U/g, 'T'), aaName = m => dp.protein(dp.translate(m));
+  dp.KINDS = ['silent', 'missense', 'nonsense', 'frameshift', 'in-frame deletion'];
+  dp.makeQ = (lv, r = Math.random) => {
+    const Q = (kind, type, text, ans, work, x = {}) => ({ kind, type, text, ans, show: ans, work, ...x });
+    const AAQ = ' Use the three-letter names, e.g. Met–Ala–Gly.';
+    if (lv === 1) {
+      const c = pk(r, SENSE), k = pk(r, ['coding', 'template', 'anticodon']);
+      if (k === 'coding') return Q(k, 'seq', `The DNA coding strand reads 5′-${toDNA(c)}-3′. Write the mRNA codon, 5′→3′.`, c, `mRNA has the same sequence as the coding strand with U for T: ${c}.`);
+      if (k === 'template') return Q(k, 'seq', `The DNA template strand reads 3′-${dp.complement(toDNA(c))}-5′. Write the mRNA codon, 5′→3′.`, c, `mRNA is complementary to the template (A→U, T→A, C→G, G→C): ${c}.`);
+      const a = dp.complement(toDNA(c)).replace(/T/g, 'U');
+      return Q(k, 'seq', `An mRNA codon is 5′-${c}-3′. Write the tRNA anticodon that pairs with it, 3′→5′.`, a, `The anticodon is complementary to the codon, with U pairing with A: 3′-${a}-5′.`);
+    }
+    if (lv === 2) {
+      const m = orf(r, ri(r, 2, 3));
+      if (r() < 0.5) return Q('translate', 'aa', `Translate this mRNA, 5′-${m}-3′, into a polypeptide.${AAQ}`, aaName(m), `Codons ${m.match(/.../g).join(' ')} → ${aaName(m)}, then the stop codon ${m.slice(-3)} ends translation.`);
+      const s = toDNA(m);
+      return Q('transcribe', 'seq', `The DNA coding strand is 5′-${s}-3′. Write the mRNA made from this gene, 5′→3′.`, m, `Copy the coding strand and replace every T with U: ${m}.`);
+    }
+    const k = pk(r, ['template', 'mutation', 'degeneracy', 'meselson']);
+    if (k === 'template') {
+      let m, lead;
+      do { lead = rbases(r, ri(r, 2, 5)); m = lead + orf(r, ri(r, 3, 4)) + rbases(r, ri(r, 2, 4)); } while (dp.translate(m).start !== lead.length);
+      const t = dp.complement(toDNA(m));
+      return Q(k, 'aa', `A DNA template strand is written 3′→5′: 3′-${t}-5′. Give the polypeptide it codes for.${AAQ}`, aaName(m),
+        `mRNA (complementary to the template), 5′→3′: ${m}. Translation starts at the first AUG (base ${lead.length + 1}) and stops at ${dp.translate(m).codons.at(-1)}: ${aaName(m)}.`, { m });
+    }
+    if (k === 'mutation') {
+      const dna = toDNA(rbases(r, 2) + orf(r, 4) + rbases(r, 2)), st = 2; // two leading bases cannot make an earlier ATG
+      const kind = pk(r, ['sub', 'sub', 'sub', 'ins', 'del']);
+      let n = kind === 'del' ? pk(r, [1, 2, 3, 3]) : 1, pos = st + 3 + (n === 3 ? 3 * ri(r, 0, 3) : ri(r, 0, 12 - n)), // inside codons 2–5, clear of the start and stop codons; a 3-base deletion removes one whole codon
+        base = 'A', say;
+      if (kind === 'sub') { base = pk(r, [...'ATCG'].filter(b => b !== dna[pos])); say = `Base ${pos + 1} (counting from the 5′ end) changes from ${dna[pos]} to ${base}.`; }
+      else if (kind === 'ins') { n = pk(r, [1, 2]); base = pk(r, [...'ATCG']); say = `${n === 1 ? 'One' : 'Two'} extra ${base}${n > 1 ? 's are' : ' is'} inserted after base ${pos}.`; }
+      else { say = n === 1 ? `Base ${pos + 1} is deleted.` : `Bases ${pos + 1} to ${pos + n} are deleted.`; }
+      const E = dp.effect(dna, kind, pos, base, n);
+      return Q(k, 'choice', `The coding strand of a gene is 5′-${dna}-3′. ${say} What type of mutation is this, judged by its effect on the polypeptide?`, E.type,
+        `${E.why} Before: ${dp.protein(E.before)}. After: ${dp.protein(E.after) || 'none'}.`, { choices: dp.KINDS, dna, mut: E.mut });
+    }
+    if (k === 'degeneracy') {
+      const aas = Array.from({ length: ri(r, 2, 3) }, () => pk(r, [...new Set(SENSE.map(dp.codon))])), cnt = a => [...dp.CODE].filter(x => x === a).length, tot = aas.reduce((t, a) => t * cnt(a), 1);
+      const pep = ['Met', ...aas.map(a => dp.AA[a])].join('–');
+      return Q(k, 'num', `A short peptide is ${pep}. Using the genetic code table, how many different mRNA sequences could code for it (from the start codon up to, but not including, the stop codon)?`, String(tot),
+        `Codons per amino acid: Met 1, ${aas.map(a => `${dp.AA[a]} ${cnt(a)}`).join(', ')}. Multiply: ${[1, ...aas.map(cnt)].join(' × ')} = ${tot}. The code is degenerate.`, { aas });
+    }
+    const g = ri(r, 1, 4), light = g > 1 && r() < 0.5, hyb = 2 / 2 ** g, v = light ? 1 - hyb : hyb, frac = light ? `${2 ** g - 2}/${2 ** g}` : `2/${2 ** g}`;
+    return Q(k, 'num', `Bacteria grown for many generations in ¹⁵N (heavy) are moved to ¹⁴N (light) and the DNA replicates ${g} time${g > 1 ? 's' : ''}. What fraction of the DNA molecules are ${light ? 'light (¹⁴N/¹⁴N)' : 'hybrid (¹⁵N/¹⁴N)'}? Give a fraction or a decimal.`, String(v),
+      `Replication is semi-conservative: after ${g} round${g > 1 ? 's' : ''} there are ${2 ** g} molecules, and the 2 original heavy strands are always in 2 hybrid molecules. ${light ? 'Light' : 'Hybrid'} = ${frac} = ${v}.`, { g, light, show: g > 1 ? frac : '1' });
+  };
+  const words = s => String(s).toLowerCase().split(/[^a-z]+/).filter(w => w && w !== 'stop').join('-');
+  dp.ok = (q, raw) => {
+    if (q.type === 'choice') return raw === q.ans;
+    if (q.type === 'seq') { const s = String(raw).toUpperCase().replace(/[^ACGTU]/g, ''); return s !== '' && s === q.ans; }
+    if (q.type === 'aa') return words(raw) !== '' && words(raw) === words(q.ans);
+    const t = String(raw).trim().replace(/\s/g, ''), m = t.match(/^(\d+)\/(\d+)$/), n = m ? m[1] / m[2] : Number(t);
+    return t !== '' && isFinite(n) && Math.abs(n - Number(q.ans)) < 0.006;
+  };
+
   // ===== UI =====
   const START = 'GCATGGCTAAATTCGGATGCTGGCACTAAGC';
   // Positions are 0-based in START: ATG GCT AAA TTC GGA TGC TGG CAC TAA starts at index 2.
@@ -77,8 +139,27 @@
       const TABS = [['rep', 'Replication'], ['tx', 'Transcription'], ['tl', 'Translation'], ['mut', 'Mutations']];
       el.innerHTML = `<div class="dp-root"><style>${CSS}</style>
         <div class="row"><label for="dp-in"><b>Coding strand 5′→3′</b></label><input type="text" id="dp-in" value="${START}" autocomplete="off" spellcheck="false" aria-describedby="dp-err"><button id="dp-reset">Reset</button></div><p class="bad" id="dp-err"></p>
-        <div class="seg" id="dp-tabs" role="group" aria-label="Choose a stage">${TABS.map(([k, t]) => `<button data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div><div id="dp-body"></div></div>`;
+        <div class="seg" id="dp-tabs" role="group" aria-label="Choose a stage">${TABS.map(([k, t]) => `<button data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div><div id="dp-body"></div>
+        <div class="card" style="margin-top:12px"><b>Challenge</b><p id="dp-q" style="overflow-wrap:anywhere">Press New challenge.</p><div class="seg" id="dp-ch" role="group" aria-label="Answer choices"></div>
+          <div class="row"><label for="dp-a" style="margin:0" id="dp-al">Answer</label><input type="text" id="dp-a" autocomplete="off" spellcheck="false"><button id="dp-chk">Check</button><button class="pri" id="dp-new">New challenge</button>${TT.levelSel('dp')}</div>
+          <p id="dp-r" aria-live="polite" style="overflow-wrap:anywhere"></p></div></div>`;
       const $ = id => el.querySelector('#' + id);
+      let q = null, pick = null;
+      $('dp-new').onclick = () => {
+        q = dp.makeQ(TT.level('dp')); pick = null;
+        $('dp-q').textContent = q.text; $('dp-a').value = ''; $('dp-r').textContent = '';
+        ['dp-a', 'dp-al'].forEach(k => $(k).hidden = !!q.choices);
+        $('dp-ch').innerHTML = (q.choices || []).map((c, i) => `<button aria-pressed="false" data-c="${i}">${TT.esc(c)}</button>`).join('');
+        $('dp-ch').querySelectorAll('button').forEach(b => b.onclick = () => { pick = q.choices[+b.dataset.c]; $('dp-ch').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      };
+      const check = () => {
+        if (!q) return;
+        const raw = q.choices ? pick : $('dp-a').value;
+        if (raw == null || String(raw).trim() === '') { $('dp-r').textContent = q.choices ? 'Pick an answer first.' : 'Type an answer first.'; $('dp-r').className = ''; return; }
+        const ok = dp.ok(q, raw);
+        $('dp-r').textContent = (ok ? 'Correct! ' : `Not yet. The answer is ${q.show}. `) + q.work; $('dp-r').className = ok ? 'ok' : 'bad';
+      };
+      $('dp-chk').onclick = check; $('dp-a').onkeydown = e => { if (e.key === 'Enter') check(); };
       const bases = (s, cls = () => '') => [...s].map((b, i) => `<span class="b ${cls(i)}" style="color:${BC[b] || 'inherit'}">${b}</span>`).join('');
       const line = (lab, s, cls) => `<div><span class="lab">${lab}</span>${bases(s, cls)}</div>`;
       let tab = 'tx';

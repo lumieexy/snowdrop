@@ -52,6 +52,51 @@
   };
   const n4 = v => { if (!isFinite(v)) return '—'; if (Math.abs(v) < 1e-10) v = 0; const x = +(+v).toPrecision(4); return (x < 0 ? '−' : '') + Math.abs(x); };
   vr.n4 = n4;
+  // ---- Challenge questions. tol: allowed error for exact answers; otherwise to 3 s.f. or better ----
+  const s3 = v => (Math.abs(v) >= 100 ? String(+(+v).toPrecision(3)) : (+v).toPrecision(3)).replace('-', '−'), cf = v => v === 1 ? '' : v === -1 ? '−' : n4(v), sg = v => (v < 0 ? '− ' : '+ ') + Math.abs(v);
+  // Fraction p/q in lowest terms, as text.
+  const lt = (m, c) => m ? `${cf(m)}x${c ? ' ' + sg(c) : ''}` : n4(c);
+  const fr = (p, q) => { const g = (a, b) => b ? g(b, a % b) : a, d = g(Math.abs(p), q); return (p < 0 ? '−' : '') + Math.abs(p) / d + (q / d === 1 ? '' : '/' + q / d); };
+  vr.hard = {
+    // Area between y = x² and the line through (r1, r1²) and (r2, r2²): (r2 − r1)³/6.
+    between: (r1, r2) => { const m = r1 + r2, c = -r1 * r2, A = (r2 - r1) ** 3 / 6; return { q: `Find the area of the region enclosed by y = x² and y = ${lt(m, c)}.`, ans: A, tol: 1e-6,
+      how: `They meet where x² = ${lt(m, c)}: x = ${n4(r1)} and x = ${n4(r2)}. Area = ∫ (line − x²) dx from ${n4(r1)} to ${n4(r2)} = ${fr((r2 - r1) ** 3, 6)}` }; },
+    // About the y-axis: region between the curve, the y-axis and y = h.
+    volY: (curve, h) => { const sq = curve === 'x²', V = sq ? Math.PI * h * h / 2 : Math.PI * h ** 5 / 5; return { q: `The region bounded by y = ${curve} (x ≥ 0), the y-axis and the line y = ${h} is rotated through 2π about the y-axis. Find the volume, to 3 s.f.`, ans: V,
+      how: `x² = ${sq ? 'y' : 'y⁴'}, so V = π ∫ ${sq ? 'y' : 'y⁴'} dy from 0 to ${h} = ${sq ? `π(${h})²/2` : `π(${h})⁵/5`} = ${s3(V)}` }; },
+    // Washer: between y = mx and y = x², about the x-axis.
+    washer: m => { const V = 2 * Math.PI * m ** 5 / 15; return { q: `The region enclosed by y = ${cf(m)}x and y = x² is rotated through 2π about the x-axis. Find the volume, to 3 s.f.`, ans: V,
+      how: `They meet at x = 0 and x = ${m}. V = π ∫ ((${cf(m)}x)² − (x²)²) dx from 0 to ${m} = π(${m * m}·${m}³/3 − ${m}⁵/5) = 2π(${m})⁵/15 = ${s3(V)}` }; },
+    // Reverse: find the upper limit from the area under 1/x.
+    revLn: A => ({ q: `The area under y = 1/x from x = 1 to x = a is ${A}. Find a, to 3 s.f.`, ans: Math.exp(A), how: `∫ 1/x dx from 1 to a = ln a = ${A}, so a = e^${A} = ${s3(Math.exp(A))}` }),
+    // Reverse: find k from the area under y = kx².
+    revK: (b, k) => ({ q: `The area under y = kx² from x = 0 to x = ${b} is ${n4(k * b ** 3 / 3)}. Find k.`, ans: k, tol: 1e-6, how: `∫ kx² dx from 0 to ${b} = k(${b})³/3 = ${n4(b ** 3 / 3)}k = ${n4(k * b ** 3 / 3)}, so k = ${k}` }),
+    // e^x about the x-axis.
+    expVol: b => { const V = Math.PI * (Math.exp(2 * b) - 1) / 2; return { q: `The region under y = eˣ from x = 0 to x = ${b} is rotated through 2π about the x-axis. Find the volume, to 3 s.f.`, ans: V, how: `V = π ∫ e²ˣ dx from 0 to ${b} = π(e^${n4(2 * b)} − 1)/2 = ${s3(V)}` }; },
+  };
+  vr.makeQ = level => {
+    const k = TT.rint(0, level === 3 ? 5 : 1), b = TT.rint(2, 5);
+    if (level === 1) {
+      if (k) { const a = TT.rint(1, 4) * 2, c = TT.rint(1, 6), A = a * b * b / 2 + c * b; return { q: `Find the area under y = ${cf(a)}x + ${c} from x = 0 to x = ${b}.`, ans: A, tol: 1e-6, how: `∫ (${cf(a)}x + ${c}) dx = [${cf(a / 2)}x² + ${cf(c)}x] from 0 to ${b} = ${n4(A)}` }; }
+      const m = TT.rint(1, 3) * 3, A = m * b ** 3 / 3; return { q: `Find the area under y = ${m}x² from x = 0 to x = ${b}.`, ans: A, tol: 1e-6, how: `∫ ${m}x² dx = [${cf(m / 3)}x³] from 0 to ${b} = ${n4(A)}` };
+    }
+    if (level === 3) {
+      const H = vr.hard;
+      if (k === 0) { const r1 = TT.rint(-4, 2); return H.between(r1, r1 + TT.rint(1, 5)); }
+      if (k === 1) return H.volY(TT.pick(['x²', '√x']), TT.rint(2, 6));
+      if (k === 2) return H.washer(TT.rint(1, 4));
+      if (k === 3) return H.revLn(TT.pick([0.5, 1, 1.5, 2, 2.5, 3]));
+      if (k === 4) return H.revK(TT.rint(2, 6), TT.pick([2, 3, 4, 5, 0.5, 1.5]));
+      return H.expVol(TT.pick([0.5, 1, 1.5, 2]));
+    }
+    if (k) { const V = Math.PI * b ** 5 / 5; return { q: `The region under y = x² from x = 0 to x = ${b} is rotated through 2π about the x-axis. Find the volume, to 3 s.f.`, ans: V, how: `V = π ∫ x⁴ dx from 0 to ${b} = π(${b})⁵/5 = ${s3(V)}` }; }
+    const L = Math.log(b); return { q: `Find the area under y = 1/x from x = 1 to x = ${b}, to 3 s.f.`, ans: L, how: `∫ 1/x dx = [ln x] from 1 to ${b} = ln ${b} = ${s3(L)}` };
+  };
+  // The Check button's test: a decimal or fraction, exact (within tol) or to 3 s.f. or better.
+  vr.accept = (ch, text) => {
+    const t = String(text).replace(/[−–]/g, '-').replace(/\s/g, ''), m = t.match(/^(-?\d*\.?\d+)\/(\d*\.?\d+)$/), x = m ? m[1] / m[2] : /^-?\d*\.?\d+$/.test(t) ? +t : NaN;
+    const near = y => Math.abs(x - y) <= Math.abs(ch.ans) * 0.002 + 1e-9; return isFinite(x) && (Math.abs(x - ch.ans) <= (ch.tol || 0) || near(+ch.ans.toPrecision(3)) || near(ch.ans));
+  };
 
   TT.tools.volrev = {
     name: 'Integration: area and volume', subject: 'Mathematics', level: 'JC1–2',
@@ -73,6 +118,8 @@
         <div class="row chips" id="vr-c"></div>
         <div id="vr-ctl"></div>
         <ol class="steps" id="vr-w"></ol>
+        <div class="card"><b>Challenge</b><p id="vr-cq">Press New challenge.</p><label for="vr-ca">Answer</label><input id="vr-ca" inputmode="decimal" autocomplete="off">
+          <div class="row"><button class="pri" id="vr-cnew">New challenge</button>${TT.levelSel('vr')}<button id="vr-cchk">Check</button></div><p id="vr-cr" aria-live="polite"></p><p class="note tt-teacher" id="vr-ct"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id);
       const cur = () => s.mode === 'between' ? vr.pairs[s.pi] : vr.curves[s.ci];
@@ -195,6 +242,12 @@
       });
       const c0 = cur(); s.a = c0.a; s.b = c0.b;
       ctl(); draw();
+      let ch = null;
+      $('vr-cnew').onclick = () => { ch = vr.makeQ(TT.level('vr')); $('vr-cq').textContent = ch.q; $('vr-ca').value = ''; $('vr-cr').textContent = ''; $('vr-ct').textContent = 'Teacher: ' + ch.how; };
+      $('vr-cchk').onclick = () => {
+        if (!ch) return; const ok = vr.accept(ch, $('vr-ca').value);
+        $('vr-cr').className = ok ? 'ok' : 'bad'; $('vr-cr').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Sketch the region, find where the curves meet, then choose π∫y² dx, π∫x² dy or ∫(top − bottom) dx.';
+      };
       if (!still) requestAnimationFrame(tick);
     }
   };

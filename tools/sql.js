@@ -332,6 +332,32 @@
     ['Which students have a name starting with A, B or C?', "SELECT Name FROM Student WHERE Name LIKE 'A%' OR Name LIKE 'B%' OR Name LIKE 'C%'"],
     ['Show each StudentID with their total marks, only for students whose total is over 150.', 'SELECT StudentID, SUM(Mark) FROM Result GROUP BY StudentID HAVING SUM(Mark) > 150'],
   ];
+  // Easy: one table, one condition. Hard: two joins, GROUP BY with HAVING, DISTINCT, sorting on an aggregate.
+  const EASY = [
+    ['Show every row and column of the Class table.', 'SELECT * FROM Class'],
+    ['List the names of all the students.', 'SELECT Name FROM Student'],
+    ['Show every row of Result with a mark of 80 or more.', 'SELECT * FROM Result WHERE Mark >= 80'],
+    ['Which room is class C3 in? Show just the Room.', "SELECT Room FROM Class WHERE ClassID = 'C3'"],
+    ['List the StudentID and Mark of every Maths result.', "SELECT StudentID, Mark FROM Result WHERE Subject = 'Maths'"],
+  ];
+  const HARD = [
+    ['List the student name, tutor, subject and mark of every result over 80, highest mark first. (Three tables.)', 'SELECT Name, Tutor, Subject, Mark FROM Student JOIN Class ON Student.ClassID = Class.ClassID JOIN Result ON Student.StudentID = Result.StudentID WHERE Mark > 80 ORDER BY Mark DESC'],
+    ['For each tutor, show the tutor’s name and the average of all their students’ marks.', 'SELECT Tutor, AVG(Mark) FROM Class JOIN Student ON Class.ClassID = Student.ClassID JOIN Result ON Student.StudentID = Result.StudentID GROUP BY Tutor'],
+    ['Show the name of every student who has results in more than one subject, with how many subjects they took.', 'SELECT Name, COUNT(*) FROM Student JOIN Result ON Student.StudentID = Result.StudentID GROUP BY Name HAVING COUNT(*) > 1'],
+    ['Show each subject with its highest and lowest mark, the subject with the highest top mark first.', 'SELECT Subject, MAX(Mark), MIN(Mark) FROM Result GROUP BY Subject ORDER BY MAX(Mark) DESC'],
+    ['List, once each, the names of students in Mr Tan’s class who scored under 65 in any subject.', "SELECT DISTINCT Name FROM Student JOIN Class ON Student.ClassID = Class.ClassID JOIN Result ON Student.StudentID = Result.StudentID WHERE Tutor = 'Mr Tan' AND Mark < 65"],
+    ['Show each ClassID with the number of Computing results from its students, only for classes with at least 2 of them.', "SELECT ClassID, COUNT(*) FROM Student JOIN Result ON Student.StudentID = Result.StudentID WHERE Subject = 'Computing' GROUP BY ClassID HAVING COUNT(*) >= 2"],
+  ];
+  sql.POOLS = { 1: EASY, 2: TASKS, 3: HARD };
+  // A task for this level (1 Easy, 2 Medium: the original list, 3 Hard), not the same as prev. task = [question, model answer].
+  sql.makeQ = (level = 2, rng = Math.random, prev = null) => { const P = sql.POOLS[level] || TASKS; let t; do t = P[Math.floor(rng() * P.length)]; while (P.length > 1 && t === prev); return t; };
+  // Does this SQL answer the task? Runs both on fresh data; order matters only when the model answer sorts.
+  sql.checkTask = (task, src) => {
+    const mine = sql.run(sql.fresh(), src).pop(), want = sql.run(sql.fresh(), task[1])[0], ordered = /ORDER BY/i.test(task[1]);
+    if (!mine || !mine.rows) return { ok: false, msg: 'This question wants a SELECT query.' };
+    const ok = sql.same(mine, want, ordered);
+    return { ok, msg: ok ? 'Correct! Your query gives the right rows.' : `Not yet. Yours gives ${mine.rows.length} row(s) × ${mine.cols.length} column(s); the answer has ${want.rows.length} × ${want.cols.length}.` + (ordered && sql.same(mine, want, false) ? ' The rows are right but not in the right order.' : '') };
+  };
 
   TT.tools.sql = {
     name: 'SQL playground', subject: 'Computing', level: 'JC1–2',
@@ -352,7 +378,7 @@
         <div class="row chips">${EX.map(([t], j) => `<button class="chip" data-x="${j}">${t}</button>`).join('')}</div>
         <div id="sq-out" aria-live="polite"></div>
         <div class="card"><b>Try a question</b><p id="sq-tq">Press New question, write a SELECT and press Check.</p>
-          <div class="row"><button class="pri" id="sq-new">New question</button><button id="sq-chk">Check my SQL</button></div><p id="sq-r" aria-live="polite"></p><p class="note tt-teacher" id="sq-ta"></p></div>
+          <div class="row"><button class="pri" id="sq-new">New question</button>${TT.levelSel('sq')}<button id="sq-chk">Check my SQL</button></div><p id="sq-r" aria-live="polite"></p><p class="note tt-teacher" id="sq-ta"></p></div>
       </div>
       <div class="panel"><b>The tables</b> <span class="note">(<span class="sq-k sq-pk">PK</span> primary key: unique for each row. <span class="sq-k sq-fk">FK</span> foreign key: must match a primary key in the other table.)</span>
         <div class="sq-tabs" id="sq-tabs"></div>
@@ -376,18 +402,15 @@
       $('sq-reset').onclick = () => { db = sql.fresh(); $('sq-out').innerHTML = '<p class="ok">Data reset to the original rows.</p>'; tabs(); };
       el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { $('sq-q').value = EX[+b.dataset.x][1]; runQ(); });
       $('sq-new').onclick = () => {
-        let t; do t = TT.pick(TASKS); while (TASKS.length > 1 && t === task); task = t;
+        task = sql.makeQ(TT.level('sq'), Math.random, task);
         $('sq-tq').textContent = task[0]; $('sq-r').textContent = ''; $('sq-ta').textContent = 'Teacher: ' + task[1];
       };
       $('sq-chk').onclick = () => {
         if (!task) { $('sq-r').className = 'bad'; $('sq-r').textContent = 'Press New question first.'; return; }
         const r = $('sq-r');
         try {
-          const mine = sql.run(sql.fresh(), $('sq-q').value).pop(), want = sql.run(sql.fresh(), task[1])[0];
-          if (!mine.rows) { r.className = 'bad'; r.textContent = 'This question wants a SELECT query.'; return; }
-          const ok = sql.same(mine, want, /ORDER BY/i.test(task[1]));
-          r.className = ok ? 'ok' : 'bad';
-          r.textContent = ok ? 'Correct! Your query gives the right rows.' : `Not yet. Yours gives ${mine.rows.length} row(s) × ${mine.cols.length} column(s); the answer has ${want.rows.length} × ${want.cols.length}.` + (/ORDER BY/i.test(task[1]) && sql.same(mine, want, false) ? ' The rows are right but not in the right order.' : '');
+          const c = sql.checkTask(task, $('sq-q').value);
+          r.className = c.ok ? 'ok' : 'bad'; r.textContent = c.msg;
         } catch (e) { r.className = 'bad'; r.textContent = 'Error: ' + e.message; }
       };
       $('sq-q').value = EX[4][1]; runQ();

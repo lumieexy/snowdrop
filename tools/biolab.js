@@ -360,6 +360,192 @@
     ],
   };
 
+  // ---------- Challenge levels ----------
+  // A question is [text, options, why]; options[0] is the right answer (shuffled on screen).
+  // mc() keeps the right answer first and drops any wrong option that prints the same.
+  const mc = (q, right, wrong, why) => [q, [String(right), ...[...new Set(wrong.map(String))].filter(w => w !== String(right)).slice(0, 3)], why];
+  const sg = (x, dp = 1) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(dp) + '%';
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const frac = (n, d) => { const g = gcd(n, d); return d / g === 1 ? `× ${n / g}` : `× ${n / g}/${d / g}`; };
+  const amyRev = what => () => {
+    const t = TT.pick([40, 50, 80, 125, 200, 250, 400, 500]), R = 1000 / t;
+    return mc(`At one ${what}, the rate was ${R} arbitrary units (rate = 1000 ÷ time). How long did the blue-black colour take to disappear?`, `${t} s`, [`${t * 2} s`, `${t / 2} s`, `${R * 1000} s`],
+      `Rearrange rate = 1000 ÷ time: time = 1000 ÷ rate = 1000 ÷ ${R} = ${t} s.`);
+  };
+  const amyRatio = (what, a, b, ta, tb) => mc(`A student's results: at ${what(a)} the blue-black colour disappeared after ${ta} s; at ${what(b)} it took ${tb} s. Using rate = 1000 ÷ time, how many times faster is the reaction at ${what(b)} than at ${what(a)}?`,
+    `${(ta / tb).toFixed(1)} times`, [`${(tb / ta).toFixed(1)} times`, `${(1000 / tb - 1000 / ta).toFixed(1)} times`, `${(ta / tb + .5).toFixed(1)} times`, `${(ta / tb - .5).toFixed(1)} times`],
+    `Rate at ${what(a)} = 1000 ÷ ${ta} = ${(1000 / ta).toFixed(2)}; at ${what(b)} = 1000 ÷ ${tb} = ${(1000 / tb).toFixed(2)}. ${(1000 / tb).toFixed(2)} ÷ ${(1000 / ta).toFixed(2)} = ${(ta / tb).toFixed(1)} (the same as ${ta} ÷ ${tb}).`);
+  const bank = list => () => { const [q, a, why] = TT.pick(list); return [q, a.slice(), why]; };
+  const HARD = {
+    temp: [
+      () => { const a = TT.pick([10, 15, 20, 25, 30]), b = TT.pick([a + 10, a + 20].filter(x => x <= 40)); return amyRatio(t => `${t} °C`, a, b, BL.amylaseTime(a), BL.amylaseTime(b)); },
+      amyRev('temperature'),
+      () => {
+        const n = TT.rint(3, 12), t = n * 30;
+        return mc(`Drops are tested with iodine every 30 s (drop 1 at 30 s). Drop ${n} is the first to stay brown. Between which times did the starch run out?`, `Between ${t - 30} s and ${t} s`, [`Between ${t} s and ${t + 30} s`, `Between ${t - 60} s and ${t - 30} s`, `Exactly at ${t} s`],
+          `Drop ${n - 1} (at ${t - 30} s) still turned blue-black, so starch was left then; drop ${n} (at ${t} s) stayed brown. The recorded ${t} s is an upper limit: testing more often makes it more accurate.`);
+      },
+      bank([
+        ['Amylase is kept at 70 °C for 10 min, then cooled to 40 °C and mixed with starch. What happens?', ['The drops stay blue-black: denaturing cannot be reversed', 'Starch is digested at the normal 40 °C rate', 'Starch is digested faster than normal', 'The drops turn brick-red'], 'At 70 °C the active site changed shape for good, so cooling does not bring the enzyme back.'],
+        ['Amylase is kept at 5 °C for 10 min, then warmed to 40 °C and mixed with starch. What happens?', ['Starch is digested at the normal 40 °C rate', 'The drops stay blue-black: cold denatured it', 'Starch is never digested', 'The reaction is slower than normal at 40 °C'], 'Cold only slows the molecules; the active site keeps its shape and works again when warmed.'],
+        ['Doubling the amylase concentration at 40 °C would most likely…', ['shorten the time, as more active sites are available', 'lengthen the time, as the enzyme is diluted', 'not change the time at all', 'denature the amylase'], 'More enzyme molecules mean more enzyme–substrate complexes form per second, as long as starch is in excess.'],
+      ]),
+    ],
+    ph: [
+      () => { const [a, b] = TT.pick([[5, 7], [9, 7], [5, 6], [9, 8], [6, 7], [8, 7]]); return amyRatio(p => `pH ${p}`, a, b, BL.amylaseTime(35, a), BL.amylaseTime(35, b)); },
+      amyRev('pH'),
+      bank([
+        ['Salivary amylase is swallowed with food. Why does starch digestion start again in the small intestine?', ['Pancreatic amylase works there, at a slightly alkaline pH', 'Salivary amylase recovers from the stomach acid', 'Starch is digested by pepsin', 'Bile digests starch'], 'Salivary amylase is denatured in the acidic stomach; the pancreas releases more amylase into the duodenum.'],
+        ['Pepsin works at pH 2 but amylase does not. The best explanation is that…', ['each enzyme has its own optimum pH, set by the shape of its active site', 'pepsin is not a protein', 'acid speeds up all enzymes', 'amylase only works on proteins'], 'Different enzymes have differently shaped active sites, so they work best at different pH values.'],
+        ['A student forgets the buffer and the mixture becomes slightly acidic as the reaction runs. The results will most likely show…', ['times that are longer than they should be', 'times that are shorter than they should be', 'no change at all', 'a brick-red colour'], 'Without a buffer the pH drifts away from the chosen value, so the enzyme works more slowly than it should.'],
+      ]),
+    ],
+    potato: [
+      () => {
+        const m0 = TT.rint(220, 280) / 100, pc = TT.pick([-1, 1]) * TT.rint(4, 18), m1 = +(m0 * (1 + pc / 100)).toFixed(2), x = (m1 - m0) / m0 * 100;
+        return mc(`A potato strip had a mass of ${m0.toFixed(2)} g. After 30 min in sucrose solution it had a mass of ${m1.toFixed(2)} g. What is the percentage change in mass?`, sg(x), [sg((m1 - m0) / m1 * 100), sg(-x), sg((m1 - m0) * 100 / 10), sg(m1 / m0 * 100)],
+          `% change = (final − initial) ÷ initial × 100 = (${m1.toFixed(2)} − ${m0.toFixed(2)}) ÷ ${m0.toFixed(2)} × 100 = ${sg(x)}.`);
+      },
+      () => {
+        const m0 = TT.rint(220, 280) / 100, pc = TT.pick([-1, 1]) * TT.rint(4, 18), m1 = m0 * (1 + pc / 100);
+        return mc(`A potato strip of mass ${m0.toFixed(2)} g changed its mass by ${sg(pc, 0)} in a sucrose solution. What was its final mass?`, `${m1.toFixed(2)} g`, [`${(m0 * (1 - pc / 100)).toFixed(2)} g`, `${(m0 + pc / 100).toFixed(2)} g`, `${(m0 * pc / 100).toFixed(2)} g`, `${(m0 + pc).toFixed(2)} g`],
+          `Final = initial × (1 + change ÷ 100) = ${m0.toFixed(2)} × ${(1 + pc / 100).toFixed(2)} = ${m1.toFixed(2)} g.`);
+      },
+      () => {
+        const c1 = TT.pick([.2, .4]), c2 = c1 + .2, p1 = TT.rint(2, 9), p2 = -TT.rint(2, 12), x = c1 + .2 * p1 / (p1 - p2);
+        return mc(`A strip in ${c1.toFixed(1)} mol/dm³ sucrose changed mass by ${sg(p1)}; a strip in ${c2.toFixed(1)} mol/dm³ changed by ${sg(p2)}. Assuming a straight line between them, at what concentration is there no change in mass? (mol/dm³)`,
+          x.toFixed(2), [((c1 + c2) / 2).toFixed(2), (c2 - .2 * p1 / (p1 - p2)).toFixed(2), c1.toFixed(2), c2.toFixed(2)],
+          `The line falls ${p1 - p2} percentage points over 0.2 mol/dm³. It reaches 0% after ${p1} of them: ${c1.toFixed(1)} + 0.2 × ${p1} ÷ ${p1 - p2} = ${x.toFixed(2)} mol/dm³. There the cell sap has the same water potential as the solution.`);
+      },
+      bank([
+        ['Strips from potato P lose 8% of their mass in 0.4 mol/dm³ sucrose; strips from potato Q lose 2%. What does this show?', ['Q’s cell sap is more concentrated (lower water potential) than P’s', 'P’s cell sap is more concentrated than Q’s', 'Both saps have the same water potential', 'Q’s cells have no cell wall'], 'Q loses less water, so its sap is closer to the solution: it is more concentrated than P’s sap.'],
+        ['A strip is left in 1.0 mol/dm³ sucrose for 30 min, then moved to distilled water. What happens to its mass in the water?', ['It increases, as water enters the cells by osmosis', 'It falls further', 'It stays the same: the cells are dead', 'It increases, as sucrose leaves the cells'], 'The plasmolysed cells now have a lower water potential than the water around them, so they take water in and become turgid again.'],
+      ]),
+    ],
+    visking: [
+      () => {
+        const items = TT.shuffle(['starch', 'glucose', 'egg-white protein']).slice(0, TT.rint(1, 3)), g = items.includes('glucose');
+        const R = g ? 'Only Benedict’s test' : 'None of the three tests';
+        return mc(`Visking tubing containing ${items.join(' and ')} is left in distilled water for 30 min. The water outside is then tested with iodine, Benedict’s and biuret. Which tests are positive?`, R,
+          TT.shuffle(['Only Benedict’s test', 'None of the three tests', 'Iodine and Benedict’s tests', 'Benedict’s and biuret tests', 'All three tests']),
+          `Only small, soluble molecules pass through the pores. ${g ? 'Glucose diffuses out and gives a positive Benedict’s test; ' : 'There is no glucose to diffuse out; '}starch and protein molecules are too large to leave.`);
+      },
+      () => {
+        const [inn, out, up] = TT.pick([['10% sucrose solution', 'distilled water', true], ['distilled water', '10% sucrose solution', false], ['5% sucrose solution', '20% sucrose solution', false], ['20% sucrose solution', '5% sucrose solution', true]]);
+        const rise = 'It rises: water enters the tubing by osmosis', fall = 'It falls: water leaves the tubing by osmosis';
+        return mc(`Visking tubing containing ${inn} is fixed to a capillary tube and put in a beaker of ${out}. Sucrose cannot pass through the tubing. What happens to the liquid level in the capillary tube?`, up ? rise : fall,
+          [up ? fall : rise, 'It stays the same: no water moves', 'It rises: sucrose diffuses out of the tubing'],
+          `Water moves from the more dilute solution (higher water potential) to the more concentrated one. The ${up ? 'inside' : 'outside'} is more concentrated, so water moves ${up ? 'in and the level rises' : 'out and the level falls'}.`);
+      },
+      bank([
+        ['Visking tubing holding starch and amylase is kept in water at 37 °C. After 30 min the water outside is tested. What is found?', ['Benedict’s is positive: amylase digested starch to maltose, which passed through', 'Iodine is positive: starch passed through', 'All tests are negative', 'Biuret is negative because amylase is a protein'], 'Amylase digests starch into maltose, a reducing sugar small enough to pass through the pores.'],
+        ['The same starch and amylase tubing is set up with boiled amylase. What does the water outside show after 30 min?', ['All tests negative: boiled amylase cannot digest starch', 'Benedict’s positive', 'Iodine positive', 'Biuret positive'], 'Boiling denatures amylase, so starch stays as large molecules inside the tubing.'],
+      ]),
+    ],
+    pondweed: [
+      () => {
+        const [d1, d2] = TT.shuffle([10, 15, 20, 25, 30, 40, 50]).slice(0, 2);
+        return mc(`The lamp is moved from ${d1} cm to ${d2} cm from the pondweed. Using light intensity ∝ 1/d², the new light intensity is how many times the old one?`, frac(d1 * d1, d2 * d2), [frac(d1, d2), frac(d2 * d2, d1 * d1), frac(d2, d1)],
+          `New ÷ old = (1/${d2}²) ÷ (1/${d1}²) = ${d1}² ÷ ${d2}² = ${d1 * d1}/${d2 * d2}, which is ${frac(d1 * d1, d2 * d2).slice(2)}.`);
+      },
+      () => {
+        const [d, k, word] = TT.pick([[20, 4, '4 times'], [40, 4, '4 times'], [60, 4, '4 times'], [30, 9, '9 times'], [60, 9, '9 times'], [20, .25, 'a quarter of'], [15, .25, 'a quarter of']]), d2 = d / Math.sqrt(k);
+        return mc(`The lamp is ${d} cm from the pondweed. Where should it go to make the light intensity ${word} what it is now? (light intensity ∝ 1/d²)`, `${d2} cm`, [`${+(d / k).toFixed(1)} cm`, `${d * Math.sqrt(k)} cm`, `${+(d * k).toFixed(1)} cm`],
+          `Intensity × ${k} means d² ÷ ${k}, so d ÷ √${k} = ${d} ÷ ${Math.sqrt(k)} = ${d2} cm.`);
+      },
+      () => {
+        const n = TT.rint(7, 45), s = TT.pick([20, 30, 40, 45]), r = n * 60 / s;
+        return mc(`${n} bubbles are counted in ${s} s. What is the rate in bubbles per minute? (1 d.p.)`, r.toFixed(1), [(n / s).toFixed(1), (n * s / 60).toFixed(1), (n * 60).toFixed(1), (r * 2).toFixed(1)],
+          `Bubbles per minute = ${n} ÷ ${s} × 60 = ${r.toFixed(1)}.`);
+      },
+      bank([
+        ['Near the lamp the rate levels off. The student adds more sodium hydrogencarbonate and the rate rises. What was limiting the rate before?', ['Carbon dioxide concentration', 'Light intensity', 'Temperature', 'The amount of chlorophyll'], 'Extra hydrogencarbonate supplies more CO₂, and the rate rose, so CO₂ was the limiting factor.'],
+        ['Counting bubbles may underestimate the rate of photosynthesis because…', ['some oxygen dissolves in the water or is used in respiration', 'the bubbles are pure carbon dioxide', 'light makes bubbles smaller', 'the pondweed is destarched'], 'Measuring the volume of gas in a gas syringe is more accurate, but some oxygen is still used in respiration.'],
+      ]),
+    ],
+    leaf: [
+      () => {
+        const air = !!TT.rint(0, 1), R = air ? 'Only the green parts that were not covered' : 'No part of the leaf';
+        return mc(`A destarched variegated plant has one leaf partly covered with foil. It is put in light for 6 h ${air ? 'in normal air' : 'inside a sealed bag with soda lime, which absorbs carbon dioxide'}. The leaf is tested with iodine. Which parts turn blue-black?`, R,
+          [air ? 'No part of the leaf' : 'Only the green parts that were not covered', 'All the green parts, covered or not', 'All the parts that were not covered'],
+          `Starch is made only where there is chlorophyll, light and carbon dioxide. ${air ? 'Only the uncovered green parts have all three.' : 'Soda lime removed the CO₂, so no part could photosynthesise.'}`);
+      },
+      () => {
+        const all = [];
+        for (const green of [true, false]) for (const lit of [true, false]) for (const co2 of [true, false]) if (!green + !lit + !co2 <= 1) all.push([green, lit, co2]);
+        const [green, lit, co2] = TT.pick(all);
+        const opt = ['Blue-black: it had chlorophyll, light and CO₂', 'Brown: it had no chlorophyll', 'Brown: it had no light', 'Brown: it had no CO₂'], i = !green ? 1 : !lit ? 2 : !co2 ? 3 : 0;
+        return mc(`A destarched plant is left in light for 6 h ${co2 ? 'in normal air' : 'in a bag with soda lime (absorbs CO₂)'}. One leaf is tested with iodine. What colour is a ${green ? 'green' : 'white (no chlorophyll)'} part of the leaf that was ${lit ? 'not covered' : 'covered with foil'}, and why?`, opt[i], opt.filter((_, j) => j !== i),
+          'Photosynthesis needs chlorophyll, light and carbon dioxide; the part makes starch only if it has all three.');
+      },
+      bank([
+        ['A student forgets to destarch the plant before covering part of a leaf. After the iodine test the whole leaf is blue-black. Why?', ['Starch made before the experiment was still in the leaf', 'Foil lets light through', 'Iodine makes starch', 'Covered parts photosynthesise faster'], 'Destarching removes old starch so that any starch found must have been made during the experiment.'],
+        ['Why is a variegated leaf used to show that chlorophyll is needed?', ['The white parts have no chlorophyll but get the same light and CO₂ as the green parts', 'Variegated leaves have more starch', 'White parts have extra chlorophyll', 'Iodine only works on variegated leaves'], 'On one leaf, only the presence of chlorophyll differs between the green and white parts.'],
+      ]),
+    ],
+    poto: [
+      () => {
+        const r = TT.pick([.5, .75, 1]), d = TT.rint(15, 90), t = TT.pick([2, 4, 5, 10]), v = BL.potometerRate(d, t, r);
+        return mc(`The capillary tube has a radius of ${r} mm. The bubble moves ${d} mm in ${t} min. What is the rate of water uptake? (volume = πr² × distance)`, `${v.toFixed(1)} mm³/min`,
+          [`${(r * r * d / t).toFixed(1)} mm³/min`, `${(Math.PI * 4 * r * r * d / t).toFixed(1)} mm³/min`, `${(Math.PI * r * r * d).toFixed(1)} mm³/min`, `${(2 * Math.PI * r * d / t).toFixed(1)} mm³/min`],
+          `Volume = π × ${r}² × ${d} = ${(Math.PI * r * r * d).toFixed(1)} mm³, in ${t} min: ${(Math.PI * r * r * d).toFixed(1)} ÷ ${t} = ${v.toFixed(1)} mm³/min.`);
+      },
+      () => {
+        const r = TT.pick([.5, .75, 1]), d = TT.rint(15, 90), t = TT.pick([2, 4, 5, 10]), R = +BL.potometerRate(d, t, r).toFixed(2), a = Math.PI * r * r;
+        return mc(`A shoot takes up water at ${R} mm³/min. The capillary tube has a radius of ${r} mm. How far does the bubble move in ${t} min? (volume = πr² × distance)`, `${Math.round(R * t / a)} mm`,
+          [`${Math.round(R * t)} mm`, `${Math.round(R / a)} mm`, `${Math.round(R * t / (2 * Math.PI * r))} mm`],
+          `Volume in ${t} min = ${R} × ${t} = ${(R * t).toFixed(1)} mm³. Distance = volume ÷ πr² = ${(R * t).toFixed(1)} ÷ ${a.toFixed(3)} = ${Math.round(R * t / a)} mm.`);
+      },
+      () => {
+        const d1 = TT.rint(20, 50), [f, how] = TT.pick([[1.5, 'with a fan blowing on the shoot'], [2, 'with a fan blowing on the shoot'], [.4, 'in dim light'], [.35, 'with a plastic bag over the shoot'], [.6, 'in dim light']]), d2 = Math.round(d1 * f), x = (d2 - d1) / d1 * 100;
+        return mc(`In still air the bubble moves ${d1} mm in 5 min. ${how[0].toUpperCase() + how.slice(1)} it moves ${d2} mm in 5 min. What is the percentage change in the rate of water uptake?`, sg(x, 0), [sg((d2 - d1) / d2 * 100, 0), sg(d2 / d1 * 100, 0), sg(-x, 0)],
+          `% change = (${d2} − ${d1}) ÷ ${d1} × 100 = ${sg(x, 0)}. The tube and time are the same, so distance is proportional to volume.`);
+      },
+      bank([
+        ['Water uptake measured by a potometer is slightly greater than the water lost by transpiration because…', ['some water is used in photosynthesis and to keep cells turgid', 'water evaporates from the capillary tube', 'the bubble moves backwards', 'roots absorb extra water'], 'A potometer measures uptake; most, but not all, of it is lost through the stomata.'],
+        ['Vaseline is spread on the lower surface of every leaf. What happens to the rate, and why?', ['It falls a lot: most stomata are on the lower surface', 'It rises: the leaf is warmer', 'No change: stomata are on the upper surface', 'It falls a little: Vaseline blocks the xylem'], 'In most dicot leaves the lower epidermis has many more stomata, so blocking it cuts water vapour loss sharply.'],
+      ]),
+    ],
+    co2: [
+      () => {
+        const items = [['germinating peas', 1], ['woodlice', 1], ['boiled peas', 0], ['pondweed in bright light', -1], ['pondweed in the dark', 1], ['pondweed in dim light, at its compensation point', 0], ['germinating peas in bright light', 1]];
+        let pick;
+        do { pick = TT.shuffle(items).slice(0, TT.rint(1, 2)); } while (pick.some(p => p[1] > 0) && pick.some(p => p[1] < 0));
+        const net = pick.reduce((s, p) => s + p[1], 0), opt = { yellow: 'Yellow: more CO₂ than in air', red: 'Red: no change', purple: 'Purple: less CO₂ than in air' }, c = BL.indicator(net).name;
+        return mc(`A sealed tube of red hydrogencarbonate indicator contains ${pick.map(p => p[0]).join(' and ')}. What colour is it after 1 h?`, opt[c], Object.values(opt),
+          `${pick.map(p => `${p[0][0].toUpperCase() + p[0].slice(1)}: ${p[1] > 0 ? 'respiration releases CO₂' : p[1] < 0 ? 'photosynthesis takes in CO₂ faster than respiration releases it' : p[0].includes('boiled') ? 'dead, so no respiration' : 'photosynthesis and respiration balance'}`).join('. ')}.`);
+      },
+      () => {
+        const v = TT.pick([400, 450, 500, 550, 600]), b = TT.rint(12, 20), co = v * .04 * b;
+        return mc(`A person breathes out ${v} cm³ of air in each breath, ${b} times a minute. Exhaled air is 4% carbon dioxide. What volume of carbon dioxide is breathed out per minute?`, `${co} cm³`, [`${v * .4 * b} cm³`, `${v * .04} cm³`, `${v * 4 * b} cm³`],
+          `CO₂ per breath = 4% of ${v} = ${v * .04} cm³; × ${b} breaths = ${co} cm³ per minute.`);
+      },
+      bank([
+        ['Pondweed in dim light leaves the indicator red after 1 h. The best explanation is…', ['photosynthesis and respiration happen at the same rate (compensation point)', 'the pondweed has stopped respiring', 'the pondweed is dead', 'light bleaches the indicator'], 'At the compensation point, CO₂ taken in by photosynthesis equals CO₂ released by respiration.'],
+        ['Why are the boiled peas rinsed in disinfectant before being put in the tube?', ['To kill microorganisms on them, which would respire and release CO₂', 'To make the peas germinate', 'To stop the indicator working', 'To supply extra CO₂'], 'Otherwise bacteria or fungi on the dead peas could turn the control tube yellow.'],
+      ]),
+    ],
+  };
+  // level 1 Easy: same question, two choices. 2 Medium: the original bank. 3 Hard: a random hard kind.
+  BL.makeQ = (pid, level = 2) => {
+    if (level === 3) return TT.pick(HARD[pid])();
+    const [q, a, why] = TT.pick(Q[pid]);
+    return level === 1 ? [q, [a[0], TT.pick(a.slice(1))], why] : [q, a, why];
+  };
+  BL.HARD = HARD; BL.QIDS = Object.keys(Q);
+  // Food-test unknowns. Medium is the original mix; Easy a single substance; Hard a mixture of 2–3, maybe with non-reducing sucrose.
+  BL.makeUnk = (level = 2) => {
+    const F = BL.FOODS;
+    if (level === 1) return { ...F[TT.pick(['starch', 'glucose', 'albumen', 'oil', 'potato', 'juice'])] };
+    const hard = level === 3;
+    if (!hard && Math.random() < .5) return { ...F[TT.pick(['milk', 'bread', 'peanut', 'juice', 'albumen', 'potato', 'oil', 'sucrose'])] };
+    const parts = TT.shuffle(hard ? ['starch', 'glucose', 'albumen', 'oil', 'sucrose'] : ['starch', 'glucose', 'albumen', 'oil']).slice(0, hard ? TT.rint(2, 3) : TT.rint(1, 3)), m = { name: parts.map(p => F[p].name.toLowerCase()).join(' + '), look: '#f1ece0', s: 0, r: 0, p: 0, f: 0 };
+    parts.forEach(p => ['s', 'r', 'p', 'f'].forEach(n => m[n] = Math.max(m[n], F[p][n] || 0)));
+    if (hard && parts.includes('sucrose')) m.su = 1;
+    if (m.r) m.r = hard ? TT.rint(1, 2) : TT.rint(1, 4);
+    return m;
+  };
+
   // ---------- The practicals ----------
   const PRACS = [
     {
@@ -439,14 +625,7 @@
   // ---------- 1. Food tests ----------
   function food(B) {
     const F = BL.FOODS, st = { food: 'starch', test: 'iodine', tubes: {}, rows: [], unk: null, dr: null, tick: {} };
-    const UNK = ['milk', 'bread', 'peanut', 'juice', 'albumen', 'potato', 'oil', 'sucrose'];
-    const newUnk = () => {
-      if (Math.random() < .5) return { ...F[TT.pick(UNK)] };
-      const parts = TT.shuffle(['starch', 'glucose', 'albumen', 'oil']).slice(0, TT.rint(1, 3)), m = { name: parts.map(p => F[p].name.toLowerCase()).join(' + '), look: '#f1ece0', s: 0, r: 0, p: 0, f: 0 };
-      parts.forEach(p => ['s', 'r', 'p', 'f'].forEach(n => m[n] = Math.max(m[n], F[p][n] || 0)));
-      if (m.r) m.r = TT.rint(1, 4);
-      return m;
-    };
+    const newUnk = () => BL.makeUnk(TT.level('bl'));
     st.unk = newUnk();
     const sample = () => st.food === 'X' ? st.unk : F[st.food];
     const sname = () => st.food === 'X' ? 'Unknown X' : F[st.food].name;
@@ -514,13 +693,13 @@
     const challenge = () => {
       B.custom(`<b>Challenge: identify Unknown X</b><p>Choose <b>Unknown X</b> as the sample, do all four tests, then choose the nutrients it contains.</p>
         <div class="seg" role="group" aria-label="Nutrients in Unknown X">${K.map(k => `<button data-n="${k}" aria-pressed="${!!st.tick[k]}">${NUT[k]}</button>`).join('')}</div>
-        <div class="row"><button class="pri" id="bl-check">Check</button><button id="bl-useX">Test Unknown X</button><button id="bl-nq">New unknown</button></div>
+        <div class="row"><button class="pri" id="bl-check">Check</button><button id="bl-useX">Test Unknown X</button><button id="bl-nq">New unknown</button>${TT.levelSel('bl')}</div>
         <p id="bl-fb" aria-live="polite"></p><p class="note tt-teacher">Teacher: Unknown X is ${TT.esc(st.unk.name)}.</p>`, box => {
         $q = s => box.querySelector(s);
         box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { st.tick[b.dataset.n] = !st.tick[b.dataset.n]; b.setAttribute('aria-pressed', !!st.tick[b.dataset.n]); });
         $q('#bl-check').onclick = tick;
         $q('#bl-useX').onclick = () => { st.food = 'X'; fresh(); B.say('Unknown X is in all four tubes. Do each test in turn.'); upd(); };
-        $q('#bl-nq').onclick = () => { st.unk = newUnk(); st.tick = {}; st.rows = st.rows.filter(r => r.key !== 'X'); if (st.food === 'X') fresh(); upd(); challenge(); };
+        $q('#bl-nq').onclick = $q('#bl-lvl').onchange = () => { st.unk = newUnk(); st.tick = {}; st.rows = st.rows.filter(r => r.key !== 'X'); if (st.food === 'X') fresh(); upd(); challenge(); };
       });
     };
     const upd = () => {
@@ -596,7 +775,7 @@
       B.table([isT ? 'Temperature / °C' : 'pH', 'Bath at end / °C', 'Time for blue-black to disappear / s', 'Rate = 1000 ÷ time / arbitrary units'], ks.map(v => [v, st.end[v], st.res[v] === Infinity ? `> ${N * st.iv} (stays blue-black)` : st.res[v], st.res[v] === Infinity ? '0' : (1000 / st.res[v]).toFixed(1)]));
       B.graph({ xl: isT ? 'temperature / °C' : 'pH', yl: 'rate (1000 ÷ time) / a.u.', xs: vals, pts: ks.map(v => [v, st.res[v] === Infinity ? 0 : 1000 / st.res[v]]), x0: isT ? 0 : 3, x1: isT ? 70 : 10, y1: 20 });
     };
-    B.mcq(Q[isT ? 'temp' : 'ph']);
+    B.mcq(isT ? 'temp' : 'ph');
     B.now(() => runAt(isT ? 30 : 5));
     B.now(() => runAt(isT ? 40 : 7));
     upd();
@@ -635,19 +814,20 @@
       const pts = st.stage >= 3 ? C.map((c, i) => [c, pc(i)]) : [];
       B.graph({ xl: 'sucrose concentration / mol/dm³', yl: '% change in mass', xs: C, pts, x0: 0, x1: 1, y0: -30, y1: 20, line: true, mark: st.show && pts.length ? BL.noChange(pts) : null });
     };
-    const ch = () => B.custom(`<b>Challenge</b><p>From your graph, at what sucrose concentration is there <b>no change</b> in mass? (mol/dm³)</p>
-      <div class="row"><label for="bl-ans" style="margin-top:0;flex:1">Concentration<input id="bl-ans" inputmode="decimal" autocomplete="off"></label><button class="pri" id="bl-check">Check</button></div>
+    // Easy and Medium read the graph (Easy with a hint and more leeway); Hard switches to calculation questions.
+    const ch = () => TT.level('bl') === 3 ? B.mcq('potato', ch) : B.custom(`<b>Challenge</b><p>From your graph, at what sucrose concentration is there <b>no change</b> in mass? (mol/dm³)</p>${TT.level('bl') === 1 ? '<p class="note">Hint: find where the line crosses the 0% line, then read down to the concentration axis.</p>' : ''}
+      <div class="row"><label for="bl-ans" style="margin-top:0;flex:1">Concentration<input id="bl-ans" inputmode="decimal" autocomplete="off"></label><button class="pri" id="bl-check">Check</button>${TT.levelSel('bl')}</div>
       <p id="bl-fb" aria-live="polite"></p><p class="note tt-teacher">Teacher: this potato's sap matches about ${st.sap.toFixed(2)} mol/dm³.</p>`, box => {
       const go = () => {
         const fb = box.querySelector('#bl-fb'), v = parseFloat(box.querySelector('#bl-ans').value);
         if (st.stage < 3) { fb.className = 'bad'; fb.textContent = 'Finish the experiment first: weigh, leave for 30 min, then reweigh.'; return; }
         const a = BL.noChange(C.map((c, i) => [c, pc(i)]));
         if (Number.isNaN(v)) { fb.className = 'bad'; fb.textContent = 'Type a number such as 0.3.'; return; }
-        const ok = Math.abs(v - a) <= .05; st.show = true; upd();
+        const ok = Math.abs(v - a) <= (TT.level('bl') === 1 ? .1 : .05); st.show = true; upd();
         fb.className = ok ? 'ok' : 'bad';
         fb.textContent = (ok ? 'Correct: ' : `Not quite: the line crosses 0% at about ${a.toFixed(2)} mol/dm³. `) + (Object.keys(B.err).length ? 'Errors may be switched on: are these results reliable enough to give the water potential of the cell sap?' : `At about ${a.toFixed(2)} mol/dm³ there is no net movement of water by osmosis, so the cell sap has the same water potential as this solution.`);
       };
-      box.querySelector('#bl-check').onclick = go; box.querySelector('#bl-ans').onkeydown = e => { if (e.key === 'Enter') go(); };
+      box.querySelector('#bl-lvl').onchange = ch; box.querySelector('#bl-check').onclick = go; box.querySelector('#bl-ans').onkeydown = e => { if (e.key === 'Enter') go(); };
     });
     ch();
     B.now(() => { st.stage = 3; st.u = 1; });
@@ -693,7 +873,7 @@
       ]);
       B.table(['Sample', 'Iodine test', 'Benedict’s test'], st.rows);
     };
-    B.graph(null); B.mcq(Q.visking);
+    B.graph(null); B.mcq('visking');
     B.now(() => { const o = BL.viskingTest('out', 0, B.err); test('Water outside, 0 min', o.s, o.r); });
     upd();
   }
@@ -756,7 +936,7 @@
       B.table(['Distance / cm', 'Light intensity ∝ 1/d² / cm⁻²', 'Water temperature / °C', 'Bubbles per min'], ks.map(d => [d, (1 / d ** 2).toFixed(4), st.temps[d], st.rows[d]]));
       B.graph({ xl: 'distance from lamp / cm', yl: 'bubbles per minute', xs: D, pts: ks.map(d => [d, st.rows[d]]), x0: 0, x1: 55, y1: 35 });
     };
-    B.mcq(Q.pondweed);
+    B.mcq('pondweed');
     B.now(count);
     upd(); loop();
   }
@@ -825,7 +1005,7 @@
       ]);
       B.table(['Leaf', 'Part', 'Colour with iodine', 'Starch?'], Object.values(st.rows).flat().map(([l, p, c]) => [l, p, sw(c.colour) + c.name, c.name.includes('masked') ? 'cannot tell' : c.starch ? 'present' : 'absent']));
     };
-    B.graph(null); B.mcq(Q.leaf);
+    B.graph(null); B.mcq('leaf');
     B.now(() => { st.stage = 4; st.rows.varieg = regions().map(([, chl, light, nm]) => [KINDS.varieg, nm, BL.leafColour({ chlorophyll: chl, light }, B.err)]); });
     B.say('A variegated leaf after the test is shown. Press <b>Test another leaf</b> and do the steps yourself.');
     upd();
@@ -874,7 +1054,7 @@
       B.acts([['Time the bubble for 5 min', time, { pri: true }], ['Reset the bubble (open the tap)', () => { const p0 = st.pos; B.run(700, u => { st.pos = lerp(p0, 4, u); st.clock = 0; paint(); }, upd); }]]);
       B.table(['Conditions', 'Distance in 5 min / mm', 'Rate / mm per min', 'Water uptake / mm³ per min'], st.rows);
     };
-    B.graph(null); B.mcq(Q.poto);
+    B.graph(null); B.mcq('poto');
     B.now(time);
     B.now(() => { st.pos = 4; st.clock = 0; });
     upd();
@@ -914,7 +1094,7 @@
       ]);
       B.table(['Tube', 'Contents', 'Colour after', 'CO₂ level'], Object.values(st.rows));
     };
-    B.graph(null); B.mcq(Q.co2);
+    B.graph(null); B.mcq('co2');
     B.say('Hydrogencarbonate indicator is <b>red</b> at the CO₂ level of air. It turns yellow with more CO₂ and purple with less.');
     upd();
   }
@@ -993,11 +1173,13 @@
           g.innerHTML = s;
         },
         custom: (html, bind) => { const box = $('bl-ch'); box.innerHTML = html; bind(box); },
-        mcq: qs => {
+        // back: what a change of level re-renders (the potato card swaps between its graph challenge and this one).
+        mcq: (pid, back) => {
           const box = $('bl-ch');
           const nq = () => {
-            const [q, a, why] = TT.pick(qs), order = TT.shuffle(a.map((_, i) => i));
-            box.innerHTML = `<b>Challenge</b><p>${q}</p><div class="bl-mc">${order.map(i => `<button data-i="${i}">${a[i]}</button>`).join('')}</div><p id="bl-fb" aria-live="polite"></p><div class="row"><button id="bl-nq">New question</button></div>`;
+            const [q, a, why] = BL.makeQ(pid, TT.level('bl')), order = TT.shuffle(a.map((_, i) => i));
+            box.innerHTML = `<b>Challenge</b><p>${TT.esc(q)}</p><div class="bl-mc">${order.map(i => `<button data-i="${i}">${TT.esc(a[i])}</button>`).join('')}</div><p id="bl-fb" aria-live="polite"></p><div class="row"><button id="bl-nq">New question</button>${TT.levelSel('bl')}</div>`;
+            box.querySelector('#bl-lvl').onchange = back || nq;
             box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
               const ok = b.dataset.i === '0', fb = box.querySelector('#bl-fb');
               fb.className = ok ? 'ok' : 'bad'; fb.textContent = ok ? 'Correct. ' + why : `Not quite. The answer is: ${a[0]}. ${why}`;

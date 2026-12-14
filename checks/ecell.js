@@ -44,4 +44,32 @@ assert.equal(c.overall, 'O₂ + 2H₂ → 2H₂O'); assert.equal(c.E, 2.06);
 
 c = ec.cell(at('Al^3+ + 3e^- = Al'), at('Ag^+ + e^- = Ag'));
 assert.equal(c.n, 3); assert.equal(c.overall, '3Ag⁺ + Al → 3Ag + Al³⁺'); assert.equal(c.E, 2.46);
+
+// ---- Challenge: every level makes sound questions that the tool's own checker accepts
+const bad = /NaN|undefined|Infinity/;
+for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = ec.makeQ(lv);
+  assert.ok(!bad.test(q.q + q.a + q.why) && isFinite(q.a), JSON.stringify(q));
+  assert.ok(ec.ok(q, String(q.a)) && ec.ok(q, String(q.a).replace('-', '−')) && !ec.ok(q, String(q.a + Math.max(1, Math.abs(q.a) * 0.2))) && !ec.ok(q, ''), q.q);
+  if (lv < 3 && q.unit === 'V') assert.ok(q.a > 0);
+}
+// Hard answers worked out independently from the question text.
+const num = s => +s.replace('−', '-');
+let n = 0;
+for (let i = 0; i < 3000; i++) {
+  const q = ec.makeQ(3); let m;
+  if ((m = q.q.match(/E°cell = ([+−]?[\d.]+) V\. Its (anode|cathode) is .*\(E° = ([+−]?[\d.]+) V\)/))) {
+    n++; const E = num(m[1]), k = num(m[3]); assert.ok(Math.abs(q.a - (m[2] === 'anode' ? k + E : k - E)) < 1e-9, q.q);
+  }
+  if ((m = q.q.match(/current of ([\d.]+) A is passed for (\d+) minutes .*\(Ar ([\d.]+)\) by M([⁺²³]*)/))) {
+    n++; const z = { '⁺': 1, '²⁺': 2, '³⁺': 3 }[m[4]]; assert.ok(Math.abs(q.a - m[1] * m[2] * 60 / 96500 / z * m[3]) < 1e-3, q.q);
+  }
+  if ((m = q.q.match(/current of ([\d.]+) A flow to deposit ([\d.]+) g of \w+ \(Ar ([\d.]+), M([⁺²³]*)/))) {
+    n++; const z = { '⁺': 1, '²⁺': 2, '³⁺': 3 }[m[4]]; assert.ok(Math.abs(q.a - m[2] / m[3] * z * 96500 / m[1] / 60) < 1e-2, q.q);
+  }
+}
+assert.ok(n > 1000);
+// Fixed cases by hand: 0.50 A for 30 min deposits 0.296 g of copper; the Daniell cell's ΔG° is −212.3 kJ mol⁻¹.
+assert.ok(Math.abs(0.5 * 1800 / 96500 / 2 * 63.5 - 0.296) < 0.001);
+assert.ok(ec.ok({ a: -212.3, tol: 0.15 }, '−212') && !ec.ok({ a: -212.3, tol: 0.15 }, '212'));
 console.log('ecell ok');

@@ -16,6 +16,38 @@
   TT.evalCircuit = (c, v) => { const g = []; const val = s => s[0] === 'g' ? g[+s.slice(1)] : v[s]; c.g.forEach((x, i) => { g[i] = TT.gate(x.t, val(x.in[0]), val(x.in[1] ?? x.in[0])); }); return { g, q: g[g.length - 1] }; };
   TT.truthTable = c => { const n = c.ins.length, rows = []; for (let k = 0; k < 2 ** n; k++) { const v = {}; [...c.ins].forEach((L, i) => { v[L] = (k >> (n - 1 - i)) & 1; }); rows.push({ v, q: TT.evalCircuit(c, v).q }); } return rows; };
   TT.circuitExpr = c => { const e = s => { if (s[0] !== 'g') return s; const x = c.g[+s.slice(1)], w = t => (t[0] === 'g' && c.g[+t.slice(1)].t !== 'NOT') ? `(${e(t)})` : e(t); return x.t === 'NOT' ? `NOT ${w(x.in[0])}` : `${w(x.in[0])} ${x.t} ${w(x.in[1])}`; }; return e('g' + (c.g.length - 1)); };
+  // Challenge for level 1 Easy (one gate), 2 Medium (the original pool), 3 Hard. type 'q' answers 0/1 with buttons, 'num' is typed.
+  const one = t => ({ ins: t === 'NOT' ? 'A' : 'AB', g: [{ t, in: t === 'NOT' ? ['A', 'A'] : ['A', 'B'] }] });
+  const vals = (c, v) => [...c.ins].map(L => `${L} = ${v[L]}`).join(', ');
+  TT.logicMakeQ = (level = 2, rng = Math.random) => {
+    const pick = a => a[Math.floor(rng() * a.length)], bit = () => rng() < 0.5 ? 1 : 0, Q = (kind, text, type, answer, explain) => ({ kind, text, type, answer: String(answer), explain });
+    const rand = c => { const v = {}; [...c.ins].forEach(L => { v[L] = bit(); }); return v; };
+    if (level === 1) {
+      const t = pick(TT.GATES), c = one(t), v = rand(c);
+      return Q('egate', `${WHY[t]} If ${vals(c, v)}, what is ${t === 'NOT' ? 'NOT A' : `A ${t} B`}?`, 'q', TT.evalCircuit(c, v).q, WHY[t]);
+    }
+    if (level === 2) {
+      const c = pick([...TT.CIRCUITS, ...TT.GATES.map(one)]), v = rand(c);
+      return Q('eval', `Q = ${TT.circuitExpr(c)}. If ${vals(c, v)}, what is Q?`, 'q', TT.evalCircuit(c, v).q, 'Work out the part in brackets first, then the outer gate.');
+    }
+    // Hard: a fresh 3-input circuit (A ? B) ? (B|C ? C|A), sometimes with a NOT on the output
+    const two = ['AND', 'OR', 'NAND', 'NOR', 'XOR'], c = { ins: 'ABC', g: [{ t: pick(two), in: ['A', 'B'] }, { t: pick(two), in: pick([['B', 'C'], ['C', 'A']]) }, { t: pick(two), in: ['g0', 'g1'] }] };
+    if (rng() < 0.3) c.g.push({ t: 'NOT', in: ['g2', 'g2'] });
+    const expr = TT.circuitExpr(c), rows = TT.truthTable(c), kind = pick(['heval', 'hfind', 'hrows']);
+    const show = (v, r = TT.evalCircuit(c, v)) => `${vals(c, v)}: the gates give ${r.g.slice(0, -1).join(', ')}, so Q = ${r.q}.`;
+    if (kind === 'hrows') return Q(kind, `Q = ${expr}. In how many of the 8 rows of its truth table is Q = 1?`, 'num', rows.filter(r => r.q).length, `Q column for ABC = 000 to 111: ${rows.map(r => r.q).join(' ')}.`);
+    if (kind === 'hfind') {
+      // fix A and B, then ask for the C that gives a target Q; only asked when exactly one C works
+      const AB = [[0, 0], [0, 1], [1, 0], [1, 1]], s0 = Math.floor(rng() * 4);
+      for (const [a, b] of AB.map((_, i) => AB[(s0 + i) % 4])) {
+        const q0 = TT.evalCircuit(c, { A: a, B: b, C: 0 }).q, q1 = TT.evalCircuit(c, { A: a, B: b, C: 1 }).q;
+        if (q0 !== q1) { const tq = bit(), C = q0 === tq ? 0 : 1; return Q(kind, `Q = ${expr}. A = ${a} and B = ${b}. What must C be for Q = ${tq}?`, 'q', C, `With C = 0, Q = ${q0}; with C = 1, Q = ${q1}. So C = ${C}.`); }
+      }
+    }
+    const v = rand(c);
+    return Q('heval', `Q = ${expr}. If ${vals(c, v)}, what is Q?`, 'q', TT.evalCircuit(c, v).q, show(v));
+  };
+  TT.logicCheck = (q, input) => String(input).trim() === q.answer;
   // Gate depth = how far right it is drawn.
   const depth = (c, i) => Math.max(0, ...c.g[i].in.filter(s => s[0] === 'g').map(s => depth(c, +s.slice(1)) + 1));
 
@@ -61,7 +93,7 @@
           <b>Truth table</b>
           <div class="scroll"><table class="lg-tt" id="lg-tt"></table></div>
           <div class="card"><b>Challenge</b><p id="lg-q"></p>
-            <div class="row"><button id="lg-a0">Q = 0</button><button id="lg-a1">Q = 1</button><button class="pri" id="lg-new">New challenge</button></div>
+            <div class="row"><span id="lg-qb"><button id="lg-a0">Q = 0</button> <button id="lg-a1">Q = 1</button></span><span id="lg-nb" hidden><input id="lg-in" aria-label="Your answer" inputmode="numeric" autocomplete="off" style="width:5em"> <button id="lg-chk">Check</button></span><button class="pri" id="lg-new">New challenge</button>${TT.levelSel('lg')}</div>
             <p id="lg-r" aria-live="polite"></p></div>
         </div>
       </div>`;
@@ -105,13 +137,13 @@
       $('lg-sel').onchange = e => { s.c = +e.target.value; draw(); };
       let ch;
       const newQ = () => {
-        const c = TT.pick([...TT.CIRCUITS, ...TT.GATES.map(t => ({ ins: t === 'NOT' ? 'A' : 'AB', g: [{ t, in: t === 'NOT' ? ['A', 'A'] : ['A', 'B'] }] }))]), v = {};
-        [...c.ins].forEach(L => { v[L] = TT.rint(0, 1); });
-        ch = TT.evalCircuit(c, v).q;
-        $('lg-q').textContent = `Q = ${TT.circuitExpr(c)}. If ${[...c.ins].map(L => `${L} = ${v[L]}`).join(', ')}, what is Q?`; $('lg-r').textContent = '';
+        ch = TT.logicMakeQ(TT.level('lg'));
+        $('lg-q').textContent = ch.text; $('lg-r').textContent = ''; $('lg-in').value = '';
+        $('lg-qb').hidden = ch.type !== 'q'; $('lg-nb').hidden = ch.type === 'q';
       };
-      const ans = a => { const ok = a === ch; $('lg-r').textContent = ok ? 'Correct, well done!' : `Not yet: Q = ${ch}. Work out the part in brackets first, then the outer gate.`; $('lg-r').className = ok ? 'ok' : 'bad'; };
-      $('lg-a0').onclick = () => ans(0); $('lg-a1').onclick = () => ans(1); $('lg-new').onclick = newQ;
+      const ans = a => { const ok = TT.logicCheck(ch, a); $('lg-r').textContent = ok ? `Correct, well done! ${ch.kind === 'eval' ? '' : ch.explain}` : `Not yet: the answer is ${ch.answer}. ${ch.explain}`; $('lg-r').className = ok ? 'ok' : 'bad'; };
+      $('lg-a0').onclick = () => ans(0); $('lg-a1').onclick = () => ans(1); $('lg-new').onclick = newQ; $('lg-lvl').onchange = newQ;
+      $('lg-chk').onclick = () => ans($('lg-in').value); $('lg-in').onkeydown = e => { if (e.key === 'Enter') ans($('lg-in').value); };
       draw(); newQ();
     }
   };

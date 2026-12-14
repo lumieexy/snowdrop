@@ -55,4 +55,32 @@ const W = H.build(11, 'chars', 'chain', ['CAT', 'DOG', 'ACT']);
 eq(W.slots[7], ['CAT', 'ACT']); eq(W.slots[9], ['DOG']);
 // The old table is never changed by an operation
 const before = JSON.stringify(T); H.insert(T, 5); H.remove(T, 12); assert.equal(JSON.stringify(T), before);
+
+// ---- Challenge levels: 300 questions per level, seeded so every run is the same
+const lcg = s => () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const kinds = {};
+for (const lv of [1, 2, 3]) {
+  const rng = lcg(lv * 97);
+  for (let i = 0; i < 300; i++) {
+    const q = H.makeQ(lv, rng); kinds[q.kind] = lv;
+    assert.ok(!/NaN|undefined|Infinity|null/.test(q.text + q.answer + q.explain), JSON.stringify(q));
+    assert.ok(!/mod \d+ = \d+ [A-Z]/.test(q.explain), 'sentence break after the hash working: ' + q.explain);
+    assert.ok(/^\d+$/.test(q.answer), q.text);
+    assert.ok(H.check(q, q.answer) && H.check(q, `slot ${q.answer}`) && !H.check(q, String(+q.answer + 1)), q.text);
+    if (q.kind === 'hclust') {   // re-work the total probes with an independent linear-probing count
+      const keys = q.text.match(/Insert ([\d, ]+) in/)[1].split(', ').map(Number), slots = Array(7).fill(null); let tot = 0;
+      for (const k of keys) { let i = k % 7; tot++; while (slots[i] !== null) { i = (i + 1) % 7; tot++; } slots[i] = k; }
+      assert.equal(q.answer, String(tot), q.text);
+    }
+  }
+}
+eq(Object.keys(kinds).sort(), ['chars', 'emod', 'eprobe', 'hana', 'hchain', 'hclust', 'hdel', 'probe']);
+assert.equal(H.makeQ(2, lcg(1)).kind in { chars: 1, probe: 1 }, true);   // Medium is the original question set
+// Hard cases worked by hand: 10, 17, 24 all hash to 3 in size 7; delete 17 leaves a marker at 4
+let D = H.remove(H.build(7, 'mod', 'probe', [10, 17, 24]), 17).st;
+assert.equal(H.search(D, 24).visits.length, 3);                            // 3, 4 (deleted, keep going), 5
+assert.equal(H.search(D, 66).visits.length, 4);                            // 66 mod 7 = 3: 3, 4, 5, then 6 is empty
+// 10→3 (1), 17→3,4 (2), 24→3,4,5 (3), 11→4,5,6 (3), 30→2 (1): 10 probes
+assert.equal([10, 17, 24, 11, 30].reduce((a, k) => { const r = H.insert(a.t, k); return { t: r.st, n: a.n + r.visits.length }; }, { t: H.make(7, 'mod', 'probe'), n: 0 }).n, 10);
+assert.equal(H.insert(H.build(11, 'chars', 'probe', ['CAT']), 'ACT').at, 8);  // CAT = 216 mod 11 = 7, ACT collides, goes to 8
 console.log('hashing ok');

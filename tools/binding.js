@@ -49,6 +49,37 @@
   ];
   const RX = { fission: { before: [['n', 1, 1], ['U', 235, 1]], after: [['Ba', 141, 1], ['Kr', 92, 1], ['n', 1, 3]], t: 'Fission: ¹₀n + ²³⁵₉₂U → ¹⁴¹₅₆Ba + ⁹²₃₆Kr + 3 ¹₀n' },
     fusion: { before: [['H', 2, 1], ['H', 3, 1]], after: [['He', 4, 1], ['n', 1, 1]], t: 'Fusion: ²₁H + ³₁H → ⁴₂He + ¹₀n' } };
+  // 1% also accepts 931.5 MeV per u; takes 3.2e19 or 3.2 × 10^19.
+  bd.check = (ch, str) => { const x = parseFloat(String(str).replace(/[−–]/g, '-').replace(/\s*[x×]\s*10\^?/i, 'e')); return isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01; };
+  // Question maker: 1 Easy (one step), 2 Medium (the original), 3 Hard (reactions and power).
+  bd.makeQ = (lvl = 2) => {
+    const U = '(1 u = 1.66 × 10⁻²⁷ kg, c = 3.00 × 10⁸ m s⁻¹, e = 1.60 × 10⁻¹⁹ C)';
+    if (lvl === 1) {
+      const k = TT.rint(0, 2), d = TT.pick(bd.data.filter(d => d[2] > 2 && d[2] <= 60)), [sy, Z, A] = d, nm = bd.nuclear(d[3], Z);
+      if (k === 0) { const dm = bd.defect(Z, A, d[3]); return { q: `A ${nuc(A, Z, sy)} nucleus (${Z} protons, ${A - Z} neutrons) has mass ${f6(nm)} u. A proton is ${bd.mp} u and a neutron ${bd.mn} u. Find its mass defect in u.`, ans: dm, how: `Δm = ${Z} × ${bd.mp} + ${A - Z} × ${bd.mn} − ${f6(nm)} = ${f6(dm)} u`, hint: 'Mass defect = mass of the separate protons and neutrons − mass of the nucleus.' }; }
+      if (k === 1) { const dm = TT.rint(10, 600) / 1000; return { q: `A nucleus has a mass defect of ${dm} u. Find its binding energy in MeV ${U}.`, ans: bd.MeV(dm), how: `E = Δm c² = ${dm} × 1.66 × 10⁻²⁷ × (3.00 × 10⁸)² J = ${sci(bd.MeV(dm) * 1.6e-13)} J = ${n3(bd.MeV(dm))} MeV`, hint: 'Change u to kg, use E = mc², then divide by 1.60 × 10⁻¹³ J per MeV.' }; }
+      const BE = +bd.BE(Z, A, d[3]).toFixed(1); return { q: `The binding energy of ${nuc(A, Z, sy)} is ${BE} MeV. Find its binding energy per nucleon in MeV.`, ans: BE / A, how: `Per nucleon = ${BE} ÷ ${A} nucleons = ${n3(BE / A)} MeV`, hint: `Divide by the nucleon number A = ${A}.` };
+    }
+    if (lvl === 3) {
+      const k = TT.rint(0, 2);
+      if (k === 0) {
+        const r = TT.pick([[[['H', 2], ['H', 3]], [['He', 4]], 1, '²₁H + ³₁H → ⁴₂He + ¹₀n'], [[['U', 235]], [['Ba', 141], ['Kr', 92]], 2, '¹₀n + ²³⁵₉₂U → ¹⁴¹₅₆Ba + ⁹²₃₆Kr + 3 ¹₀n'], [[['Pu', 239]], [['U', 235], ['He', 4]], 0, '²³⁹₉₄Pu → ²³⁵₉₂U + ⁴₂He']]);
+        const [bef, aft, nn, eq] = r, m = l => l.map(([s, A]) => bd.find(s, A)[3]), mb = m(bef), ma = m(aft), dm = mb.reduce((a, b) => a + b, 0) - ma.reduce((a, b) => a + b, 0) - nn * bd.mn, Q = bd.MeV(dm);
+        const list = (l, ms) => l.map(([s, A], i) => `${s}-${A} ${f6(ms[i])} u`).join(', ');
+        return { q: `For the reaction ${eq}, the atomic masses are ${list(bef, mb)}, ${list(aft, ma)}; a neutron is ${bd.mn} u. Find the energy released in MeV ${U}.`, ans: Q, how: `Δm = mass before − mass after = ${f6(dm)} u (${nn ? `this takes off ${nn} × ${bd.mn} u for the extra neutron${nn > 1 ? 's' : ''} after; ` : ''}the electron masses cancel), E = Δm c² = ${n3(Q)} MeV`, hint: 'Add the masses on each side, subtract after from before, then E = Δm c². Count the neutrons on both sides.' };
+      }
+      if (k === 1) {
+        const b = (s, A) => { const d = bd.find(s, A); return +bd.perNucleon(d[1], A, d[3]).toFixed(3); };
+        if (TT.rint(0, 1)) { const [h2, h3, he] = [b('H', 2), b('H', 3), b('He', 4)], Q = 4 * he - 2 * h2 - 3 * h3; return { q: `Binding energies per nucleon: ²₁H ${h2} MeV, ³₁H ${h3} MeV, ⁴₂He ${he} MeV. Find the energy released in the fusion ²₁H + ³₁H → ⁴₂He + ¹₀n, in MeV.`, ans: Q, how: `Energy released = BE after − BE before = 4 × ${he} − (2 × ${h2} + 3 × ${h3}) = ${n3(Q)} MeV (a free neutron has no binding energy)`, hint: 'Total BE = A × BE per nucleon. Energy released = total BE after − total BE before.' }; }
+        const [ba, kr, u] = [b('Ba', 141), b('Kr', 92), b('U', 235)], Q = 141 * ba + 92 * kr - 235 * u;
+        return { q: `Binding energies per nucleon: ²³⁵₉₂U ${u} MeV, ¹⁴¹₅₆Ba ${ba} MeV, ⁹²₃₆Kr ${kr} MeV. Find the energy released in the fission ¹₀n + ²³⁵₉₂U → ¹⁴¹₅₆Ba + ⁹²₃₆Kr + 3 ¹₀n, in MeV.`, ans: Q, how: `Energy released = 141 × ${ba} + 92 × ${kr} − 235 × ${u} = ${n3(Q)} MeV`, hint: 'Total BE = A × BE per nucleon. Energy released = total BE after − total BE before.' };
+      }
+      const P = TT.rint(5, 30) * 100, E = TT.rint(18, 21) * 10, eff = TT.pick([25, 30, 35, 40]), N = P * 1e6 / (eff / 100) / (E * 1.6e-13);
+      return { q: `A nuclear power station gives an electrical output of ${P} MW at ${eff}% efficiency. Each U-235 fission releases ${E} MeV. How many fissions happen each second? (1 MeV = 1.60 × 10⁻¹³ J) Type 3.2e19 for 3.2 × 10¹⁹.`, ans: N, how: `Reactor power = ${P} MW ÷ ${eff / 100} = ${sci(P * 1e6 / (eff / 100))} W; energy per fission = ${E} × 1.60 × 10⁻¹³ = ${sci(E * 1.6e-13)} J; N = ${sci(N)} per second`, hint: 'First find the reactor\'s total power (output ÷ efficiency), then divide by the energy of one fission in joules.' };
+    }
+    const d = TT.pick(bd.data.filter(d => d[2] > 2)), [sy, Z, A] = d, nm = bd.nuclear(d[3], Z), k = TT.rint(0, 1), BE = bd.BE(Z, A, d[3]);
+    return { q: `A ${nuc(A, Z, sy)} nucleus has mass ${f6(nm)} u. A proton is ${bd.mp} u and a neutron ${bd.mn} u. Find its binding energy${k ? ' per nucleon' : ''} in MeV (1 u = 1.66 × 10⁻²⁷ kg).`, ans: k ? BE / A : BE, how: `Δm = ${Z} × ${bd.mp} + ${A - Z} × ${bd.mn} − ${f6(nm)} = ${f6(bd.defect(Z, A, d[3]))} u, E = Δm c² = ${n3(BE)} MeV${k ? `, ÷ ${A} = ${n3(BE / A)} MeV` : ''}` };
+  };
 
   TT.tools.binding = {
     name: 'Binding energy', subject: 'Physics', level: 'JC1–2',
@@ -67,7 +98,7 @@
         <div id="bnd-ctl"></div>
         <ol class="steps" id="bnd-w"></ol>
         <div class="card" id="bnd-card"><b>Try a question</b><p id="bnd-q">Press New question.</p><label for="bnd-a">Answer (3 s.f.)</label><input id="bnd-a" inputmode="decimal" autocomplete="off">
-          <div class="row"><button class="pri" id="bnd-new">New question</button><button id="bnd-chk">Check</button></div><p id="bnd-r" aria-live="polite"></p><p class="note tt-teacher" id="bnd-t"></p></div>
+          <div class="row"><button class="pri" id="bnd-new">New question</button>${TT.levelSel('bnd')}<button id="bnd-chk">Check</button></div><p id="bnd-r" aria-live="polite"></p><p class="note tt-teacher" id="bnd-t"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('bnd-s');
       const XA = A => 40 + A / 250 * 345, YB = b => 265 - b / 9.5 * 240;
@@ -150,14 +181,12 @@
       el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { s.view = b.dataset.v; ctl(); info(); });
       let ch = null;
       $('bnd-new').onclick = () => {
-        const d = TT.pick(bd.data.filter(d => d[2] > 2)), [sy, Z, A] = d, nm = bd.nuclear(d[3], Z), k = TT.rint(0, 1), BE = bd.BE(Z, A, d[3]);
-        ch = { q: `A ${nuc(A, Z, sy)} nucleus has mass ${f6(nm)} u. A proton is ${bd.mp} u and a neutron ${bd.mn} u. Find its binding energy${k ? ' per nucleon' : ''} in MeV (1 u = 1.66 × 10⁻²⁷ kg).`, ans: k ? BE / A : BE, how: `Δm = ${Z} × ${bd.mp} + ${A - Z} × ${bd.mn} − ${f6(nm)} = ${f6(bd.defect(Z, A, d[3]))} u, E = Δm c² = ${n3(BE)} MeV${k ? `, ÷ ${A} = ${n3(BE / A)} MeV` : ''}` };
+        ch = bd.makeQ(TT.level('bnd'));
         $('bnd-q').textContent = ch.q; $('bnd-r').textContent = ''; $('bnd-a').value = ''; $('bnd-t').textContent = 'Teacher: ' + ch.how;
       };
       $('bnd-chk').onclick = () => {
-        if (!ch) return; const x = parseFloat($('bnd-a').value.replace(/[−–]/g, '-'));
-        const ok = isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01;   // 1% also accepts 931.5 MeV per u
-        $('bnd-r').className = ok ? 'ok' : 'bad'; $('bnd-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Mass defect = (protons + neutrons) − nucleus, then E = Δm c² with Δm in kg, then ÷ 1.60 × 10⁻¹³ for MeV.';
+        if (!ch) return; const ok = bd.check(ch, $('bnd-a').value);
+        $('bnd-r').className = ok ? 'ok' : 'bad'; $('bnd-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. ' + (ch.hint || 'Mass defect = (protons + neutrons) − nucleus, then E = Δm c² with Δm in kg, then ÷ 1.60 × 10⁻¹³ for MeV.');
       };
       ctl(); info();
     }

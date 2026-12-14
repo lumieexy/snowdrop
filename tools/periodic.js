@@ -36,6 +36,41 @@
   };
   TT.ptValence = el => el.group === null ? null : el.group <= 2 ? el.group : el.group >= 13 ? (el.z === 2 ? 2 : el.group - 10) : null;
 
+  // One tap-the-element challenge {q, z, why} at level 1 Easy, 2 Medium (the original), 3 Hard. The right tap is element z.
+  TT.ptQ = lv => {
+    const E = TT.ptElements, el = z => E[z - 1], cfg = z => TT.ptConfig(z).text, sup = c => String(c).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+    if (lv === 1) { const x = TT.pick(E.slice(0, 20)); return TT.pick([{ q: `Tap ${x.name}.`, z: x.z }, { q: `Tap the element with symbol ${x.sym}.`, z: x.z }, { q: `Tap the element with ${x.z} protons.`, z: x.z }]); }
+    if (lv === 2) {
+      const x = TT.pick(E.filter(e => e.z <= 20 || ((e.cat === 'halogen' || e.cat === 'noble') && e.z <= 54))), k = TT.rint(0, 2);
+      return { q: [`Tap the element with electronic configuration ${cfg(x.z)}.`, `Tap the element in Group ${x.group}, Period ${x.period}.`, `Tap the element with ${x.z} protons.`][k], z: x.z };
+    }
+    const k = TT.pick(['ion', 'mass', 'formula', 'more', 'trend']);
+    if (k === 'ion') {
+      const x = TT.pick(E.slice(2, 20).filter(e => [1, 2, 13, 15, 16, 17].includes(e.group) && e.z !== 5 && e.z !== 6)), c = x.group <= 13 ? x.group % 10 : x.group - 18, ion = x.z - c;
+      return { q: `Tap the element that forms a ${Math.abs(c)}${c > 0 ? '+' : '−'} ion with electronic configuration ${cfg(ion)}.`, z: x.z,
+        why: `${x.sym}${sup(Math.abs(c) > 1 ? Math.abs(c) : '')}${c > 0 ? '⁺' : '⁻'} has ${ion} electrons; ${c > 0 ? `add back the ${c} lost` : `take away the ${-c} gained`} to get ${x.z} protons.` };
+    }
+    if (k === 'mass') {
+      const x = TT.pick(E.slice(1, 20)), A = x.sym === 'Cl' ? TT.pick([35, 37]) : Math.round(x.Ar);
+      return { q: `An atom has nucleon (mass) number ${A} and ${A - x.z} neutrons. Tap the element.`, z: x.z, why: `Protons = ${A} − ${A - x.z} = ${x.z}, so it is ${x.name}.` };
+    }
+    if (k === 'formula') {
+      const x = TT.pick([3, 11, 19, 4, 12, 20, 13].map(el)), v = x.group % 10, ox = ['X2O', 'XO', 'X2O3'][v - 1], cl = ['XCl', 'XCl2', 'XCl3'][v - 1], f = TT.pick([[ox, 'oxide'], [cl, 'chloride']]);
+      // Period 4 also holds transition metals (FeO, CuCl, ZnCl2...), so rule them out to keep one answer.
+      return { q: `Metal X is in Period ${x.period}${x.period === 4 ? ' (X is not a transition metal)' : ''} and forms ${f[1] === 'oxide' ? 'an' : 'a'} ${f[1]} with formula ${f[0]}. Tap X.`, z: x.z, why: `${f[0]} means X forms X${v > 1 ? sup(v) : ''}⁺ ions, so X is in Group ${x.group}; Group ${x.group}, Period ${x.period} is ${x.name}.` };
+    }
+    if (k === 'more') {
+      const n = TT.pick([el(2), el(10), el(18)]), d = TT.pick([1, 2, 3, -1, -2, -3].filter(d => n.z + d > 0)), x = el(n.z + d);
+      return { q: `Tap the element whose atoms have ${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'} electron${Math.abs(d) > 1 ? 's' : ''} than an atom of ${n.name}.`, z: x.z, why: `${n.name} has ${n.z}; ${n.z} ${d > 0 ? '+' : '−'} ${Math.abs(d)} = ${x.z}, which is ${x.name} (${cfg(x.z)}).` };
+    }
+    return TT.pick([{ q: 'Tap the most reactive metal in Group 1 among Periods 2 to 4.', z: 19, why: 'Reactivity of Group 1 rises down the group, so potassium (Period 4) wins.' },
+      { q: 'Tap the most reactive halogen.', z: 9, why: 'Halogen reactivity falls down the group, so fluorine is the most reactive.' },
+      { q: 'Tap the halogen that is a red-brown liquid at room temperature.', z: 35, why: 'Bromine: the only liquid halogen at room temperature.' },
+      { q: 'Tap the halogen that is a grey-black solid and is displaced from its salts by chlorine and bromine.', z: 53, why: 'Iodine is below chlorine and bromine, so both displace it.' },
+      { q: 'Tap the Group 2 metal that reacts most vigorously with water among Periods 2 to 4.', z: 20, why: 'Group 2 reactivity rises down the group, so calcium (Period 4) is most reactive.' },
+      { q: 'Tap the Period 3 element that is a metalloid used in computer chips.', z: 14, why: 'Silicon is a semiconductor, between metals and non-metals.' }]);
+  };
+
   const CAT = { alkali: ['Alkali metals', '#ffb3a7'], alkaline: ['Alkaline earth metals', '#ffd59e'], transition: ['Transition metals', '#c9d6ff'], post: ['Post-transition metals', '#d5d9e2'], lanthanide: ['Lanthanides', '#ffcfe9'], actinide: ['Actinides', '#f2b8d6'], metalloid: ['Metalloids', '#cfe8c4'], nonmetal: ['Other non-metals', '#fff1a8'], halogen: ['Halogens', '#a8ecd9'], noble: ['Noble gases', '#e3c8ff'] };
   const TREND = {
     alkali: 'Group 1 metals have 1 outer electron, which they lose to form 1+ ions. Down the group they get MORE reactive (the outer electron is further from the nucleus, so it is lost more easily) and their melting points fall. They react with water to give an alkali and hydrogen gas.',
@@ -79,7 +114,7 @@
       <div class="split">
         <div class="panel"><div class="tile"><small id="pt-z"></small><b id="pt-sym"></b><span id="pt-name"></span></div><ul class="facts" id="pt-facts"></ul></div>
         <div class="panel"><svg class="pt-shell" id="pt-svg" viewBox="-130 -130 260 260" role="img" aria-label="Electron shells"></svg><p id="pt-trend"></p>
-          <div class="card"><b>Challenge</b><p id="pt-q">Press New challenge, then tap the right element in the table.</p><button class="pri" id="pt-new">New challenge</button><p id="pt-r" aria-live="polite"></p></div>
+          <div class="card"><b>Challenge</b><p id="pt-q">Press New challenge, then tap the right element in the table.</p><div class="row"><button class="pri" id="pt-new">New challenge</button>${TT.levelSel('pt')}</div><p id="pt-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id);
@@ -120,16 +155,12 @@
       };
       el.querySelectorAll('.pt-c').forEach(b => b.onclick = () => {
         sel = +b.dataset.z; draw();
-        if (target) { const ok = target(E[sel - 1]); $('pt-r').textContent = ok ? `Yes! ${E[sel - 1].name} is right.` : `Not ${E[sel - 1].name}. Look at the facts below and try again.`; $('pt-r').className = ok ? 'ok' : 'bad'; if (ok) target = null; }
+        if (target) { const ok = target.z === sel; $('pt-r').textContent = ok ? `Yes! ${E[sel - 1].name} is right.${target.why ? ' ' + target.why : ''}` : `Not ${E[sel - 1].name}. Look at the facts below and try again.`; $('pt-r').className = ok ? 'ok' : 'bad'; if (ok) target = null; }
       });
       el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
       el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { colour = b.dataset.c; draw(); });
       $('pt-new').onclick = () => {
-        const x = TT.pick(E.filter(e => e.z <= 20 || ((e.cat === 'halogen' || e.cat === 'noble') && e.z <= 54))), k = TT.rint(0, 2);
-        const [q, t] = [[`Tap the element with electronic configuration ${TT.ptConfig(x.z).text}.`, e => e.z === x.z],
-          [`Tap the element in Group ${x.group}, Period ${x.period}.`, e => e.z === x.z],
-          [`Tap the element with ${x.z} protons.`, e => e.z === x.z]][k];
-        target = t; $('pt-q').textContent = q; $('pt-r').textContent = '';
+        target = TT.ptQ(TT.level('pt')); $('pt-q').textContent = target.q; $('pt-r').textContent = '';
       };
       draw();
     }

@@ -39,6 +39,45 @@
     { a: 54, q: 4, au: 'km', qu: 'L', t: 'A car travels 54 km on 4 L of petrol.' }
   ];
 
+  // A challenge at lv 1 Easy, 2 Medium (today's), 3 Hard: {t, v, why}.
+  TT.ratioQ = (lv = 2) => {
+    if (lv === 3) { const i = TT.rint(0, TT.ratioHard.length - 1); return { ...TT.ratioHard[i](), kind: i }; }
+    if (lv === 1) {
+      if (Math.random() < .5) { const [a, b] = TT.pick([[1, 2], [1, 3], [2, 3], [1, 4]]), u = TT.rint(2, 10), total = (a + b) * u; return { t: `$${total} is shared between Ken and Lin in the ratio ${a} : ${b}. How many dollars does Lin get?`, v: b * u, why: `${a + b} units = $${total}, 1 unit = $${u}, Lin gets ${b} × $${u} = $${b * u}.` }; }
+      const s = TT.pick([20, 30, 40, 50, 60]), t = TT.rint(1, 3); return { t: `A van travels at ${s} km/h for ${t} h. How far does it go, in km?`, v: s * t, why: `${s} × ${t} = ${s * t}.` };
+    }
+    if (Math.random() < .5) {
+      const [a, b] = TT.pick([[2, 3], [3, 5], [4, 7], [5, 3], [7, 2], [3, 4]]), u = TT.rint(3, 25), total = (a + b) * u, v = Math.max(a, b) * u;
+      return { t: `$${total} is shared between Ken and Lin in the ratio ${a} : ${b}. How many dollars does the person with the larger share get?`, v, why: `${a + b} units = $${total}, 1 unit = $${u}, larger share = ${Math.max(a, b)} × $${u} = $${v}.` };
+    }
+    const s = TT.pick([40, 45, 48, 60, 72, 80, 90]), t = TT.pick([0.5, 1.5, 2, 2.5, 3, 4]), d = s * t, k = TT.rint(0, 2);
+    const Q = [[`A van travels ${d} km in ${t} h. What is its speed in km/h?`, s, `${d} ÷ ${t} = ${s}`],
+      [`A bus travels at ${s} km/h for ${t} h. How far does it go, in km?`, d, `${s} × ${t} = ${d}`],
+      [`A car travels ${d} km at ${s} km/h. How many hours does it take?`, t, `${d} ÷ ${s} = ${t}`]][k];
+    return { t: Q[0], v: Q[1], why: Q[2] + '.' };
+  };
+  // Hard kinds from explicit numbers.
+  TT.ratioHardQ = {
+    // Total stays the same: A:B goes from a:b to c:d after A gives g to B.
+    transfer: (a, b, c, d, m) => {
+      const P = (a + b) * (c + d) / gcd(a + b, c + d), f1 = P / (a + b), f2 = P / (c + d), A0 = a * f1 * m, A1 = c * f2 * m;
+      return { t: `The ratio of Ken's stickers to Lin's is ${a} : ${b}. After Ken gives Lin ${A0 - A1} stickers, the ratio becomes ${c} : ${d}. How many stickers did Ken have at first?`, v: A0,
+        why: `The total does not change, so give both ratios ${P} parts: ${a} : ${b} = ${a * f1} : ${b * f1} and ${c} : ${d} = ${c * f2} : ${d * f2}. Ken lost ${a * f1 - c * f2} part${a * f1 - c * f2 === 1 ? '' : 's'} = ${A0 - A1} stickers, so 1 part = ${m} and Ken had ${a * f1} × ${m} = ${A0}.` };
+    },
+    three: (a, b, b2, c, u) => { const L = b * b2 / gcd(b, b2), A = a * L / b, B = L, C = c * L / b2, sum = A + B + C; return { t: `A : B = ${a} : ${b} and B : C = ${b2} : ${c}. The three numbers add up to ${sum * u}. Find C.`, v: C * u, why: `Make B the same: A : B : C = ${A} : ${B} : ${C}. ${sum} units = ${sum * u}, so C = ${C} × ${u} = ${C * u}.` }; },
+    avg: (s1, t1, s2, t2) => { const d = s1 * t1 + s2 * t2, v = d / (t1 + t2); return { t: `A car travels at ${s1} km/h for ${t1} h, then at ${s2} km/h for ${t2} h. What is its average speed for the whole journey, in km/h?`, v, why: `Total distance ${s1 * t1} + ${s2 * t2} = ${d} km, total time ${t1 + t2} h, so ${d} ÷ ${t1 + t2} = ${v} km/h (not the average of the two speeds).` }; },
+    meet: (s1, s2, t) => ({ t: `Two towns are ${(s1 + s2) * t} km apart. A car leaves each town at the same time and they drive towards each other at ${s1} km/h and ${s2} km/h. After how many hours do they meet?`, v: t, why: `They close the gap at ${s1} + ${s2} = ${s1 + s2} km/h, so ${(s1 + s2) * t} ÷ ${s1 + s2} = ${t} h.` }),
+    convert: k => ({ t: `A train travels at ${18 * k} km/h. What is its speed in m/s?`, v: 5 * k, why: `${18 * k} km/h = ${18 * k} × 1000 m ÷ 3600 s = ${5 * k} m/s.` })
+  };
+  TT.ratioHard = [
+    () => { for (;;) { const [a, b] = TT.pick([[2, 3], [3, 2], [5, 3], [3, 1], [4, 3], [7, 5]]), [c, d] = TT.pick([[1, 2], [1, 1], [2, 3], [1, 3], [3, 4]]); if (c / (c + d) < a / (a + b)) return TT.ratioHardQ.transfer(a, b, c, d, TT.rint(1, 6)); } },
+    () => { const [a, b] = TT.pick([[2, 3], [3, 4], [1, 2], [5, 2]]), [b2, c] = TT.pick([[4, 5], [2, 3], [3, 1], [6, 5]]); return TT.ratioHardQ.three(a, b, b2, c, TT.rint(2, 12)); },
+    () => { for (;;) { const s1 = TT.rint(4, 10) * 10, s2 = TT.rint(4, 10) * 10, t1 = TT.pick([1, 2, 3, 0.5, 1.5]), t2 = TT.pick([1, 2, 3, 0.5, 1.5]), v = (s1 * t1 + s2 * t2) / (t1 + t2); if (s1 !== s2 && Number.isInteger(v * 10)) return TT.ratioHardQ.avg(s1, t1, s2, t2); } },
+    () => TT.ratioHardQ.meet(TT.rint(4, 9) * 10, TT.rint(5, 11) * 10, TT.pick([0.5, 1, 1.5, 2, 2.5, 3])),
+    () => TT.ratioHardQ.convert(TT.rint(2, 8))
+  ];
+  TT.ratioCheck = (q, raw) => { const v = parseFloat(String(raw).replace(/[$,\s]/g, '')), ok = Math.abs(v - q.v) < 1e-6; return { ok, msg: ok ? 'Correct, well done! ' + q.why : q.kind != null ? 'Not yet. ' + q.why : 'Not yet. Hint: find 1 unit (or use speed = distance ÷ time) first.' }; };
+
   TT.tools.ratio = {
     name: 'Ratio, rate and speed', subject: 'Maths', level: 'P5–Sec 2', blurb: 'Unit blocks for ratio, sharing and before-after, plus proportion, rate and a moving car for speed.',
     mount(el) {
@@ -59,7 +98,7 @@
             <b>Challenge</b>
             <p id="ra-cq">Press New challenge for a sharing or speed question.</p>
             <label for="ra-ans">Your answer</label><input id="ra-ans" inputmode="decimal" autocomplete="off">
-            <div class="row"><button class="pri" id="ra-new">New challenge</button><button id="ra-chk">Check</button></div>
+            <div class="row"><button class="pri" id="ra-new">New challenge</button>${TT.levelSel('ra')}<button id="ra-chk">Check</button></div>
             <p id="ra-cr" aria-live="polite"></p>
           </div>
         </div>
@@ -208,25 +247,14 @@
       });
 
       $('ra-new').onclick = () => {
-        if (Math.random() < .5) {
-          const [a, b] = TT.pick([[2, 3], [3, 5], [4, 7], [5, 3], [7, 2], [3, 4]]), u = TT.rint(3, 25), total = (a + b) * u;
-          target = Math.max(a, b) * u;
-          $('ra-cq').textContent = `$${total} is shared between Ken and Lin in the ratio ${a} : ${b}. How many dollars does the person with the larger share get?`;
-          target = { v: target, why: `${a + b} units = $${total}, 1 unit = $${u}, larger share = ${Math.max(a, b)} × $${u} = $${target}.` };
-        } else {
-          const s = TT.pick([40, 45, 48, 60, 72, 80, 90]), t = TT.pick([0.5, 1.5, 2, 2.5, 3, 4]), d = s * t, k = TT.rint(0, 2);
-          const Q = [[`A van travels ${d} km in ${t} h. What is its speed in km/h?`, s, `${d} ÷ ${t} = ${s}`],
-            [`A bus travels at ${s} km/h for ${t} h. How far does it go, in km?`, d, `${s} × ${t} = ${d}`],
-            [`A car travels ${d} km at ${s} km/h. How many hours does it take?`, t, `${d} ÷ ${s} = ${t}`]][k];
-          $('ra-cq').textContent = Q[0]; target = { v: Q[1], why: Q[2] + '.' };
-        }
+        target = TT.ratioQ(TT.level('ra'));
+        $('ra-cq').textContent = target.t;
         $('ra-ans').value = ''; $('ra-cr').textContent = '';
       };
       $('ra-chk').onclick = () => {
         if (!target) return;
-        const v = parseFloat($('ra-ans').value.replace(/[$,\s]/g, '')), ok = Math.abs(v - target.v) < 1e-6;
-        $('ra-cr').textContent = ok ? 'Correct, well done! ' + target.why : 'Not yet. Hint: find 1 unit (or use speed = distance ÷ time) first.';
-        $('ra-cr').className = ok ? 'ok' : 'bad';
+        const res = TT.ratioCheck(target, $('ra-ans').value);
+        $('ra-cr').textContent = res.msg; $('ra-cr').className = res.ok ? 'ok' : 'bad';
       };
       controls();
     }

@@ -21,6 +21,47 @@
   TT.solidInfo = name => { const s = SO[name]; if (!s) throw new Error('unknown solid: ' + name); return { faces: s[0], edges: s[1], vertices: s[2], about: s[3] }; };
   TT.cuboidVolume = (l, w, h) => l * w * h;
 
+  // Challenge questions: lvl 1 Easy, 2 Medium (the original set), 3 Hard. { q, ans, why?, hint?, kind?, p? }
+  const an = s => (/^[aeiou]/.test(s) ? 'an ' : 'a ') + s;
+  TT.shapesQ = {
+    make(lvl) {
+      if (lvl === 1) {
+        const t = TT.pick(['fev', 'sym', 'sides', 'cube']);
+        if (t === 'fev') { const s = TT.pick(['cube', 'cuboid']), k = TT.pick(['faces', 'edges', 'vertices']); return { q: `How many ${k} does a ${s} have?`, ans: TT.solidInfo(s)[k] }; }
+        if (t === 'sym') { const s = TT.pick(['square', 'rectangle', 'equilateral triangle', 'kite']); return { q: `How many lines of symmetry does ${an(s)} have?`, ans: TT.shapeProps(s).symmetry }; }
+        if (t === 'sides') { const s = TT.pick(Object.keys(SP)); return { q: `How many sides does ${an(s)} have?`, ans: TT.shapeProps(s).sides }; }
+        const e = TT.rint(1, 5); return { q: `A cube has edges ${e} cm long. What is its volume in cm³?`, ans: e ** 3, why: `${e} × ${e} × ${e} = ${e ** 3} cm³.` };
+      }
+      if (lvl !== 3) {
+        const t = TT.pick(['fev', 'sym', 'par', 'vol']);
+        if (t === 'fev') { const s = TT.pick(Object.keys(SO)), k = TT.pick(['faces', 'edges', 'vertices']); return { q: `How many ${k} does a ${s} have?`, ans: TT.solidInfo(s)[k] }; }
+        if (t === 'sym') { const s = TT.pick(Object.keys(SP)); return { q: `How many lines of symmetry does ${an(s)} have?`, ans: TT.shapeProps(s).symmetry }; }
+        if (t === 'par') { const s = TT.pick(Object.keys(SP).slice(0, 6)); return { q: `How many pairs of parallel sides does a ${s} have?`, ans: TT.shapeProps(s).parallelPairs }; }
+        const l = TT.rint(2, 9), w = TT.rint(2, 8), h = TT.rint(2, 7);
+        return { q: `A cuboid is ${l} cm long, ${w} cm wide and ${h} cm high. What is its volume in cm³?`, ans: TT.cuboidVolume(l, w, h) };
+      }
+      const kind = TT.pick(['interior', 'exterior', 'height', 'tank', 'prism', 'surface']);
+      const NG = { 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: '12-sided polygon' };
+      if (kind === 'interior') { const n = TT.pick([5, 6, 8, 9, 10, 12]), a = 180 * (n - 2) / n;
+        return { kind, p: { n }, q: `What is the size of each interior angle of a regular ${NG[n]}, in degrees?`, ans: a, why: `Angle sum = (${n} − 2) × 180° = ${180 * (n - 2)}°, and ${180 * (n - 2)}° ÷ ${n} = ${a}°.`, hint: 'Angle sum of an n-sided polygon = (n − 2) × 180°. A regular polygon shares it equally.' }; }
+      if (kind === 'exterior') { const n = TT.pick([5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 36]), e = 360 / n;
+        return { kind, p: { e }, q: `Each exterior angle of a regular polygon is ${e}°. How many sides does it have?`, ans: n, why: `Exterior angles add up to 360°, so 360° ÷ ${e}° = ${n} sides.`, hint: 'The exterior angles of any polygon add up to 360°.' }; }
+      if (kind === 'height') { const l = TT.rint(4, 15), w = TT.rint(3, 12), h = TT.rint(2, 12), V = l * w * h;
+        return { kind, p: { V, l, w }, q: `A cuboid has a volume of ${V} cm³. Its base is ${l} cm by ${w} cm. What is its height in cm?`, ans: h, why: `Height = ${V} ÷ (${l} × ${w}) = ${V} ÷ ${l * w} = ${h} cm.`, hint: 'Volume = length × breadth × height, so height = volume ÷ base area.' }; }
+      if (kind === 'tank') { const l = TT.pick([20, 30, 40, 50, 60]), w = TT.pick([20, 25, 30, 40]), h = TT.pick([20, 30, 40, 50]), f = TT.pick([[1, 2], [1, 4], [3, 4], [2, 5], [3, 5]]);
+        const L = Math.round(l * w * h * f[0] / f[1]) / 1000;
+        return { kind, p: { l, w, h, f }, q: `A rectangular tank is ${l} cm long, ${w} cm wide and ${h} cm high. It is ${f[0]}/${f[1]} full of water. How many litres of water are in it?`, ans: L,
+          why: `${l} × ${w} × ${h} = ${l * w * h} cm³; × ${f[0]}/${f[1]} = ${L * 1000} cm³ = ${L} ℓ (1 ℓ = 1000 cm³).`, hint: 'Find the volume of the tank, take the fraction, then divide by 1000 to change cm³ to litres.' }; }
+      if (kind === 'prism') { const n = TT.rint(5, 12), pyr = Math.random() < .5, k = TT.pick(['faces', 'edges', 'vertices']);
+        const ans = pyr ? { faces: n + 1, edges: 2 * n, vertices: n + 1 }[k] : { faces: n + 2, edges: 3 * n, vertices: 2 * n }[k];
+        return { kind, p: { n, pyr, k }, q: `A ${pyr ? 'pyramid' : 'prism'} has a base with ${n} sides. How many ${k} does it have?`, ans,
+          why: pyr ? `Base ${n} + apex 1 vertices; ${n} base edges + ${n} slant edges; ${n} triangles + 1 base.` : `Two ${n}-sided ends: ${2 * n} vertices, ${n} + ${n} + ${n} edges, ${n} rectangles + 2 ends.`, hint: `Sketch it: think about the base, then what joins to it.` }; }
+      const l = TT.rint(3, 12), w = TT.rint(2, 10), h = TT.rint(2, 9), S = 2 * (l * w + l * h + w * h);
+      return { kind, p: { l, w, h }, q: `A closed cuboid is ${l} cm by ${w} cm by ${h} cm. What is its total surface area in cm²?`, ans: S, why: `2 × (${l}×${w} + ${l}×${h} + ${w}×${h}) = 2 × ${S / 2} = ${S} cm².`, hint: 'A cuboid has 3 pairs of equal rectangular faces. Add one of each pair, then double.' };
+    },
+    isRight: (c, s) => { s = String(s).trim(); return s !== '' && Math.abs(Number(s) - c.ans) < 1e-9; }
+  };
+
   const sub = (p, q) => [p[0] - q[0], p[1] - q[1]], add = (p, q, k = 1) => [p[0] + q[0] * k, p[1] + q[1] * k], unit = v => { const L = Math.hypot(v[0], v[1]); return [v[0] / L, v[1] / L]; };
   TT.reflectPt = (p, c, u) => { const v = sub(p, c), d = v[0] * u[0] + v[1] * u[1]; return [c[0] + 2 * d * u[0] - v[0], c[1] + 2 * d * u[1] - v[1]]; };
   // Lines of symmetry of a polygon: each passes through the vertex centroid and a vertex or an edge midpoint.
@@ -122,8 +163,8 @@
           <ul class="facts" id="sh-facts"></ul>
           <p class="note" id="sh-note"></p>
           <div class="card"><b>Challenge</b><p id="sh-q">Press New challenge.</p>
-            <label for="sh-a">Your answer</label><input id="sh-a" inputmode="numeric" autocomplete="off">
-            <div class="row"><button class="pri" id="sh-new">New challenge</button><button id="sh-chk">Check</button></div>
+            <label for="sh-a">Your answer</label><input id="sh-a" inputmode="decimal" autocomplete="off">
+            <div class="row"><button class="pri" id="sh-new">New challenge</button>${TT.levelSel('sh')}<button id="sh-chk">Check</button></div>
             <p id="sh-r" aria-live="polite"></p></div>
         </div>
       </div>`;
@@ -297,17 +338,12 @@
 
       // ---- Challenge ----
       $('sh-new').onclick = () => {
-        const t = TT.pick(['fev', 'sym', 'par', 'vol']); let q, ans;
-        if (t === 'fev') { const s = TT.pick(Object.keys(SO)), k = TT.pick(['faces', 'edges', 'vertices']); ans = TT.solidInfo(s)[k]; q = `How many ${k} does a ${s} have?`; }
-        if (t === 'sym') { const s = TT.pick(Object.keys(SP)); ans = TT.shapeProps(s).symmetry; q = `How many lines of symmetry does ${/^[aeiou]/.test(s) ? 'an' : 'a'} ${s} have?`; }
-        if (t === 'par') { const s = TT.pick(Object.keys(SP).slice(0, 6)); ans = TT.shapeProps(s).parallelPairs; q = `How many pairs of parallel sides does a ${s} have?`; }
-        if (t === 'vol') { const l = TT.rint(2, 9), w = TT.rint(2, 8), h = TT.rint(2, 7); ans = TT.cuboidVolume(l, w, h); q = `A cuboid is ${l} cm long, ${w} cm wide and ${h} cm high. What is its volume in cm³?`; }
-        ch = ans; $('sh-q').textContent = q; $('sh-a').value = ''; $('sh-r').textContent = '';
+        ch = TT.shapesQ.make(TT.level('sh')); $('sh-q').textContent = ch.q; $('sh-a').value = ''; $('sh-r').textContent = '';
       };
       $('sh-chk').onclick = () => {
         if (ch == null) return;
-        const x = Number($('sh-a').value.trim()), ok = $('sh-a').value.trim() !== '' && x === ch;
-        $('sh-r').textContent = ok ? 'Correct, well done!' : 'Not yet. Use the tool above to explore, then try again.'; $('sh-r').className = ok ? 'ok' : 'bad';
+        const ok = TT.shapesQ.isRight(ch, $('sh-a').value);
+        $('sh-r').textContent = ok ? 'Correct, well done!' + (ch.why ? ' ' + ch.why : '') : 'Not yet. ' + (ch.hint || 'Use the tool above to explore, then try again.'); $('sh-r').className = ok ? 'ok' : 'bad';
       };
 
       setMode('props');

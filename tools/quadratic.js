@@ -44,6 +44,69 @@
     return { a, h, k, text, steps };
   };
 
+  // Challenge questions: lvl 1 Easy, 2 Medium, 3 Hard. One numeric answer each (a fraction like 25/4 is accepted).
+  const rootFrac = x => TT.qdFrac(x).replace('−', '-');
+  TT.qdQ = {
+    make(lvl) {
+      const R = TT.rint, P = TT.pick, E = TT.qdExpr, F = TT.qdFrac;
+      for (;;) {
+        if (lvl === 1) {
+          const kind = P(['factored', 'yint', 'axis']);
+          if (kind === 'factored') { const p = R(-6, 6), q = R(-6, 6); if (p === q) continue;
+            const f = v => v ? `(x ${v > 0 ? '−' : '+'} ${Math.abs(v)})` : 'x';
+            return { kind, p: { p, q }, a: Math.max(p, q), tol: 1e-9, text: `Solve ${f(p)}${f(q)} = 0. Give the larger value of x.`,
+              hint: 'If two brackets multiply to 0, one of them is 0. Set each bracket to 0.', work: `x = ${F(p)} or x = ${F(q)}, so the larger is ${F(Math.max(p, q))}.` }; }
+          const b = R(-5, 5) * 2, c = R(-9, 9);
+          if (kind === 'yint') return { kind, p: { b, c }, a: c, tol: 1e-9, text: `Where does y = ${E(1, b, c)} cross the y-axis? Give the y-coordinate.`, hint: 'On the y-axis x = 0. Put x = 0 in.', work: `y = 0 + 0 ${c < 0 ? '−' : '+'} ${Math.abs(c)} = ${F(c)}.` };
+          return { kind, p: { b, c }, a: -b / 2, tol: 1e-9, text: `Find the axis of symmetry of y = ${E(1, b, c)}. Give the value of x.`, hint: 'The axis of symmetry is x = −b ÷ 2a. Here a = 1.', work: `x = −(${F(b)}) ÷ 2 = ${F(-b / 2)}.` };
+        }
+        if (lvl !== 3) {
+          const kind = P(['solve', 'tp', 'axis']);
+          if (kind === 'solve') { const p = R(-7, 7), q = R(-7, 7); if (p === q || !p || !q) continue; const b = -(p + q), c = p * q;
+            return { kind, p: { b, c }, a: Math.max(p, q), tol: 1e-9, text: `Solve ${E(1, b, c)} = 0 by factorising. Give the larger root.`,
+              hint: `Find two numbers that multiply to ${F(c)} and add to ${F(b)}.`, work: `${E(1, b, c)} = (x ${p > 0 ? '−' : '+'} ${Math.abs(p)})(x ${q > 0 ? '−' : '+'} ${Math.abs(q)}), so x = ${F(Math.min(p, q))} or ${F(Math.max(p, q))}.` }; }
+          const b = R(-5, 5) * 2, c = R(-9, 9), cs = TT.qdSquare(1, b, c);
+          if (kind === 'tp') return { kind, p: { a: 1, b, c }, a: cs.k, tol: 1e-9, text: `Complete the square for y = ${E(1, b, c)}. What is the y-coordinate of the turning point?`, hint: 'Halve the x coefficient: y = (x + b/2)² − (b/2)² + c.', work: `${cs.text}, so the turning point is (${F(cs.h)}, ${F(cs.k)}).` };
+          const a = P([1, 2, -1, -2]), bb = R(-8, 8); if (!bb) continue;
+          return { kind, p: { a, b: bb }, a: -bb / (2 * a), tol: 1e-9, text: `Find the axis of symmetry of y = ${E(a, bb, c)}. Give x as a number or fraction.`, hint: 'x = −b ÷ 2a.', work: `x = ${F(-bb)} ÷ ${F(2 * a)} = ${F(-bb / (2 * a))}.` };
+        }
+        const kind = P(['formula', 'equal', 'tp', 'area', 'reverse']);
+        if (kind === 'formula') {   // does not factorise: answer to 2 d.p.
+          const a = P([1, 2, 3, -2]), b = R(-9, 9), c = R(-9, 9), D = b * b - 4 * a * c;
+          if (D <= 0 || Number.isInteger(Math.sqrt(D))) continue;
+          const x = TT.qdInfo(a, b, c).roots[1];
+          return { kind, p: { a, b, c }, a: x, tol: 0.0051, text: `Solve ${E(a, b, c)} = 0, giving the larger root correct to 2 decimal places.`,
+            hint: 'It does not factorise. Use x = (−b ± √(b² − 4ac)) ÷ 2a.', work: `x = (${F(-b)} ± √${D}) ÷ ${F(2 * a)}, so the larger root is ${x.toFixed(2)}.` };
+        }
+        if (kind === 'equal') {   // x² + bx + k = 0 has equal roots → b² − 4k = 0
+          const b = P([-1, 1]) * R(2, 11), k = b * b / 4;
+          return { kind, p: { b }, a: k, tol: 1e-9, text: `The equation x² ${b < 0 ? '−' : '+'} ${Math.abs(b)}x + k = 0 has two equal real roots. Find the value of k.`,
+            hint: 'Equal roots means the discriminant b² − 4ac = 0.', work: `(${F(b)})² − 4(1)(k) = 0, so k = ${b * b} ÷ 4 = ${F(k)}.` };
+        }
+        if (kind === 'tp') {   // a ≠ 1, completing the square
+          const a = P([2, 3, -2, -1]), b = R(-8, 8), c = R(-9, 9); if (!b) continue;
+          const cs = TT.qdSquare(a, b, c);
+          return { kind, p: { a, b, c }, a: cs.k, tol: 0.0051, text: `Express y = ${E(a, b, c)} in the form a(x − h)² + k and state the y-coordinate of its turning point (exact, or to 2 d.p.).`,
+            hint: `Take out ${F(a)} from the x terms first, then complete the square inside the bracket.`, work: `${cs.text}, so the turning point is (${F(cs.h)}, ${F(cs.k)}).` };
+        }
+        if (kind === 'area') {   // x(x + p) = A, take the positive root
+          const x = R(3, 15), p = R(2, 9), A = x * (x + p);
+          return { kind, p: { p, A }, a: x, tol: 1e-9, text: `A rectangle is x cm wide and ${p} cm longer than it is wide. Its area is ${A} cm². Form a quadratic equation and find x.`,
+            hint: `x(x + ${p}) = ${A}, so x² + ${p}x − ${A} = 0. Solve it and reject the negative answer.`, work: `x² + ${p}x − ${A} = (x − ${x})(x + ${x + p}) = 0, so x = ${x} (a width cannot be −${x + p}).` };
+        }
+        // reverse: turning point given, find c in y = x² + bx + c
+        const h = R(-6, 6), k = R(-9, 9), b = -2 * h, c = h * h + k;
+        return { kind: 'reverse', p: { h, k }, a: c, tol: 1e-9, text: `The curve y = x² ${b < 0 ? '−' : '+'} ${Math.abs(b)}x + c has its turning point at (${F(h)}, ${F(k)}). Find c.`.replace(/ [+−] 0x/, ''),
+          hint: 'With a = 1 the curve is y = (x − h)² + k. Expand it and read off the constant.', work: `y = (x ${h > 0 ? '−' : '+'} ${Math.abs(h)})² ${k < 0 ? '−' : '+'} ${Math.abs(k)} = ${E(1, b, c)}, so c = ${F(c)}.` };
+      }
+    },
+    isRight(q, s) {
+      s = String(s).replace(/−/g, '-').replace(/\s+/g, '');
+      const m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/), x = m ? m[1] / m[2] : s === '' ? NaN : +s;
+      return Number.isFinite(x) && Math.abs(x - q.a) <= q.tol;
+    }
+  };
+
   TT.tools.quadratic = {
     name: 'Quadratic explorer', subject: 'Maths', level: 'Sec 3–4',
     blurb: 'Slide a, b and c to reshape y = ax² + bx + c, see the roots, turning point and axis, complete the square and read the discriminant.',
@@ -85,6 +148,9 @@
           <ul class="facts" id="qd-f"></ul>
           <div class="qd-d" id="qd-d"></div>
           <div class="card"><b>Completing the square</b><ol class="steps" id="qd-cs"></ol></div>
+          <div class="card"><b>Challenge</b><p id="qd-q">Press New challenge.</p>
+            <div class="row"><input id="qd-ans" aria-label="Your answer" placeholder="Your answer" autocomplete="off"><button id="qd-chk">Check</button></div>
+            <div class="row"><button class="pri" id="qd-new">New challenge</button>${TT.levelSel('qd')}</div><p id="qd-r" aria-live="polite"></p></div>
         </div></div>`;
       const $ = id => el.querySelector('#' + id), P = $('qd-p');
       const s = { a: 1, b: -2, c: -3 }, shown = { ...s };
@@ -132,6 +198,12 @@
       const set = (k, v) => { if (k === 'a' && !v) v = s.a > 0 ? -0.5 : 0.5; s[k] = v; text(); animate(); };
       ['a', 'b', 'c'].forEach(k => $('qd-' + k).oninput = e => set(k, +e.target.value));
       el.querySelectorAll('[data-i]').forEach(btn => btn.onclick = () => { const p = PRE[+btn.dataset.i]; s.a = p[0]; s.b = p[1]; s.c = p[2]; text(); animate(); });
+      let ch = null;
+      $('qd-new').onclick = () => { ch = TT.qdQ.make(TT.level('qd')); $('qd-q').textContent = ch.text; $('qd-ans').value = ''; $('qd-r').textContent = ''; };
+      $('qd-chk').onclick = () => {
+        if (!ch) return; const ok = TT.qdQ.isRight(ch, $('qd-ans').value);
+        $('qd-r').className = ok ? 'ok' : 'bad'; $('qd-r').textContent = ok ? 'Correct! ' + ch.work : 'Not yet. ' + ch.hint;
+      };
       text(); draw();
     }
   };

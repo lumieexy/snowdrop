@@ -1,7 +1,34 @@
 (TT => {
   // A model is rows of segments plus braces. Segment kinds: '' (part), 'unit', 'gone' (taken away), 'diff' (the gap in a comparison).
+  const un = n => n + (n === 1 ? ' unit' : ' units');
   const U = (n, v, t = '1 u') => Array.from({ length: n }, () => ({ v, t, k: 'unit' }));
   TT.bm = {
+    // A challenge at lv 1 Easy, 2 Medium (today's), 3 Hard for two names: {t, ans, hint}.
+    makeQ(lv = 2, A = 'Amir', B = 'Bala') {
+      const r = TT.rint, H = TT.bm.hardQ;
+      if (lv === 3) {
+        const i = r(0, 3), n = r(2, 5), a = r(2, 5);
+        const q = [() => H.giveAway(A, B, n, r(8, 45)), () => H.transfer(A, B, r(30, 250), r(6, 29)), () => H.remainder(A, B, a, TT.pick([2, 3, 4, 5].filter(x => x !== a)), r(4, 25) * TT.pick([1, 2, 5])), () => { for (;;) { const a = r(3, 12), n = r(2, 4), y = r(2, 15), gap = (n - 1) * (a + y); if (gap >= 20 && gap <= 45) return H.ages(A, B, a, n, y); } }][i]();
+        return { ...q, kind: i };
+      }
+      const k = TT.pick(['units', 'cmp', 'pw']);
+      if (lv === 1) {
+        if (k === 'units') { const u = r(3, 12); return { t: `${A} has 2 times as many stamps as ${B}. They have ${3 * u} stamps altogether. How many stamps does ${B} have?`, ans: u, hint: `3 units = ${3 * u}, so 1 unit = ${u}.` }; }
+        if (k === 'cmp') { const b = r(10, 40), d = r(3, 20); return { t: `${A} has ${b} cards. ${B} has ${b + d} cards. How many more cards does ${B} have than ${A}?`, ans: d, hint: `Bigger − smaller: ${b + d} − ${b}.` }; }
+        const w = r(20, 99), p = r(5, w - 5); return { t: `A baker made ${w} buns. ${p} were sold. How many buns were not sold?`, ans: w - p, hint: `Whole − part = other part.` };
+      }
+      if (k === 'units') { const n = r(2, 5), u = r(6, 40); return { t: `${A} has ${n} times as many stamps as ${B}. They have ${(n + 1) * u} stamps altogether. How many stamps does ${A} have?`, ans: n * u, hint: `${n + 1} units = ${(n + 1) * u}, so 1 unit = ${u}.` }; }
+      if (k === 'cmp') { const b = r(40, 300), d = r(12, 99); return { t: `${A} has ${b} cards. ${B} has ${d} more cards than ${A}. How many cards do they have altogether?`, ans: 2 * b + d, hint: `${B} has ${b} + ${d} = ${b + d}.` }; }
+      const w = r(150, 900), p = r(40, w - 40); return { t: `A baker made ${w} buns. ${p} were sold. How many buns were not sold?`, ans: w - p, hint: `Whole − part = other part.` };
+    },
+    // Hard kinds (P6 before-after, transfer, remainder, age) from explicit numbers. un(1) = '1 unit', un(3) = '3 units'.
+    hardQ: {
+      giveAway: (A, B, n = 3, u = 20) => ({ t: `${A} had ${n} times as many marbles as ${B}. After ${A} gave away ${(n - 1) * u} marbles, they had the same number. How many marbles did ${A} have at first?`, ans: n * u, hint: `${A} gave away ${n} − 1 = ${un(n - 1)} = ${(n - 1) * u}, so 1 unit = ${u} and ${A} had ${n} × ${u} = ${n * u}.` }),
+      transfer: (A, B, h = 90, g = 15) => ({ t: `${A} and ${B} have ${2 * h} stickers altogether. After ${A} gives ${B} ${g} stickers, they have the same number. How many stickers did ${A} have at first?`, ans: h + g, hint: `In the end each has ${2 * h} ÷ 2 = ${h}. Before giving, ${A} had ${h} + ${g} = ${h + g}.` }),
+      remainder: (A, B, a = 3, b = 4, k = 15) => ({ t: `${A} spent 1/${a} of some money on a bag and 1/${b} of the remainder on a book. ${A} had $${(a - 1) * (b - 1) * k} left. How much money did ${A} have at first?`, ans: a * b * k, hint: `Cut the bar into ${a} × ${b} = ${a * b} units. Bag: ${un(b)}; book: ${un(a - 1)}; left: ${un((a - 1) * (b - 1))} = $${(a - 1) * (b - 1) * k}, so 1 unit = $${k} and the total is ${a * b} × ${k} = $${a * b * k}.` }),
+      ages: (A, B, a = 5, n = 3, y = 10) => { const f = n * (a + y) - y; return { t: `${A} is ${a} years old and ${A}'s father is ${f}. In how many years' time will the father be ${n} times as old as ${A}?`, ans: y, hint: `The age gap stays ${f - a}. Then the gap is ${n} − 1 = ${un(n - 1)}, so 1 unit = ${(f - a) / (n - 1)}: ${A} will be ${a + y}, in ${y} years.` }; }
+    },
+    check: (q, raw) => String(raw).trim() !== '' && +raw === q.ans,
     // n units of A and m units of B make total: 1 unit = total ÷ (n + m).
     units(n, m, total) { const u = total / (n + m); return Number.isInteger(u) ? { u, a: n * u, b: m * u } : null; },
     // Number sentences for the free builder.
@@ -88,7 +115,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="bm-cq">Press New challenge. Draw the model, then answer.</p>
-            <div class="row"><label for="bm-a" style="margin:0">Answer</label><input id="bm-a" type="number" inputmode="numeric"><button id="bm-chk">Check</button><button class="pri" id="bm-new">New challenge</button></div>
+            <div class="row"><label for="bm-a" style="margin:0">Answer</label><input id="bm-a" type="number" inputmode="numeric"><button id="bm-chk">Check</button><button class="pri" id="bm-new">New challenge</button>${TT.levelSel('bm')}</div>
             <p id="bm-r" aria-live="polite"></p>
           </div>
         </div>
@@ -172,17 +199,14 @@
       });
       svg.addEventListener('pointerup', () => { if (drag) { drag = null; fitM(model()); editor(); draw(false); } });
       $('bm-new').onclick = () => {
-        const r = TT.rint, [A, B] = TT.shuffle(['Amir', 'Bala', 'Chloe', 'Devi', 'Wei Jie', 'Nurul']);
-        const k = TT.pick(['units', 'cmp', 'pw']);
-        if (k === 'units') { const n = r(2, 5), u = r(6, 40); q = { t: `${A} has ${n} times as many stamps as ${B}. They have ${(n + 1) * u} stamps altogether. How many stamps does ${A} have?`, ans: n * u, hint: `${n + 1} units = ${(n + 1) * u}, so 1 unit = ${u}.` }; }
-        else if (k === 'cmp') { const b = r(40, 300), d = r(12, 99); q = { t: `${A} has ${b} cards. ${B} has ${d} more cards than ${A}. How many cards do they have altogether?`, ans: 2 * b + d, hint: `${B} has ${b} + ${d} = ${b + d}.` }; }
-        else { const w = r(150, 900), p = r(40, w - 40); q = { t: `A baker made ${w} buns. ${p} were sold. How many buns were not sold?`, ans: w - p, hint: `Whole − part = other part.` }; }
+        const [A, B] = TT.shuffle(['Amir', 'Bala', 'Chloe', 'Devi', 'Wei Jie', 'Nurul']);
+        q = TT.bm.makeQ(TT.level('bm'), A, B);
         $('bm-cq').textContent = q.t; $('bm-a').value = ''; $('bm-r').textContent = '';
       };
       $('bm-chk').onclick = () => {
         if (!q || $('bm-a').value === '') return;
-        const ok = +$('bm-a').value === q.ans;
-        $('bm-r').textContent = ok ? `Correct! The answer is ${q.ans}.` : `Not yet. ${q.hint}`; $('bm-r').className = ok ? 'ok' : 'bad';
+        const ok = TT.bm.check(q, $('bm-a').value);
+        $('bm-r').textContent = ok ? `Correct! The answer is ${q.ans}.` + (q.kind != null ? ' ' + q.hint : '') : `Not yet. ${q.hint}`; $('bm-r').className = ok ? 'ok' : 'bad';
       };
       fitM(model()); editor(); draw();
     }

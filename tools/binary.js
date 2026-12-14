@@ -24,6 +24,26 @@
     bin: ['B', 'KiB', 'MiB', 'GiB', 'TiB'].map((u, i) => [u, bytes / 1024 ** i])
   });
 
+  // Challenge questions: level 1 Easy, 2 Medium (the original conversions), 3 Hard. to = base of the answer, or 0 for a plain number.
+  TT.binQ = (level = 2, rnd = Math.random) => {
+    const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pk = x => x[Math.floor(rnd() * x.length)], names = { 2: 'binary', 10: 'denary', 16: 'hex' };
+    const conv = (n, from, to, bits = 8) => { const show = b => b === 2 ? TT.toBin(n, bits) : b === 16 ? TT.toHex(n) : n; return { n, to, ans: String(show(to)), text: `Convert the ${names[from]} number ${show(from)} to ${names[to]}.` }; };
+    if (level === 1) return conv(ri(1, 31), ...pk([[10, 2], [2, 10], [10, 16], [16, 10]]), 5);
+    if (level === 2) return conv(ri(1, 255), ...pk([[10, 2], [2, 10], [10, 16], [16, 10], [2, 16], [16, 2]]));
+    const k = ri(0, 4), num = (n, text, why) => ({ n, to: 0, ans: String(n), text, why });
+    if (k === 0) { const q = conv(ri(256, 65535), ...pk([[16, 2], [2, 16], [16, 10], [10, 16]]), 16); q.why = 'Each hex digit is exactly 4 bits.'; return q; }
+    if (k === 1) {
+      const x = ri(60, 250), y = ri(30, 200), r = TT.binAdd(TT.toBin(x, 8), TT.toBin(y, 8));
+      return { n: r.kept, to: 2, ans: r.sum, text: `Add the 8-bit binary numbers ${TT.toBin(x, 8)} + ${TT.toBin(y, 8)}. Give the 8-bit result.`, why: `${x} + ${y} = ${x + y}. ` + (r.overflow ? `That is more than 255, so the carry out of the top bit is lost (overflow) and 8 bits hold ${r.kept}.` : 'No overflow: it fits in 8 bits.') };
+    }
+    const w = pk([40, 64, 80, 100, 120, 200, 640]), h = pk([30, 48, 60, 100, 480]), d = pk([1, 4, 8, 16, 24]), B = w * h * d / 8;
+    if (k === 2) return num(B, `An uncompressed image is ${w} × ${h} pixels with a colour depth of ${d} bit${d > 1 ? 's' : ''}. What is its file size in BYTES?`, `${w} × ${h} × ${d} = ${w * h * d} bits, ÷ 8 = ${B} bytes.`);
+    if (k === 3) return num(d, `An uncompressed image is ${w} × ${h} pixels and its file is ${B.toLocaleString('en-GB')} bytes. What is its colour depth in bits?`, `${B} × 8 = ${B * 8} bits, ÷ (${w} × ${h} = ${w * h}) pixels = ${d}.`);
+    const c = ri(3, 1000), bits = Math.ceil(Math.log2(c));
+    return num(bits, `An image must be able to show ${c} different colours. What is the smallest colour depth (in bits) that is enough?`, `2^${bits - 1} = ${2 ** (bits - 1)} is too few; 2^${bits} = ${2 ** bits} is enough.`);
+  };
+  TT.binCheck = (q, input) => q.to ? TT.parseBase(input, q.to) === q.n : parseFloat(String(input).replace(/,/g, '')) === q.n;
+
   const nice = x => +x.toPrecision(6) + '';
   TT.tools.binary = {
     name: 'Binary and hex', subject: 'Computing', level: 'Sec 3–4', blurb: 'Convert denary, binary and hex with working, add binary with carries, turn text into bits and work out file sizes.',
@@ -55,7 +75,7 @@
         <div>
           <b>Working</b><ol class="steps" id="bn-work"></ol>
           <div class="card"><b>Challenge</b><p id="bn-q"></p>
-            <div class="row"><input id="bn-a" class="mono" aria-label="Your answer"><button class="pri" id="bn-chk">Check</button><button id="bn-new">New challenge</button></div>
+            <div class="row"><input id="bn-a" class="mono" aria-label="Your answer"><button class="pri" id="bn-chk">Check</button><button id="bn-new">New challenge</button>${TT.levelSel('bn')}</div>
             <p id="bn-r" aria-live="polite"></p></div>
         </div>
       </div>
@@ -118,15 +138,11 @@
       $('bn-base').onchange = () => conv(false);
       $('bn-bits').onclick = e => { const b = e.target.closest('button'); if (!b) return; s.n ^= 2 ** b.dataset.i; conv(false); };
       let ch;
-      const newQ = () => {
-        const n = TT.rint(1, 255), k = TT.rint(0, 5), names = { 2: 'binary', 10: 'denary', 16: 'hex' };
-        const [from, to] = [[10, 2], [2, 10], [10, 16], [16, 10], [2, 16], [16, 2]][k], show = b => b === 2 ? TT.toBin(n, 8) : b === 16 ? TT.toHex(n) : n;
-        ch = { n, to }; $('bn-q').textContent = `Convert the ${names[from]} number ${show(from)} to ${names[to]}.`; $('bn-a').value = ''; $('bn-r').textContent = '';
-      };
+      const newQ = () => { ch = TT.binQ(TT.level('bn')); $('bn-q').textContent = ch.text; $('bn-a').value = ''; $('bn-r').textContent = ''; };
       $('bn-new').onclick = newQ;
       $('bn-chk').onclick = () => {
-        const v = TT.parseBase($('bn-a').value, ch.to), ok = v === ch.n;
-        $('bn-r').textContent = ok ? 'Correct, well done!' : `Not yet. The answer is ${ch.to === 2 ? TT.toBin(ch.n, 8) : ch.to === 16 ? TT.toHex(ch.n) : ch.n}. Type it into the converter above to see the working.`;
+        const ok = TT.binCheck(ch, $('bn-a').value);
+        $('bn-r').textContent = ok ? 'Correct, well done!' + (ch.why ? ' ' + ch.why : '') : `Not yet. The answer is ${ch.ans}. ` + (ch.why || 'Type it into the converter above to see the working.');
         $('bn-r').className = ok ? 'ok' : 'bad';
       };
 

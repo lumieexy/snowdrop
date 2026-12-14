@@ -15,6 +15,50 @@
     return { Vmax, k, V: t => Vmax * (1 - Math.exp(-k * t)), rate0: Vmax * k };
   };
 
+  // One challenge {q, a, o, why?} at level 1 Easy, 2 Medium (the original set), 3 Hard. The right button is the option equal to a.
+  const QS = [['Run B uses powdered marble instead of large chips (same mass). Its graph is…', 'steeper, same final volume', ['steeper, same final volume', 'steeper, higher final volume', 'less steep, same final volume']],
+    ['Run B uses acid at a lower temperature. Its graph is…', 'less steep, same final volume', ['steeper, same final volume', 'less steep, same final volume', 'less steep, lower final volume']],
+    ['Why does the graph level off?', 'a reactant has been used up', ['the catalyst is used up', 'a reactant has been used up', 'the gas stops dissolving']],
+    ['Why does a catalyst speed up a reaction?', 'it lowers the activation energy', ['it gives particles more energy', 'it lowers the activation energy', 'it increases the concentration']],
+    ['Half the volume of hydrogen peroxide (same concentration) is used. The final volume of oxygen is…', 'halved', ['the same', 'halved', 'doubled']]];
+  const EASY = [['Raising the temperature makes a reaction go…', 'faster', ['faster', 'slower', 'at the same speed']],
+    ['Which reacts faster with acid: one lump of marble or the same mass of marble powder?', 'the powder', ['the lump', 'the powder', 'both the same']],
+    ['Using more concentrated acid makes the reaction go…', 'faster', ['faster', 'slower', 'at the same speed']],
+    ['A substance that speeds up a reaction without being used up is called a…', 'catalyst', ['catalyst', 'reactant', 'product']],
+    ['Cooling a reaction mixture in ice makes the reaction go…', 'slower', ['faster', 'slower', 'at the same speed']]];
+  const GRAPH = ['steeper, same final volume', 'steeper, higher final volume', 'less steep, same final volume', 'less steep, lower final volume'];
+  TT.rtQ = lv => {
+    const mc = ([q, a, o]) => ({ q, a, o: o.slice() });
+    if (lv === 1) return mc(TT.pick(EASY));
+    if (lv === 2) return mc(TT.pick(QS));
+    const k = TT.pick(['graph', 'avg', 'temp', 'why', 'mass']);
+    if (k === 'graph') {
+      const [q, a, why] = TT.pick([['Run A: 20 cm³ of 1.0 mol/dm³ hydrogen peroxide with MnO₂. Run B: 20 cm³ of 2.0 mol/dm³ hydrogen peroxide with MnO₂. Graph B is…', 0, 'More concentrated, and twice the moles of H₂O₂ (the limiting reactant), so twice the oxygen.'],
+        ['Run A: 20 cm³ of 2.0 mol/dm³ hydrogen peroxide with MnO₂. Run B: 20 cm³ of 1.0 mol/dm³ hydrogen peroxide with MnO₂. Graph B is…', 3, 'Less concentrated and half the moles of H₂O₂, so half the oxygen.'],
+        ['Run B uses the same hydrogen peroxide as run A, but 20 cm³ of water is added first. Graph B is…', 2, 'Diluting lowers the concentration (slower) but the moles of H₂O₂ are unchanged, so the same final volume.'],
+        ['Run B uses magnesium ribbon with acid twice as concentrated (still in excess). Graph B is…', 0, 'More frequent collisions, but magnesium is limiting and unchanged, so the same final volume of hydrogen.'],
+        ['Run B uses marble powder instead of chips, at 10 °C higher (acid in excess). Graph B is…', 0, 'Both changes speed it up; the mass of marble (limiting) is the same, so the same final volume.'],
+        ['Run B repeats the hydrogen peroxide run without the MnO₂ catalyst. Graph B is…', 2, 'Without the catalyst the activation energy is higher, so it is slower; a catalyst never changes how much product forms.'],
+        ['Run B uses half the mass of magnesium powder with the same excess acid. Graph B is…', 3, 'Magnesium is limiting, so half the hydrogen; less surface in total, so slower.']]);
+      return { q, a: GRAPH[a], o: GRAPH.slice(), why };
+    }
+    if (k === 'avg') {
+      const t = TT.pick([20, 25, 40, 50, 60]), r = TT.pick([0.8, 1.2, 1.5, 2, 2.4]), V = +(r * t).toFixed(1), f = x => +x.toFixed(2) + ' cm³/s';
+      return { q: `${V} cm³ of gas is collected in the first ${t} s. What is the average rate of reaction over that time?`, a: f(r), o: [...new Set([f(r), f(t / V), f(r * 2), f(r / 2), f(V * t / 100)])].slice(0, 4), why: `Average rate = volume ÷ time = ${V} ÷ ${t} = ${f(r)}.` };
+    }
+    if (k === 'temp') {
+      const t0 = TT.pick([40, 60, 80, 120, 160]), T0 = TT.pick([20, 25, 30]), dT = TT.pick([10, 20, 30]), t1 = t0 / 2 ** (dT / 10), f = x => +x.toFixed(1) + ' s';
+      return { q: `A reaction takes ${t0} s at ${T0} °C. Its rate doubles for every 10 °C rise. How long does it take at ${T0 + dT} °C?`, a: f(t1), o: [...new Set([t1, t0 * 2 ** (dT / 10), t0 / 2, t1 / 2, t1 * 3].map(f))].slice(0, 4),
+        why: `${dT} °C is ${dT / 10} doubling${dT > 10 ? 's' : ''}, so the rate is ${2 ** (dT / 10)}× faster and the time is ${t0} ÷ ${2 ** (dT / 10)} = ${f(t1)}.` };
+    }
+    if (k === 'why') return mc(TT.pick([['Raising the concentration of acid increases the rate because…', 'there are more particles per unit volume, so collisions are more frequent', ['there are more particles per unit volume, so collisions are more frequent', 'each particle has more kinetic energy', 'the activation energy is lowered', 'the particles become larger']],
+      ['Raising the temperature increases the rate mainly because…', 'more particles have energy equal to or above the activation energy', ['more particles have energy equal to or above the activation energy', 'there are more particles per unit volume', 'the activation energy is lowered', 'the reaction becomes exothermic']],
+      ['Powder reacts faster than lumps of the same mass because…', 'a larger surface area is exposed, so collisions are more frequent', ['a larger surface area is exposed, so collisions are more frequent', 'powder particles have more energy', 'powder lowers the activation energy', 'there is more of the solid']],
+      ['A catalyst increases the rate because it…', 'gives an alternative pathway with a lower activation energy', ['gives an alternative pathway with a lower activation energy', 'gives the particles more kinetic energy', 'increases the number of particles', 'is used up in the reaction']]]));
+    const m = TT.pick([0.22, 0.44, 0.66, 0.88, 1.32]), v = Math.round(m / 44 * 24000), f = x => x + ' cm³';
+    return { q: `Marble chips react with excess acid in a flask on a balance. The mass falls by ${m} g as carbon dioxide escapes. What volume of CO₂ is that at r.t.p.? (Mr of CO₂ = 44)`, a: f(v), o: [...new Set([v, Math.round(m * 24000 / 12), v * 2, v / 2, Math.round(m * 24000 / 28)].map(f))].slice(0, 4), why: `n(CO₂) = ${m} ÷ 44 = ${+(m / 44).toFixed(4)} mol; × 24 000 cm³ = ${v} cm³.` };
+  };
+
   TT.tools.rates = {
     name: 'Rates of reaction', subject: 'Chemistry', level: 'Sec 3–4', blurb: 'Change temperature, concentration, particle size and catalyst; compare gas-volume graphs and watch the collisions.',
     mount(el) {
@@ -32,7 +76,7 @@
           <label><input type="checkbox" id="rt-cat" checked> Add the catalyst</label>
           <div class="row"><button class="pri" id="rt-go">Run again</button></div>
           <p class="note" id="rt-eq"></p><ul class="facts" id="rt-why"></ul>
-          <div class="card"><b>Challenge</b><p id="rt-q">Press New question.</p><div class="row" id="rt-o"></div><button class="pri" id="rt-new">New question</button><p id="rt-r" aria-live="polite"></p></div>
+          <div class="card"><b>Challenge</b><p id="rt-q">Press New question.</p><div class="row" id="rt-o"></div><div class="row"><button class="pri" id="rt-new">New question</button>${TT.levelSel('rt')}</div><p id="rt-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id), R = () => TT.rtRx[s.rx];
@@ -105,15 +149,10 @@
           + flashes.map(f => `<circle cx="${f.x.toFixed(1)}" cy="${f.y.toFixed(1)}" r="${(14 - f.life * 16).toFixed(1)}" fill="none" stroke="#ffcc29" stroke-width="4"/>`).join('');
         requestAnimationFrame(frame);
       };
-      const QS = [['Run B uses powdered marble instead of large chips (same mass). Its graph is…', 'steeper, same final volume', ['steeper, same final volume', 'steeper, higher final volume', 'less steep, same final volume']],
-        ['Run B uses acid at a lower temperature. Its graph is…', 'less steep, same final volume', ['steeper, same final volume', 'less steep, same final volume', 'less steep, lower final volume']],
-        ['Why does the graph level off?', 'a reactant has been used up', ['the catalyst is used up', 'a reactant has been used up', 'the gas stops dissolving']],
-        ['Why does a catalyst speed up a reaction?', 'it lowers the activation energy', ['it gives particles more energy', 'it lowers the activation energy', 'it increases the concentration']],
-        ['Half the volume of hydrogen peroxide (same concentration) is used. The final volume of oxygen is…', 'halved', ['the same', 'halved', 'doubled']]];
       $('rt-new').onclick = () => {
-        const [q, a, o] = TT.pick(QS); quiz = a; $('rt-q').textContent = q; $('rt-r').textContent = '';
-        $('rt-o').innerHTML = TT.shuffle(o).map(x => `<button data-o="${x}">${x}</button>`).join('');
-        $('rt-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz; $('rt-r').textContent = ok ? 'Correct!' : `No: ${quiz}.`; $('rt-r').className = ok ? 'ok' : 'bad'; });
+        quiz = TT.rtQ(TT.level('rt')); $('rt-q').textContent = quiz.q; $('rt-r').textContent = '';
+        $('rt-o').innerHTML = TT.shuffle(quiz.o).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('rt-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz.a; $('rt-r').textContent = (ok ? 'Correct!' : `No: ${quiz.a}.`) + (quiz.why ? ' ' + quiz.why : ''); $('rt-r').className = ok ? 'ok' : 'bad'; });
       };
       sync(); requestAnimationFrame(frame);
     }

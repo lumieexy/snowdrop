@@ -43,4 +43,17 @@ assert.deepEqual(I.lenz(0), { face: null, front: null });
 // i.e. pointing back at the magnet on the left, so the left face is N. (z × y = −x)
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 assert.deepEqual(cross([0, 0, 1], [0, 1, 0]), [-1, 0, 0]);
+
+// ---- Challenge levels: 300 questions per level, all finite, own answer accepted
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = I.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity/.test(q.q + q.ans + q.how) && isFinite(q.ans) && q.ans > 0, JSON.stringify(q));
+  assert.ok(I.check(q, String(q.ans)) && I.check(q, q.ans.toPrecision(3)), JSON.stringify(q));
+}
+const hard = c => { const r = Math.random; Math.random = () => c; try { return I.makeQ(3); } finally { Math.random = r; } };
+const rel = (a, b, e = 0.002) => assert.ok(Math.abs(a - b) <= Math.abs(b) * e, a + ' vs ' + b);
+rel(hard(0.2).ans, 0.216);    // rod: 0.2 T × 0.18 m × 3 m/s = 0.108 V across 0.5 Ω
+rel(hard(0.3).ans, 0.2232);   // flip: 2 × 80 × 0.18 × 31e-4 / 0.4
+rel(hard(0.6).ans, 44.73);    // f = 38 / (2π × 130 × 0.26 × 40e-4)
+rel(hard(0.9).ans, 92);       // 92² / (2 × 46)
 console.log('induction ok');

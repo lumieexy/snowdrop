@@ -38,6 +38,63 @@
     return { fn, value, steps, sides };
   };
 
+  const F = [['theta', 'adj', 'opp', 'Angle + adjacent → opposite'], ['theta', 'hyp', 'opp', 'Angle + hypotenuse → opposite'], ['theta', 'adj', 'hyp', 'Angle + adjacent → hypotenuse'],
+    ['opp', 'adj', 'theta', 'Opposite + adjacent → angle'], ['opp', 'hyp', 'theta', 'Opposite + hypotenuse → angle'], ['adj', 'hyp', 'theta', 'Adjacent + hypotenuse → angle']];
+  const NM = { opp: 'opposite', adj: 'adjacent', hyp: 'hypotenuse' };
+  // Challenge questions for the right-angled card: lvl 1 Easy, 2 Medium (the original SOH CAH TOA set), 3 Hard (sine/cosine rules, area, elevation).
+  // Each has text, value (exact), hint, and for Hard a worked line.
+  TT.trigQ = {
+    make(lvl) {
+      for (;;) {
+        if (lvl === 1) {
+          const [p, q, r] = TT.pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15]]);
+          if (TT.rint(0, 1)) return { kind: 'hyp', p: { a: p, b: q }, value: r, text: `A right-angled triangle has shorter sides ${p} cm and ${q} cm. Use Pythagoras to find the hypotenuse in cm.`,
+            hint: `hyp² = ${p}² + ${q}² = ${p * p + q * q}, so hyp = √${p * p + q * q}.`, work: `hyp = √(${p}² + ${q}²) = √${r * r} = ${r} cm.` };
+          return { kind: 'leg', p: { c: r, a: p }, value: q, text: `A right-angled triangle has hypotenuse ${r} cm and one shorter side ${p} cm. Use Pythagoras to find the other shorter side in cm.`,
+            hint: `side² = ${r}² − ${p}² = ${r * r - p * p}, so take the square root.`, work: `side = √(${r}² − ${p}²) = √${q * q} = ${q} cm.` };
+        }
+        if (lvl !== 3) {
+          const f = TT.pick(F), th = TT.rint(20, 70), side = TT.rint(4, 15), k = {};
+          if (f[2] === 'theta') { const a = TT.rint(3, 9), b = f.includes('hyp') ? a + TT.rint(2, 8) : TT.rint(3, 12); k[f[0]] = a; k[f[1]] = b; }
+          else { k.theta = th; k[f[1]] = side; }
+          const ch = TT.trigSolve(k, f[2]);
+          return { kind: 'med', p: { k, want: f[2] }, value: ch.value, hint: ch.steps[0],
+            text: `In a right-angled triangle, ${Object.entries(k).map(([n, v]) => n === 'theta' ? `θ = ${v}°` : `the ${NM[n]} is ${v} cm`).join(' and ')}. Find ${f[2] === 'theta' ? 'θ in degrees' : `the ${NM[f[2]]} in cm`}.` };
+        }
+        const kind = TT.pick(['sine', 'cosSide', 'cosAngle', 'area', 'elev']);
+        if (kind === 'sine') {   // two angles and a side: no ambiguous case
+          const A = TT.rint(25, 80), B = TT.rint(25, 100), a = TT.rint(5, 20); if (A + B > 160) continue;
+          const v = TT.sineRule(a, A, B);
+          return { kind, p: { A, B, a }, value: v, text: `In triangle PQR, angle P = ${A}°, angle Q = ${B}° and QR = ${a} cm. Find PR, correct to 3 significant figures.`,
+            hint: 'QR is opposite P and PR is opposite Q. Use the sine rule: PR / sin Q = QR / sin P.', work: `PR = ${a} × sin ${B}° ÷ sin ${A}° = ${sf(v)} cm.` };
+        }
+        if (kind === 'cosSide') {
+          const b = TT.rint(4, 15), c = TT.rint(4, 15), A = TT.rint(30, 140), v = TT.cosineRule(b, c, A);
+          return { kind, p: { b, c, A }, value: v, text: `In triangle ABC, AB = ${c} cm, AC = ${b} cm and angle BAC = ${A}°. Find BC, correct to 3 significant figures.`,
+            hint: `Cosine rule: BC² = AB² + AC² − 2(AB)(AC) cos A.${A > 90 ? ' cos of an obtuse angle is negative, so BC² gets bigger.' : ''}`, work: `BC² = ${c}² + ${b}² − 2(${c})(${b}) cos ${A}° = ${sf(v * v, 4)}, so BC = ${sf(v)} cm.` };
+        }
+        if (kind === 'cosAngle') {   // three sides, find the largest angle
+          const x = TT.rint(4, 12), y = TT.rint(4, 12), z = TT.rint(Math.max(x, y) + 1, x + y - 1); if (z <= Math.max(x, y)) continue;
+          const v = TT.cosineAngle(z, x, y);
+          return { kind, p: { x, y, z }, value: v, text: `A triangle has sides ${x} cm, ${y} cm and ${z} cm. Find its largest angle in degrees, correct to 1 decimal place.`,
+            hint: 'The largest angle is opposite the longest side. Use cos C = (a² + b² − c²) / 2ab.', work: `cos C = (${x}² + ${y}² − ${z}²) ÷ (2 × ${x} × ${y}) = ${sf((x * x + y * y - z * z) / (2 * x * y), 4)}, so C = ${v.toFixed(1)}°.` };
+        }
+        if (kind === 'area') {   // reverse: area known, find the other side
+          const a = TT.rint(5, 16), C = TT.rint(25, 150), area = TT.rint(10, 90), v = 2 * area / (a * Math.sin(C * Math.PI / 180));
+          if (v < 2 || v > 60) continue;
+          return { kind, p: { a, C, area }, value: v, text: `Triangle XYZ has area ${area} cm². XY = ${a} cm and angle YXZ = ${C}°. Find XZ, correct to 3 significant figures.`,
+            hint: 'Area = ½ × XY × XZ × sin X. Put the numbers in and solve for XZ.', work: `${area} = ½ × ${a} × XZ × sin ${C}°, so XZ = ${2 * area} ÷ (${a} sin ${C}°) = ${sf(v)} cm.` };
+        }
+        // elevation from two points on the same side of a tower
+        const t1 = TT.rint(15, 40), t2 = t1 + TT.rint(10, 30), d = TT.rint(2, 12) * 10, cot = t => 1 / Math.tan(t * Math.PI / 180), v = d / (cot(t1) - cot(t2));
+        return { kind: 'elev', p: { t1, t2, d }, value: v, text: `From point A on level ground, the angle of elevation of the top of a tower is ${t1}°. After walking ${d} m straight towards the tower to point B, the angle of elevation is ${t2}°. Find the height of the tower in metres, correct to 3 significant figures.`,
+          hint: 'Call the height h. From B the distance to the tower is h ÷ tan ' + t2 + '°; from A it is h ÷ tan ' + t1 + '°. Their difference is ' + d + ' m.', work: `h/tan ${t1}° − h/tan ${t2}° = ${d}, so h = ${d} ÷ (1/tan ${t1}° − 1/tan ${t2}°) = ${sf(v)} m.` };
+      }
+    },
+    // Same allowance as before: within 0.05 or 0.5%, so a 3 s.f. or 1 d.p. answer passes.
+    isRight: (q, s) => { const v = parseFloat(String(s).replace(/−/g, '-')); return Number.isFinite(v) && Math.abs(v - q.value) <= Math.max(0.05, Math.abs(q.value) * 0.005); }
+  };
+
   TT.tools.trig = {
     name: 'Trigonometry lab', subject: 'Maths', level: 'Sec 2–4',
     blurb: 'Drag a right-angled triangle, solve with Pythagoras and SOH CAH TOA, then sine rule, cosine rule, bearings and the unit circle.',
@@ -57,8 +114,6 @@
 
       const right = () => {
         const s = { adj: 8, opp: 6, find: 0 };
-        const F = [['theta', 'adj', 'opp', 'Angle + adjacent → opposite'], ['theta', 'hyp', 'opp', 'Angle + hypotenuse → opposite'], ['theta', 'adj', 'hyp', 'Angle + adjacent → hypotenuse'],
-          ['opp', 'adj', 'theta', 'Opposite + adjacent → angle'], ['opp', 'hyp', 'theta', 'Opposite + hypotenuse → angle'], ['adj', 'hyp', 'theta', 'Adjacent + hypotenuse → angle']];
         body.innerHTML = `<div class="split"><svg id="tg-s" class="tg-svg" viewBox="0 0 420 320" role="img" aria-label="Right-angled triangle. Drag the yellow corner."></svg>
           <div class="panel"><p class="note">Drag the yellow corner to change the triangle.</p>
           <div class="card"><b>Pythagoras</b><ol class="steps" id="tg-py"></ol></div>
@@ -66,7 +121,7 @@
           <ol class="steps" id="tg-so"></ol>
           <div class="card"><b>Challenge</b><p id="tg-q">Press New challenge.</p>
             <label for="tg-a">Your answer (3 s.f.)</label><input id="tg-a" inputmode="decimal" autocomplete="off">
-            <div class="row"><button class="pri" id="tg-new">New challenge</button><button id="tg-chk">Check</button></div><p id="tg-r" aria-live="polite"></p></div></div></div>`;
+            <div class="row"><button class="pri" id="tg-new">New challenge</button>${TT.levelSel('tg')}<button id="tg-chk">Check</button></div><p id="tg-r" aria-live="polite"></p></div></div></div>`;
         const svg = $('tg-s'), U = 30, Ax = 40, Ay = 280;
         let ch = null;
         const draw = () => {
@@ -86,18 +141,15 @@
         drag(svg, p => { s.adj = Math.max(2, Math.min(11, Math.round((p.x - Ax) / U * 2) / 2)); s.opp = Math.max(1, Math.min(8.5, Math.round((Ay - p.y) / U * 2) / 2)); draw(); });
         $('tg-f').onchange = e => { s.find = +e.target.value; draw(); };
         $('tg-new').onclick = () => {
-          const f = TT.pick(F), th = TT.rint(20, 70), side = TT.rint(4, 15), k = {};
-          if (f[2] === 'theta') { const a = TT.rint(3, 9), b = f.includes('hyp') ? a + TT.rint(2, 8) : TT.rint(3, 12); k[f[0]] = a; k[f[1]] = b; }
-          else { k.theta = th; k[f[1]] = side; }
-          ch = TT.trigSolve(k, f[2]);
-          $('tg-q').textContent = `In a right-angled triangle, ${Object.entries(k).map(([n, v]) => n === 'theta' ? `θ = ${v}°` : `the ${{ opp: 'opposite', adj: 'adjacent', hyp: 'hypotenuse' }[n]} is ${v} cm`).join(' and ')}. Find ${f[2] === 'theta' ? 'θ in degrees' : `the ${{ opp: 'opposite', adj: 'adjacent', hyp: 'hypotenuse' }[f[2]]} in cm`}.`;
+          ch = TT.trigQ.make(TT.level('tg'));
+          $('tg-q').textContent = ch.text;
           $('tg-r').textContent = ''; $('tg-a').value = '';
         };
         $('tg-chk').onclick = () => {
           if (!ch) return;
-          const v = parseFloat($('tg-a').value), ok = Math.abs(v - ch.value) <= Math.max(0.05, Math.abs(ch.value) * 0.005);
+          const ok = TT.trigQ.isRight(ch, $('tg-a').value);
           $('tg-r').className = ok ? 'ok' : 'bad';
-          $('tg-r').textContent = ok ? `Correct: ${sf(ch.value)}. ${ch.steps[0]}` : `Not yet. Hint: ${ch.steps[0]}`;
+          $('tg-r').textContent = ok ? `Correct: ${sf(ch.value)}. ${ch.work || ch.hint}` : `Not yet. Hint: ${ch.hint}`;
         };
         draw();
       };

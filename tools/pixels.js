@@ -26,6 +26,31 @@
   };
   TT.pxColourOf = (index, bits) => bits === 24 ? [index >> 16 & 255, index >> 8 & 255, index & 255] : PAL[bits][index];
 
+  // Challenge questions. level 1 Easy, 2 Medium (the original set), 3 Hard; rng is injectable for checks.
+  TT.pxMakeQ = (level = 2, rng = Math.random) => {
+    const ri = (a, b) => a + Math.floor(rng() * (b - a + 1)), pk = a => a[Math.floor(rng() * a.length)];
+    if (level === 1) {
+      const k = ri(0, 2);
+      if (k === 0) { const w = ri(2, 10), h = ri(2, 10), d = pk([1, 2, 4, 8]); return { text: `A small image is ${w} × ${h} pixels and each pixel uses ${d} bit${d > 1 ? 's' : ''}. How many bits does the whole image use?`, label: 'Answer (bits)', answer: w * h * d, explain: `${w} × ${h} × ${d} = ${w * h * d} bits.` }; }
+      if (k === 1) { const d = ri(1, 4); return { text: `How many different colours can a ${d}-bit colour depth show?`, label: 'Answer (colours)', answer: 2 ** d, explain: `2 to the power ${d} = ${2 ** d}.` }; }
+      const d = ri(1, 4), c = 2 ** d; return { text: `A picture uses exactly ${c} colours. How many bits per pixel does it need?`, label: 'Answer (bits)', answer: d, explain: `2^${d} = ${c}, so ${d} bit${d > 1 ? 's' : ''}.` };
+    }
+    if (level === 3) {
+      const k = ri(0, 3), w = pk([640, 800, 1024, 1280, 1920]), h = { 640: 480, 800: 600, 1024: 768, 1280: 720, 1920: 1080 }[w];
+      if (k === 0) { const d = pk([8, 16, 24]), kB = Math.round(w * h * d / 8 / 100) / 10; return { text: `${/^8/.test(w) ? 'An' : 'A'} ${w} × ${h} image has a colour depth of ${d} bits. What is its file size in kB (1 kB = 1000 bytes)? Give your answer to 1 decimal place.`, label: 'Answer (kB)', answer: kB, tol: 0.051, explain: `${w} × ${h} × ${d} = ${w * h * d} bits ÷ 8 = ${w * h * d / 8} bytes ÷ 1000 = ${kB} kB.` }; }
+      if (k === 1) { const d = pk([1, 2, 4, 8, 16, 24]), B = w * h * d / 8; return { text: `An uncompressed ${w} × ${h} image takes ${B.toLocaleString('en-GB')} bytes. What is its colour depth in bits per pixel?`, label: 'Answer (bits)', answer: d, explain: `${B} × 8 = ${B * 8} bits; ÷ (${w} × ${h} = ${w * h}) = ${d} bits per pixel.` }; }
+      if (k === 2) { const W = pk([16, 32, 64, 128]), H2 = ri(5, 60), d = pk([4, 8, 24]), B = W * H2 * d / 8; return { text: `An image is ${W} pixels wide with a colour depth of ${d} bits and a file size of ${B.toLocaleString('en-GB')} bytes. How many pixels high is it?`, label: 'Answer (pixels)', answer: H2, explain: `${B} × 8 = ${B * 8} bits; ÷ (${W} × ${d}) = ${H2} pixels high.` }; }
+      const c = pk([3, 5, 6, 9, 12, 20, 30, 50, 100, 200]), W = pk([8, 16, 40, 80]), H2 = ri(4, 30), d = TT.pxBitsFor(c), B = W * H2 * d / 8;
+      return { text: `${/^8/.test(W) ? 'An' : 'A'} ${W} × ${H2} picture uses ${c} different colours, stored with the fewest bits per pixel possible. What is its file size in bytes?`, label: 'Answer (bytes)', answer: B, explain: `${c} colours need ${d} bits (2^${d} = ${2 ** d} ≥ ${c}). ${W} × ${H2} × ${d} = ${W * H2 * d} bits ÷ 8 = ${B} bytes.` };
+    }
+    const k = ri(0, 2), w = pk([16, 32, 64, 100, 200, 640]), h = pk([8, 16, 50, 100, 480]), d = pk([1, 2, 4, 8, 16, 24]);
+    if (k === 0) return { text: `An image is ${w} × ${h} pixels with a colour depth of ${d} bits. What is its file size in bytes?`, label: 'Answer (bytes)', answer: TT.pxSize(w, h, d).bytes };
+    if (k === 1) return { text: `How many different colours can a ${d}-bit colour depth show?`, label: 'Answer (colours)', answer: TT.pxColours(d) };
+    const c = pk([2, 3, 5, 8, 12, 16, 20, 50, 100, 256]);
+    return { text: `A picture uses ${c} different colours. What is the smallest colour depth (bits per pixel) that can store it?`, label: 'Answer (bits)', answer: TT.pxBitsFor(c) };
+  };
+  TT.pxCheck = (q, input) => Math.abs(parseFloat(String(input).replace(/[ ,]/g, '')) - q.answer) < (q.tol || 1e-6);
+
   const fmt = x => (+(+x).toFixed(3)).toLocaleString('en-GB');
   TT.tools.pixels = {
     name: 'Pixels & images', subject: 'Computing', level: 'Sec 3–4',
@@ -69,7 +94,7 @@
           <div id="px-bin" class="px-bin mono" aria-live="polite"></div>
           <p class="big" id="px-big"></p><ol class="steps" id="px-w"></ol>
           <div class="card"><b>Challenge</b><p id="px-q">Press New challenge.</p><label for="px-a" id="px-al">Answer</label><input id="px-a" inputmode="decimal" autocomplete="off">
-            <div class="row"><button class="pri" id="px-new">New challenge</button><button id="px-chk">Check</button></div><p id="px-r" aria-live="polite"></p></div>
+            <div class="row"><button class="pri" id="px-new">New challenge</button>${TT.levelSel('px')}<button id="px-chk">Check</button></div><p id="px-r" aria-live="polite"></p></div>
         </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('px-s'), G = 16, OX = 30, OY = 10;
       const dims = () => RES[res];
@@ -144,18 +169,16 @@
       const stop = () => { if (painting) { painting = false; paint(); } };
       svg.addEventListener('pointerup', stop); svg.addEventListener('pointercancel', stop);
 
-      let ans = null;
+      let cq = null;
       $('px-new').onclick = () => {
-        const k = TT.rint(0, 2), w = TT.pick([16, 32, 64, 100, 200, 640]), h = TT.pick([8, 16, 50, 100, 480]), d = TT.pick([1, 2, 4, 8, 16, 24]);
-        if (k === 0) { ans = TT.pxSize(w, h, d).bytes; $('px-al').textContent = 'Answer (bytes)'; $('px-q').textContent = `An image is ${w} × ${h} pixels with a colour depth of ${d} bits. What is its file size in bytes?`; }
-        else if (k === 1) { ans = TT.pxColours(d); $('px-al').textContent = 'Answer (colours)'; $('px-q').textContent = `How many different colours can a ${d}-bit colour depth show?`; }
-        else { const c = TT.pick([2, 3, 5, 8, 12, 16, 20, 50, 100, 256]); ans = TT.pxBitsFor(c); $('px-al').textContent = 'Answer (bits)'; $('px-q').textContent = `A picture uses ${c} different colours. What is the smallest colour depth (bits per pixel) that can store it?`; }
+        cq = TT.pxMakeQ(TT.level('px'));
+        $('px-al').textContent = cq.label; $('px-q').textContent = cq.text;
         $('px-a').value = ''; $('px-r').textContent = '';
       };
       $('px-chk').onclick = () => {
-        if (ans == null) return;
-        const ok = Math.abs(parseFloat($('px-a').value.replace(/[ ,]/g, '')) - ans) < 1e-6;
-        $('px-r').className = ok ? 'ok' : 'bad'; $('px-r').textContent = ok ? `Correct: ${ans.toLocaleString('en-GB')}.` : 'Not yet. File size = width × height × depth bits, then ÷ 8 for bytes. Colours = 2 to the power of the depth.';
+        if (!cq) return;
+        const ok = TT.pxCheck(cq, $('px-a').value);
+        $('px-r').className = ok ? 'ok' : 'bad'; $('px-r').textContent = ok ? `Correct: ${cq.answer.toLocaleString('en-GB')}.${cq.explain ? ' ' + cq.explain : ''}` : 'Not yet. File size = width × height × depth bits, then ÷ 8 for bytes. Colours = 2 to the power of the depth.';
       };
       palette(); build();
     }

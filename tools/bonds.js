@@ -9,7 +9,26 @@
     missing(W) {
       const step = W === 100 ? TT.pick([1, 5, 10]) : 1, a = TT.rint(1, W / step - 1) * step;
       return { w: W, a, b: W - a, hide: TT.pick(['a', 'b', 'w']) };
-    }
+    },
+    // One challenge at level 1 Easy, 2 Medium (today's question), 3 Hard. Returns {w, a, b, hide, ans, text}.
+    makeQ(lv, W) {
+      let q;
+      if (lv === 1) q = TT.bd.missing(Math.min(W, 10));
+      else if (lv === 2) q = TT.bd.missing(W);
+      else {
+        const k = TT.pick(['big', 'sum', 'word', 'more']);
+        if (k === 'big') { const a = TT.rint(101, 899); q = { w: 1000, a, b: 1000 - a, hide: 'b', text: `The whole is 1000. One part is ${a}. What is the other part?` }; }
+        else if (k === 'sum') { const a = TT.rint(120, 480), b = TT.rint(120, 480); q = { w: a + b, a, b, hide: 'w', text: `The parts are ${a} and ${b}. What is the whole?` }; }
+        else if (k === 'word') { const a = TT.rint(11, 89), it = TT.pick([['A ribbon is 100 cm long. Mei cuts off', 'cm. How many cm of ribbon are left?'], ['Ali had $100. He spent $', '. How many dollars does he have left?'], ['A jar holds 100 sweets. The children eat', 'sweets. How many sweets are left in the jar?']]);
+          q = { w: 100, a, b: 100 - a, hide: 'b', text: it[0].endsWith('$') ? `${it[0]}${a}${it[1]}` : `${it[0]} ${a} ${it[1]}` }; }
+        else { const d = TT.pick([2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 30]), a = (100 - d) / 2; q = { w: 100, a, b: a + d, hide: 'a', both: true, text: `The whole is 100. One part is ${d} more than the other part. What is the smaller part?` }; }
+      }
+      q.ans = { w: q.w, a: q.a, b: q.b }[q.hide];
+      q.text = q.text || (q.hide === 'w' ? `The parts are ${q.a} and ${q.b}. What is the whole?` : `The whole is ${q.w}. One part is ${q.hide === 'a' ? q.b : q.a}. What is the other part?`);
+      return q;
+    },
+    // The checker the tool uses: the typed number must equal the stored answer.
+    ok: (q, v) => String(v).trim() !== '' && +v === q.ans
   };
 
   TT.tools.bonds = {
@@ -38,7 +57,7 @@
           <div class="card">
             <b>Challenge: find the missing number</b>
             <p id="bd-qq">Press New challenge.</p>
-            <div class="row"><label for="bd-in" style="margin:0">Missing number</label><input id="bd-in" class="bd-q" type="number" inputmode="numeric"><button id="bd-chk">Check</button><button class="pri" id="bd-new">New challenge</button></div>
+            <div class="row"><label for="bd-in" style="margin:0">Missing number</label><input id="bd-in" class="bd-q" type="number" inputmode="numeric"><button id="bd-chk">Check</button><button class="pri" id="bd-new">New challenge</button>${TT.levelSel('bd')}</div>
             <p id="bd-r" aria-live="polite"></p>
           </div>
         </div>
@@ -46,7 +65,7 @@
       const $ = id => el.querySelector('#' + id), svg = $('bd-s');
       const BX = 20, BW = 360, BY = 270, BH = 46;
       const draw = () => {
-        const b = W - a, show = k => !q || q.hide !== k ? { w: q ? q.w : W, a: q ? q.a : a, b: q ? q.b : b }[k] : '?';
+        const b = W - a, show = k => !q || (q.hide !== k && !(q.both && k !== 'w')) ? { w: q ? q.w : W, a: q ? q.a : a, b: q ? q.b : b }[k] : '?';
         const cw = BW / W;
         let bar = '';
         if (!q) {
@@ -79,17 +98,16 @@
       svg.addEventListener('pointermove', e => drag && setA(at(e)));
       svg.addEventListener('pointerup', () => drag = false);
       $('bd-new').onclick = () => {
-        q = TT.bd.missing(W);
-        const s = { w: q.w, a: q.a, b: q.b }, h = q.hide;
-        $('bd-qq').textContent = h === 'w' ? `The parts are ${q.a} and ${q.b}. What is the whole?` : `The whole is ${q.w}. One part is ${h === 'a' ? q.b : q.a}. What is the other part?`;
-        $('bd-in').value = ''; $('bd-r').textContent = ''; q.ans = s[h]; draw(); $('bd-in').focus();
+        q = TT.bd.makeQ(TT.level('bd'), W);
+        $('bd-qq').textContent = q.text;
+        $('bd-in').value = ''; $('bd-r').textContent = ''; draw(); $('bd-in').focus();
       };
       const check = () => {
         if (!q) return;
-        const ok = +$('bd-in').value === q.ans && $('bd-in').value !== '';
-        $('bd-r').textContent = ok ? `Correct! ${q.a} + ${q.b} = ${q.w}.` : q.hide === 'w' ? 'Not yet. Add the two parts.' : `Not yet. Count on from the part you know to ${q.w}, or work out ${q.w} − ${q.hide === 'a' ? q.b : q.a}.`;
+        const ok = TT.bd.ok(q, $('bd-in').value);
+        $('bd-r').textContent = ok ? `Correct! ${q.a} + ${q.b} = ${q.w}.` : q.both ? `Not yet. Take away the extra first: ${q.w} − ${q.b - q.a} = ${2 * q.a}, then share into 2 equal parts.` : q.hide === 'w' ? 'Not yet. Add the two parts.' : `Not yet. Count on from the part you know to ${q.w}, or work out ${q.w} − ${q.hide === 'a' ? q.b : q.a}.`;
         $('bd-r').className = ok ? 'ok' : 'bad';
-        if (ok) { a = q.a; q = null; draw(); }
+        if (ok) { if ([10, 20, 100].includes(q.w)) { W = q.w; a = q.a; } q = null; draw(); }
       };
       $('bd-chk').onclick = check;
       $('bd-in').onkeydown = e => { if (e.key === 'Enter') check(); };

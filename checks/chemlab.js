@@ -216,3 +216,37 @@ assert.match(C.anionTestErr('NO3-', 'al', { dryLitmus: true }), /stays red/);
 for (const r of [0.2, 0.4, 0.6, 0.85]) for (let l = 0; l < 5; l++) assert.equal(C.spotDist(r, 80, l, { above: true }), null);
 assert.equal(C.spotDist(0.6, 80, 0, { lid: 12 }), 48); assert.equal(C.spotDist(0.6, 80, 4, { lid: 12 }), 41);
 assert.equal(C.spotDist(0.6, 80, 2, { ink: true, noFront: true }), 48);
+
+// ---- Challenge levels: Easy and Hard questions from C.makeQ; Medium is each practical's own quiz() (needs the UI api).
+{
+  const bad = /NaN|undefined|Infinity|null/;
+  for (const k of ['gas', 'cation', 'anion', 'titration', 'salt', 'precip', 'rate', 'chroma']) for (const lv of [1, 3]) for (let i = 0; i < 300; i++) {
+    const q = C.makeQ(k, lv);
+    assert.ok(!bad.test(q.q + q.a + q.opts + q.why), k + lv + JSON.stringify(q));
+    assert.equal(q.opts.filter(o => o === q.a).length, 1, k + lv + JSON.stringify(q)); assert.ok(new Set(q.opts).size >= 2);
+    assert.ok(!/kmno|\(ii|\(iii/.test(q.q), "formula lower-cased: " + q.q);
+    assert.ok(!/How is the \w+s\b|How is .* and /.test(q.q), "is + plural: " + q.q);
+  }
+  // Hard answers worked out independently.
+  let n = 0;
+  for (let i = 0; i < 4000; i++) {
+    const k = ['titration', 'salt', 'precip', 'rate', 'chroma', 'gas'][i % 6], q = C.makeQ(k, 3); let m;
+    if ((m = q.q.match(/with ([\d.]+) mol\/dm³ (hydrochloric|sulfuric) acid\. Titres: ([\d., ]+) cm³/))) {
+      const t = m[3].split(', ').map(Number).sort((a, b) => a - b), mean = (t[0] + t[1]) / 2;   // built so the two smallest are concordant
+      const c = +m[1] * mean / 1000 * (m[2] === 'sulfuric' ? 2 : 1) / 0.025; n++;
+      assert.ok(Math.abs(parseFloat(q.a) - c) / c < 0.006, q.q + ' ' + q.a + ' ' + c);
+    }
+    if ((m = q.q.match(/^Excess CuO is added to (\d+) cm³ of ([\d.]+) mol\/dm³ H₂SO₄\. What is the maximum/))) { n++; assert.ok(Math.abs(parseFloat(q.a) - m[1] * m[2] / 1000 * 250) < 1e-9 + 0.005 * m[1] * m[2] / 4); }
+    if ((m = q.q.match(/^Excess BaCl₂\(aq\) is added to (\d+) cm³ of ([\d.]+)/))) { n++; const w = m[1] * m[2] / 1000 * 233; assert.ok(Math.abs(parseFloat(q.a) - w) / w < 0.006); }
+    if ((m = q.q.match(/react with (\d+) cm³ of ([\d.]+) mol\/dm³ HCl/))) { n++; const w = m[1] * m[2] / 1000 / 2 * 24000; assert.ok(Math.abs(parseFloat(q.a) - w) / w < 0.006, q.q + q.a); }
+    if ((m = q.q.match(/^A dye has Rf ([\d.]+)\. The solvent front moved (\d+) mm/))) assert.equal(parseFloat(q.a), Math.round(m[1] * m[2]));
+    if ((m = q.q.match(/^A spot moved (\d+) mm and has Rf ([\d.]+)\./))) assert.equal(parseFloat(q.a), Math.round(m[1] / m[2]));
+  }
+  assert.ok(n > 300);
+  // Fixed cases.
+  assert.equal(C.rateCurve({ conc: 0.5, vol: 20 }).vmax, 120);
+  assert.equal(C.titrConc(0.1, 20, 25, 2), 0.16);
+  // Two-test gas deduction: SO₂ is the only gas that turns limewater milky and decolourises KMnO₄.
+  assert.deepEqual(Object.keys(C.gases).filter(g => C.gasTest(g, 'limewater') === C.gasTest('SO2', 'limewater') && C.gasTest(g, 'kmno4') === C.gasTest('SO2', 'kmno4')), ['SO2']);
+}
+console.log('chemlab challenge ok');

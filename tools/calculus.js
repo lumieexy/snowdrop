@@ -30,6 +30,64 @@
     return out;
   };
 
+  // Challenge questions: lvl 1 Easy, 2 Medium (the original gradient-of-a-quadratic question), 3 Hard (A-Maths exam style).
+  const sg = (v, first) => first ? (v < 0 ? '−' + -v : '' + v) : (v < 0 ? ' − ' + -v : ' + ' + v);
+  const term = (c, pow, first) => { if (!c) return ''; const m = Math.abs(c) === 1 && pow ? (c < 0 ? (first ? '−' : ' − ') : first ? '' : ' + ') : sg(c, first); return m + (pow === 0 ? '' : pow === 1 ? 'x' : 'x' + ['', '', '²', '³'][pow]); };
+  const poly = cs => { let o = ''; cs.forEach(([c, p]) => { o += term(c, p, !o); }); return o || '0'; };   // cs = [[coef, power], ...] high to low
+  const fac = v => v ? `(x${sg(-v)})` : 'x';
+  const HMED = ['Differentiate (power rule: ax² → 2ax), then put x in.', 'Differentiate first: d/dx(ax² + bx + c) = 2ax + b, then substitute x.'];
+  TT.calcQ = {
+    make(lvl) {
+      for (;;) {
+        if (lvl === 1) {
+          const a = TT.rint(1, 5), n = TT.pick([2, 3]), k = TT.rint(1, 3), ans = n * a * k ** (n - 1);
+          return { kind: 'easy', p: { a, n, k }, a: ans, tol: 1e-6, text: `Find the gradient of y = ${poly([[a, n]])} at x = ${k}.`,
+            hint: `Power rule: bring the power down and take one off, so dy/dx = ${n * a}x${n === 3 ? '²' : ''}. Then put x = ${k} in.`, done: `dy/dx = ${n * a}x${n === 3 ? '²' : ''} = ${ans} at x = ${k}.` };
+        }
+        if (lvl !== 3) {
+          const a = TT.pick([1, 2, 3, -1, -2]), b = TT.rint(-5, 5), c = TT.rint(-4, 4), k = TT.rint(-3, 3);
+          return { kind: 'med', p: { a, b, c, k }, a: 2 * a * k + b, tol: 1e-6, hint: HMED[1], done: HMED[0],
+            text: `Find the gradient of y = ${a === 1 ? '' : a === -1 ? '−' : a}x² ${b < 0 ? '− ' + -b : '+ ' + b}x ${c < 0 ? '− ' + -c : '+ ' + c} at x = ${k}.` };
+        }
+        const kind = TT.pick(['min', 'chain', 'findk', 'integral', 'product']);
+        if (kind === 'min') {   // y = 2x³ − 3(r+s)x² + 6rsx + d has dy/dx = 6(x − r)(x − s)
+          const r = TT.rint(-3, 4), t = TT.rint(-3, 4), d = TT.rint(-5, 5); if (r === t) continue;
+          const want = TT.pick(['minimum', 'maximum']), ans = want === 'minimum' ? Math.max(r, t) : Math.min(r, t);
+          return { kind, p: { r, s: t, d, want }, a: ans, tol: 1e-6, text: `The curve y = ${poly([[2, 3], [-3 * (r + t), 2], [6 * r * t, 1], [d, 0]])} has two stationary points. Find the x-coordinate of the ${want} point.`,
+            hint: 'Set dy/dx = 6x² … = 0, factorise to find both x values, then use d²y/dx² (positive → minimum, negative → maximum).', done: `dy/dx = 6${fac(r)}${fac(t)} = 0 gives x = ${Math.min(r, t)} or ${Math.max(r, t)}; d²y/dx² = 12x${r + t ? sg(-6 * (r + t)) : ''} picks x = ${ans} as the ${want}.` };
+        }
+        if (kind === 'chain') {   // y = (ax + b)ⁿ
+          const a = TT.rint(1, 3), b = TT.rint(-3, 3), n = TT.rint(2, 4), k = TT.rint(-2, 2), u = a * k + b, ans = n * a * u ** (n - 1);
+          if (!b || Math.abs(ans) > 1500) continue;
+          return { kind, p: { a, b, n, k }, a: ans, tol: 1e-6, text: `Find the gradient of the curve y = (${poly([[a, 1], [b, 0]])})${['', '', '²', '³', '⁴'][n]} at the point where x = ${k}.`,
+            hint: 'Chain rule: d/dx (ax + b)ⁿ = n(ax + b)ⁿ⁻¹ × a.', done: `dy/dx = ${n}(${poly([[a, 1], [b, 0]])})${n - 1 > 1 ? ['', '', '²', '³'][n - 1] : ''} × ${a} = ${n} × ${u < 0 ? `(${u})` : u}${n - 1 > 1 ? ['', '', '²', '³'][n - 1] : ''} × ${a} = ${ans}.` };
+        }
+        if (kind === 'findk') {   // y = kx² + bx has gradient G at x = m; find k
+          const k = TT.pick([-3, -2, -1, 1, 2, 3, 4]), b = TT.rint(-6, 6), m = TT.pick([-3, -2, -1, 1, 2, 3]), G = 2 * k * m + b;
+          return { kind, p: { b, m, G }, a: k, tol: 1e-6, text: `The curve y = kx²${b ? sg(b) + 'x' : ''}, where k is a constant, has gradient ${G} at the point where x = ${m}. Find the value of k.`,
+            hint: 'Differentiate: dy/dx = 2kx + b. Put x and the gradient in, then solve for k.', done: `dy/dx = 2kx${b ? sg(b) : ''}; 2k(${m})${b ? sg(b) : ''} = ${G}, so ${2 * m}k = ${G - b} and k = ${k}.` };
+        }
+        if (kind === 'integral') {   // ∫ₚ^q (3αx² + 2βx + γ) dx = [αx³ + βx² + γx]
+          const al = TT.rint(-2, 3), be = TT.rint(-3, 3), ga = TT.rint(-5, 5), p = TT.rint(-2, 1), q = p + TT.rint(1, 3); if (!al) continue;
+          const F = x => al * x ** 3 + be * x ** 2 + ga * x, ans = F(q) - F(p);
+          return { kind, p: { al, be, ga, lo: p, hi: q }, a: ans, tol: 1e-6, text: `Evaluate ∫ from ${p} to ${q} of (${poly([[3 * al, 2], [2 * be, 1], [ga, 0]])}) dx.`,
+            hint: 'Integrate each term (add one to the power, divide by the new power), then work out F(upper) − F(lower).', done: `[${poly([[al, 3], [be, 2], [ga, 1]])}] from ${p} to ${q} = ${F(q)} − (${F(p)}) = ${ans}.` };
+        }
+        // product rule: y = (x + a)(x² + b) at x = k
+        const a = TT.rint(-4, 4), b = TT.rint(-5, 5), k = TT.rint(-3, 3); if (!a || !b) continue;
+        const ans = (k * k + b) + 2 * k * (k + a);
+        return { kind: 'product', p: { a, b, k }, a: ans, tol: 1e-6, text: `Use the product rule to find the gradient of y = (${poly([[1, 1], [a, 0]])})(${poly([[1, 2], [b, 0]])}) at x = ${k}.`,
+          hint: 'd/dx(uv) = u dv/dx + v du/dx, with u = x + a and v = x² + b.', done: `dy/dx = (x²${sg(b)}) + 2x(x${sg(a)}) = ${k * k + b}${sg(2 * k * (k + a))} = ${ans} at x = ${k}.` };
+      }
+    },
+    // Accepts a decimal, a minus sign typed as − or -, or a fraction like -3/2.
+    isRight(q, s) {
+      s = String(s).replace(/−/g, '-').replace(/\s+/g, '');
+      const m = s.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/), x = m ? m[1] / m[2] : s === '' ? NaN : +s;
+      return Number.isFinite(x) && Math.abs(x - q.a) <= q.tol;
+    }
+  };
+
   TT.tools.calculus = {
     name: 'Calculus explorer', subject: 'Maths', level: 'Sec 3–4 (A Maths)',
     blurb: 'Drag a point along a curve to see its tangent and gradient, watch a secant become a tangent, find turning points and shade the area under a curve.',
@@ -49,8 +107,8 @@
         <div class="seg" role="group" aria-label="What to show">${[['tan', 'Tangent'], ['sec', 'Secant → tangent'], ['stat', 'Stationary points'], ['area', 'Area']].map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('')}</div>
         <div id="ca-ctl"></div>
         <ul class="facts" id="ca-w" aria-live="polite"></ul>
-        <div class="card"><b>Challenge</b><p id="ca-q">Press New challenge.</p><label for="ca-a">Gradient</label><input id="ca-a" inputmode="decimal" autocomplete="off">
-          <div class="row"><button class="pri" id="ca-new">New challenge</button><button id="ca-chk">Check</button></div><p id="ca-r" aria-live="polite"></p></div>
+        <div class="card"><b>Challenge</b><p id="ca-q">Press New challenge.</p><label for="ca-a">Answer</label><input id="ca-a" inputmode="decimal" autocomplete="off">
+          <div class="row"><button class="pri" id="ca-new">New challenge</button>${TT.levelSel('ca')}<button id="ca-chk">Check</button></div><p id="ca-r" aria-live="polite"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('ca-s'), r = (v, n = 3) => +(+v).toFixed(n);
       if (typeof math === 'undefined') { $('ca-w').innerHTML = '<li class="bad">The maths library did not load. Check the internet connection and reload.</li>'; return; }
@@ -131,14 +189,12 @@
       el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { s.mode = b.dataset.m; ctl(); draw(); });
       let ch = null;
       $('ca-new').onclick = () => {
-        const a = TT.pick([1, 2, 3, -1, -2]), b = TT.rint(-5, 5), c = TT.rint(-4, 4), k = TT.rint(-3, 3);
-        ch = 2 * a * k + b;
-        $('ca-q').textContent = `Find the gradient of y = ${a === 1 ? '' : a === -1 ? '−' : a}x² ${b < 0 ? '− ' + -b : '+ ' + b}x ${c < 0 ? '− ' + -c : '+ ' + c} at x = ${k}.`;
-        $('ca-r').textContent = ''; $('ca-a').value = '';
+        ch = TT.calcQ.make(TT.level('ca'));
+        $('ca-q').textContent = ch.text; $('ca-r').textContent = ''; $('ca-a').value = '';
       };
       $('ca-chk').onclick = () => {
-        if (ch == null) return; const ok = Math.abs(parseFloat($('ca-a').value.replace('−', '-')) - ch) < 1e-6;
-        $('ca-r').className = ok ? 'ok' : 'bad'; $('ca-r').textContent = ok ? 'Correct! Differentiate (power rule: ax² → 2ax), then put x in.' : 'Not yet. Differentiate first: d/dx(ax² + bx + c) = 2ax + b, then substitute x.';
+        if (!ch) return; const ok = TT.calcQ.isRight(ch, $('ca-a').value);
+        $('ca-r').className = ok ? 'ok' : 'bad'; $('ca-r').textContent = ok ? 'Correct! ' + ch.done : 'Not yet. ' + ch.hint;
       };
       $('ca-f').value = s.src; setFn(s.src, s.w);
     }

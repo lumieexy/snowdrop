@@ -120,6 +120,54 @@
   const NAMES = { factorial: 'Factorial', fib: 'Fibonacci', total: 'Sum of a list', bsearch: 'Binary search', hanoi: 'Towers of Hanoi' };
   const RANGE = { factorial: [0, 10, 4], fib: [0, 7, 4], hanoi: [1, 5, 3] };
   const LIST = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91];
+  // Challenge for one kind. level 1 Easy, 2 Medium (the original set), 3 Hard. Answer is a string of numbers joined by commas.
+  TT.rec.makeQ = (k, level = 2, rng = Math.random) => {
+    const ri = (a, b) => a + Math.floor(rng() * (b - a + 1)), pk = a => a[Math.floor(rng() * a.length)];
+    const Q = (text, a, explain) => ({ kind: k, text, answer: String(a), explain });
+    const R = TT.rec.result, last = (kk, a) => trace(kk, a).pop();
+    if (level === 1) {
+      if (k === 'factorial') { const n = ri(1, 3); return Q(`What does factorial(${n}) return?`, R('factorial', n), `${n}! = ${R('factorial', n)}.`); }
+      if (k === 'fib') { const n = ri(2, 4); return Q(`What does fib(${n}) return? (fib(0) = 0, fib(1) = 1)`, fibN(n), `0, 1, 1, 2, 3 … so fib(${n}) = ${fibN(n)}.`); }
+      if (k === 'total') { const L = Array.from({ length: ri(2, 3) }, () => ri(1, 9)); return Q(`What does total([${L.join(', ')}]) return?`, L.reduce((a, b) => a + b, 0), `It adds every item: ${L.join(' + ')} = ${L.reduce((a, b) => a + b, 0)}.`); }
+      if (k === 'bsearch') { const t = pk([16, 5, 56]); return Q(`bsearch for ${t} in [${LIST.join(', ')}], starting with low = 0, high = 9. How many calls are made in total?`, last('bsearch', { items: LIST, target: t }).calls, 'The first mid is (0 + 9) // 2 = 4, items[4] = 16.'); }
+      const n = ri(1, 3); return Q(`How many moves does Towers of Hanoi need for ${n} disc${n > 1 ? 's' : ''}?`, 2 ** n - 1, `2^${n} − 1 = ${2 ** n - 1}.`);
+    }
+    if (level === 3) {
+      const h = ri(0, 2);
+      if (k === 'factorial') {
+        if (h === 0) { const n = ri(6, 10), v = R('factorial', n); return Q(`factorial(n) returned ${v}. What is n?`, n, `Divide by 2, 3, 4 … until you reach 1: ${v} = ${n}!.`); }
+        if (h === 1) { const n = ri(5, 12); return Q(`When factorial(${n}) reaches its base case, how many factorial frames are on the call stack (not counting the main program)?`, n + 1, `factorial(${n}) down to factorial(0): ${n + 1} frames, all waiting.`); }
+        const n = ri(5, 12); return Q(`How many multiplications does factorial(${n}) do in total?`, n, `One multiplication in every call except the base case: ${n + 1} − 1 = ${n}.`);
+      }
+      if (k === 'fib') {
+        if (h === 0) { const n = ri(7, 10); return Q(`How many calls does fib(${n}) make in total, including the first?`, TT.rec.callsFib(n), `calls(n) = calls(n − 1) + calls(n − 2) + 1, which gives 2 × fib(${n + 1}) − 1 = ${TT.rec.callsFib(n)}.`); }
+        if (h === 1) { const n = ri(5, 10); return Q(`During fib(${n}), how many times is the base case reached (calls with n ≤ 1)?`, fibN(n + 1), `The base cases are the leaves of the call tree: fib(${n + 1}) = ${fibN(n + 1)} of them.`); }
+        const n = ri(5, 12); return Q(`What is the deepest the call stack gets during fib(${n}), in fib frames (not counting the main program)?`, n, `fib(${n}) → fib(${n - 1}) → … → fib(1): ${n} frames. The fib(n − 2) branches are never deeper.`);
+      }
+      if (k === 'total') {
+        const L = Array.from({ length: ri(4, 7) }, () => ri(-20, 40));
+        if (h === 0) return Q(`What does total([${L.join(', ')}]) return?`, L.reduce((a, b) => a + b, 0), `${L.join(' + ')} = ${L.reduce((a, b) => a + b, 0)}.`);
+        if (h === 1) { const c = ri(4, 12); return Q(`A call total(items) made ${c} calls in all, including the one with the empty list. How many items were in the list?`, c - 1, `One call per item plus one for the empty list: ${c} − 1 = ${c - 1}.`); }
+        return Q(`How many additions does total([${L.join(', ')}]) do? (Count the + in "items[0] + total(items[1:])".)`, L.length, `One addition in each non-empty call: ${L.length}.`);
+      }
+      if (k === 'bsearch') {
+        const t = pk(LIST.concat([1, 13, 40, 60, 95])), mids = []; let lo = 0, hi = LIST.length - 1, at = -1;
+        while (lo <= hi) { const m = (lo + hi) >> 1; mids.push(m); if (LIST[m] === t) { at = m; break; } if (LIST[m] < t) lo = m + 1; else hi = m - 1; }
+        if (h === 0) return Q(`bsearch for ${t} in [${LIST.join(', ')}] with low = 0, high = 9. What does it return?`, at, at < 0 ? `mid goes ${mids.join(', ')} and then low > high, so it returns −1.` : `mid goes ${mids.join(', ')}: found at index ${at}.`);
+        if (h === 1) return Q(`bsearch for ${t} in [${LIST.join(', ')}] with low = 0, high = 9. List the value of mid in each call, in order, separated by commas.`, mids.join(','), `mid = ${mids.join(', then ')}.`);
+        return Q(`bsearch for ${t} in [${LIST.join(', ')}] with low = 0, high = 9. How many calls are made in total?`, last('bsearch', { items: LIST, target: t }).calls, `mid goes ${mids.join(', ')}${at < 0 ? ', then one more call where low > high' : ''}.`);
+      }
+      if (h === 0) { const n = ri(4, 10); return Q(`In hanoi(${n}, "A", "C", "B"), how many times is disc 1 (the smallest) moved?`, 2 ** (n - 1), `Disc 1 moves on every odd-numbered move: half of 2^${n}, so 2^${n - 1} = ${2 ** (n - 1)}.`); }
+      if (h === 1) { const n = 4, m = ri(1, 15), d = Math.log2(m & -m) + 1; return Q(`Solving Towers of Hanoi with ${n} discs, which disc (1 = smallest) is moved on move number ${m}?`, d, `Move m moves disc (number of times 2 divides m) + 1. ${m} → disc ${d}.`); }
+      const n = ri(5, 10); return Q(`A Towers of Hanoi puzzle took ${2 ** n - 1} moves to solve. How many discs did it have?`, n, `2^n − 1 = ${2 ** n - 1}, so 2^n = ${2 ** n} and n = ${n}.`);
+    }
+    if (k === 'factorial') { const n = ri(3, 6), v = pk([['v', R('factorial', n)], ['c', n + 1]]); return Q(v[0] === 'v' ? `What does factorial(${n}) return?` : `How many calls are made in total by factorial(${n}), including the first?`, v[1]); }
+    if (k === 'fib') { const n = ri(3, 6), v = pk([['v', fibN(n)], ['c', TT.rec.callsFib(n)]]); return Q(v[0] === 'v' ? `What does fib(${n}) return? (fib(0) = 0, fib(1) = 1)` : `How many calls does fib(${n}) make in total? Draw the call tree.`, v[1]); }
+    if (k === 'total') { const L = Array.from({ length: ri(3, 5) }, () => ri(1, 9)); return Q(`How many calls does total([${L.join(', ')}]) make, including the one with the empty list?`, L.length + 1); }
+    if (k === 'bsearch') { const t = pk(LIST.concat([40, 1, 95])); return Q(`bsearch for ${t} in [${LIST.join(', ')}], starting with low = 0, high = 9. How many calls are made in total?`, last('bsearch', { items: LIST, target: t }).calls); }
+    const n = ri(3, 7); return Q(`How many moves does Towers of Hanoi need for ${n} discs?`, 2 ** n - 1);
+  };
+  TT.rec.check = (q, input) => (String(input).replace(/−/g, '-').match(/-?\d+/g) || []).join(',') === q.answer;
   const ABOUT = {
     factorial: 'n! = n × (n − 1)!, and 0! = 1. Each call waits on the stack until the call above it returns. n + 1 calls in all.',
     fib: 'fib(n) = fib(n − 1) + fib(n − 2). Two calls each time, and the same values are worked out again and again: the number of calls grows exponentially.',
@@ -162,7 +210,7 @@
           <pre class="rc-code" id="rc-code"></pre>
           <p class="note">Stack: <b>yellow</b> = running now, <b>green</b> = base case, <b>blue</b> = returning a value. Main program at the bottom.</p>
           <div class="card"><b>Challenge</b><p id="rc-q"></p>
-            <div class="row"><input id="rc-a" aria-label="Your answer" class="mono" autocomplete="off" inputmode="numeric"><button class="pri" id="rc-chk">Check</button><button id="rc-cnew">New challenge</button></div>
+            <div class="row"><input id="rc-a" aria-label="Your answer" class="mono" autocomplete="off"><button class="pri" id="rc-chk">Check</button><button id="rc-cnew">New challenge</button>${TT.levelSel('rc')}</div>
             <p id="rc-r" aria-live="polite"></p></div>
         </div>
       </div>`;
@@ -225,20 +273,15 @@
       $('rc-speed').oninput = () => { if (s.play) go(); };
       el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => kind(b.dataset.k));
 
-      let ans;
+      let cq;
       const newQ = () => {
-        const k = s.k;
-        if (k === 'factorial') { const n = TT.rint(3, 6); ans = TT.pick([['v', TT.rec.result('factorial', n)], ['c', n + 1]]); $('rc-q').textContent = ans[0] === 'v' ? `What does factorial(${n}) return?` : `How many calls are made in total by factorial(${n}), including the first?`; }
-        else if (k === 'fib') { const n = TT.rint(3, 6); ans = TT.pick([['v', fibN(n)], ['c', TT.rec.callsFib(n)]]); $('rc-q').textContent = ans[0] === 'v' ? `What does fib(${n}) return? (fib(0) = 0, fib(1) = 1)` : `How many calls does fib(${n}) make in total? Draw the call tree.`; }
-        else if (k === 'total') { const L = Array.from({ length: TT.rint(3, 5) }, () => TT.rint(1, 9)); ans = ['c', L.length + 1]; $('rc-q').textContent = `How many calls does total([${L.join(', ')}]) make, including the one with the empty list?`; }
-        else if (k === 'bsearch') { const t = TT.pick(LIST.concat([40, 1, 95])); ans = ['c', trace('bsearch', { items: LIST, target: t }).pop().calls]; $('rc-q').textContent = `bsearch for ${t} in [${LIST.join(', ')}], starting with low = 0, high = 9. How many calls are made in total?`; }
-        else { const n = TT.rint(3, 7); ans = ['c', 2 ** n - 1]; $('rc-q').textContent = `How many moves does Towers of Hanoi need for ${n} discs?`; }
-        ans = String(ans[1]); $('rc-a').value = ''; $('rc-r').textContent = '';
+        cq = TT.rec.makeQ(s.k, TT.level('rc'));
+        $('rc-q').textContent = cq.text; $('rc-a').value = ''; $('rc-r').textContent = '';
       };
       $('rc-cnew').onclick = newQ;
       $('rc-chk').onclick = () => {
-        const got = ($('rc-a').value.match(/-?\d+/g) || []).join(','), ok = got === ans;
-        $('rc-r').textContent = ok ? 'Correct, well done!' : `Not yet. The answer is ${ans}.`; $('rc-r').className = ok ? 'ok' : 'bad';
+        const ok = TT.rec.check(cq, $('rc-a').value);
+        $('rc-r').textContent = (ok ? 'Correct, well done!' : `Not yet. The answer is ${cq.answer}.`) + (cq.explain ? ' ' + cq.explain : ''); $('rc-r').className = ok ? 'ok' : 'bad';
       };
       kind('factorial');
     }

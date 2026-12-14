@@ -65,6 +65,91 @@
   // Microscope specimens: actual size of one cell in µm.
   const SPEC = { onion: { name: 'Onion epidermis', w: 250, h: 60 }, cheek: { name: 'Cheek cells', w: 60, h: 60 } };
 
+  // Challenge questions for each tab. Cell tab: {text, target} (click the part). Other tabs: {text, ans, tol?, accept?, good, bad}.
+  // Level 2 (Medium) is the original question set, unchanged.
+  const HARD = {
+    membrane: 'Click the partially permeable layer that controls which substances enter and leave this cell.',
+    cytoplasm: 'Click where most of this cell\'s chemical reactions, such as anaerobic respiration, take place.',
+    nucleus: 'A drug damages the DNA of this cell so that it can no longer divide. Click the structure where the drug acts.',
+    mito: 'This cell needs a lot of energy, for example for active transport. Click the organelle where aerobic respiration releases it.',
+    rer: 'A gland cell making lots of enzymes is packed with this: folded membranes covered in ribosomes. Click it.',
+    ser: 'Liver cells that break down poisons have a lot of this membrane system, which has no ribosomes. Click it.',
+    golgi: 'Proteins from the rough ER are modified and packed into vesicles here before they leave the cell. Click it.',
+    ribo: 'Click the tiny structures, some free in the cytoplasm, where amino acids are joined to make proteins.',
+    wall: 'Placed in pure water, this cell swells but does not burst. Click the part that stops it bursting.',
+    chloro: 'Click the organelle that this cell would NOT have if it came from a root deep underground.',
+    vacuole: 'In a concentrated sugar solution this cell loses water by osmosis. Click the part that shrinks the most.',
+    haem: 'Carbon monoxide binds to this more strongly than oxygen does, so less oxygen is carried. Click it.',
+    nonuc: 'Click the feature that leaves more space inside this cell for carrying oxygen.',
+    bicon: 'Click the feature that gives this cell a large surface area to volume ratio, so oxygen diffuses in and out quickly.',
+    hair: 'Click the adaptation that increases the surface area for absorbing water and mineral salts.',
+    sap: 'Click the part that gives this cell a lower water potential than the soil water, so water enters by osmosis.',
+    dendrite: 'Click the short branches that pick up impulses from other neurones.',
+    axon: 'Click the long fibre that carries impulses away from the cell body, towards a muscle.',
+    myelin: 'In multiple sclerosis this fatty layer is damaged and impulses slow down. Click it.',
+    terminal: 'Click where the impulse is passed on to a muscle (the effector).'
+  };
+  const cn = x => +(+x).toPrecision(12);
+  TT.ceCheck = (v, q) => {
+    v = String(v).trim().toLowerCase().replace(/−/g, '-');
+    return typeof q.ans === 'number' ? Math.abs(parseFloat(v.replace(/[×x]/g, '')) - q.ans) <= (q.tol ?? 1e-6) : (q.accept || [q.ans]).some(a => v.startsWith(a));
+  };
+  TT.ceMakeQ = (lv = 2, tab = 'cell', cell = 'animal', rng = Math.random) => {
+    const pick = a => a[Math.floor(rng() * a.length)], rint = (a, b) => a + Math.floor(rng() * (b - a + 1)), C = CELLS[cell], nm = C.name.toLowerCase();
+    if (tab === 'cell') {
+      if (lv === 1) { const p = pick(C.parts); return { text: `Find and click this part of the ${nm}: ${ORG[p][0]}.`, target: p }; }
+      if (lv === 3) { const p = pick(C.parts.filter(x => HARD[x])); return { text: `${C.name}: ${HARD[p]}`, target: p }; }
+      const p = pick(C.parts); return { text: `Click the part of the ${nm} that does this: “${ORG[p][1].split('. ')[0]}.”`, target: p };
+    }
+    const good = 'Correct, well done!';
+    if (tab === 'mic') {
+      if (lv === 1) {
+        const act = pick([10, 20, 25, 50]), M = pick([10, 20, 50, 100]), img = act * M, w = `Magnification = image ÷ actual = ${img} ÷ ${act} = ${M}.`;
+        if (rint(0, 1)) return { text: `A cell is ${act} µm long. Its image is ${img} µm long (both in µm). What is the magnification? (number only)`, ans: M, good: `${good} ${w}`, bad: `Not yet: the answer is ${M}. ${w}` };
+        return { text: `An image of a cell is ${img} µm long at ×${M} (both sizes in µm). What is the actual length in µm?`, ans: act, good: `${good} Actual = image ÷ magnification = ${img} ÷ ${M} = ${act} µm.`, bad: `Not yet: the answer is ${act}. Actual = image ÷ magnification = ${img} ÷ ${M}.` };
+      }
+      if (lv === 3) {
+        const kind = rint(0, 3); let text, ans, w;
+        if (kind === 0) { const act = pick([12, 25, 40, 75, 120]), M = pick([200, 400, 800, 1500]); ans = cn(act * M / 1000); text = `A cell is ${act} µm long. How long, in mm, would it be in a drawing at ×${M}?`; w = `Image = actual × magnification = ${act} × ${M} = ${act * M} µm = ${ans} mm.`; }
+        else if (kind === 1) { const act = pick([15, 24, 36, 45, 60]), M = pick([200, 250, 400, 500, 800]), cm = cn(act * M / 10000); ans = act; text = `A drawing of a cell is ${cm} cm long at ×${M}. What is the actual length of the cell in µm?`; w = `${cm} cm = ${cn(cm * 10000)} µm; ${cn(cm * 10000)} ÷ ${M} = ${act} µm.`; }
+        else if (kind === 2) { const bar = pick([10, 20, 25, 40]), lab = pick([10, 20, 50]), r = pick([0.5, 1.5, 2, 2.5, 3]), img = cn(bar * r); ans = cn(lab * r); text = `A scale bar ${bar} mm long on a drawing represents ${lab} µm. A cell on the drawing is ${img} mm long. What is its actual length in µm?`; w = `Magnification = ${bar * 1000} ÷ ${lab} = ×${cn(bar * 1000 / lab)}, so actual = ${cn(img * 1000)} ÷ ${cn(bar * 1000 / lab)} = ${ans} µm.`; }
+        else { const act = pick([0.5, 1, 1.5, 2, 2.5]), M = pick([10000, 20000, 25000, 40000]), mm = cn(act * M / 1000); ans = M; text = `A mitochondrion is ${act} µm long. In an electron micrograph it is ${mm} mm long. What is the magnification? (number only)`; w = `${mm} mm = ${cn(mm * 1000)} µm; ${cn(mm * 1000)} ÷ ${act} = ${M}.`; }
+        return { text, ans, good: `${good} ${w}`, bad: `Not yet: the answer is ${ans}. ${w}` };
+      }
+      const act = pick([20, 25, 40, 50, 60, 80, 100, 120]), M = pick([100, 200, 250, 400, 500, 1000]), img = act * M / 1000;
+      const bad = ans => `Not yet: the answer is ${ans}. Change mm to µm first (× 1000), then use magnification = image ÷ actual.`;
+      if (rint(0, 1)) return { text: `A cell is ${act} µm long. Its image in a drawing is ${img} mm long. What is the magnification? (number only)`, ans: M, good, bad: bad(M) };
+      return { text: `A drawing of a cell is ${img} mm long and the magnification is ×${M}. What is the actual length in µm?`, ans: act, good, bad: bad(act) };
+    }
+    const osmBad = ans => `Not yet: it will ${ans} mass. Compare the solution with 0.3 mol/dm³: water moves towards the more concentrated side.`;
+    if (lv === 1) {
+      const c = pick([0, 1.0]), ans = c < TT.POTATO_ISO ? 'gain' : 'lose';
+      return { text: `Potato cells have the same water potential as about 0.3 mol/dm³ sucrose. A potato strip is put in ${c ? 'a very concentrated 1.0 mol/dm³ sucrose solution' : 'pure water'}. Will it gain or lose mass? (type gain or lose) Clue: water moves by osmosis towards the more concentrated solution.`, ans, good, bad: osmBad(ans) };
+    }
+    if (lv === 3) {
+      const kind = rint(0, 2);
+      if (kind === 0) { // no-change point from two results on a straight line
+        const iso = pick([0.2, 0.25, 0.3, 0.35, 0.4]), k = pick([20, 30, 40]), c1 = pick([0, 0.1]), c2 = pick([0.6, 0.8]), y = c => Math.round(k * (iso - c) * 100) / 100, f = y => (y > 0 ? '+' : '−') + Math.abs(y) + '%';
+        const w = `The mass falls by ${cn(y(c1) - y(c2))}% over ${cn(c2 - c1)} mol/dm³, i.e. ${k}% per mol/dm³. From ${f(y(c1))} at ${c1}, it reaches 0 after ${cn(y(c1) / k)} more, at ${iso} mol/dm³.`;
+        return { text: `Some potato cells changed mass by ${f(y(c1))} in ${c1} mol/dm³ sucrose and by ${f(y(c2))} in ${c2} mol/dm³. Assuming a straight-line graph, at what sucrose concentration (mol/dm³) would the mass not change?`, ans: iso, tol: 0.006, good: `${good} ${w}`, bad: `Not yet: the answer is ${iso} mol/dm³. ${w}`, c1, c2, y1: y(c1), y2: y(c2) };
+      }
+      if (kind === 1) { // percentage change in mass
+        const m0 = pick([2.0, 2.4, 3.2, 4.0]), p = pick([-15, -12.5, -10, -5, 5, 10, 12.5, 20]), m1 = cn(m0 * (1 + p / 100)), ans = cn((m1 - m0) / m0 * 100);
+        const w = `% change = (final − initial) ÷ initial × 100 = (${m1.toFixed(2)} − ${m0.toFixed(2)}) ÷ ${m0.toFixed(2)} × 100 = ${ans}%.`;
+        return { text: `A potato strip had a mass of ${m0.toFixed(2)} g. After 30 minutes in sucrose solution its mass was ${m1.toFixed(2)} g. What is the percentage change in mass? (use a minus sign for a loss)`, ans, tol: 0.06, good: `${good} ${w}`, bad: `Not yet: the answer is ${ans}%. ${w}` };
+      }
+      const S = pick([
+        ['Onion epidermis cells are placed in pure water for 30 minutes. Will the cells become turgid or plasmolysed?', 'turgid', ['turgid'], 'Water enters by osmosis; the vacuole swells and presses the cytoplasm against the cell wall, which stops the cell bursting.'],
+        ['Onion epidermis cells are placed in 1.0 mol/dm³ sucrose solution for 30 minutes. Will the cells become turgid or plasmolysed?', 'plasmolysed', ['plasmoly'], 'Water leaves by osmosis; the vacuole shrinks and the cytoplasm pulls away from the cell wall.'],
+        ['Red blood cells are placed in distilled water. Will they burst or shrink?', 'burst', ['burst', 'lys'], 'Water enters by osmosis and there is no cell wall to resist the pressure, so the cells burst.'],
+        ['Red blood cells are placed in a concentrated salt solution. Will they burst or shrink?', 'shrink', ['shrink', 'shrivel', 'crenat'], 'Water leaves by osmosis, so the cells shrink and become crinkled (crenated).']
+      ]);
+      return { text: `${S[0]} (type one word)`, ans: S[1], accept: S[2], good: `${good} ${S[3]}`, bad: `Not yet: they will be ${S[1]}. ${S[3]}` };
+    }
+    const c = pick([0, 0.1, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0]), ans = c < TT.POTATO_ISO ? 'gain' : 'lose';
+    return { text: `Potato cells have the same water potential as about 0.3 mol/dm³ sucrose. Will a potato strip in ${c.toFixed(1)} mol/dm³ sucrose gain or lose mass? (type gain or lose)`, ans, good, bad: osmBad(ans) };
+  };
+
   TT.tools.cells = {
     name: 'Cells lab', subject: 'Biology', level: 'Sec 1–4', blurb: 'Click the parts of plant, animal and specialised cells, use a microscope and magnification calculator, and see osmosis in potato strips.',
     mount(el) {
@@ -113,7 +198,7 @@
       </div>
       <div class="card"><b>Challenge</b><p id="ce-q"></p>
         <div class="row" id="ce-qa"><input id="ce-a" aria-label="Your answer"><button class="pri" id="ce-chk">Check</button></div>
-        <div class="row"><button id="ce-new">New challenge</button></div><p id="ce-r" aria-live="polite"></p></div>`;
+        <div class="row"><button id="ce-new">New challenge</button>${TT.levelSel('ce')}</div><p id="ce-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id), nice = x => +(+x).toPrecision(4);
       const tabs = () => { ['cell', 'mic', 'osm'].forEach(k => { $('ce-' + k).hidden = s.tab !== k; }); el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === s.tab)); newQ(); };
       el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { s.tab = b.dataset.t; tabs(); });
@@ -194,21 +279,17 @@
       el.querySelectorAll('#ce-mode button').forEach(b => b.onclick = () => { s.mode = b.dataset.m; osm(); });
 
       // ---- Challenge (depends on the section) ----
-      let ans = null;
+      let q = null;
       const newQ = () => {
-        $('ce-r').textContent = ''; $('ce-a').value = ''; target = null; ans = null;
-        if (s.tab === 'cell') { const p = TT.pick(CELLS[s.cell].parts); target = p; $('ce-qa').hidden = true; $('ce-q').textContent = `Click the part of the ${CELLS[s.cell].name.toLowerCase()} that does this: “${ORG[p][1].split('. ')[0]}.”`; }
-        else if (s.tab === 'mic') {
-          $('ce-qa').hidden = false; const act = TT.pick([20, 25, 40, 50, 60, 80, 100, 120]), M = TT.pick([100, 200, 250, 400, 500, 1000]), img = act * M / 1000;
-          if (TT.rint(0, 1)) { ans = M; $('ce-q').textContent = `A cell is ${act} µm long. Its image in a drawing is ${img} mm long. What is the magnification? (number only)`; }
-          else { ans = act; $('ce-q').textContent = `A drawing of a cell is ${img} mm long and the magnification is ×${M}. What is the actual length in µm?`; }
-        } else { $('ce-qa').hidden = false; const c = TT.pick([0, 0.1, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0]); ans = c < TT.POTATO_ISO ? 'gain' : 'lose'; $('ce-q').textContent = `Potato cells have the same water potential as about 0.3 mol/dm³ sucrose. Will a potato strip in ${c.toFixed(1)} mol/dm³ sucrose gain or lose mass? (type gain or lose)`; }
+        $('ce-r').textContent = ''; $('ce-a').value = ''; target = null;
+        q = TT.ceMakeQ(TT.level('ce'), s.tab, s.cell); target = q.target || null;
+        $('ce-qa').hidden = s.tab === 'cell'; $('ce-q').textContent = q.text;
       };
-      $('ce-new').onclick = newQ;
+      $('ce-new').onclick = newQ; $('ce-lvl').onchange = newQ;
       $('ce-chk').onclick = () => {
-        if (ans == null) return;
-        const v = $('ce-a').value.trim().toLowerCase(), ok = typeof ans === 'number' ? Math.abs(parseFloat(v.replace(/[×x]/g, '')) - ans) < 1e-6 : v.startsWith(ans);
-        $('ce-r').textContent = ok ? 'Correct, well done!' : typeof ans === 'number' ? `Not yet: the answer is ${ans}. Change mm to µm first (× 1000), then use magnification = image ÷ actual.` : `Not yet: it will ${ans} mass. Compare the solution with 0.3 mol/dm³: water moves towards the more concentrated side.`;
+        if (!q || q.ans == null) return;
+        const ok = TT.ceCheck($('ce-a').value, q);
+        $('ce-r').textContent = ok ? q.good : q.bad;
         $('ce-r').className = ok ? 'ok' : 'bad';
       };
       cell(); mic(); calc(); osm(); tabs();

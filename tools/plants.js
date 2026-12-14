@@ -24,6 +24,42 @@
     roothair: ['Root hairs', 'Long, thin extensions of root cells that give a large surface area. Water enters by osmosis; mineral salts are taken in by active transport.']
   };
 
+  // Challenge questions: {text, inc (true = rate increases), why}. Level 2 (Medium) is the original question set, unchanged.
+  const NAMES = { light: 'light intensity', wind: 'wind speed', humidity: 'humidity', temp: 'temperature' };
+  const WHYQ = { light: ['more light opens the stomata wider', 'less light makes the stomata close'], wind: ['wind carries the water vapour away from the leaf, keeping the gradient steep', 'in stiller air water vapour builds up round the leaf, so the gradient is smaller'], humidity: ['more humid air makes the water vapour gradient between leaf and air smaller', 'drier air makes the water vapour gradient between leaf and air steeper'], temp: ['warmth speeds up evaporation and diffusion', 'cooler air slows down evaporation and diffusion'] };
+  const CLUE = { light: 'Clue: stomata open in the light and close in the dark.', wind: 'Clue: wind blows the water vapour away from around the leaf.', humidity: 'Clue: water vapour diffuses out of the leaf only while the air outside is drier.', temp: 'Clue: warmth speeds up evaporation.' };
+  const SCEN = [
+    ['Petroleum jelly is spread over the underside of every leaf of a plant. What happens to the rate of transpiration?', false, 'most stomata are on the lower surface; the jelly blocks them, so very little water vapour can diffuse out.'],
+    ['A clear plastic bag is tied over a leafy shoot left in the light. After an hour, what happens to the rate of transpiration?', false, 'water vapour builds up inside the bag, so the air round the leaves becomes humid and the water vapour gradient becomes smaller.'],
+    ['A potted plant is moved from a still, humid greenhouse to a sunny, windy, dry balcony at the same temperature. What happens to the rate of transpiration?', true, 'more light opens the stomata, and dry, moving air keeps the water vapour gradient steep.'],
+    ['Half the leaves are cut off a leafy shoot set up in a potometer. What happens to the rate of water uptake?', false, 'fewer leaves means fewer stomata and less surface for evaporation, so less water is lost and less is pulled up the xylem.'],
+    ['A fan is switched on next to a leafy shoot in a potometer. What happens to the speed at which the air bubble moves along the tube?', true, 'moving air carries water vapour away from the leaves, so transpiration and water uptake both speed up.'],
+    ['On a hot afternoon a plant loses water faster than its roots can take it in, and its guard cells become flaccid. What happens to the rate of transpiration?', false, 'flaccid guard cells close the stomata, which cuts water loss (the plant may also wilt).'],
+    ['Heavy rain on a warm, still afternoon makes the air almost saturated with water vapour. What happens to the rate of transpiration?', false, 'saturated air leaves almost no water vapour gradient between the inside of the leaf and the air.'],
+    ['A leafy shoot in a potometer is moved from a cool, dim room into a warm, brightly lit one. What happens to the rate of water uptake?', true, 'light opens the stomata and warmth speeds up evaporation, so more water is lost and more is drawn up.']
+  ];
+  TT.plMakeQ = (lv = 2, rng = Math.random) => {
+    const pick = a => a[Math.floor(rng() * a.length)], rint = (a, b) => a + Math.floor(rng() * (b - a + 1));
+    if (lv === 3) {
+      if (rint(0, 1)) { const [text, inc, why] = pick(SCEN); return { text, inc, why }; }
+      // Two factors change at once, chosen so both push the rate the same way.
+      const ks = Object.keys(NAMES), k1 = pick(ks), k2 = pick(ks.filter(k => k !== k1)), D = rint(0, 1) === 1;
+      const before = { light: 60, wind: 40, humidity: 50, temp: 25 }, after = { ...before };
+      const part = k => {
+        const up = k === 'humidity' ? !D : D, [lo, hi] = k === 'temp' ? [18, 32] : k === 'humidity' ? [30, 85] : [20, 80];
+        before[k] = up ? lo : hi; after[k] = up ? hi : lo;
+        return [`the ${NAMES[k]} ${up ? 'rises' : 'falls'}${k === 'temp' ? ` from ${before[k]} °C to ${after[k]} °C` : k === 'humidity' ? ` from ${before[k]}% to ${after[k]}%` : ''}`, WHYQ[k][up ? 0 : 1]];
+      };
+      const [t1, w1] = part(k1), [t2, w2] = part(k2);
+      return { text: `In one afternoon ${t1} and ${t2}. Nothing else changes. What happens to the rate of transpiration?`, inc: TT.plRate(after) > TT.plRate(before), why: `both changes push the same way: ${w1}, and ${w2}.`, before, after };
+    }
+    const k = pick(Object.keys(NAMES)), up = rint(0, 1) === 1, base = { light: 60, wind: 40, humidity: 50, temp: 25 };
+    const hi = { ...base, [k]: k === 'temp' ? 35 : 90 }, lo = { ...base, [k]: k === 'temp' ? 15 : 10 };
+    const inc = up ? TT.plRate(hi) > TT.plRate(lo) : TT.plRate(lo) > TT.plRate(hi);
+    const text = `The ${NAMES[k]} ${up ? 'increases' : 'decreases'} and nothing else changes. What happens to the rate of transpiration?`;
+    return { text: lv === 1 ? `${text} ${CLUE[k]}` : text, inc, why: `${WHYQ[k][up ? 0 : 1]}. Try it with the ${NAMES[k]} slider.` };
+  };
+
   TT.tools.plants = {
     name: 'Plant parts & transport', subject: 'Science', level: 'P3–Sec 4',
     blurb: 'Explore a flowering plant, watch water rise in the xylem and sugar move in the phloem, and change light, wind, humidity and temperature to see the transpiration rate change.',
@@ -103,7 +139,7 @@
           <svg id="pl-st" class="pl-svg" viewBox="0 0 220 110" role="img" aria-label="Close-up of a stoma and its two guard cells" style="max-width:300px;margin-top:8px"></svg>
           <p class="note">Transpiration is the loss of water vapour from the leaves, mostly through the stomata. Water evaporates from the moist cell walls inside the leaf and diffuses out. This pulls a column of water up the xylem from the roots (the transpiration pull). The rate is measured with a potometer. The numbers here are a simple model, not real measurements.</p>
           <div class="card"><b>Challenge</b><p id="pl-q"></p>
-            <div class="row"><button id="pl-up">Rate increases</button><button id="pl-down">Rate decreases</button><button id="pl-new">New question</button></div><p id="pl-r" aria-live="polite"></p></div>
+            <div class="row"><button id="pl-up">Rate increases</button><button id="pl-down">Rate decreases</button><button id="pl-new">New question</button>${TT.levelSel('pl')}</div><p id="pl-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id), svg = $('pl-svg');
@@ -158,23 +194,18 @@
       $('pl-play').onclick = () => { s.playing = !s.playing; play(); };
 
       // Challenge: predict the effect of changing one factor. The answer comes from the model itself.
-      const NAMES = { light: 'light intensity', wind: 'wind speed', humidity: 'humidity', temp: 'temperature' };
       const newQ = () => {
-        const k = TT.pick(Object.keys(NAMES)), up = TT.rint(0, 1) === 1, base = { light: 60, wind: 40, humidity: 50, temp: 25 };
-        const hi = { ...base, [k]: k === 'temp' ? 35 : 90 }, lo = { ...base, [k]: k === 'temp' ? 15 : 10 };
-        const inc = up ? TT.plRate(hi) > TT.plRate(lo) : TT.plRate(lo) > TT.plRate(hi);
-        s.ans = { inc, k, up };
-        $('pl-q').textContent = `The ${NAMES[k]} ${up ? 'increases' : 'decreases'} and nothing else changes. What happens to the rate of transpiration?`;
+        s.ans = TT.plMakeQ(TT.level('pl'));
+        $('pl-q').textContent = s.ans.text;
         $('pl-r').textContent = ''; $('pl-r').className = '';
       };
-      const WHYQ = { light: ['more light opens the stomata wider', 'less light makes the stomata close'], wind: ['wind carries the water vapour away from the leaf, keeping the gradient steep', 'in stiller air water vapour builds up round the leaf, so the gradient is smaller'], humidity: ['more humid air makes the water vapour gradient between leaf and air smaller', 'drier air makes the water vapour gradient between leaf and air steeper'], temp: ['warmth speeds up evaporation and diffusion', 'cooler air slows down evaporation and diffusion'] };
       const answer = inc => {
         if (!s.ans) return;
         const ok = inc === s.ans.inc;
-        $('pl-r').textContent = `${ok ? 'Correct!' : 'Not quite.'} The rate ${s.ans.inc ? 'increases' : 'decreases'}: ${WHYQ[s.ans.k][s.ans.up ? 0 : 1]}. Try it with the ${NAMES[s.ans.k]} slider.`;
+        $('pl-r').textContent = `${ok ? 'Correct!' : 'Not quite.'} The rate ${s.ans.inc ? 'increases' : 'decreases'}: ${s.ans.why}`;
         $('pl-r').className = ok ? 'ok' : 'bad';
       };
-      $('pl-up').onclick = () => answer(true); $('pl-down').onclick = () => answer(false); $('pl-new').onclick = newQ;
+      $('pl-up').onclick = () => answer(true); $('pl-down').onclick = () => answer(false); $('pl-new').onclick = newQ; $('pl-lvl').onchange = newQ;
 
       info(); update(); newQ(); s.t = still ? 2.3 : 0; frame(); play();
     }

@@ -52,6 +52,62 @@
   };
   const VIEWS = [['dot', 'Dot plot'], ['stem', 'Stem-and-leaf'], ['hist', 'Histogram'], ['box', 'Box plot'], ['cf', 'Cumulative frequency']];
 
+  // Challenge questions. lvl 1 Easy, 2 Medium (the original set), 3 Hard. Each has text, exact answer a, tolerance tol, hint, done.
+  const HINT = { mean: 'Add all the values, then divide by how many there are.', median: 'Sort the values first, then find the middle one.', mode: 'Which value appears most often?', range: 'Largest value minus smallest value.', IQR: 'Sort, split into a lower and upper half, find the median of each half, then subtract Q1 from Q3.' };
+  const KN = k => k === 'IQR' ? 'interquartile range' : k;
+  const basic = (d, k, extra) => { const R = TT.stats(d), a = k === 'mode' ? R.modes[0] : k === 'IQR' ? R.iqr : R[k];
+    return { d, k, a, tol: k === 'mean' ? 0.0051 : 1e-9, text: `Data: ${d.join(', ')}. Find the ${KN(k)}${extra || ''}.`, hint: HINT[k], done: `${k === 'IQR' ? 'IQR' : k[0].toUpperCase() + k.slice(1)} = ${fx(a)}.` }; };
+  const sf3 = x => +x.toPrecision(3), half3 = x => 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(x))) - 2) + 1e-9;
+  TT.statsQ = {
+    make(lvl) {
+      for (;;) {
+        if (lvl === 1) {
+          const d = Array.from({ length: TT.pick([3, 5]) }, () => TT.rint(1, 10)), R = TT.stats(d), k = TT.pick(['mean', 'median', 'mode', 'range']);
+          if (k === 'mode' && R.modes.length !== 1) continue;
+          if (k === 'mean' && R.sum % d.length) continue;   // Easy means are whole numbers
+          const q = basic(d, k); if (k === 'median') q.text = `Data: ${d.join(', ')}. Put them in order, then find the median (the middle one).`;
+          return q;
+        }
+        if (lvl !== 3) {
+          const d = Array.from({ length: TT.rint(5, 9) }, () => TT.rint(1, 20)), R = TT.stats(d), k = TT.pick(['mean', 'median', 'mode', 'range', 'IQR']);
+          if (k === 'mode' && R.modes.length !== 1) continue;
+          return basic(d, k, k === 'mean' ? ' (to 2 d.p. if needed)' : '');
+        }
+        const kind = TT.pick(['missing', 'added', 'sd', 'freq', 'iqr']);
+        if (kind === 'missing') {   // mean known, one value missing
+          const n = TT.rint(5, 8), d = Array.from({ length: n }, () => TT.rint(3, 40)), R = TT.stats(d);
+          if (R.sum % n) continue;
+          const shown = d.slice(0, -1);
+          return { kind, d, a: d[n - 1], tol: 1e-9, p: { n, m: R.mean, shown }, text: `The mean of ${n} numbers is ${R.mean}. ${n - 1} of them are ${shown.join(', ')}. Find the missing number.`,
+            hint: `Total = mean × count = ${R.mean} × ${n} = ${R.sum}. Subtract the numbers you know.`, done: `${R.sum} − ${shown.reduce((s, x) => s + x, 0)} = ${d[n - 1]}.` };
+        }
+        if (kind === 'added') {   // a new value changes the mean
+          const n = TT.rint(4, 9), m = TT.rint(10, 60), m2 = m + TT.pick([-3, -2, -1, 1, 2, 3, 4]), x = (n + 1) * m2 - n * m;
+          if (x <= 0) continue;
+          const names = TT.pick([['pupils', 'mass of', 'kg'], ['players', 'score of', 'points'], ['plants', 'height of', 'cm']]);
+          return { kind, d: null, a: x, tol: 1e-9, p: { n, m, m2 }, text: `The mean ${names[1]} ${n} ${names[0]} is ${m} ${names[2]}. One more joins and the mean becomes ${m2} ${names[2]}. Find the ${names[1].split(' ')[0]} of the new one, in ${names[2]}.`,
+            hint: `Old total = ${n} × ${m}; new total = ${n + 1} × ${m2}. The difference is the new value.`, done: `${(n + 1) * m2} − ${n * m} = ${x} ${names[2]}.` };
+        }
+        if (kind === 'sd') {
+          const d = Array.from({ length: TT.rint(6, 9) }, () => TT.rint(2, 30)), R = TT.stats(d);
+          if (!R.sd) continue;
+          return { kind, d, a: R.sd, tol: half3(R.sd), text: `Data: ${d.join(', ')}. Find the standard deviation, correct to 3 significant figures.`,
+            hint: 'σ = √(Σx²/n − x̄²). Use your calculator in statistics mode (σx), then round to 3 s.f.', done: `σ ≈ ${sf3(R.sd)}.` };
+        }
+        if (kind === 'freq') {   // mean from a frequency table
+          const xs = TT.pick([[0, 1, 2, 3, 4], [1, 2, 3, 4, 5], [10, 20, 30, 40, 50]]), fs = xs.map(() => TT.rint(1, 12));
+          const d = xs.flatMap((x, i) => Array(fs[i]).fill(x)), R = TT.stats(d);
+          return { kind, d, a: R.mean, tol: 0.0051, p: { xs, fs }, text: `Frequency table — value: ${xs.join(', ')}; frequency: ${fs.join(', ')}. Find the mean, correct to 2 decimal places.`,
+            hint: 'Mean = Σfx ÷ Σf. Multiply each value by its frequency and add, then divide by the total frequency.', done: `Σfx ÷ Σf = ${R.sum} ÷ ${d.length} ≈ ${R.mean.toFixed(2)}.` };
+        }
+        const d = Array.from({ length: TT.rint(10, 15) }, () => TT.rint(10, 99));
+        return basic(d, 'IQR');
+      }
+    },
+    // Accepts the exact answer, or one rounded as the question asks.
+    isRight: (q, s) => { s = String(s).trim(); return s !== '' && Number.isFinite(+s) && Math.abs(+s - q.a) <= q.tol; }
+  };
+
   TT.tools.stats = {
     name: 'Statistics lab', subject: 'Maths', level: 'Sec 1–4', blurb: 'Type data and see a dot plot, stem-and-leaf, histogram, box plot or cumulative frequency curve, with every statistic worked out.',
     mount(el) {
@@ -78,7 +134,7 @@
             <b>Challenge</b>
             <p id="st-q">Press New challenge for a small data set to work on.</p>
             <div class="row"><input id="st-ans" aria-label="Your answer" placeholder="Your answer" inputmode="decimal"><button id="st-chk">Check</button></div>
-            <div class="row"><button class="pri" id="st-new">New challenge</button><button id="st-load" hidden>Show it in the lab</button></div>
+            <div class="row"><button class="pri" id="st-new">New challenge</button>${TT.levelSel('st')}<button id="st-load" hidden>Show it in the lab</button></div>
             <p id="st-r" aria-live="polite"></p>
           </div>
         </div>
@@ -174,21 +230,15 @@
       const wStep = k => { const i = WS.indexOf(w); w = WS[Math.max(0, Math.min(WS.length - 1, (i < 0 ? 5 : i) + k))]; wAuto = false; render(); };
       $('st-wm').onclick = () => wStep(-1); $('st-wp').onclick = () => wStep(1);
       $('st-new').onclick = () => {
-        for (;;) {
-          const d = Array.from({ length: TT.rint(5, 9) }, () => TT.rint(1, 20)), R = TT.stats(d), k = TT.pick(['mean', 'median', 'mode', 'range', 'IQR']);
-          if (k === 'mode' && R.modes.length !== 1) continue;
-          q = { d, k, a: k === 'mode' ? R.modes[0] : k === 'IQR' ? R.iqr : R[k] };
-          break;
-        }
-        $('st-q').textContent = `Data: ${q.d.join(', ')}. Find the ${q.k === 'IQR' ? 'interquartile range' : q.k}${q.k === 'mean' ? ' (to 2 d.p. if needed)' : ''}.`;
+        q = TT.statsQ.make(TT.level('st'));
+        $('st-q').textContent = q.text;
         $('st-ans').value = ''; $('st-r').textContent = ''; $('st-load').hidden = true;
       };
-      const HINT = { mean: 'Add all the values, then divide by how many there are.', median: 'Sort the values first, then find the middle one.', mode: 'Which value appears most often?', range: 'Largest value minus smallest value.', IQR: 'Sort, split into a lower and upper half, find the median of each half, then subtract Q1 from Q3.' };
       $('st-chk').onclick = () => {
         if (!q) return;
-        const x = $('st-ans').value.trim(), ok = x !== '' && Number.isFinite(+x) && Math.abs(+x - q.a) <= (q.k === 'mean' ? 0.0051 : 1e-9);
-        $('st-r').textContent = ok ? `Correct! ${q.k === 'IQR' ? 'IQR' : q.k[0].toUpperCase() + q.k.slice(1)} = ${fx(q.a)}.` : 'Not yet. ' + HINT[q.k];
-        $('st-r').className = ok ? 'ok' : 'bad'; $('st-load').hidden = false;
+        const ok = TT.statsQ.isRight(q, $('st-ans').value);
+        $('st-r').textContent = ok ? `Correct! ${q.done}` : 'Not yet. ' + q.hint;
+        $('st-r').className = ok ? 'ok' : 'bad'; $('st-load').hidden = !q.d;
       };
       $('st-load').onclick = () => { if (q) setData(q.d.join(' ')); };
       setData(PRE.scores[1]);

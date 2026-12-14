@@ -19,6 +19,33 @@
     sci: (x, sf = 3) => { if (!isFinite(x)) return '—'; if (x === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(x))), m = +(x / 10 ** e).toPrecision(sf); if (e >= -2 && e < 4) return (x < 0 ? '−' : '') + +Math.abs(x).toPrecision(sf); return `${m < 0 ? '−' : ''}${Math.abs(m)} × 10${String(e).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}`; },
   };
   const { sci } = circ;
+  // Answers within 1%; accepts 4.2e7, 4.2 × 10^7 and a typed minus sign.
+  circ.check = (ch, str) => { const x = parseFloat(String(str).replace(/[−–]/g, '-').replace(/\s*[x×]\s*10\^?/, 'e')); return isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01; };
+  // Question maker: level 1 Easy, 2 Medium (the original three), 3 Hard (H2 multi-step).
+  circ.makeQ = (lvl = 2) => {
+    const g = circ.g, ME = circ.ME, RE = circ.RE;
+    if (lvl === 1) {
+      const k = TT.rint(0, 2);
+      if (k === 0) { const v = TT.rint(2, 6), r = TT.rint(1, 4); return { q: `An object moves in a circle of radius ${r} m at a steady ${v} m s⁻¹. Find its centripetal acceleration in m s⁻².`, ans: circ.accel(v, r), how: `a = v²/r = ${v}² / ${r} = ${sci(circ.accel(v, r))} m s⁻²`, hint: 'Use a = v²/r.' }; }
+      if (k === 1) { const m = TT.rint(1, 5), v = TT.rint(2, 6), r = TT.rint(1, 4); return { q: `A ${m} kg mass moves in a circle of radius ${r} m at ${v} m s⁻¹. Find the centripetal force in N.`, ans: circ.force(m, v, r), how: `F = mv²/r = ${m} × ${v}² / ${r} = ${sci(circ.force(m, v, r))} N` }; }
+      const T = TT.pick([2, 4, 5, 10]); return { q: `A wheel turns once every ${T} s. Find its angular speed ω in rad s⁻¹.`, ans: circ.omega(T), how: `ω = 2π/T = 2π / ${T} = ${sci(circ.omega(T))} rad s⁻¹`, hint: 'One turn is 2π radians: ω = 2π/T.' };
+    }
+    if (lvl === 3) {
+      const k = TT.rint(0, 3);
+      if (k === 0) { const h = TT.rint(3, 30) * 100, r = RE + h * 1e3, T = circ.orbitPeriod(ME, r) / 60;
+        return { q: `A satellite circles the Earth ${h} km above the surface. Earth's radius is 6.4 × 10⁶ m and its mass 6.0 × 10²⁴ kg. Find the period of the orbit in minutes. G = 6.67 × 10⁻¹¹ N m² kg⁻².`, ans: T, how: `r = R + h = ${sci(r)} m (add the radius!). T = 2π√(r³/GM) = ${sci(T * 60)} s = ${sci(T)} min`, hint: 'The orbit radius is measured from the centre of the Earth: r = R + h.' }; }
+      if (k === 1) { const T = 24 * 3600, h = (circ.orbitRadius(ME, T) - RE) / 1e3;
+        return { q: `A geostationary satellite has a period of 24 hours. Find its height above the Earth's surface in km. Earth: M = 6.0 × 10²⁴ kg, R = 6.4 × 10⁶ m. G = 6.67 × 10⁻¹¹ N m² kg⁻².`, ans: h, how: `GMm/r² = mω²r gives r³ = GMT²/4π², so r = ${sci(circ.orbitRadius(ME, T))} m; height = r − R = ${sci(h)} km`, hint: 'Set GMm/r² = mω²r with ω = 2π/T, solve for r, then subtract the Earth\'s radius.' }; }
+      if (k === 2) { const m = TT.pick([0.2, 0.3, 0.5, 0.8]), r = TT.pick([0.5, 0.6, 0.8, 1.0, 1.2]), vb = +(circ.minBottom(r) + TT.rint(5, 30) / 10).toFixed(1), Tt = circ.vertical(m, vb, r, Math.PI).T;
+        return { q: `A ${m} kg ball on a string of length ${r} m is whirled in a vertical circle. At the bottom its speed is ${vb} m s⁻¹. Find the tension in the string at the top of the circle in N. g = 9.81 m s⁻².`, ans: Tt, how: `Energy: v_top² = v_b² − 4gr = ${sci(vb * vb - 4 * g * r)} m² s⁻². At the top T + mg = mv²/r, so T = ${sci(Tt)} N`, hint: 'First find the speed at the top from energy (it rises 2r), then use T + mg = mv²/r.' }; }
+      const r = TT.rint(30, 45) / 10 * 1e8, Td = TT.rint(20, 32), M = 4 * Math.PI ** 2 * r ** 3 / (circ.G * (Td * 86400) ** 2);
+      return { q: `A moon orbits a planet at radius ${sci(r, 2)} m with a period of ${Td} days. Find the mass of the planet in kg. G = 6.67 × 10⁻¹¹ N m² kg⁻².`, ans: M, how: `GMm/r² = m(2π/T)²r, so M = 4π²r³/(GT²) with T = ${Td * 86400} s: M = ${sci(M)} kg`, hint: 'Gravity provides the centripetal force: GMm/r² = mω²r. Make M the subject; T in seconds.' };
+    }
+    const k = TT.rint(0, 2);
+    if (k === 0) { const r = TT.rint(20, 80) * 1e6, T = circ.orbitPeriod(circ.ME, r) / 3600; return { q: `A satellite orbits the Earth (M = 6.0 × 10²⁴ kg) at radius ${sci(r, 2)} m. Find its period in hours. G = 6.67 × 10⁻¹¹ N m² kg⁻².`, ans: T, how: `T = 2π√(r³/GM) = ${sci(T * 3600)} s = ${sci(T)} h` }; }
+    if (k === 1) { const m = TT.rint(8, 20) * 100, r = TT.rint(4, 12) * 10, v = TT.rint(10, 25); return { q: `A ${m} kg car goes round a bend of radius ${r} m at ${v} m s⁻¹. Find the centripetal force in N.`, ans: circ.force(m, v, r), how: `F = mv²/r = ${m} × ${v}² / ${r} = ${sci(circ.force(m, v, r))} N` }; }
+    const r = TT.rint(5, 20) / 10; return { q: `A ball on a string moves in a vertical circle of radius ${r} m. Find the least speed at the bottom (m s⁻¹) for it to go all the way round. g = 9.81 m s⁻².`, ans: circ.minBottom(r), how: `At the top T = 0, v² = gr; energy adds 4gr: vᵦ = √(5gr) = ${sci(circ.minBottom(r))} m s⁻¹` };
+  };
 
   TT.tools.circular = {
     name: 'Circular motion & gravity', subject: 'Physics', level: 'JC1–2',
@@ -38,7 +65,7 @@
         <div id="cm-ctl"></div>
         <ol class="steps" id="cm-w"></ol>
         <div class="card"><b>Try a question</b><p id="cm-q">Press New question.</p><label for="cm-a">Answer (3 s.f.)</label><input id="cm-a" inputmode="decimal" autocomplete="off">
-          <div class="row"><button class="pri" id="cm-new">New question</button><button id="cm-chk">Check</button></div><p id="cm-r" aria-live="polite"></p><p class="note tt-teacher" id="cm-t"></p></div>
+          <div class="row"><button class="pri" id="cm-new">New question</button>${TT.levelSel('cm')}<button id="cm-chk">Check</button></div><p id="cm-r" aria-live="polite"></p><p class="note tt-teacher" id="cm-t"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('cm-s');
       const arrow = (x0, y0, x1, y1, c, lab) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 4) return ''; const ux = dx / L, uy = dy / L, h = 11;
@@ -133,16 +160,12 @@
       el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { s.mode = b.dataset.m; s.ang = 0; s.dir = 1; s.slack = ''; ctl(); info(); });
       let ch = null;
       $('cm-new').onclick = () => {
-        const k = TT.rint(0, 2);
-        if (k === 0) { const r = TT.rint(20, 80) * 1e6, T = circ.orbitPeriod(circ.ME, r) / 3600; ch = { q: `A satellite orbits the Earth (M = 6.0 × 10²⁴ kg) at radius ${sci(r, 2)} m. Find its period in hours. G = 6.67 × 10⁻¹¹ N m² kg⁻².`, ans: T, how: `T = 2π√(r³/GM) = ${sci(T * 3600)} s = ${sci(T)} h` }; }
-        else if (k === 1) { const m = TT.rint(8, 20) * 100, r = TT.rint(4, 12) * 10, v = TT.rint(10, 25); ch = { q: `A ${m} kg car goes round a bend of radius ${r} m at ${v} m s⁻¹. Find the centripetal force in N.`, ans: circ.force(m, v, r), how: `F = mv²/r = ${m} × ${v}² / ${r} = ${sci(circ.force(m, v, r))} N` }; }
-        else { const r = TT.rint(5, 20) / 10; ch = { q: `A ball on a string moves in a vertical circle of radius ${r} m. Find the least speed at the bottom (m s⁻¹) for it to go all the way round. g = 9.81 m s⁻².`, ans: circ.minBottom(r), how: `At the top T = 0, v² = gr; energy adds 4gr: vᵦ = √(5gr) = ${sci(circ.minBottom(r))} m s⁻¹` }; }
+        ch = circ.makeQ(TT.level('cm'));
         $('cm-q').textContent = ch.q; $('cm-r').textContent = ''; $('cm-a').value = ''; $('cm-t').textContent = 'Teacher: ' + ch.how;
       };
       $('cm-chk').onclick = () => {
-        if (!ch) return; const x = parseFloat($('cm-a').value.replace(/[−–]/g, '-').replace(/\s*[x×]\s*10\^?/, 'e'));
-        const ok = isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01;
-        $('cm-r').className = ok ? 'ok' : 'bad'; $('cm-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Which force gives the centripetal force here? Write F = mv²/r first.';
+        if (!ch) return; const ok = circ.check(ch, $('cm-a').value);
+        $('cm-r').className = ok ? 'ok' : 'bad'; $('cm-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. ' + (ch.hint || 'Which force gives the centripetal force here? Write F = mv²/r first.');
       };
       ctl(); info();
       if (!still) requestAnimationFrame(tick); else { s.ang = Math.PI / 4; frame(); }

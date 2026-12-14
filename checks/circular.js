@@ -52,4 +52,19 @@ assert.equal(C.sci(6.67e-11), '6.67 × 10⁻¹¹');
 assert.equal(C.sci(24), '24');
 assert.equal(C.sci(0.0523), '0.0523');
 assert.equal(C.sci(-6.25e7), '−6.25 × 10⁷');
+
+// ---- Challenge levels: 300 questions per level, all finite, own answer accepted
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = C.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity/.test(q.q + q.ans + q.how) && isFinite(q.ans) && q.ans > 0, JSON.stringify(q));
+  assert.ok(C.check(q, String(q.ans)) && C.check(q, q.ans.toPrecision(3)), JSON.stringify(q));
+}
+// Hard, fixed cases (Math.random pinned), worked by hand
+const hard = c => { const r = Math.random; Math.random = () => c; try { return C.makeQ(3); } finally { Math.random = r; } };
+const nearRel = (a, b, rel) => assert.ok(Math.abs(a - b) <= Math.abs(b) * rel, a + ' vs ' + b);
+nearRel(hard(0).ans, 90.78, 0.002);     // h = 300 km: r = 6.7e6 m, T = 2π√(r³/GM) = 5447 s = 90.8 min
+nearRel(hard(0.3).ans, 35900, 0.002);   // geostationary: r = 4.23e7 m, minus 6.4e6 m = 35 900 km
+nearRel(hard(0.6).ans, 15.975, 0.002);  // 0.5 kg, r = 1.0 m, vb = 9.0: v² = 81 − 39.24 = 41.76, T = 20.88 − 4.905
+nearRel(hard(0.9).ans, 7.028e24, 0.003); // r = 4.4e8 m, 31 days: M = 4π²r³/(GT²)
+assert.ok(C.check({ ans: 4.23e7 }, '4.23 × 10^7') && C.check({ ans: -2 }, '−2') && !C.check({ ans: 10 }, '10.2'));
 console.log('circular ok');

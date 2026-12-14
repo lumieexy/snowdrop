@@ -29,6 +29,45 @@
     condensation: ['water vapour', 'water', 'loses heat', 'Warm water vapour touches a cooler surface, loses heat and condenses into tiny water droplets.', ['droplets on the outside of a cold can of drink', 'a bathroom mirror misting up after a hot shower', 'the inside of a car window misting up']],
   };
 
+  // One challenge {q, a, o, why?} at level 1 Easy, 2 Medium (the original, which follows the tool's mode), 3 Hard. Right button = option equal to a.
+  const QS = [['Particles vibrate about fixed positions.', 'solid'], ['Particles slide past one another.', 'liquid'], ['Particles are far apart and move freely.', 'gas'], ['It has a fixed volume but no fixed shape.', 'liquid'], ['It can be compressed easily.', 'gas'], ['It has a fixed shape.', 'solid']];
+  const SOA = ['solid', 'liquid', 'gas'];
+  TT.paQ = (lv, mode) => {
+    if (lv === 1) {
+      if (TT.rint(0, 1)) { const T = TT.pick([-20, -10, 10, 25, 50, 80, 110, 120]); return { q: `Water melts at 0 °C and boils at 100 °C. What state is water at ${T} °C?`, a: TT.paState(T), o: SOA.slice() }; }
+      const [q, a] = TT.pick(QS); return { q: 'Which state? ' + q, a, o: SOA.slice() };
+    }
+    if (lv === 2) {
+      let q, a, o;
+      if (mode === 'water') { const k = TT.pick(Object.keys(WATER)); q = `Which change is this: ${TT.pick(WATER[k][4])}?`; a = k; o = Object.keys(WATER); }
+      else if (mode === 'curve' || mode === 'press' || mode === 'diff') { [q, a, o] = TT.pick([['On a heating curve, why is the line flat while ice melts?', 'energy overcomes forces of attraction', ['energy overcomes forces of attraction', 'the heater is switched off', 'the particles slow down']], ['Why does the pressure rise when a gas is squashed into a smaller volume?', 'particles hit the walls more often', ['particles hit the walls more often', 'particles get bigger', 'particles get heavier']], ['Which gas diffuses faster?', 'ammonia (Mr 17)', ['ammonia (Mr 17)', 'hydrogen chloride (Mr 36.5)', 'they are equally fast']]]); }
+      else { [q, a] = TT.pick(QS); q = 'Which state? ' + q; o = SOA.slice(); }
+      return { q, a, o: o.slice() };
+    }
+    const k = TT.pick(['state', 'fast', 'ring', 'why']);
+    if (k === 'state') {
+      const [n, mp, bp] = TT.pick([['Mercury', -39, 357], ['Ethanol', -114, 78], ['Bromine', -7, 59], ['Oxygen', -218, -183], ['Sulfur', 115, 445], ['Substance X', -23, 77], ['Substance Y', 44, 280]]);
+      const T = TT.pick([-200, -100, -30, -10, 0, 25, 60, 100, 200, 400, 500].filter(t => t !== mp && t !== bp)), a = TT.paState(T, mp, bp);
+      return { q: `${n} has melting point ${mp} °C and boiling point ${bp} °C. What state is it at ${T} °C?`, a, o: SOA.slice(), why: T < mp ? `${T} °C is below the melting point.` : T < bp ? `${T} °C is between the melting and boiling points.` : `${T} °C is above the boiling point.` };
+    }
+    if (k === 'fast') {
+      const G = TT.shuffle([['hydrogen', 2], ['helium', 4], ['methane', 16], ['ammonia', 17], ['nitrogen', 28], ['oxygen', 32], ['hydrogen chloride', 36.5], ['carbon dioxide', 44], ['chlorine', 71]]).slice(0, 3), slow = TT.rint(0, 1);
+      const best = G.reduce((x, y) => (slow ? y[1] > x[1] : y[1] < x[1]) ? y : x), f = g => `${g[0]} (Mr ${g[1]})`;
+      return { q: `At the same temperature, which gas diffuses ${slow ? 'slowest' : 'fastest'}?`, a: f(best), o: G.map(f), why: `Lighter particles move faster at the same temperature, so the ${slow ? 'heaviest' : 'lightest'} gas, ${best[0]}, diffuses ${slow ? 'slowest' : 'fastest'}.` };
+    }
+    if (k === 'ring') {
+      const [n, M] = TT.pick([['hydrogen chloride', 36.5], ['hydrogen bromide', 81]]);
+      return { q: `Cotton wool with ammonia (Mr 17) is put at one end of a long tube and cotton wool with ${n} (Mr ${M}) at the other. Where does the white solid ring form?`, a: `nearer the ${n} end`, o: [`nearer the ammonia end`, `exactly in the middle`, `nearer the ${n} end`],
+        why: `Ammonia is lighter, so it diffuses faster and travels further before meeting the ${n} (about ${Math.round(TT.paRing(17, M) * 100)}% of the way along).` };
+    }
+    const [q, a, o, why] = TT.pick([['Why does the temperature stay the same while water boils, even though heating continues?', 'the energy is used to overcome the forces of attraction between particles', ['the energy is used to overcome the forces of attraction between particles', 'the thermometer cannot read above 100 °C', 'the particles stop moving', 'heat escapes as fast as it is supplied'], 'Latent heat separates the particles instead of speeding them up.'],
+      ['Why is the boiling plateau on a heating curve longer than the melting plateau?', 'boiling must separate the particles completely, which needs more energy', ['boiling must separate the particles completely, which needs more energy', 'water is heated more slowly when boiling', 'melting happens at a lower temperature', 'gases have more particles than solids'], 'Melting only loosens the arrangement; boiling pulls the particles far apart.'],
+      ['Why does sweat evaporating from your skin cool you down?', 'the most energetic particles escape, so the average energy of those left falls', ['the most energetic particles escape, so the average energy of those left falls', 'water is colder than skin', 'evaporation gives out heat', 'the particles slow down as they leave'], 'Evaporation takes in heat from your skin.'],
+      ['A sealed can of gas is heated. Why does the pressure inside rise?', 'particles move faster and hit the walls more often and harder', ['particles move faster and hit the walls more often and harder', 'the particles get bigger', 'more particles are made', 'the can gets smaller'], 'Same volume, same number of particles, but faster particles.'],
+      ['A gas syringe is pushed in to half its volume at the same temperature. What happens to the pressure?', 'it doubles', ['it doubles', 'it halves', 'it stays the same', 'it rises four times'], 'Same particles in half the space hit the walls twice as often.']]);
+    return { q, a, o: TT.shuffle(o.slice()), why }; // the buttons are not shuffled on screen, so mix them here
+  };
+
   TT.tools.particles = {
     name: 'Particle model', subject: 'Science', level: 'P4–Sec 4', blurb: 'Heat and cool solids, liquids and gases; heating curves, diffusion, gas pressure, and water changing state.',
     mount(el) {
@@ -40,7 +79,7 @@
       <div class="split" style="margin-top:12px">
         <div><svg class="pa-svg" id="pa-box" viewBox="0 0 320 220" role="img" aria-label="Particles"></svg><svg class="pa-svg" id="pa-g" viewBox="0 0 320 200" role="img" aria-label="Graph" style="margin-top:8px"></svg></div>
         <div class="panel"><div id="pa-ctl"></div><p class="big" id="pa-big" aria-live="polite"></p><ul class="facts" id="pa-facts"></ul>
-          <div class="card"><b>Challenge</b><p id="pa-q">Press New question.</p><div class="row" id="pa-o"></div><button class="pri" id="pa-new">New question</button><p id="pa-r" aria-live="polite"></p></div></div>
+          <div class="card"><b>Challenge</b><p id="pa-q">Press New question.</p><div class="row" id="pa-o"></div><div class="row"><button class="pri" id="pa-new">New question</button>${TT.levelSel('pa')}</div><p id="pa-r" aria-live="polite"></p></div></div>
       </div>`;
       const $ = id => el.querySelector('#' + id), box = $('pa-box');
       const N = 30, sites = [...Array(N)].map((_, i) => ({ x: 88 + (i % 10) * 16, y: 204 - Math.floor(i / 10) * 16 }));
@@ -161,15 +200,10 @@
         requestAnimationFrame(frame);
       };
       el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
-      const QS = [['Particles vibrate about fixed positions.', 'solid'], ['Particles slide past one another.', 'liquid'], ['Particles are far apart and move freely.', 'gas'], ['It has a fixed volume but no fixed shape.', 'liquid'], ['It can be compressed easily.', 'gas'], ['It has a fixed shape.', 'solid']];
       $('pa-new').onclick = () => {
-        let q, a, o;
-        if (mode === 'water') { const k = TT.pick(Object.keys(WATER)); q = `Which change is this: ${TT.pick(WATER[k][4])}?`; a = k; o = Object.keys(WATER); }
-        else if (mode === 'curve' || mode === 'press' || mode === 'diff') { [q, a, o] = TT.pick([['On a heating curve, why is the line flat while ice melts?', 'energy overcomes forces of attraction', ['energy overcomes forces of attraction', 'the heater is switched off', 'the particles slow down']], ['Why does the pressure rise when a gas is squashed into a smaller volume?', 'particles hit the walls more often', ['particles hit the walls more often', 'particles get bigger', 'particles get heavier']], ['Which gas diffuses faster?', 'ammonia (Mr 17)', ['ammonia (Mr 17)', 'hydrogen chloride (Mr 36.5)', 'they are equally fast']]]); }
-        else { [q, a] = TT.pick(QS); q = 'Which state? ' + q; o = ['solid', 'liquid', 'gas']; }
-        quiz = a; $('pa-q').textContent = q; $('pa-r').textContent = '';
-        $('pa-o').innerHTML = o.map(x => `<button data-o="${x}">${x}</button>`).join('');
-        $('pa-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz; $('pa-r').textContent = ok ? 'Correct!' : `No: ${quiz}.`; $('pa-r').className = ok ? 'ok' : 'bad'; });
+        quiz = TT.paQ(TT.level('pa'), mode); $('pa-q').textContent = quiz.q; $('pa-r').textContent = '';
+        $('pa-o').innerHTML = quiz.o.map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('pa-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz.a; $('pa-r').textContent = (ok ? 'Correct!' : `No: ${quiz.a}.`) + (quiz.why ? ' ' + quiz.why : ''); $('pa-r').className = ok ? 'ok' : 'bad'; });
       };
       setMode('states'); requestAnimationFrame(frame);
     }

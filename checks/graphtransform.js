@@ -68,4 +68,28 @@ assert.equal(G.extra(g, 'recip')(1), -1 / 3);
 { const T = { a: 2, b: 3, c: 1, d: 0 }, f = B('sin'), dg = x => T.a * T.b * f.df(T.b * x + T.c), h = G.apply(f.f, T);
   [-1, 0, 0.7].forEach(x => near(dg(x), (h(x + 1e-6) - h(x - 1e-6)) / 2e-6, 1e-5)); }
 G.BASE.forEach(b => [0.5, 1.5, 3].forEach(x => near(b.df(x), (b.f(x + 1e-6) - b.f(x - 1e-6)) / 2e-6, 1e-4)));
+// ---- Challenge levels: 300 questions each; stored answers pass the checker; Hard answers recomputed by hand
+{ const rnd = Math.random; let seed = 5150; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const kinds = new Set();
+  try {
+    for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+      const ch = G.makeQ(lvl), [u, v] = ch.ans;
+      assert.ok(!/NaN|undefined|Infinity/.test(ch.q + ch.ans + ch.how), JSON.stringify(ch));
+      assert.ok(Number.isFinite(u) && Number.isFinite(v), JSON.stringify(ch));
+      assert.ok(G.isRight(ch, `${u}, ${v}`) && G.isRight(ch, `(${(+u.toFixed(3)).toString().replace('-', '−')}, ${+v.toFixed(3)})`), JSON.stringify(ch));
+      assert.ok(!G.isRight(ch, `${u + 1}, ${v}`) && !G.isRight(ch, `${u}`));
+      if (lvl !== 3) continue;
+      kinds.add(ch.kind); const T = ch.T, img = (ch.q.match(/\((−?[\d.]+), (−?[\d.]+)\)/g) || []).map(s => s.replace(/−/g, '-').match(/-?[\d.]+/g).map(Number));
+      if (ch.kind === 'back') { const [X, Y] = img[0]; near(T.b * X + T.c, u, 1e-3); near((Y - T.d) / T.a, v, 1e-3); }
+      if (ch.kind === 'words' || ch.kind === 'find') { const [p, q] = ch.kind === 'words' ? [img[0], [u, v]] : img; const S = ch.kind === 'words' ? T : { a: T.a, b: 1, c: u, d: v };
+        near(S.b * q[0] + S.c, p[0], 1e-3); near(S.a * p[1] + S.d, q[1], 1e-3); }
+      if (ch.kind === 'rat') { near(T.b * u + T.c, 2, 1e-6); near(v, T.a + T.d, 1e-6); }   // f has x = 2, y = 1
+      if (ch.kind === 'recip') { const [p] = img; near(T.b * u + T.c, p[0], 1e-9); near(v * p[1], 1, 1e-9); }
+    }
+  } finally { Math.random = rnd; }
+  assert.equal(kinds.size, 5); }
+// Fixed Hard cases by hand: (3, 4) on y = 2f(x − 1) + 3 came from (2, 0.5); 1/f(2x + 1) moves (3, 4) to (1, 0.25)
+assert.deepEqual(G.mapPoint([2, 0.5], { a: 2, b: 1, c: -1, d: 3 }), [3, 4]);
+assert.ok(G.isRight({ ans: [1, 0.25] }, '1, 1/4') && !G.isRight({ ans: [1, 0.25] }, '1, 4'));
+assert.ok(G.isRight({ ans: [-2, 3] }, 'c = −2, d = 3'));
 console.log('graphtransform ok');

@@ -39,4 +39,26 @@ big.lines.forEach(L => near(L[50], big.det[50], 0.03));
 const rr = H.rng(1); assert.equal(H.binom(50, 0, rr), 0); assert.equal(H.binom(50, 1, rr), 50);
 let tot = 0; for (let i = 0; i < 2000; i++) tot += H.binom(100, 0.25, rr); near(tot / 2000, 25, 0.5);
 tot = 0; for (let i = 0; i < 2000; i++) tot += H.binom(10000, 0.25, rr); near(tot / 2000, 2500, 5);
+
+// ---- Challenge questions (Easy / Medium / Hard) ----
+const bad = /NaN|undefined|Infinity/, seen = new Set();
+for (const lv of [1, 2, 3]) {
+  const rng = H.rng(lv * 7);
+  for (let i = 0; i < 300; i++) {
+    const q = H.makeQ(lv, rng); seen.add(lv + q.kind);
+    for (const v of [q.text, q.show, q.work, String(q.ans)]) assert.ok(typeof v === 'string' && v && !bad.test(v), `${lv} ${q.kind}: ${v}`);
+    assert.ok(H.ok(q, q.show) && H.ok(q, String(q.ans)), `answer accepted: ${q.text} ${q.show}`);
+    assert.ok(!H.ok(q, String(q.ans * 1.2 + 0.01)) && !H.ok(q, ''), 'a wrong answer is refused');
+    // Hard answers worked out again here, from the question's own numbers.
+    if (q.X) { const qq = 1 / Math.sqrt(q.X), pp = 1 - qq, het = 2 * pp * qq, c = het / (pp * pp + het);
+      near(q.ans, { 'carrier%': het * 100, carrierOfDom: c, child: c * c / 4 }[q.kind], 1e-12);
+      const sfN = +q.text.match(/Give (\d) significant/)[1]; assert.equal(q.show.replace('.', '').replace(/^0+/, '').length, sfN, `shown answer has ${sfN} s.f.: ${q.show}`); }
+    if (q.kind === 'expHet') { const N = q.AA + q.Aa + q.aa, p = (2 * q.AA + q.Aa) / (2 * N); near(q.ans, 2 * p * (1 - p) * N, 1e-9); }
+  }
+}
+['1p', '1q2', '1p2', '12pq', '2phen-p', '2phen-2pq', '2gen-p', '3carrier%', '3carrierOfDom', '3child', '3expHet'].forEach(k => assert.ok(seen.has(k), 'kind made: ' + k));
+// Fixed cases by hand: 1 in 2500 → q = 0.02, carriers 2 × 0.98 × 0.02 = 3.92%; carrier among unaffected 0.04/1.02 = 0.0392; child (0.0392)²/4 = 0.000384.
+const fixed = { kind: 'child', ans: (0.04 / 1.02) ** 2 / 4, tol: 0.0000039 };
+assert.ok(H.ok(fixed, '0.000384') && H.ok(fixed, '3.84e-4') && !H.ok(fixed, '0.0004'));
+assert.ok(H.ok({ ans: 3.92, tol: 0.08 }, '3.9%') && H.ok({ ans: 0.25, tol: 0.001 }, '1/4'));
 console.log('hardyweinberg ok');

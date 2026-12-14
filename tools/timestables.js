@@ -13,7 +13,20 @@
     },
     // Every way to make p inside the 12 × 12 grid, e.g. 24 → 2×12, 3×8, 4×6, 6×4, 8×3, 12×2.
     waysToMake: p => { const w = []; for (let a = 1; a <= 12; a++) if (p % a === 0 && p / a <= 12) w.push([a, p / a]); return w; },
-    question(table) { const a = table || TT.rint(2, 12), b = TT.rint(1, 12); return Math.random() < .5 ? { a, b, ans: a * b } : { a: b, b: a, ans: a * b }; }
+    // lv 1 Easy, 2 Medium (today's question), 3 Hard. q.text is what to show; a and b light up the grid when both are 1–12.
+    question(table, lv = 2) {
+      const r = TT.rint;
+      if (lv === 1) { const a = table || TT.pick([2, 5, 10]), b = r(1, 10); return { a, b, ans: a * b, text: `${a} × ${b} = ?`, key: String(a * b) }; }
+      if (lv === 3) { const k = r(0, 3), a = table || r(3, 12); return { ...[TT.tt.miss, TT.tt.div, TT.tt.big, TT.tt.split][k](a, k === 2 ? r(13, 25) : r(2, 12), r(2, 6)), kind: k }; }
+      const a = table || TT.rint(2, 12), b = TT.rint(1, 12), q = Math.random() < .5 ? { a, b, ans: a * b } : { a: b, b: a, ans: a * b };
+      return { ...q, text: `${q.a} × ${q.b} = ?`, key: String(q.ans) };
+    },
+    // Hard kinds from explicit numbers.
+    miss: (a, b) => ({ a, b, ans: b, text: `${a} × ? = ${a * b}`, key: String(b), why: `${a * b} ÷ ${a} = ${b}` }),
+    div: (a, b) => ({ a, b, ans: b, text: `${a * b} ÷ ${a} = ?`, key: String(b), why: `${a} × ${b} = ${a * b}` }),
+    big: (a, b) => ({ a, b, ans: a * b, text: `${b} × ${a} = ?`, key: String(a * b), why: `${a} × ${b - b % 10} = ${a * (b - b % 10)} and ${a} × ${b % 10} = ${a * (b % 10)}, total ${a * b}` }),
+    split: (a, b, c) => { b = Math.min(b, 12 - c) || 1; return { a, b: b + c, ans: a * (b + c), text: `${a} × ${b} + ${a} × ${c} = ?`, key: String(a * (b + c)), why: `That is ${b + c} groups of ${a}: ${a} × ${b + c} = ${a * (b + c)}` }; },
+    check: (q, raw) => String(raw).trim() !== '' && +raw === q.ans
   };
   const PAT = { mult: 'Multiples of the table', square: 'Square numbers', even: 'Even answers', same: 'Same answer as the chosen cell' };
 
@@ -45,7 +58,7 @@
             <b>Challenge: 60-second race</b>
             <label for="tt-t">Which table?</label>
             <select id="tt-t"><option value="0">Mixed (2–12)</option>${TT.tt.multiples(1).map(i => `<option value="${i}">${i} times table</option>`).join('')}</select>
-            <div class="row"><button class="pri" id="tt-go">Start</button><span class="big" id="tt-clk">60</span><span>Score: <b id="tt-sc">0</b></span></div>
+            <div class="row"><button class="pri" id="tt-go">Start</button>${TT.levelSel('tt')}<span class="big" id="tt-clk">60</span><span>Score: <b id="tt-sc">0</b></span></div>
             <div class="tt-q" id="tt-qq" aria-live="polite">–</div>
             <div class="row"><label for="tt-a" style="margin:0">Answer</label><input id="tt-a" type="number" inputmode="numeric" disabled><button id="tt-ok" disabled>Enter</button></div>
             <p id="tt-r" aria-live="polite"></p>
@@ -94,7 +107,7 @@
 
       // Timed practice: one interval, stopped at 0 or when the tool leaves the page.
       let q = null, score = 0, tries = 0;
-      const ask = () => { q = TT.tt.question(+$('tt-t').value); $('tt-qq').textContent = `${q.a} × ${q.b} = ?`; $('tt-a').value = ''; $('tt-a').focus(); };
+      const ask = () => { q = TT.tt.question(+$('tt-t').value, TT.level('tt')); $('tt-qq').textContent = q.text; $('tt-a').value = ''; $('tt-a').focus(); };
       const stop = () => {
         clearInterval(run); run = null; $('tt-a').disabled = $('tt-ok').disabled = true; $('tt-go').disabled = false;
         $('tt-qq').textContent = 'Time!';
@@ -107,10 +120,10 @@
       };
       const answer = () => {
         if (!q || !run || $('tt-a').value === '') return;
-        tries++; const ok = +$('tt-a').value === q.ans; if (ok) score++;
+        tries++; const ok = TT.tt.check(q, $('tt-a').value); if (ok) score++;
         $('tt-sc').textContent = score;
-        $('tt-r').textContent = ok ? 'Correct!' : `${q.a} × ${q.b} = ${q.ans}`; $('tt-r').className = ok ? 'ok' : 'bad';
-        sel = [q.a, q.b]; draw(); ask();
+        $('tt-r').textContent = ok ? 'Correct!' : q.why ? `${q.text.replace('?', q.ans)} (${q.why})` : `${q.a} × ${q.b} = ${q.ans}`; $('tt-r').className = ok ? 'ok' : 'bad';
+        if (q.a <= 12 && q.b <= 12) sel = [q.a, q.b]; draw(); ask();
       };
       $('tt-ok').onclick = answer;
       $('tt-a').onkeydown = e => { if (e.key === 'Enter') answer(); };

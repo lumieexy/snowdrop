@@ -131,6 +131,45 @@
     return { col: e[5], row: e[6] };
   };
 
+  // Challenge: type the element (name or symbol). makeQ gives {q, z, why?} at level 1 Easy, 2 Medium, 3 Hard; ok() is the checker.
+  const shells = e => { const out = []; e[7].split(' ').forEach(t => { const n = +t[0]; out[n - 1] = (out[n - 1] || 0) + +t.slice(2); }); return out; };
+  const MAIN = PT.slice(0, 20), byZ = z => PT[z - 1];
+  TT.ptb = {
+    PT, shells,
+    ok: (q, v) => { const t = String(v).trim().toLowerCase(), e = byZ(q.z); return !!t && (t === e[1].toLowerCase() || t === e[2].toLowerCase() || (e[2] === 'Aluminium' && t === 'aluminum') || (e[2] === 'Sulfur' && t === 'sulphur')); },
+    makeQ(lv) {
+      if (lv === 1) {
+        const e = TT.pick(MAIN.concat([26, 29, 30, 47, 79, 82, 53].map(byZ)));
+        return TT.rint(0, 1) ? { q: `What is the symbol for ${e[2].toLowerCase()}?`, z: e[0] } : { q: `Which element has the symbol ${e[1]}?`, z: e[0] };
+      }
+      if (lv === 2) {
+        const e = TT.pick(PT.slice(0, 36)), main = e[5] <= 2 || e[5] >= 13;
+        return TT.rint(0, 1) || !main ? { q: `Which element has atomic number ${e[0]}?`, z: e[0] } : { q: `Which element is in Group ${e[5]}, Period ${e[6]}?`, z: e[0] };
+      }
+      const k = TT.pick(['shell', 'state', 'ion', 'nucleon', 'more']);
+      if (k === 'shell') {
+        const e = TT.pick(MAIN.slice(2)), sh = shells(e);
+        return { q: `Which element's atoms have ${sh.length} occupied electron shells and ${sh.at(-1)} electron${sh.at(-1) > 1 ? 's' : ''} in the outer shell?`, z: e[0], why: `${e[2]}: ${sh.join('.')}.` };
+      }
+      if (k === 'state') return TT.pick([{ q: 'Which element in Period 4 is a liquid at room temperature?', z: 35, why: 'Bromine (Br) is the liquid halogen.' },
+        { q: 'Which element in Period 6 is a liquid metal at room temperature?', z: 80, why: 'Mercury (Hg).' },
+        { q: 'Which element in Period 3 is a gas with 7 outer electrons?', z: 17, why: 'Chlorine: 2.8.7.' },
+        { q: 'Which element in Period 2 is a gas with 5 outer electrons?', z: 7, why: 'Nitrogen: 2.5.' },
+        { q: 'Which Group 14 element in Period 3 is a metalloid?', z: 14, why: 'Silicon sits on the staircase.' },
+        { q: 'Which element in Period 4 is a gas at room temperature?', z: 36, why: 'Krypton is the only gas in Period 4; bromine is a liquid.' }]);
+      if (k === 'ion') {
+        const [z, c] = TT.pick([[11, 1], [12, 2], [13, 3], [8, -2], [9, -1], [7, -3], [19, 1], [20, 2], [16, -2], [17, -1]]), e = byZ(z), n = z - c, g = byZ(n), sup = d => (Math.abs(d) > 1 ? '⁰¹²³'[Math.abs(d)] : '') + (d > 0 ? '⁺' : '⁻');
+        return { q: `Which noble gas has atoms with the same number of electrons as the ${e[1]}${sup(c)} ion?`, z: n, why: `${e[1]}${sup(c)} has ${z} − (${c}) = ${n} electrons, like ${g[2].toLowerCase()}.` };
+      }
+      if (k === 'nucleon') {
+        const e = TT.pick(MAIN.slice(1)), A = Math.round(+e[3]);
+        return { q: `An atom has nucleon number ${A} and ${A - e[0]} neutrons. Which element is it?`, z: e[0], why: `Protons = ${A} − ${A - e[0]} = ${e[0]}: ${e[2].toLowerCase()}.` };
+      }
+      const b = TT.pick([[2, 'helium'], [10, 'neon'], [18, 'argon']]), d = TT.pick([1, 2, -1, -2].filter(x => b[0] + x >= 1)), e = byZ(b[0] + d);
+      return { q: `Which element has ${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'} proton${Math.abs(d) > 1 ? 's' : ''} than ${b[1]}?`, z: e[0], why: `${b[0]} ${d > 0 ? '+' : '−'} ${Math.abs(d)} = ${e[0]}: ${e[2].toLowerCase()}.` };
+    }
+  };
+
   TT.tools.ptable = {
     name: 'Full periodic table', subject: 'Science', level: 'Sec 1–4',
     blurb: 'All 118 elements: tap one for its mass, group, configuration and shells, colour by family, and search by name or symbol.',
@@ -157,6 +196,9 @@
       wrap.appendChild(stair);
       wrap.appendChild(leg);
       const info = document.createElement('div'); info.className = 'pt-info'; info.setAttribute('aria-live', 'polite'); wrap.appendChild(info);
+      const ch = document.createElement('div'); ch.className = 'card'; ch.style.maxWidth = '600px';
+      ch.innerHTML = `<b>Challenge</b><p id="ptb-q">Press New challenge.</p><div class="row"><label for="ptb-a" style="margin:0">Element</label><input id="ptb-a" placeholder="name or symbol" autocapitalize="off" spellcheck="false" style="max-width:200px"><button id="ptb-chk">Check</button><button class="pri" id="ptb-new">New challenge</button>${TT.levelSel('ptb')}</div><p id="ptb-r" aria-live="polite"></p>`;
+      wrap.appendChild(ch);
       const song = document.createElement('p'); song.className = 'pt-song';
       song.append('Learn the order to a tune: ');
       const a = document.createElement('a'); a.href = 'https://www.youtube.com/watch?v=rz4Dd1I_fX0'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '“The Periodic Table Song (2018 Update)” on YouTube';
@@ -190,6 +232,14 @@
         const t = q.value.trim().toLowerCase();
         cells.forEach((c, z) => { const e = PT.find(x => x[0] === z); c.style.opacity = !t || e[2].toLowerCase().includes(t) || e[1].toLowerCase() === t ? '1' : '0.2'; });
       };
+      let cq = null; const $ = id => ch.querySelector('#' + id);
+      $('ptb-new').onclick = () => { cq = TT.ptb.makeQ(TT.level('ptb')); $('ptb-q').textContent = cq.q; $('ptb-a').value = ''; $('ptb-r').textContent = ''; $('ptb-a').focus(); };
+      const check = () => {
+        if (!cq) return; const e = PT[cq.z - 1], ok = TT.ptb.ok(cq, $('ptb-a').value);
+        $('ptb-r').textContent = ok ? `Correct! ${e[2]} (${e[1]}).${cq.why ? ' ' + cq.why : ''}` : 'Not yet. Tap elements in the table to check their facts, then try again.';
+        $('ptb-r').className = ok ? 'ok' : 'bad'; if (ok) pick(e);
+      };
+      $('ptb-chk').onclick = check; $('ptb-a').onkeydown = e => { if (e.key === 'Enter') check(); };
       pick(PT[0]);
     }
   };

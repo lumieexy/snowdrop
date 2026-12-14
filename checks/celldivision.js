@@ -45,4 +45,30 @@ const g = cd.gametes([true, true]); assert.equal(g.length, 4); assert.equal(g.fi
 const combos = new Set([[true, true], [true, false], [false, true], [false, false]].flatMap(o => cd.gametes(o).map(x => x.replace(/\*/g, ''))));
 assert.equal(combos.size, cd.combos(2));
 assert.equal(globalThis.TT.tools.celldivision.level, 'JC1–2');
+
+// ---- Challenge questions (Easy / Medium / Hard) ----
+const seeded = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const bad = /NaN|undefined|Infinity|null|e\+/, seen = new Set();
+const num = s => Number(String(s).replace(/,/g, ''));
+// Hand table for one human cell: chromosomes (centromeres) and DNA (C) per stage.
+const HUMAN = { pro: [46, 4], meta: [46, 4], ana: [92, 4], telo: [46, 2], g2: [46, 4], pro1: [46, 4], meta1: [46, 4], ana1: [46, 4], telo1: [23, 2], pro2: [23, 2], meta2: [23, 2], ana2: [46, 2], telo2: [23, 1] };
+for (const lv of [1, 2, 3]) {
+  const rng = seeded(lv * 13);
+  for (let i = 0; i < 300; i++) {
+    const q = cd.makeQ(lv, rng); seen.add(lv + q.kind);
+    for (const v of [q.text, q.ans, q.work, ...q.choices]) assert.ok(typeof v === 'string' && v && !bad.test(v), `${lv} ${q.kind}: ${v}`);
+    assert.equal(q.choices.length, lv === 1 ? 3 : 4); assert.equal(new Set(q.choices).size, q.choices.length); assert.equal(q.choices.filter(c => c === q.ans).length, 1);
+    if (lv < 3) { assert.ok(q.pic && cd.scene(...q.pic).length >= 1); if (lv === 1) assert.ok(!/ I/.test(q.ans), 'Easy is mitosis only'); continue; }
+    if (q.stage && q.stage[1].id.startsWith('telo')) assert.ok(/new cell formed at the end of/i.test(q.text), q.text);
+    const k = q.twoN / 46, s = q.stage && q.stage[1];
+    if (q.kind === 'chromosomes') assert.equal(num(q.ans), HUMAN[s.id][0] * k, q.text);
+    if (q.kind === 'dna') assert.equal(num(q.ans), q.g1 / 2 * HUMAN[s.id][1], q.text);
+    if (q.kind === 'combos') assert.equal(num(q.ans), 2 ** (q.twoN / 2));
+    if (q.kind === 'reverse') { const per = q.what === 'chromatids' ? HUMAN[s.id][1] * 23 : q.what === 'bivalents' ? 23 : HUMAN[s.id][0]; assert.equal(q.count, per * k, q.text); assert.equal(num(q.ans), q.twoN); }
+  }
+}
+['1stage', '2stage', '3chromosomes', '3dna', '3combos', '3reverse'].forEach(k => assert.ok(seen.has(k), 'kind made: ' + k));
+// Medium keeps the original quiz: every divided stage plus interphase (13 answers), four choices.
+assert.equal(new Set(Array.from({ length: 2000 }, (_, i) => cd.makeQ(2, seeded(i)).ans)).size, 13);
+assert.equal(cd.makeQ(3, () => 0.999).choices.length, 4);
 console.log('celldivision checks passed');

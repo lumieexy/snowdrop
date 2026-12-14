@@ -120,6 +120,42 @@
       A2: 'Aisha', B2: '72', C2: '85', D2: '=AVERAGE(B2:C2)', E2: '=IF(D2>=$B$9,"Pass","Retest")', A3: 'Ben', B3: '45', C3: '58', A4: 'Chen', B4: '90', C4: '94',
       A5: 'Devi', B5: '38', C5: '51', A6: 'Ethan', B6: '66', C6: '49', A7: 'Highest', B7: '=MAX(B2:B6)', C7: '=MAX(C2:C6)', A8: 'Lowest', B8: '=MIN(B2:B6)', C8: '=MIN(C2:C6)', A9: 'Pass mark', B9: '50' } }
   };
+  // Challenge: level 1 Easy, 2 Medium (the original copy-a-formula question), 3 Hard. q.type 'formula' or 'value'; q.html is escaped.
+  TT.ssMakeQ = (level = 2, rng = Math.random) => {
+    const ri = (a, b) => a + Math.floor(rng() * (b - a + 1)), pk = a => a[Math.floor(rng() * a.length)], E = TT.esc, code = f => `<code>${E(f)}</code>`;
+    const at = (ref, dr, dc) => { const p = parseRef(ref); return TT.ssColName(p.c + dc) + (p.r + dr); };
+    const mv = (d, p, n, w) => `${Math.abs(d)} ${w}${Math.abs(d) === 1 ? '' : 's'} ${d < 0 ? n : p}`;
+    const copyQ = (f, from, dr, dc, more = '') => { const dest = at(from, dr, dc), a = TT.ssShift(f, dr, dc); return { type: 'formula', label: 'Formula in the new cell', html: `Cell ${from} contains ${code(f)}. It is copied to ${dest}. What formula appears in ${dest}?${more}`, answer: a, explain: `${mv(dr, 'down', 'up', 'row')} and ${mv(dc, 'right', 'left', 'column')}: parts with a $ stay, the rest move. ${from} → ${dest} gives ${a}.` }; };
+    if (level === 1) return copyQ(pk(['=B2*C2', '=A2+B2', '=SUM(A2:C2)', '=B2-C2', '=B2*$B$9']), 'D2', ri(1, 3), 0);
+    if (level === 3) {
+      const k = ri(0, 4);
+      if (k === 0) { // mixed references, moved up/down and left/right
+        const f = pk(['=$A3*B$1+C3', '=SUM(B$2:B4)/$F$1', '=IF($B3>=C$1,B3*2,"-")', '=AVERAGE($B3:D3)-C$1', '=$C$1*(B3+$A3)']);
+        let dr, dc; do { dr = ri(-2, 3); dc = ri(-1, 2); } while (!dr || !dc);
+        return copyQ(f, 'E5', dr, dc);
+      }
+      if (k === 1) { // reverse: work back from the copy
+        const f = pk(['=$B5*D$1', '=C5+$A$2*B5', '=MAX($B5:D5)-E$1', '=IF(C5>$F$1,"High",C5)']), dr = ri(1, 4), dc = ri(1, 2), dest = at('D5', dr, dc), shown = TT.ssShift(f, dr, dc);
+        return { type: 'formula', label: 'Formula in D5', html: `A formula in D5 was copied to ${dest}. ${dest} now contains ${code(shown)}. What formula is in D5?`, answer: f, explain: `Move every relative part back ${dr} row${dr === 1 ? '' : 's'} and ${dc} column${dc === 1 ? '' : 's'}: ${f}.` };
+      }
+      if (k === 2 || k === 3) { // copy, then work out the value
+        const B = [0, 0, ri(2, 12), ri(2, 12), ri(2, 12), ri(2, 12)], C = [0, 0, ri(30, 95), ri(30, 95), ri(30, 95), ri(30, 95)], r = ri(3, 5);
+        const cells = { B9: String(k === 2 ? pk([2, 3, 5, 1.5]) : pk([50, 60, 65])) };
+        for (let i = 2; i <= 5; i++) { cells['B' + i] = String(B[i]); cells['C' + i] = String(C[i]); }
+        const f = k === 2 ? '=B2*$B$9+C2' : '=IF(C2>=$B$9,"Pass","Retest")', g = TT.ssShift(f, r - 2, 0); cells['D' + r] = g;
+        const v = TT.ssCompute(cells)['D' + r], list = n => [2, 3, 4, 5].map(i => `${n}${i} = ${(n === 'B' ? B : C)[i]}`).join(', ');
+        return { type: 'value', label: `Value shown in D${r}`, html: `${list('B')}; ${list('C')}; B9 = ${cells.B9}. D2 contains ${code(f)} and is copied down to D${r}. What value does D${r} show?`, answer: TT.ssShow(v), explain: `D${r} contains ${g} = ${TT.ssShow(v)}.` };
+      }
+      // AVERAGE and COUNT skip text and blank cells
+      const n = [ri(1, 20), ri(1, 20), ri(1, 20)], fn = pk(['AVERAGE', 'COUNT', 'SUM']), cells = { B2: String(n[0]), B3: 'absent', B4: String(n[1]), B5: '', B6: String(n[2]) }, v = TT.ssEval(`=${fn}(B2:B6)`, r => cells[r] === '' ? '' : isNaN(cells[r]) ? cells[r] : +cells[r]);
+      return { type: 'value', label: 'Value shown', html: `B2 = ${n[0]}, B3 = "absent" (text), B4 = ${n[1]}, B5 is empty, B6 = ${n[2]}. What does ${code(`=${fn}(B2:B6)`)} show? (Give 2 decimal places if needed.)`, answer: TT.ssShow(v), explain: `${fn} only uses the 3 numbers ${n.join(', ')}; text and blank cells are skipped. Result: ${TT.ssShow(v)}.` };
+    }
+    return copyQ(pk(['=B2*$C$1', '=SUM($A2:A2)', '=A$1+B2', '=$B3*C$2', '=IF(B2>$E$1,"Y","N")', '=B2/$B$9', '=AVERAGE(A2:C2)']), 'D2', ri(1, 4), ri(0, 2));
+  };
+  TT.ssCheck = (q, input) => {
+    if (q.type === 'value') { const a = String(input).trim().replace(/^"|"$/g, ''), x = parseFloat(a), y = parseFloat(q.answer); return isNaN(y) ? a.toUpperCase() === q.answer.toUpperCase() : /^-?[\d.]+$/.test(a) && Math.abs(x - y) < 0.006; }
+    const norm = s => String(s).replace(/\s+/g, '').toUpperCase().replace(/^(?!=)/, '='); return norm(input) === norm(q.answer);
+  };
   const HUES = ['#3653d4', '#d6336c', '#0b7a4b', '#5f3dc4', '#c48700'];
 
   TT.tools.spreadsheet = {
@@ -159,8 +195,8 @@
             <div class="row"><button class="pri" id="ss-fill">Fill down ▼</button></div>
             <ul class="ss-copies" id="ss-c" aria-live="polite"></ul>
             <p class="note"><span class="ss-rel">Blue</span>: relative reference, changes as it is copied. <span class="ss-abs">Pink $</span>: absolute part, stays fixed. $A1 fixes the column, A$1 the row.</p></div>
-          <div class="card"><b>Challenge</b><p id="ss-q">Press New challenge.</p><label for="ss-a">Formula in the new cell</label><input id="ss-a" autocomplete="off" spellcheck="false" class="mono">
-            <div class="row"><button class="pri" id="ss-new">New challenge</button><button id="ss-chk">Check</button></div><p id="ss-r" aria-live="polite"></p></div>
+          <div class="card"><b>Challenge</b><p id="ss-q">Press New challenge.</p><label for="ss-a" id="ss-al">Formula in the new cell</label><input id="ss-a" autocomplete="off" spellcheck="false" class="mono">
+            <div class="row"><button class="pri" id="ss-new">New challenge</button>${TT.levelSel('ss')}<button id="ss-chk">Check</button></div><p id="ss-r" aria-live="polite"></p></div>
         </div></div>`;
       const $ = id => el.querySelector('#' + id), wrap = $('ss-wrap');
       const rc = ref => { const m = ref.match(/^([A-Z]+)(\d+)$/); return [TT.ssCol(m[1]), +m[2]]; };
@@ -230,18 +266,16 @@
         });
       };
 
-      let ans = null;
+      let cq = null;
       $('ss-new').onclick = () => {
-        const f = TT.pick(['=B2*$C$1', '=SUM($A2:A2)', '=A$1+B2', '=$B3*C$2', '=IF(B2>$E$1,"Y","N")', '=B2/$B$9', '=AVERAGE(A2:C2)']), dr = TT.rint(1, 4), dc = TT.rint(0, 2);
-        const from = 'D2', [c0, r0] = rc(from), dest = TT.ssColName(c0 + dc) + (r0 + dr);
-        ans = TT.ssShift(f, dr, dc);
-        $('ss-q').innerHTML = `Cell ${from} contains <code>${TT.esc(f)}</code>. It is copied to ${dest}. What formula appears in ${dest}?`;
+        cq = TT.ssMakeQ(TT.level('ss'));
+        $('ss-q').innerHTML = cq.html; $('ss-al').textContent = cq.label;
         $('ss-a').value = ''; $('ss-r').textContent = '';
       };
       $('ss-chk').onclick = () => {
-        if (ans == null) return;
-        const norm = s => s.replace(/\s+/g, '').toUpperCase().replace(/^(?!=)/, '='), ok = norm($('ss-a').value) === norm(ans);
-        $('ss-r').className = ok ? 'ok' : 'bad'; $('ss-r').innerHTML = ok ? `Correct: <code>${TT.esc(ans)}</code>` : `Not yet. Move every part without a $ by the same number of rows and columns. Answer: <code>${TT.esc(ans)}</code>`;
+        if (!cq) return;
+        const ok = TT.ssCheck(cq, $('ss-a').value);
+        $('ss-r').className = ok ? 'ok' : 'bad'; $('ss-r').innerHTML = (ok ? `Correct: <code>${TT.esc(cq.answer)}</code>. ` : `Not yet. Answer: <code>${TT.esc(cq.answer)}</code>. `) + TT.esc(cq.explain);
       };
       load('shop');
     }

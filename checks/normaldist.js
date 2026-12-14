@@ -30,4 +30,22 @@ r = N.ztest({ ...t, tail: 'ne' }); near(r.p, 0.048107, 1e-6); near(r.zc, 1.95996
 r = N.ztest({ ...t, tail: 'ne', alpha: 0.01 }); assert.ok(!r.reject);
 assert.ok(N.conclude({ ...t, tail: 'ne', alpha: 0.01 }, r).includes('insufficient evidence at the 1% level of significance to conclude that the population mean is not equal to 50'));
 r = N.ztest({ ...t, tail: 'lt' }); near(r.p, 0.975947, 1e-6); assert.ok(!r.reject);   // sample mean is above μ₀: no evidence for μ < μ₀
+
+// ---- Challenge: every level, no broken text, the stored answer (and its 3 s.f. form) passes the Check button's test
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const c = N.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity|∞/.test(c.q + c.how + c.ans) && isFinite(c.ans), `level ${lvl}: ${c.q}`);
+  assert.ok(N.accept(c, String(c.ans)) && N.accept(c, String(+c.ans.toPrecision(3)).replace('-', '−')), `level ${lvl} answer refused: ${c.q}`);
+  assert.ok(!N.accept(c, String(c.ans * 1.02 + 1e-3)), `level ${lvl} wrong answer accepted: ${c.q}`);
+  if (lvl === 3 && c.q.includes('Find μ')) assert.ok(c.ans > 0);
+}
+// Hard, worked by hand with table values Φ(1) = 0.841345, Φ(1.5) = 0.933193, Φ(2) = 0.977250, z(0.95) = 1.644854
+const H = N.hard;
+near(H.findSd(50, 60, 0.05).ans, 10 / 1.644854, 1e-5);
+near(H.findMu(40, 1 - 0.8413447461, 65, 1 - 0.9331927987).ans, 50, 1e-5);       // μ = 50, σ = 10
+near(H.total(200, 20, 4, 840).ans, 1 - 0.841345, 1e-6);                         // T ~ N(800, 40²), z = 1
+near(H.twice(33, 1.8, 15, 1.2).ans, 0.841345, 1e-6);                             // X − 2Y ~ N(3, 3.24 + 5.76 = 3²)
+near(H.mean(65, 12, 16, 68).ans, 1 - 0.841345, 1e-6);                            // X̄ ~ N(65, 3²)
+near(H.pval(50, 8, 64, 52).ans, 1 - 0.977250, 1e-6);                             // z = 2
+assert.ok(N.accept({ ans: 0.1586 }, '0.159') && !N.accept({ ans: 0.1586 }, '0.16') && !N.accept({ ans: 1 }, '1/'));
 console.log('normaldist ok');

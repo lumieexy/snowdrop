@@ -46,4 +46,27 @@ assert.equal(path('arene', 'ald'), 'arene>acid>alc1>ald');
 assert.ok(O.TESTS.ald.some(([t, r]) => /Tollens/.test(t) && /silver mirror/.test(r)));
 assert.ok(O.TESTS.ket.some(([t]) => /DNPH/.test(t)));
 assert.ok(O.TESTS.phenol.some(([t, r]) => /FeCl₃/.test(t) && /not in the syllabus/.test(r)));
+
+// ---- Challenge: sound questions at every level, exactly one right button
+const bad = /NaN|undefined|Infinity/;
+for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = O.makeQ(lv);
+  assert.ok(!bad.test(q.q + q.a + q.o + q.why), JSON.stringify(q));
+  assert.equal(q.o.filter(o => o === q.a).length, 1, JSON.stringify(q)); assert.equal(new Set(q.o).size, q.o.length); assert.ok(q.o.length >= 3);
+}
+// Answers worked out independently from the reaction table.
+const nm = k => O.G[k][0];
+for (let i = 0; i < 600; i++) {
+  const q = O.makeQ(2), e = O.E.filter(x => q.q.includes(`is treated with ${x.reag}; conditions: ${x.cond}.`) && q.q.startsWith(nm(x.from) + ' '));
+  assert.equal(new Set(e.map(x => x.to)).size, 1, q.q); assert.equal(q.a, nm(e[0].to));
+  for (const o of q.o) if (o !== q.a) assert.ok(!e.some(x => nm(x.to) === o));
+  const h = O.makeQ(3); let m;
+  if ((m = h.q.match(/turns an? (.+) into an? (.+)\. Step 1 uses/))) {
+    const f = Object.keys(O.G).find(k => nm(k).toLowerCase() === m[1]), s1 = O.E.filter(x => x.from === f && h.q.includes(`Step 1 uses ${x.reag} (${x.cond}); step 2`));
+    assert.ok(s1.length && s1.some(x => nm(x.to) === h.a), h.q);
+    for (const o of h.o) if (o !== h.a) assert.ok(!s1.some(x => nm(x.to) === o) || !O.E.some(x => nm(x.from) === o && nm(x.to).toLowerCase() === m[2]), h.q);
+  }
+  if (/Propene reacts with HBr/.test(h.q)) assert.equal(h.a, '2-bromopropane');
+  if (/ethanal from propanone/.test(h.q)) assert.equal(h.a, 'Tollens’ reagent, warm');
+}
 console.log('organic ok');

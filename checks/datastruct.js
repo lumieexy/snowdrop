@@ -78,3 +78,45 @@ assert.equal(D.bstHeight(D.bstBuild([1, 2, 3, 4, 5])), 5);
 eq(D.bstTraverse(D.bstNew(), 'inorder').out, []);
 assert.equal(D.bstSearch(D.bstNew(), 3).out, null);
 console.log('datastruct ok');
+
+// ---- Challenge levels: 300 seeded questions per mode and level, clean and accepted by the tool's checker
+{
+  let seed = 777; const rng = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const nums = t => (t.match(/-?\d+/g) || []).map(Number);
+  // Independent simulators, worked from the question text only
+  const postfix = e => { const st = []; e.split(' ').forEach(t => { if (/^\d+$/.test(t)) st.push(+t); else { const b = st.pop(), a = st.pop(); st.push(t === '+' ? a + b : t === '-' ? a - b : a * b); } }); assert.equal(st.length, 1); return st[0]; };
+  const calls = t => [...t.matchAll(/(push|pop|enqueue|dequeue)\((\d*)\)/g)].map(m => [m[1], m[2] === '' ? null : +m[2]]);
+  const ins = (n, v) => n ? (v < n.v ? { ...n, l: ins(n.l, v) } : { ...n, r: ins(n.r, v) }) : { v, l: null, r: null };
+  const post = n => n ? [...post(n.l), ...post(n.r), n.v] : [], lv = n => n ? 1 + Math.max(lv(n.l), lv(n.r)) : 0;
+  const tree = vs => vs.reduce(ins, null);
+  const seen = {};
+  for (const m of ['stack', 'queue', 'cqueue', 'list', 'bst']) for (const L of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+    const q = D.makeQ(m, L, rng); seen[L + q.kind] = 1;
+    assert.ok(q.ans !== '' && !/NaN|undefined|Infinity|null/.test(q.q + q.ans), JSON.stringify(q));
+    assert.ok(D.check(q, q.ans) && D.check(q, q.ans.replace(/,/g, ', ')), JSON.stringify(q));
+    assert.ok(!D.check(q, q.ans + ',1'));
+    const body = q.q.split('. Write')[0];
+    if (q.kind === 'postfix') assert.equal(+q.ans, postfix(q.q.match(/expression: ([\d +*-]+?)\. /)[1]));
+    if (q.kind === 'stack-pops' || q.kind === 'stack-over') {
+      const st = [], out = []; calls(body).forEach(([f, v]) => { if (f === 'push') { if (q.kind !== 'stack-over' || st.length < 4) st.push(v); } else out.push(st.pop()); });
+      assert.equal(q.ans, (q.kind === 'stack-pops' ? out : st).join(','));
+    }
+    if (q.kind === 'queue-full') {   // linear queue: rear only ever moves right
+      let front = 0, rear = -1, refused = 0; calls(body).forEach(([f]) => { if (f === 'enqueue') rear === 4 ? refused++ : rear++; else front++; });
+      assert.equal(q.ans, [refused, front, rear].join(','));
+    }
+    if (q.kind === 'bst-height') assert.equal(+q.ans, lv(tree(nums(q.q.split('.')[0]))));
+    if (q.kind === 'bst-pre2post') assert.equal(q.ans, post(tree(nums(q.q.split('.')[0]))).join(','));
+  }
+  ['1stack-top', '3stack-over', '3stack-pops', '3postfix', '1queue-front', '3queue-full', '3queue-out', '3cq-frc', '3cq-items', '3cq-next', '1list-items', '3list-free', '3list-reuse', '3bst-height', '3bst-pre2post']
+    .forEach(k => assert.ok(seen[k], 'never made ' + k));
+  // Fixed cases worked by hand
+  assert.equal(postfix('3 4 + 2 *'), 14); assert.equal(postfix('9 2 3 * -'), 3);
+  // Insert 50, 30, 70, 20 then delete 30: nodes 0..3 hold 50, 30, 70, 20; 30 (node 1) goes back on the free list → head 3 (20), free 1
+  let st = D.listDelete(D.apply(D.listNew(8), [['listInsert', 50], ['listInsert', 30], ['listInsert', 70], ['listInsert', 20]]).st, 30).st;
+  eq([st.head, st.free], [3, 1]);
+  st = D.listInsert(st, 40).st; eq([st.nodes[1].data, st.nodes[1].next], [40, 0]);   // 40 reuses node 1 and points at 50 (node 0)
+  assert.equal(D.bstHeight(D.bstBuild([50, 30, 70, 20, 40, 60, 80])), 3);
+  assert.equal(D.bstHeight(D.bstBuild([10, 20, 30, 40])), 4);                       // sorted input: a lopsided chain
+}
+console.log('datastruct challenges ok');

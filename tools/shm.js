@@ -24,6 +24,33 @@
     peak: (w0, gam) => 2 * gam * gam < w0 * w0 ? Math.sqrt(w0 * w0 - 2 * gam * gam) : 0,
   };
   const n3 = v => { if (!isFinite(v)) return '—'; const x = +(+v).toPrecision(3); return (x < 0 ? '−' : '') + Math.abs(x); };
+  shm.check = (ch, str) => { const x = parseFloat(String(str).replace(/[−–]/g, '-')); return isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01; };
+  // Question maker: 1 Easy (one step), 2 Medium (the original four), 3 Hard (two ideas or reversed).
+  shm.makeQ = (lvl = 2) => {
+    const twoPi = 2 * Math.PI;
+    if (lvl === 1) {
+      const k = TT.rint(0, 2);
+      if (k === 0) { const n = TT.pick([10, 20, 25, 50]), t = +(n * TT.pick([0.4, 0.5, 0.8, 1.2, 1.5, 2])).toFixed(1); return { q: `A pendulum makes ${n} complete oscillations in ${+t.toFixed(1)} s. Find its period in s.`, ans: t / n, how: `T = time ÷ number of oscillations = ${+t.toFixed(1)} ÷ ${n} = ${n3(t / n)} s`, hint: 'The period is the time for ONE oscillation.' }; }
+      if (k === 1) { const f = TT.rint(2, 10); return { q: `An object oscillates at ${f} Hz. Find its angular frequency ω in rad s⁻¹.`, ans: twoPi * f, how: `ω = 2πf = 2π × ${f} = ${n3(twoPi * f)} rad s⁻¹`, hint: 'Use ω = 2πf.' }; }
+      const kk = TT.rint(2, 10) * 10, A = TT.rint(1, 10) / 100; return { q: `A spring of constant ${kk} N m⁻¹ oscillates with amplitude ${A} m. Find the total energy in J.`, ans: 0.5 * kk * A * A, how: `E = ½kA² = ½ × ${kk} × ${A}² = ${n3(0.5 * kk * A * A)} J`, hint: 'The total energy equals the spring energy at full stretch: E = ½kA².' };
+    }
+    if (lvl === 3) {
+      const k = TT.rint(0, 4);
+      if (k === 0) { const T = TT.rint(4, 30) / 10, cm = TT.rint(2, 12), A = cm / 100, a = (twoPi / T) ** 2 * A; return { q: `A particle moves with SHM of period ${T} s and amplitude ${cm} cm. Find its greatest acceleration in m s⁻².`, ans: a, how: `ω = 2π/T = ${n3(twoPi / T)} rad s⁻¹; a_max = ω²A = ${n3(a)} m s⁻² (A in metres!)`, hint: 'Find ω = 2π/T, convert A to metres, then a_max = ω²A.' }; }
+      if (k === 1) { const m = TT.rint(2, 10) / 10, kk = TT.rint(2, 12) * 10, A = TT.rint(4, 12) / 100, x = +(A * TT.rint(2, 8) / 10).toFixed(3), v = shm.speedAt(A, Math.sqrt(kk / m), x);
+        return { q: `A ${m} kg mass on a spring of constant ${kk} N m⁻¹ oscillates with amplitude ${A} m. Find its speed in m s⁻¹ when it is ${x} m from equilibrium.`, ans: v, how: `ω = √(k/m) = ${n3(Math.sqrt(kk / m))} rad s⁻¹; v = ω√(A² − x²) = ${n3(v)} m s⁻¹`, hint: 'Two steps: ω = √(k/m), then v = ω√(A² − x²).' }; }
+      if (k === 2) { const T = TT.rint(12, 40) / 10, L = shm.g * (T / twoPi) ** 2; return { q: `A simple pendulum has a period of ${T} s. Find its length in m (g = 9.81 m s⁻²).`, ans: L, how: `T = 2π√(L/g) so L = g(T/2π)² = ${n3(L)} m`, hint: 'Square both sides of T = 2π√(L/g) and make L the subject.' }; }
+      if (k === 3) { const m = TT.rint(2, 8) / 10, dm = TT.rint(1, 6) / 10, T1 = TT.rint(4, 15) / 10, T2 = T1 * Math.sqrt((m + dm) / m);
+        return { q: `A ${m} kg mass on a spring oscillates with period ${T1} s. A further ${dm} kg is added to the same spring. Find the new period in s.`, ans: T2, how: `T ∝ √m (same k), so T₂ = ${T1} × √(${+(m + dm).toFixed(1)}/${m}) = ${n3(T2)} s`, hint: 'T = 2π√(m/k) with k unchanged, so T is proportional to √m.' }; }
+      const T = TT.rint(10, 40) / 10, A = TT.rint(5, 20) / 100, x = +(A * TT.pick([0.3, 0.4, 0.6, 0.7, 0.8])).toFixed(3), t = Math.asin(x / A) / (twoPi / T);
+      return { q: `A body moves with SHM of amplitude ${A} m and period ${T} s. It passes through equilibrium at t = 0. Find the time in s it takes to first reach a displacement of ${x} m.`, ans: t, how: `x = A sin ωt with ω = 2π/T = ${n3(twoPi / T)} rad s⁻¹: t = sin⁻¹(x/A)/ω = ${n3(t)} s (radians mode)`, hint: 'Starting from equilibrium, use x = A sin ωt and work in radians.' };
+    }
+    const k = TT.rint(0, 3), A = TT.rint(2, 15) / 100, m = TT.rint(2, 20) / 10, kk = TT.rint(10, 80), L = TT.rint(3, 20) / 10, w = Math.sqrt(kk / m);
+    if (k === 0) return { q: `A ${m} kg mass on a spring of constant ${kk} N m⁻¹ oscillates. Find the period in s.`, ans: 2 * Math.PI / w, how: `T = 2π√(m/k) = ${n3(2 * Math.PI / w)} s` };
+    if (k === 1) return { q: `A simple pendulum is ${L} m long. Find its period in s (g = 9.81 m s⁻²).`, ans: 2 * Math.PI / shm.omegaPendulum(L), how: `T = 2π√(L/g) = ${n3(2 * Math.PI / shm.omegaPendulum(L))} s` };
+    if (k === 2) { const x = +(A * TT.rint(2, 8) / 10).toFixed(3); return { q: `A body moves with SHM of amplitude ${A} m and angular frequency ${n3(w)} rad s⁻¹. Find its speed in m s⁻¹ when x = ${x} m.`, ans: shm.speedAt(A, +n3(w), x), how: `v = ω√(A² − x²) = ${n3(shm.speedAt(A, +n3(w), x))} m s⁻¹` }; }
+    return { q: `A ${m} kg mass on a spring of constant ${kk} N m⁻¹ oscillates with amplitude ${A} m. Find the total energy in J.`, ans: 0.5 * kk * A * A, how: `E = ½kA² = ${n3(0.5 * kk * A * A)} J` };
+  };
   const DAMP = [['light', 'Light', 0.1], ['critical', 'Critical', 1], ['heavy', 'Heavy', 2.5]];
 
   TT.tools.shm = {
@@ -44,7 +71,7 @@
         <div id="sh-ctl"></div>
         <ol class="steps" id="sh-w"></ol>
         <div class="card"><b>Try a question</b><p id="sh-q">Press New question.</p><label for="sh-a">Answer (3 s.f.)</label><input id="sh-a" inputmode="decimal" autocomplete="off">
-          <div class="row"><button class="pri" id="sh-new">New question</button><button id="sh-chk">Check</button></div><p id="sh-r" aria-live="polite"></p><p class="note tt-teacher" id="sh-t"></p></div>
+          <div class="row"><button class="pri" id="sh-new">New question</button>${TT.levelSel('sh')}<button id="sh-chk">Check</button></div><p id="sh-r" aria-live="polite"></p><p class="note tt-teacher" id="sh-t"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('sh-s');
       const w0 = () => s.sys === 'spring' ? shm.omegaSpring(s.k, s.m) : shm.omegaPendulum(s.L), gam = () => w0() * DAMP.find(d => d[0] === s.damp)[2];
@@ -132,17 +159,12 @@
       el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { s.view = b.dataset.v; s.t = 0; ctl(); info(); });
       let ch = null;
       $('sh-new').onclick = () => {
-        const k = TT.rint(0, 3), A = TT.rint(2, 15) / 100, m = TT.rint(2, 20) / 10, kk = TT.rint(10, 80), L = TT.rint(3, 20) / 10, w = Math.sqrt(kk / m);
-        if (k === 0) ch = { q: `A ${m} kg mass on a spring of constant ${kk} N m⁻¹ oscillates. Find the period in s.`, ans: 2 * Math.PI / w, how: `T = 2π√(m/k) = ${n3(2 * Math.PI / w)} s` };
-        else if (k === 1) ch = { q: `A simple pendulum is ${L} m long. Find its period in s (g = 9.81 m s⁻²).`, ans: 2 * Math.PI / shm.omegaPendulum(L), how: `T = 2π√(L/g) = ${n3(2 * Math.PI / shm.omegaPendulum(L))} s` };
-        else if (k === 2) { const x = +(A * TT.rint(2, 8) / 10).toFixed(3); ch = { q: `A body moves with SHM of amplitude ${A} m and angular frequency ${n3(w)} rad s⁻¹. Find its speed in m s⁻¹ when x = ${x} m.`, ans: shm.speedAt(A, +n3(w), x), how: `v = ω√(A² − x²) = ${n3(shm.speedAt(A, +n3(w), x))} m s⁻¹` }; }
-        else ch = { q: `A ${m} kg mass on a spring of constant ${kk} N m⁻¹ oscillates with amplitude ${A} m. Find the total energy in J.`, ans: 0.5 * kk * A * A, how: `E = ½kA² = ${n3(0.5 * kk * A * A)} J` };
+        ch = shm.makeQ(TT.level('sh'));
         $('sh-q').textContent = ch.q; $('sh-r').textContent = ''; $('sh-a').value = ''; $('sh-t').textContent = 'Teacher: ' + ch.how;
       };
       $('sh-chk').onclick = () => {
-        if (!ch) return; const x = parseFloat($('sh-a').value.replace(/[−–]/g, '-'));
-        const ok = isFinite(x) && Math.abs(x - ch.ans) <= Math.abs(ch.ans) * 0.01;
-        $('sh-r').className = ok ? 'ok' : 'bad'; $('sh-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Find ω first (√(k/m) or √(g/L)), then use the SHM formula.';
+        if (!ch) return; const ok = shm.check(ch, $('sh-a').value);
+        $('sh-r').className = ok ? 'ok' : 'bad'; $('sh-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. ' + (ch.hint || 'Find ω first (√(k/m) or √(g/L)), then use the SHM formula.');
       };
       ctl(); info();
       if (!still) requestAnimationFrame(tick);

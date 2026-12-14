@@ -104,6 +104,52 @@
 
   TT.formulaSheets = SHEETS;
 
+  // ---- Challenge on the open sheet: lvl 1 Easy (put in small numbers), 2 Medium (bigger or decimal numbers),
+  // 3 Hard (rearrange, convert units, or join two formulas). { q, ans, why, hint, kind, p }
+  // Product formulas: [name, [P, unit], [A, unit], [B, unit], k] meaning P = k × A × B.
+  const PROD = {
+    pm: [['Area of a rectangle = length × width', ['area', 'cm²'], ['length', 'cm'], ['width', 'cm'], 1], ['Area of a triangle = ½ × base × height', ['area', 'cm²'], ['base', 'cm'], ['height', 'cm'], .5], ['Distance = speed × time', ['distance', 'km'], ['speed', 'km/h'], ['time', 'h'], 1]],
+    sm: [['Area of a parallelogram = base × height', ['area', 'cm²'], ['base', 'cm'], ['height', 'cm'], 1], ['Distance = speed × time', ['distance', 'm'], ['speed', 'm/s'], ['time', 's'], 1], ['Area of a triangle = ½ × base × height', ['area', 'cm²'], ['base', 'cm'], ['height', 'cm'], .5]],
+    ph: [['V = I × R', ['voltage V', 'V'], ['current I', 'A'], ['resistance R', 'Ω'], 1], ['F = m × a', ['force F', 'N'], ['mass m', 'kg'], ['acceleration a', 'm/s²'], 1], ['P = V × I', ['power P', 'W'], ['voltage V', 'V'], ['current I', 'A'], 1]],
+    ch: [['mass = moles × Mr', ['mass', 'g'], ['amount', 'mol'], ['Mr', 'g/mol'], 1], ['moles = concentration × volume', ['amount', 'mol'], ['concentration', 'mol/dm³'], ['volume', 'dm³'], 1]],
+    bio: [['image size = magnification × actual size', ['image size', 'mm'], ['magnification', '×'], ['actual size', 'mm'], 1]]
+  };
+  const r6 = v => +v.toFixed(6), u = x => x[1] === '×' ? '' : ' ' + x[1], val = (x, v) => x[1] === '×' ? `×${v}` : `${v}${u(x)}`;
+  const dec = (lo, hi) => TT.rint(lo * 10, hi * 10) / 10;
+  TT.formulaQ = {
+    sheets: Object.keys(PROD),
+    make(sheet, lvl) {
+      const F = PROD[sheet] || PROD.pm;
+      if (lvl !== 3) {
+        const [nm, P, A, B, k] = TT.pick(F), a = lvl === 1 ? TT.rint(2, 9) : TT.pick([dec(1, 20), TT.rint(11, 60)]), b = lvl === 1 ? (k === .5 ? 2 * TT.rint(1, 5) : TT.rint(2, 9)) : dec(1, 15), ans = r6(k * a * b);
+        return { kind: 'sub', p: { k, a, b }, q: `Use ${nm}. Find the ${P[0]} when the ${A[0]} is ${val(A, a)} and the ${B[0]} is ${val(B, b)}.${lvl === 1 ? '' : ' (Give 2 d.p. if needed.)'}`, ans,
+          why: `${k === .5 ? '½ × ' : ''}${a} × ${b} = ${ans}${u(P)}.`, hint: 'Write the formula, put each number in place of its letter, then work it out.' };
+      }
+      const kind = TT.pick(['rearrange', 'rearrange', 'special']);
+      if (kind === 'rearrange') {
+        const [nm, P, A, B, k] = TT.pick(F), a = dec(1, 12), b = TT.pick([dec(1, 9), TT.rint(2, 40)]), pv = r6(k * a * b), findA = Math.random() < .5;
+        const [want, other, ov, ans] = findA ? [A, B, b, a] : [B, A, a, b];
+        return { kind, p: { k, P: pv, other: ov }, q: `Use ${nm}. The ${P[0]} is ${val(P, pv)} and the ${other[0]} is ${val(other, ov)}. Find the ${want[0]}${u(want) ? ' in' + u(want) : ''}. (Give 2 d.p. if needed.)`, ans,
+          why: `Rearrange: ${want[0]} = ${P[0]} ÷ (${k === .5 ? '½ × ' : ''}${other[0]}) = ${pv} ÷ ${k === .5 ? `(½ × ${ov})` : ov} = ${ans}${u(want)}.`, hint: `Make the ${want[0]} the subject: divide the ${P[0]} by everything else it is multiplied by.` };
+      }
+      const S = {
+        pm() { const r = 7 * TT.rint(1, 4), A = r6(22 / 7 * r * r);
+          return { kind: 'circle', p: { A }, q: `A circle has an area of ${A} cm². Using π = 22/7, find its radius in cm.`, ans: r, why: `r × r = ${A} ÷ 22/7 = ${r * r}, so r = ${r} cm.`, hint: 'Area = π × r × r. Divide the area by π, then find the number that times itself gives that.' }; },
+        sm() { const [x, y, z] = TT.pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15]]), m = TT.rint(1, 3);
+          return { kind: 'pythag', p: { c: z * m, a: y * m }, q: `A right-angled triangle has a hypotenuse of ${z * m} cm and one shorter side of ${y * m} cm. Find the other side in cm.`, ans: x * m, why: `√(${z * m}² − ${y * m}²) = √${(z * z - y * y) * m * m} = ${x * m} cm.`, hint: 'a² + b² = c², so the shorter side is √(c² − b²).' }; },
+        ph() { const I = dec(0.5, 5), R = TT.rint(2, 30), P = r6(I * I * R);
+          return { kind: 'chain', p: { I, R }, q: `A current of ${I} A flows through a ${R} Ω resistor. Using V = IR and P = VI, find the power in W. (Give 2 d.p. if needed.)`, ans: P, why: `V = ${I} × ${R} = ${r6(I * R)} V, then P = ${r6(I * R)} × ${I} = ${P} W.`, hint: 'Find the voltage first with V = IR, then use P = VI.' }; },
+        ch() { const c = TT.pick([0.1, 0.2, 0.5, 1, 2]), V = TT.pick([20, 50, 100, 150, 200, 250]), n = r6(c * V / 1000);
+          return { kind: 'units', p: { c, V }, tol: 0.0005, q: `How many moles are in ${V} cm³ of a ${c} mol/dm³ solution? (Give your answer to 3 d.p.)`, ans: n, why: `${V} cm³ = ${V / 1000} dm³, so n = ${c} × ${V / 1000} = ${n} mol.`, hint: 'Change cm³ to dm³ first (÷ 1000), then moles = concentration × volume.' }; },
+        bio() { const act = TT.pick([20, 25, 40, 50, 80, 100, 200]), M = TT.pick([50, 100, 200, 400, 500]), img = act * M / 1000;
+          return { kind: 'micro', p: { act, M }, q: `A cell is ${act} µm across. It is viewed at ×${M}. How big is the image, in mm?`, ans: r6(img), why: `${act} µm × ${M} = ${act * M} µm = ${r6(img)} mm (1 mm = 1000 µm).`, hint: 'Image size = magnification × actual size, then change µm to mm (÷ 1000).' }; }
+      };
+      return (S[sheet] || S.pm)();
+    },
+    // Numbers within 0.005 (or q.tol), so answers rounded as asked pass; a trailing unit is ignored.
+    isRight: (ch, s) => { s = String(s).trim().replace(/[a-zµΩ²³/]+$/i, '').trim(); return s !== '' && Number.isFinite(+s) && Math.abs(+s - ch.ans) <= (ch.tol || 0.005) + 1e-9; }
+  };
+
   TT.tools.formulas = {
     name: 'Formula sheets', subject: 'Science', level: 'P1–Sec 4',
     blurb: 'Formula sheets for primary maths and secondary maths, physics, chemistry and biology, with what each letter means and a worked example.',
@@ -126,7 +172,11 @@
       <p class="fs-n">Tap a sheet. The formulas here are the ones students use in class and in exams; the lessons show them in use.</p>
       <div class="fs-tabs" id="fs-tabs"></div>
       <input id="fs-q" class="fs-q" placeholder="Search, e.g. area, power, moles" aria-label="Search formulas">
-      <div id="fs-out"></div>`;
+      <div id="fs-out"></div>
+      <div class="card" style="margin-top:14px"><b>Challenge</b> <span class="fs-n">(uses the sheet you are on)</span><p id="fs-cq">Press New challenge.</p>
+        <label for="fs-a">Your answer</label><input id="fs-a" inputmode="decimal" autocomplete="off">
+        <div class="row"><button class="pri" id="fs-new">New challenge</button>${TT.levelSel('fs')}<button id="fs-chk">Check</button></div>
+        <p id="fs-r" aria-live="polite"></p></div>`;
       const draw = () => {
         el.querySelector('#fs-tabs').innerHTML = SHEETS.map(s => `<button aria-pressed="${s.key === cur}" data-k="${s.key}">${esc(s.label)}</button>`).join('');
         const sheet = SHEETS.find(s => s.key === cur);
@@ -138,6 +188,12 @@
       };
       el.querySelector('#fs-tabs').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) { cur = b.dataset.k; draw(); } };
       el.querySelector('#fs-q').oninput = e => { q = e.target.value; draw(); };
+      let ch = null; const $ = id => el.querySelector('#' + id);
+      $('fs-new').onclick = () => { ch = TT.formulaQ.make(cur, TT.level('fs')); $('fs-cq').textContent = ch.q; $('fs-a').value = ''; $('fs-r').textContent = ''; };
+      $('fs-chk').onclick = () => {
+        if (!ch) return; const ok = TT.formulaQ.isRight(ch, $('fs-a').value);
+        $('fs-r').className = ok ? 'ok' : 'bad'; $('fs-r').textContent = ok ? 'Correct! ' + ch.why : 'Not yet. ' + ch.hint;
+      };
       draw();
     }
   };

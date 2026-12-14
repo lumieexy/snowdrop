@@ -39,4 +39,23 @@ for (let n = 2; n <= 8; n++) for (const a of [[8, 0], [-16, 0], [1, 1], [0, -3],
   const sum = R.reduce((s, r) => C.add(s, r.z), [0, 0]); near(sum[0], 0, 1e-9); near(sum[1], 0, 1e-9);
   R.forEach(r => { assert.ok(r.th > -P && r.th <= P + 1e-12); let p = [1, 0]; for (let i = 0; i < n; i++) p = C.mul(p, r.z); near(p[0], a[0], 1e-9); near(p[1], a[1], 1e-9); });
 }
+
+// ---- Challenge: every level, no broken text, the stored answer (and its 3 s.f. form) passes the Check button's test
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const c = C.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity|null|\+ -|= -|\d{6}/.test(c.q + c.how) && isFinite(c.ans), `level ${lvl}: ${c.q} | ${c.how}`);
+  assert.ok(C.accept(c, String(c.ans)) && C.accept(c, String(+c.ans.toPrecision(3)).replace('-', '−')), `level ${lvl} answer refused: ${c.q}`);
+  assert.ok(!C.accept(c, String(c.ans + Math.max(0.05, Math.abs(c.ans) * 0.02))), `level ${lvl} wrong answer accepted: ${c.q}`);
+}
+// Hard, worked by hand
+const H = C.hard;
+let c = H.conjEq(1, 5, 2); near(c.ans, Math.sqrt(26)); assert.ok(c.q.includes('= 11 + 7i'));     // 1 + 5i + 2i(1 − 5i) = 11 + 7i
+c = H.realRoot(3, 4, -1); assert.equal(c.ans, -1); assert.ok(c.q.includes('z³ − 5z² + 19z + 25 = 0'));  // (z + 1)(z² − 6z + 25)
+assert.ok(H.realRoot(0, 2, 3).q.includes('z³ − 3z² + 4z − 12 = 0'));                              // (z − 3)(z² + 4)
+near(H.deMoivre(1, 6).ans, 64, 1e-9);        // (1 + i√3)⁶ = 2⁶ e^(2πi)
+near(H.deMoivre(0, 3).ans, -2, 1e-9);        // (1 + i)³ = −2 + 2i
+near(H.deMoivre(2, 4).ans, -8, 1e-9);        // (√3 + i)⁴ = 16 e^(2πi/3)
+near(H.argPow(1, 1, 5).ans, -3 * P / 4, 1e-12);                       // 5π/4 − 2π
+near(H.argPow(3, 2, 6).ans, 6 * Math.atan(2 / 3) - 2 * P, 1e-12);
+assert.ok(C.accept({ ans: 0.75 }, '3/4') && C.accept({ ans: -2.7552 }, '−2.76') && !C.accept({ ans: 1 }, '1.1'));
 console.log('complex ok');

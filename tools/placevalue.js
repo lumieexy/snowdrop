@@ -32,8 +32,50 @@
       const parts = TT.pv.digits(h).map((d, i) => d && fmtH(d * P[i].v).replace(/,/g, '')).filter(Boolean);
       return parts.length ? parts.join(' + ') : '0';
     },
-    fmt: fmtH
+    fmt: fmtH,
+    // A number to build at lv 1 Easy, 2 Medium (today's), 3 Hard. dec = decimals switched on. Values in hundredths.
+    makeQ(dec, lv = 2) {
+      const r = TT.rint, V = TT.pv;
+      if (lv === 3) { const i = r(0, V.hard.length - 1); return { ...V.hard[i](dec), kind: i }; }
+      const target = lv === 1 ? (dec ? r(1, 99) * 10 : r(10, 999) * 100) : dec ? TT.rint(101, 99999) : TT.rint(10, 9999) * 100;
+      const s = V.fmt(target);
+      return { target, t: lv === 1 ? TT.pick([`Build ${s}.`, `Build ${V.expanded(target)}.`]) : TT.pick([`Build ${s}.`, `Build the number ${V.words(target)}.`, `Build ${V.expanded(target)}.`]) };
+    },
+    // Hard kinds from explicit numbers (hundredths).
+    hardQ: {
+      shift: (x, d, dir) => ({ target: x + dir * d, t: `Build the number that is ${fmtH(d)} ${dir > 0 ? 'more' : 'less'} than ${fmtH(x)}.`, why: `${fmtH(x)} ${dir > 0 ? '+' : '−'} ${fmtH(d)} = ${fmtH(x + dir * d)}.` }),
+      odd: parts => { const h = TT.pv.value(parts); return { target: h, t: 'Build ' + parts.map((k, i) => k && `${k} ${k === 1 ? P[i].s : P[i].n.toLowerCase()}`).filter(Boolean).join(' + ') + '.', why: `Regroup: that makes ${fmtH(h)}.` }; },
+      round: (x, unit, name) => { const h = Math.round(x / unit) * unit; return { target: h, t: `Build ${fmtH(x)} rounded to the nearest ${name}.`, why: `${fmtH(x)} ≈ ${fmtH(h)} (look at the digit to the right of the ${name === 'whole number' ? 'ones' : name + 's'} place).` }; },
+      scale: (x, k, mul) => { const h = mul ? x * k : x / k; return { target: h, t: `Build ${fmtH(x)} ${mul ? '×' : '÷'} ${k}.`, why: `${mul ? 'Multiplying' : 'Dividing'} by ${k} moves every digit ${String(k).length - 1} place${k > 10 ? 's' : ''} to the ${mul ? 'left' : 'right'}: ${fmtH(h)}.` }; }
+    },
+    // {ok, done, msg} for the blocks c built for q.
+    checkQ(q, c) {
+      const h = TT.pv.value(c), ok = h === q.target, tidy = c.every(k => k < 10);
+      return { ok: ok && tidy, done: ok && tidy, msg: ok ? (tidy ? `Correct! ${fmtH(q.target)} = ${TT.pv.expanded(q.target)}.` + (q.why ? ' ' + q.why : '') : 'Right value! Now regroup so every column has 9 or fewer.')
+        : `Not yet: you have ${fmtH(h)}. You need ${h < q.target ? 'more' : 'less'}. Start from the biggest place.` };
+    }
   };
+  {
+    const R = TT.rint, PK = TT.pick, H = TT.pv.hardQ;
+    TT.pv.hard = [
+      // Crossing a boundary, e.g. 10 more than 3 995, or 0.01 less than 4.3. U = one thousand (whole) or one (decimals).
+      dec => {
+        const U = dec ? 100 : 100000, g = dec ? 1 : 100, d = dec ? PK([1, 10, 100]) : PK([1000, 10000, 100000]), up = Math.random() < .5;
+        const a = up ? R(1, dec ? 98 : 8) : R(d === U ? 2 : 1, dec ? 99 : 9);
+        return H.shift(a * U + (up ? U - d : 0) + R(0, d / g - 1) * g, d, up ? 1 : -1);
+      },
+      dec => H.odd([R(1, 5), R(0, 9), R(10, 19), R(0, 15), dec ? R(10, 15) : 0, dec ? R(0, 9) : 0]),
+      dec => {
+        if (dec) { const [u, n] = PK([[10, 'tenth'], [100, 'whole number']]); let x = R(1001, 99990); if (x % u === 0) x += 1; return H.round(x, u, n); }
+        const [u, n] = PK([[1000, 'ten'], [10000, 'hundred'], [100000, 'thousand']]); let x = R(1100, 9400) * 100; if (x % u === 0) x += 100; return H.round(x, u, n);
+      },
+      dec => {
+        const k = PK([10, 100]), mul = Math.random() < .5;
+        if (dec) return mul ? H.scale(R(1, 999), k, true) : H.scale(R(1, 999) * (k === 10 ? 10 : 100), k, false);
+        return mul ? H.scale(R(1, 99) * 100, k, true) : H.scale(R(1, 99) * k * 100, k, false);
+      }
+    ];
+  }
 
   // Simple block pictures, fixed colours with a dark outline so they read in both themes.
   const block = i => {
@@ -49,7 +91,7 @@
   TT.tools.placevalue = {
     name: 'Place value blocks', subject: 'Maths', level: 'P1–P5', blurb: 'Build numbers with base-ten blocks, regroup, and read them in numerals, words and expanded form.',
     mount(el) {
-      let c = [1, 3, 4, 12, 0, 0], dec = false, target = null, drag = null;
+      let c = [1, 3, 4, 12, 0, 0], dec = false, target = null, drag = null, q = null;
       el.innerHTML = `
       <style>
         .pv-cols{display:grid;gap:6px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
@@ -80,7 +122,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="pv-q">Press New challenge, build the number, then Check.</p>
-            <div class="row"><button class="pri" id="pv-new">New challenge</button><button id="pv-chk">Check</button></div>
+            <div class="row"><button class="pri" id="pv-new">New challenge</button>${TT.levelSel('pv')}<button id="pv-chk">Check</button></div>
             <p id="pv-r" aria-live="polite"></p>
           </div>
         </div>
@@ -147,18 +189,15 @@
       $('pv-all').onclick = () => { c = TT.pv.digits(TT.pv.value(c)); draw(); };
       $('pv-clr').onclick = () => { c = [0, 0, 0, 0, 0, 0]; draw(); };
       $('pv-new').onclick = () => {
-        target = dec ? TT.rint(101, 99999) : TT.rint(10, 9999) * 100;
-        const s = TT.pv.fmt(target);
-        $('pv-q').textContent = TT.pick([`Build ${s}.`, `Build the number ${TT.pv.words(target)}.`, `Build ${TT.pv.expanded(target)}.`]);
+        q = TT.pv.makeQ(dec, TT.level('pv')); target = q.target;
+        $('pv-q').textContent = q.t;
         $('pv-r').textContent = ''; c = [0, 0, 0, 0, 0, 0]; draw();
       };
       $('pv-chk').onclick = () => {
         if (target == null) return;
-        const h = TT.pv.value(c), ok = h === target, tidy = c.every(k => k < 10);
-        $('pv-r').textContent = ok ? (tidy ? `Correct! ${TT.pv.fmt(target)} = ${TT.pv.expanded(target)}.` : 'Right value! Now regroup so every column has 9 or fewer.')
-          : `Not yet: you have ${TT.pv.fmt(h)}. You need ${h < target ? 'more' : 'less'}. Start from the biggest place.`;
-        $('pv-r').className = ok ? 'ok' : 'bad';
-        if (ok && tidy) target = null;
+        const res = TT.pv.checkQ(q, c);
+        $('pv-r').textContent = res.msg; $('pv-r').className = TT.pv.value(c) === target ? 'ok' : 'bad';
+        if (res.done) target = null;
       };
       draw();
     }

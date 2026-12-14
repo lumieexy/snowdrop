@@ -15,6 +15,31 @@
   // Which absorbers stop each radiation (O-level): alpha by paper, beta by a few mm of aluminium, gamma only reduced by thick lead.
   TT.hlStops = (type, absorber) => type === 'alpha' ? true : type === 'beta' ? absorber !== 'paper' : false;
 
+  // ---- Challenge: lv 1 Easy (1–2 halvings, one step), 2 Medium (unchanged), 3 Hard (background, reverse, two samples).
+  // Returns {q, ans, hint, k, p}; every answer is exact, so the checker wants it to 1e-6.
+  TT.hlMakeQ = lv => {
+    const P = TT.pick, R = TT.rint, unit = P(['days', 'hours', 'years', 'minutes']);
+    if (lv === 1) {
+      const N0 = P([100, 200, 400, 800]), T = P([2, 3, 5, 10]), n = R(1, 2);
+      return R(0, 1) ? { k: 'left', p: { N0, n }, ans: N0 / 2 ** n, hint: `Halve ${N0} ${n === 1 ? 'once' : 'twice'}.`, q: `A sample contains ${N0} g of a radioactive substance. Its half-life is ${T} ${unit}. How many grams are left after ${T * n} ${unit}?` }
+        : { k: 'count', p: { n }, ans: n, hint: `n = t ÷ T½ = ${T * n} ÷ ${T}.`, q: `A substance has a half-life of ${T} ${unit}. How many half-lives pass in ${T * n} ${unit}?` };
+    }
+    if (lv === 2) {
+      const N0 = P([160, 320, 640, 800, 1200, 2000]), T = P([2, 3, 5, 8, 12, 15]), n = R(1, 4), k = R(0, 2);
+      if (k === 0) return { k: 'm0', ans: N0 / 2 ** n, hint: 'Find n = t ÷ T½, then halve N₀ that many times.', q: `A sample has an activity of ${N0} counts/min. Its half-life is ${T} ${unit}. What is the activity after ${T * n} ${unit}?` };
+      if (k === 1) return { k: 'm1', ans: T, hint: 'Count how many halvings take N₀ down to N, then T½ = t ÷ n.', q: `The activity of a sample falls from ${N0} to ${N0 / 2 ** n} counts/min in ${T * n} ${unit}. What is its half-life in ${unit}?` };
+      return { k: 'm2', ans: T * n, hint: 'Count the halvings to reach that fraction, then multiply by T½.', q: `A substance has a half-life of ${T} ${unit}. How long until only 1/${2 ** n} of it is left (in ${unit})?` };
+    }
+    const k = P(['bg', 'bgT', 'pct', 'orig', 'two']), T = P([2, 3, 4, 5, 6, 8]), n = R(2, 5), B = P([20, 30, 40, 50]), C = P([640, 960, 1280, 1600]);
+    if (k === 'bg') return { k, p: { C, B, n }, ans: C / 2 ** n + B, hint: `Take off the background first: ${C + B} − ${B} = ${C}. Halve that ${n} times, then add the background back.`, q: `A detector reads ${C + B} counts/min near a source, including a background count of ${B} counts/min. The source has a half-life of ${T} ${unit}. What will the detector read after ${T * n} ${unit}?` };
+    if (k === 'bgT') return { k, p: { C, B, n, t: T * n }, ans: T, hint: `Corrected counts: ${C} falls to ${C / 2 ** n}. Count the halvings (n), then T½ = t ÷ n.`, q: `Including a background of ${B} counts/min, the reading from a source falls from ${C + B} to ${C / 2 ** n + B} counts/min in ${T * n} ${unit}. Find the half-life in ${unit}.` };
+    if (k === 'pct') return { k, p: { n }, ans: 100 * (1 - 0.5 ** n), hint: `After ${n} half-lives the fraction left is 1/${2 ** n}, so the fraction decayed is 1 − 1/${2 ** n}.`, q: `A substance has a half-life of ${T} ${unit}. What percentage of it has decayed after ${T * n} ${unit}?` };
+    if (k === 'orig') { const N = P([5, 10, 15, 25]); return { k, p: { N, n }, ans: N * 2 ** n, hint: `Work backwards: double ${N} once for each of the ${n} half-lives.`, q: `After ${T * n} ${unit}, ${N} g of a radioactive substance remains. Its half-life is ${T} ${unit}. What mass was there at the start?` }; }
+    const [lo, hi] = P([[2, 4], [2, 6], [3, 6], [2, 8], [4, 8]]), t = hi * R(1, 2);
+    return { k, p: { lo, hi, t }, ans: 2 ** (t / lo - t / hi), hint: `After ${t} ${unit}, A has halved ${t / lo} times and B ${t / hi} times, so B is 2^(${t / lo} − ${t / hi}) times greater.`, q: `Two samples start with the same activity. Sample A has a half-life of ${lo} ${unit}, sample B ${hi} ${unit}. After ${t} ${unit}, how many times greater is the activity of B than that of A?` };
+  };
+  TT.hlCheck = (ans, v) => Math.abs(parseFloat(v) - ans) < 1e-6;
+
   const n2 = x => +(+x).toFixed(2);
   TT.tools.halflife = {
     name: 'Radioactivity & half-life', subject: 'Physics', level: 'Sec 3–4',
@@ -99,7 +124,7 @@
             <label for="hl-ct">Time passed t (same unit as T½)</label><input id="hl-ct" inputmode="decimal" value="${s.t}">
             <div class="hl-chain" id="hl-ch" aria-label="Halving chain"></div><ol class="steps" id="hl-w"></ol></div>
           <div class="panel"><div class="card"><b>Challenge</b><p id="hl-q">Press New challenge.</p><label for="hl-a">Answer</label><input id="hl-a" inputmode="decimal" autocomplete="off">
-            <div class="row"><button class="pri" id="hl-new">New challenge</button><button id="hl-chk">Check</button></div><p id="hl-res" aria-live="polite"></p></div>
+            <div class="row"><button class="pri" id="hl-new">New challenge</button>${TT.levelSel('hl')}<button id="hl-chk">Check</button></div><p id="hl-res" aria-live="polite"></p></div>
             <p class="note">Background radiation: if a question gives a background count, subtract it from every reading before halving, then add it back at the end if asked for the measured count.</p></div></div>`;
         const show = () => {
           const N0 = +$('hl-cN').value, T = +$('hl-cT').value, t = +$('hl-ct').value;
@@ -111,14 +136,8 @@
         };
         ['hl-cN', 'hl-cT', 'hl-ct'].forEach(i => $(i).oninput = show);
         let ans = null, hint = '';
-        $('hl-new').onclick = () => {
-          const N0 = TT.pick([160, 320, 640, 800, 1200, 2000]), T = TT.pick([2, 3, 5, 8, 12, 15]), n = TT.rint(1, 4), k = TT.rint(0, 2), unit = TT.pick(['days', 'hours', 'years', 'minutes']);
-          if (k === 0) { ans = N0 / 2 ** n; hint = 'Find n = t ÷ T½, then halve N₀ that many times.'; $('hl-q').textContent = `A sample has an activity of ${N0} counts/min. Its half-life is ${T} ${unit}. What is the activity after ${T * n} ${unit}?`; }
-          else if (k === 1) { ans = T; hint = 'Count how many halvings take N₀ down to N, then T½ = t ÷ n.'; $('hl-q').textContent = `The activity of a sample falls from ${N0} to ${N0 / 2 ** n} counts/min in ${T * n} ${unit}. What is its half-life in ${unit}?`; }
-          else { ans = T * n; hint = 'Count the halvings to reach that fraction, then multiply by T½.'; $('hl-q').textContent = `A substance has a half-life of ${T} ${unit}. How long until only 1/${2 ** n} of it is left (in ${unit})?`; }
-          $('hl-a').value = ''; $('hl-res').textContent = '';
-        };
-        $('hl-chk').onclick = () => { if (ans == null) return; const ok = Math.abs(parseFloat($('hl-a').value) - ans) < 1e-6; $('hl-res').className = ok ? 'ok' : 'bad'; $('hl-res').textContent = ok ? `Correct: ${ans}.` : 'Not yet. ' + hint; };
+        $('hl-new').onclick = () => { const Q = TT.hlMakeQ(TT.level('hl')); ans = Q.ans; hint = Q.hint; $('hl-q').textContent = Q.q; $('hl-a').value = ''; $('hl-res').textContent = ''; };
+        $('hl-chk').onclick = () => { if (ans == null) return; const ok = TT.hlCheck(ans, $('hl-a').value); $('hl-res').className = ok ? 'ok' : 'bad'; $('hl-res').textContent = ok ? `Correct: ${ans}.` : 'Not yet. ' + hint; };
         show();
       };
 

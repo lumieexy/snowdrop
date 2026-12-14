@@ -34,9 +34,94 @@
       if (m !== L) s.push(`Simplify: divide top and bottom by ${L / m} to get ${n}/${m}.`);
       if (Math.abs(n) > m) s.push(`Change to a mixed number: ${TT.fr.str(n, m)}.`);
       return s;
+    },
+    // One challenge for a mode at level 1 Easy, 2 Medium (today's question), 3 Hard. q.key is an answer the checker accepts.
+    makeQ(m, lv = 2) {
+      const F = TT.fr, r = TT.rint, P = TT.pick, D = () => P([2, 3, 4, 5, 6, 8, 10, 12]);
+      let q;
+      if (lv === 1) {
+        if (m === 'cmp') { const b = P([3, 4, 5, 6, 8]), same = Math.random() < .5, d = same ? b : P([2, 3, 4, 5, 6, 8].filter(x => x !== b)), a = same ? r(1, b - 1) : 1; let c = same ? r(1, b - 1) : 1; if (same && c === a) c = a === 1 ? 2 : a - 1; q = { t: `Which is bigger, ${a}/${b} or ${c}/${d}? Type it.`, cmp: [a, b, c, d] }; }
+        else if (m === 'eq') { const b = P([2, 3, 4, 5]), a = r(1, b - 1), k = r(2, 3); q = { t: `${a}/${b} = ?/${b * k}`, ans: [a * k, b * k], top: true }; }
+        else if (m === 'add') { const b = r(3, 10), sub = Math.random() < .5, a = r(sub ? 2 : 1, b - 1), c = sub ? r(1, a - 1) : r(1, b - a); q = { t: `${a}/${b} ${sub ? '−' : '+'} ${c}/${b} = ? (simplest form)`, ans: sub ? F.sub(a, b, c, b) : F.add(a, b, c, b), simp: true }; }
+        else if (m === 'mix') { const d = r(2, 5), w = r(1, 2), n = r(1, d - 1); q = Math.random() < .5 ? { t: `Write ${w * d + n}/${d} as a mixed number.`, ans: [w * d + n, d], mixed: true } : { t: `Write ${w} ${n}/${d} as an improper fraction.`, ans: [w * d + n, d], improper: true }; }
+        else { const d = r(2, 4), t = d * r(2, 5); q = { t: `What is 1/${d} of ${t}?`, ans: [t / d, 1] }; }
+      } else if (lv === 3) { const k = r(0, F.hard[m].length - 1); q = { ...F.hard[m][k](), kind: k }; }
+      else {
+        if (m === 'cmp') { const b = D(), d = D(), a = r(1, b - 1), c = r(1, d - 1); q = { t: `Which is bigger, ${a}/${b} or ${c}/${d}? Type it (or = if they are equal).`, cmp: [a, b, c, d] }; }
+        else if (m === 'eq') { const b = D(), a = r(1, b - 1), k = r(2, 5); q = { t: `${a}/${b} = ?/${b * k}`, ans: [a * k, b * k], top: true }; }
+        else if (m === 'add') { const b = D(), d = P([b, D()]), a = r(1, b - 1), c = r(1, d - 1), sub = F.compare(a, b, c, d) > 0 && Math.random() < .5; q = { t: `${a}/${b} ${sub ? '−' : '+'} ${c}/${d} = ? (simplest form)`, ans: sub ? F.sub(a, b, c, d) : F.add(a, b, c, d), simp: true }; }
+        else if (m === 'mix') { const d = r(2, 9), w = r(1, 5), n = r(1, d - 1); q = Math.random() < .5 ? { t: `Write ${w * d + n}/${d} as a mixed number.`, ans: [w * d + n, d], mixed: true } : { t: `Write ${w} ${n}/${d} as an improper fraction.`, ans: [w * d + n, d], improper: true }; }
+        else { const d = r(2, 6), n = r(1, d - 1), t = d * r(2, 8); q = { t: `What is ${n}/${d} of ${t}?`, ans: [n * t / d, 1] }; }
+      }
+      if (q.cmp) { const [a, b, c, d] = q.cmp, s = F.compare(a, b, c, d); q.key = s > 0 ? `${a}/${b}` : s < 0 ? `${c}/${d}` : '='; }
+      else q.key = q.top ? String(q.ans[0]) : q.bot ? String(q.ans[1]) : q.improper ? q.ans[0] + '/' + q.ans[1] : F.str(...q.ans);
+      return q;
+    },
+    // Hard kinds per mode, each built from explicit numbers so checks can feed fixed cases.
+    hardQ: {
+      near: (a, b, c, d) => ({ t: `Which is bigger, ${a}/${b} or ${c}/${d}? Type it (or = if they are equal).`, cmp: [a, b, c, d], why: `Common denominator ${lcm(b, d)}: ${a * lcm(b, d) / b}/${lcm(b, d)} and ${c * lcm(b, d) / d}/${lcm(b, d)}.` }),
+      scale: (a, b, D) => { const [n, d] = TT.fr.simplify(a, b); return { t: `${a}/${b} = ?/${D}`, ans: [n * D / d, D], top: true, why: `Simplify first: ${a}/${b} = ${n}/${d}. Then ${D} ÷ ${d} = ${D / d}, so ${n} × ${D / d} = ${n * D / d}.` }; },
+      bot: (n, N, D) => ({ t: `${n}/? = ${N}/${D}`, ans: [n, n * D / N], bot: true, why: `${N} ÷ ${n} = ${N / n}, so the bottom is ${D} ÷ ${N / n} = ${n * D / N}.` }),
+      simplest: (a, b) => ({ t: `Write ${a}/${b} in its simplest form.`, ans: TT.fr.simplify(a, b), simp: true, why: `The highest common factor of ${a} and ${b} is ${TT.fr.gcd(a, b)}.` }),
+      mixedAdd: (w1, a, b, w2, c, d, sub) => { const x = [w1 * b + a, b], y = [w2 * d + c, d]; return { t: `${w1} ${a}/${b} ${sub ? '−' : '+'} ${w2} ${c}/${d} = ? (simplest form)`, ans: sub ? TT.fr.sub(...x, ...y) : TT.fr.add(...x, ...y), simp: true, why: `As improper fractions: ${x[0]}/${b} ${sub ? '−' : '+'} ${y[0]}/${d}, over ${lcm(b, d)}.` }; },
+      three: (a, b, c, d, e, f) => { const s = TT.fr.add(a, b, c, d), R = TT.fr.sub(...s, e, f); return { t: `${a}/${b} + ${c}/${d} − ${e}/${f} = ? (simplest form)`, ans: R, simp: true, why: `Common denominator ${lcm(lcm(b, d), f)}. ${a}/${b} + ${c}/${d} = ${TT.fr.str(...s)}, then take away ${e}/${f}.` }; },
+      rest: (who, a, b, c, d) => { const R = TT.fr.simplify((b - a) * (d - c), b * d); return { t: `${who} spent ${a}/${b} of his money on food and ${c}/${d} of the remainder on a book. What fraction of his money was left?`, ans: R, simp: true, why: `Left after food: ${b - a}/${b}. Left after the book: ${d - c}/${d} of ${b - a}/${b} = ${TT.fr.str(...R)}.` }; },
+      toMixed: (n, d) => ({ t: `Write ${n}/${d} as a mixed number in simplest form.`, ans: TT.fr.simplify(n, d), mixed: true, simp: true, why: `${n} ÷ ${d} = ${Math.floor(n / d)} remainder ${n % d}, then simplify the fraction part.` }),
+      count: (w, n, d) => ({ t: `How many ${{ 3: 'thirds', 4: 'quarters', 5: 'fifths', 6: 'sixths', 8: 'eighths' }[d]} are there in ${w} ${n}/${d}?`, ans: [w * d + n, 1], why: `${w} × ${d} + ${n} = ${w * d + n}.` }),
+      whole: (n, d, part) => ({ t: `${n}/${d} of a number is ${part}. What is the number?`, ans: [part * d / n, 1], why: `1/${d} is ${part} ÷ ${n} = ${part / n}, so the number is ${part / n} × ${d} = ${part * d / n}.` }),
+      notRed: (n, d, red) => ({ t: `${n}/${d} of the sweets in a jar are red. There are ${red} red sweets. How many sweets are not red?`, ans: [red / n * (d - n), 1], why: `1/${d} is ${red} ÷ ${n} = ${red / n}. Not red is ${d - n}/${d}: ${d - n} × ${red / n} = ${red / n * (d - n)}.` }),
+      before: (a, b, c, d, left) => { const f = (b - a) * (d - c), den = b * d; return { t: `Mei gave away ${a}/${b} of her stickers, then ${c}/${d} of the remainder. She had ${left} stickers left. How many did she have at first?`, ans: [left * den / f, 1], why: `Left: ${d - c}/${d} of ${b - a}/${b} = ${TT.fr.str(f, den)} of the stickers = ${left}. So at first: ${left} ÷ ${TT.fr.str(f, den)} = ${left * den / f}.` }; }
+    },
+    // {ok, msg} for a typed answer to a makeQ question.
+    checkQ(q, raw) {
+      const F = TT.fr, why = q.why ? ' ' + q.why : '';
+      raw = String(raw).trim();
+      if (q.cmp) {
+        const [a, b, c, d] = q.cmp, s = F.compare(a, b, c, d), want = s > 0 ? `${a}/${b}` : s < 0 ? `${c}/${d}` : '=';
+        const ok = raw.replace(/\s/g, '') === want || (s === 0 && raw === '=');
+        return { ok, msg: ok ? `Correct! ${a}/${b} ${['<', '=', '>'][s + 1]} ${c}/${d}.` + why : `Not yet. Change both to ${lcm(b, d)}ths and compare the tops.` };
+      }
+      const p = q.top ? (/^\d+$/.test(raw) ? [+raw, q.ans[1]] : F.parse(raw)) : q.bot ? (/^\d+$/.test(raw) ? [q.ans[0], +raw] : F.parse(raw)) : F.parse(raw);
+      if (!p) return { ok: false, msg: 'Type a fraction like 3/4, a mixed number like 1 1/2, or a whole number.' };
+      const same = F.compare(p[0], p[1], q.ans[0], q.ans[1]) === 0 && p[1] !== 0, simp = F.gcd(p[0], p[1]) === 1;
+      if (!same) return { ok: false, msg: `Not yet. The answer is ${q.top ? q.ans[0] + '/' + q.ans[1] : q.bot ? q.ans[1] : F.str(...q.ans)}.` + (why || ' Look at the working on the left.') };
+      if (q.top && p[1] !== q.ans[1]) return { ok: false, msg: `Equal value, but the bottom must be ${q.ans[1]}.` };
+      if (q.bot && p[0] !== q.ans[0]) return { ok: false, msg: `Equal value, but the top must be ${q.ans[0]}.` };
+      if (q.simp && !simp) return { ok: false, msg: 'Right value! Now simplify it.' };
+      if (q.mixed && !/\d+\s+\d+\/\d+|^\d+$/.test(raw)) return { ok: false, msg: 'Right value! Now write it as a mixed number, e.g. 2 1/3.' };
+      if (q.improper && /\s/.test(raw)) return { ok: false, msg: 'Right value! Now write it as an improper fraction, e.g. 7/3.' };
+      return { ok: true, msg: 'Correct!' + why };
     }
   };
-  const F = TT.fr;
+  const F = TT.fr, H = F.hardQ, R = TT.rint, PK = TT.pick;
+  // Random Hard question makers per mode; numbers chosen so every answer is a whole number or a proper fraction.
+  F.hard = {
+    cmp: [
+      () => { const b = R(7, 13); let d = R(7, 13); if (d === b) d++; return H.near(b - R(1, 2), b, d - R(1, 2), d); },
+      () => { const b = R(5, 12), k = R(2, 4), a = R(1, b - 1), c = a * k + PK([-1, 0, 1]); return Math.random() < .5 ? H.near(a, b, c, b * k) : H.near(c, b * k, a, b); },
+      () => { const b = R(5, 11), d = R(5, 11), a = Math.ceil(b / 2), c = Math.ceil(d / 2); return b * c === a * d ? H.near(a, b, c + 1 < d ? c + 1 : c - 1, d) : H.near(a, b, c, d); }
+    ],
+    eq: [
+      () => { const d = PK([3, 4, 5, 6, 7, 8]), n = R(1, d - 1), k = R(2, 5), D = d * PK([3, 5, 7].filter(x => x !== k)); return H.scale(n * k, d * k, D); },
+      () => { const d = PK([3, 4, 5, 7, 9]), n = R(1, d - 1), k = R(3, 9); return H.bot(n, n * k, d * k); },
+      () => { const d = PK([7, 9, 11, 13]), n = R(2, d - 1), k = PK([6, 8, 12, 14, 15]); return H.simplest(n * k, d * k); }
+    ],
+    add: [
+      () => { const b = PK([3, 4, 5, 6]), d = PK([2, 3, 4, 8].filter(x => x !== b)); return H.mixedAdd(R(1, 4), R(1, b - 1), b, R(1, 3), R(1, d - 1), d, false); },
+      () => { const b = PK([4, 5, 6, 8]), d = PK([3, 2, 7].filter(x => x !== b)), a = R(1, b - 1), c = R(1, d - 1), w1 = R(3, 6), w2 = R(1, w1 - 1); return H.mixedAdd(w1, a, b, w2, c, d, true); },
+      () => { const f = PK([4, 6, 12]); return H.three(1, 2, PK([1, 2]), 3, R(1, f / 2), f); },
+      () => { const b = PK([3, 4, 5]), d = PK([2, 3, 4, 5]); return H.rest(PK(['Ali', 'Ravi', 'Ben']), R(1, b - 1), b, R(1, d - 1), d); }
+    ],
+    mix: [
+      () => { const d = PK([4, 6, 8, 10, 12]), w = R(3, 12), n = PK([...Array(d - 1).keys()].map(x => x + 1).filter(x => F.gcd(x, d) > 1)); return H.toMixed(w * d + n, d); },
+      () => { const d = PK([3, 4, 5, 6, 8]); return H.count(R(4, 15), R(1, d - 1), d); }
+    ],
+    set: [
+      () => { const d = R(3, 9), n = R(2, d - 1); return H.whole(n, d, n * R(3, 12)); },
+      () => { const d = R(3, 8), n = R(1, d - 1); return H.notRed(n, d, n * R(2, 9)); },
+      () => { const b = PK([3, 4, 5]), d = PK([2, 3, 4]), a = R(1, b - 1), c = R(1, d - 1), f = (b - a) * (d - c), den = b * d, g = F.gcd(f, den); return H.before(a, b, c, d, f / g * R(2, 6)); }
+    ]
+  };
   const MODES = { cmp: 'Compare', eq: 'Equivalent', add: 'Add & subtract', mix: 'Mixed ↔ improper', set: 'Fraction of a set' };
 
   TT.tools.fractions = {
@@ -65,7 +150,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="fr-q">Press New challenge.</p>
-            <div class="row"><label for="fr-a" style="margin:0">Answer</label><input id="fr-a" placeholder="e.g. 3/4 or 1 1/2"><button id="fr-chk">Check</button><button class="pri" id="fr-new">New challenge</button></div>
+            <div class="row"><label for="fr-a" style="margin:0">Answer</label><input id="fr-a" placeholder="e.g. 3/4 or 1 1/2"><button id="fr-chk">Check</button><button class="pri" id="fr-new">New challenge</button>${TT.levelSel('fr')}</div>
             <p id="fr-r" aria-live="polite"></p>
           </div>
         </div>
@@ -158,33 +243,14 @@
         inputs(); draw();
       });
       $('fr-pie').onchange = e => { st.pie = e.target.checked; draw(); };
-      const r = TT.rint;
       $('fr-new').onclick = () => {
-        const m = st.mode, D = () => TT.pick([2, 3, 4, 5, 6, 8, 10, 12]);
-        if (m === 'cmp') { const b = D(), d = D(), a = r(1, b - 1), c = r(1, d - 1); q = { t: `Which is bigger, ${a}/${b} or ${c}/${d}? Type it (or = if they are equal).`, cmp: [a, b, c, d] }; }
-        else if (m === 'eq') { const b = D(), a = r(1, b - 1), k = r(2, 5); q = { t: `${a}/${b} = ?/${b * k}`, ans: [a * k, b * k], top: true }; }
-        else if (m === 'add') { const b = D(), d = TT.pick([b, D()]), a = r(1, b - 1), c = r(1, d - 1), sub = F.compare(a, b, c, d) > 0 && Math.random() < .5; q = { t: `${a}/${b} ${sub ? '−' : '+'} ${c}/${d} = ? (simplest form)`, ans: sub ? F.sub(a, b, c, d) : F.add(a, b, c, d), simp: true }; }
-        else if (m === 'mix') { const d = r(2, 9), w = r(1, 5), n = r(1, d - 1); q = Math.random() < .5 ? { t: `Write ${w * d + n}/${d} as a mixed number.`, ans: [w * d + n, d], mixed: true } : { t: `Write ${w} ${n}/${d} as an improper fraction.`, ans: [w * d + n, d], improper: true }; }
-        else { const d = r(2, 6), n = r(1, d - 1), t = d * r(2, 8); q = { t: `What is ${n}/${d} of ${t}?`, ans: [n * t / d, 1] }; }
+        q = F.makeQ(st.mode, TT.level('fr'));
         $('fr-q').textContent = q.t; $('fr-a').value = ''; $('fr-r').textContent = '';
       };
       $('fr-chk').onclick = () => {
         if (!q) return;
-        const raw = $('fr-a').value.trim(), out = (ok, msg) => { $('fr-r').textContent = msg; $('fr-r').className = ok ? 'ok' : 'bad'; };
-        if (q.cmp) {
-          const [a, b, c, d] = q.cmp, s = F.compare(a, b, c, d), want = s > 0 ? `${a}/${b}` : s < 0 ? `${c}/${d}` : '=';
-          const ok = raw.replace(/\s/g, '') === want || (s === 0 && raw === '=');
-          return out(ok, ok ? `Correct! ${a}/${b} ${['<', '=', '>'][s + 1]} ${c}/${d}.` : `Not yet. Change both to ${lcm(b, d)}ths and compare the tops.`);
-        }
-        const p = q.top ? (/^\d+$/.test(raw) ? [+raw, q.ans[1]] : F.parse(raw)) : F.parse(raw);
-        if (!p) return out(false, 'Type a fraction like 3/4, a mixed number like 1 1/2, or a whole number.');
-        const same = F.compare(p[0], p[1], q.ans[0], q.ans[1]) === 0, simp = F.gcd(p[0], p[1]) === 1;
-        if (!same) return out(false, `Not yet. The answer is ${q.top ? q.ans[0] + '/' + q.ans[1] : F.str(...q.ans)}. Look at the working on the left.`);
-        if (q.top && p[1] !== q.ans[1]) return out(false, `Equal value, but the bottom must be ${q.ans[1]}.`);
-        if (q.simp && !simp) return out(false, 'Right value! Now simplify it.');
-        if (q.mixed && !/\d+\s+\d+\/\d+|^\d+$/.test(raw)) return out(false, 'Right value! Now write it as a mixed number, e.g. 2 1/3.');
-        if (q.improper && /\s/.test(raw)) return out(false, 'Right value! Now write it as an improper fraction, e.g. 7/3.');
-        out(true, 'Correct!');
+        const res = F.checkQ(q, $('fr-a').value);
+        $('fr-r').textContent = res.msg; $('fr-r').className = res.ok ? 'ok' : 'bad';
       };
       inputs(); draw();
     }

@@ -5,13 +5,56 @@
     mosquito: { name: 'Mosquito', kind: 4, stages: [['egg', 'Egg', 'Laid on the surface of still water.'], ['wriggler', 'Larva', 'Lives in water and breathes air through a tube at the surface.'], ['pupa', 'Pupa', 'Also lives in water; does not feed.'], ['mosquito', 'Adult mosquito', 'Flies; the female bites to get blood for her eggs.']] },
     beetle: { name: 'Beetle', kind: 4, stages: [['egg', 'Egg', 'Laid in soil, wood or on plants.'], ['grub', 'Larva (grub)', 'Feeds and grows.'], ['pupa', 'Pupa', 'Changes into the adult.'], ['beetle', 'Adult beetle', 'Has hard wing cases.']] },
     cockroach: { name: 'Cockroach', kind: 3, stages: [['eggcase', 'Egg (in an egg case)', 'Many eggs are protected inside one egg case.'], ['nymph', 'Nymph', 'Looks like a small adult without wings; moults as it grows.'], ['cockroach', 'Adult cockroach', 'Has wings and can reproduce.']] },
-    frog: { name: 'Frog', kind: 4, stages: [['spawn', 'Eggs (frogspawn)', 'Laid in water, covered in jelly.'], ['tadpole', 'Tadpole', 'Lives in water, breathes with gills and swims with a tail.'], ['froglet', 'Young frog (froglet)', 'Has grown legs and lungs; the tail is shrinking.'], ['frog', 'Adult frog', 'Lives on land and in water; breathes with lungs.']] },
+    frog: { name: 'Frog', kind: 4, stages: [['spawn', 'Eggs (frogspawn)', 'Laid in water, covered in jelly.'], ['tadpole', 'Tadpole', 'Lives in water, breathes with gills and swims with a tail.'], ['froglet', 'Young frog (froglet)', 'Has grown legs and lungs; the tail is shrinking.'], ['frog', 'Adult frog', 'Has no tail; lives on land and in water and breathes with lungs.']] },
     chicken: { name: 'Chicken', kind: 3, stages: [['hegg', 'Egg', 'The hen keeps it warm until it hatches, about 21 days.'], ['chick', 'Chick', 'Hatches covered in fluffy down and grows.'], ['hen', 'Adult chicken', 'Can lay eggs.']] },
     plant: { name: 'Flowering plant', kind: 0, stages: [['seed', 'Seed', 'Needs water, air and warmth to germinate.'], ['seedling', 'Germination (seedling)', 'The root grows down, then the shoot grows up.'], ['plant', 'Young plant', 'Makes food by photosynthesis and grows.'], ['flower', 'Adult plant with flowers', 'Flowers are pollinated so fruits can form.'], ['fruit', 'Fruit with seeds', 'The fruit protects the seeds and helps them disperse.']] },
   };
   // Order given as stage indices; returns which slots are right.
   TT.lcCheck = (id, order) => order.map((s, i) => s === i);
   TT.lcStages = id => TT.lcCycles[id].stages.length;
+
+
+  // Challenge questions: makeQ(level 1–3, rng) → { q, opts, ans, why }. Medium is the original question.
+  const pk = (a, rng) => a[Math.floor(rng() * a.length)];
+  const chain = c => c.stages.map(s => s[1].toLowerCase()).join(' → ');
+  // Content words of a stage name, plural s dropped: 'Caterpillar (larva)' → caterpillar, larva.
+  const words = s => s.toLowerCase().match(/[a-z]+/g).filter(w => !['in', 'an', 'a', 'with'].includes(w)).map(w => w.replace(/s$/, ''));
+  TT.lc = {
+    easy: [
+      rng => { const c = TT.lcCycles[pk(Object.keys(TT.lcCycles), rng)], i = Math.floor(rng() * c.stages.length), nx = c.stages[(i + 1) % c.stages.length][1];
+        const w = c.stages.filter((s, j) => j !== (i + 1) % c.stages.length && j !== i).map(s => s[1]).slice(0, 2);
+        return { q: `In the life cycle of a ${c.name.toLowerCase()}, which stage comes right after the ${c.stages[i][1].toLowerCase()}?`, opts: [nx, ...(w.length ? w : [c.stages[i][1]])], ans: nx, why: chain(c) }; },
+      rng => { const k = pk(['frog', 'butterfly', 'chicken', 'cockroach'], rng), y = s => TT.lcCycles[s].stages[1][1];
+        return { q: `What is the young of the ${TT.lcCycles[k].name.toLowerCase()} called?`, opts: ['frog', 'butterfly', 'chicken', 'cockroach'].map(y), ans: y(k), why: chain(TT.lcCycles[k]) }; }
+    ],
+    hard: [
+      // Which animal has a pupa stage? Only one 4-stage insect among the choices; the frog is 4 stages but has no pupa.
+      rng => { const k = pk(['butterfly', 'mosquito', 'beetle'], rng), o = [k, 'cockroach', 'chicken', 'frog'].map(x => TT.lcCycles[x].name);
+        return { q: 'Which of these animals has a pupa stage in its life cycle?', opts: o, ans: o[0], why: `${chain(TT.lcCycles[k])}. The frog also has 4 stages, but none is a pupa; the cockroach and chicken have 3 stages` }; },
+      // Missing stage. Wrong choices never share a first word with a stage of this cycle (so "Pupa (chrysalis)" is never a trap for the mosquito).
+      rng => { const c = TT.lcCycles[pk(Object.keys(TT.lcCycles), rng)], i = Math.floor(rng() * c.stages.length), ans = c.stages[i][1];
+        const mine = new Set(c.stages.flatMap(s => words(s[1]))), pool = [...new Set(Object.values(TT.lcCycles).flatMap(x => x.stages.map(s => s[1])))].filter(n => !words(n).some(w => mine.has(w)));
+        const w = []; pool.map(n => [rng(), n]).sort((x, y) => x[0] - y[0]).forEach(([, n]) => { if (w.length < 3 && !w.some(y => words(y).some(v => words(n).includes(v)))) w.push(n); });
+        return { q: `Fill in the missing stage in the life cycle of a ${c.name.toLowerCase()}: ${c.stages.map((s, j) => j === i ? '_____' : s[1].toLowerCase()).join(' → ')} (and back to the start).`, opts: [ans, ...w], ans, why: chain(c) }; },
+      // Which stage matches a description?
+      rng => { const k = pk(['butterfly', 'mosquito', 'cockroach', 'frog', 'plant'], rng), c = TT.lcCycles[k], i = Math.floor(rng() * c.stages.length);
+        return { q: `${c.name}: which stage is this? "${c.stages[i][2]}"`, opts: c.stages.map(s => s[1]), ans: c.stages[i][1], why: chain(c) }; },
+      // Apply it.
+      rng => pk([
+        { q: 'Clearing stagnant water stops mosquitoes from breeding. Which stages of the mosquito need the water?', opts: ['Egg, larva and pupa', 'Only the adult', 'Only the egg'], ans: 'Egg, larva and pupa', why: `${chain(TT.lcCycles.mosquito)}. Eggs are laid on still water and the larva and pupa live in it, so no water means no new adults` },
+        { q: 'A young cockroach looks like a small adult. What is the main difference?', opts: ['The young (nymph) has no wings', 'The young lives in water', 'The young is a pupa'], ans: 'The young (nymph) has no wings', why: `${chain(TT.lcCycles.cockroach)}. The nymph moults as it grows and gets wings as an adult` },
+        { q: 'A tadpole and an adult frog breathe in different ways. Which is correct?', opts: ['Tadpole: gills. Adult frog: lungs (and skin)', 'Tadpole: lungs. Adult frog: gills', 'Both use gills'], ans: 'Tadpole: gills. Adult frog: lungs (and skin)', why: `${chain(TT.lcCycles.frog)}. The tadpole lives in water; the froglet grows lungs before it moves onto land` },
+        { q: 'Why does a caterpillar eat so much?', opts: ['It stores food to grow and to change during the pupa stage, when it does not eat', 'It needs food to lay eggs', 'It will become a tadpole'], ans: 'It stores food to grow and to change during the pupa stage, when it does not eat', why: chain(TT.lcCycles.butterfly) }
+      ], rng)
+    ],
+    makeQ(lv, rng = Math.random, kind) {
+      if (lv === 1) return pk(TT.lc.easy, rng)(rng);
+      if (lv === 3) return TT.lc.hard[kind ?? Math.floor(rng() * TT.lc.hard.length)](rng);
+      const c = TT.lcCycles[pk(['butterfly', 'mosquito', 'beetle', 'cockroach', 'frog', 'chicken'], rng)];
+      return { q: `How many stages are there in the life cycle of a ${c.name.toLowerCase()}?`, opts: ['3 stages', '4 stages'], ans: c.kind + ' stages', why: chain(c) };
+    },
+    ok: (Q, a) => a === Q.ans
+  };
 
   const I = {
     egg: '<g fill="#fff8d6" stroke="#14161f" stroke-width="2"><ellipse cx="28" cy="36" rx="7" ry="10"/><ellipse cx="44" cy="34" rx="7" ry="10"/><ellipse cx="58" cy="38" rx="7" ry="10"/></g>',
@@ -51,7 +94,7 @@
       <div class="lc-slots" id="lc-slots"></div><div class="lc-tray" id="lc-tray" aria-label="Cards to place"></div>
       <div class="row"><button class="pri" id="lc-chk">Check</button><button id="lc-mix">Shuffle and practise</button><button id="lc-show">Show the answer</button></div>
       <div class="split"><div class="panel"><p class="big" id="lc-big" aria-live="polite"></p><ul class="facts" id="lc-facts"></ul></div>
-        <div class="panel"><div class="card"><b>Challenge</b><p id="lc-q">Press New question.</p><div class="row" id="lc-qo"></div><button class="pri" id="lc-new">New question</button><p id="lc-r" aria-live="polite"></p></div></div></div>`;
+        <div class="panel"><div class="card"><b>Challenge</b><p id="lc-q">Press New question.</p><div class="row" id="lc-qo"></div><div class="row"><button class="pri" id="lc-new">New question</button>${TT.levelSel('lc')}</div><p id="lc-r" aria-live="polite"></p></div></div></div>`;
       const $ = id => el.querySelector('#' + id), C = () => TT.lcCycles[id];
       const card = i => { const [ic, nm] = C().stages[i]; return `<div class="lc-card${sel === i ? ' lc-sel' : ''}" data-c="${i}" tabindex="0" role="button" aria-label="${nm}"><svg viewBox="0 0 80 64" aria-hidden="true">${I[ic]}</svg>${nm}</div>`; };
       const info = (big, list) => { $('lc-big').textContent = big; $('lc-facts').innerHTML = list.map(s => `<li>${s}</li>`).join(''); };
@@ -92,11 +135,11 @@
       };
       el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { id = b.dataset.o; solved(); });
       $('lc-new').onclick = () => {
-        const k = TT.pick(['butterfly', 'mosquito', 'beetle', 'cockroach', 'frog', 'chicken']), c = TT.lcCycles[k];
-        quiz = c.kind + ' stages'; $('lc-q').textContent = `How many stages are there in the life cycle of a ${c.name.toLowerCase()}?`; $('lc-r').textContent = '';
-        $('lc-qo').innerHTML = ['3 stages', '4 stages'].map(x => `<button data-a="${x}">${x}</button>`).join('');
-        $('lc-qo').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.a === quiz; $('lc-r').textContent = ok ? `Correct: ${c.stages.map(s => s[1].toLowerCase()).join(' → ')}.` : `No: ${quiz} (${c.stages.map(s => s[1].toLowerCase()).join(' → ')}).`; $('lc-r').className = ok ? 'ok' : 'bad'; });
+        const Q = TT.lc.makeQ(TT.level('lc')); quiz = Q.ans; $('lc-q').textContent = Q.q; $('lc-r').textContent = '';
+        $('lc-qo').innerHTML = (TT.level('lc') === 2 ? Q.opts : TT.shuffle(Q.opts)).map(x => `<button data-a="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('lc-qo').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = TT.lc.ok(Q, b.dataset.a); $('lc-r').textContent = ok ? `Correct: ${Q.why}.` : `No: ${Q.ans} (${Q.why}).`; $('lc-r').className = ok ? 'ok' : 'bad'; });
       };
+      $('lc-lvl').onchange = () => $('lc-new').click();
       solved();
     }
   };

@@ -41,6 +41,51 @@
   const norm = s => String(s).toLowerCase().replace(/\b(the|a|an)\b/g, '').replace(/[^a-z]/g, '').replace(/s$/, '');
   TT.byCheck = (id, text) => { const o = TT.byOrgan(id), t = norm(text); return !!o && !!t && [o.name, ...o.alts].some(n => norm(n) === t); };
 
+  // Challenge questions: {text, id, glow}. Easy/Medium: name the glowing organ (Medium is the original question).
+  // Hard: no glow; a pathway gap or an exam-style question whose answer is one organ, checked with TT.byCheck.
+  const PATHS = [
+    ['Food passes', ['mouth', 'oesophagus', 'stomach', 'smallint', 'largeint', 'rectum', 'anus']],
+    ['Blood flows', ['venacava', 'ra', 'rv', 'pulmart', 'lungs', 'pulmvein', 'la', 'lv', 'aorta']],
+    ['Air passes', ['trachea', 'bronchi', 'bronchioles', 'alveoli']]
+  ];
+  const BY_HARD = {
+    lv: 'Which chamber of the heart has the thickest, most muscular wall?',
+    liver: 'Which organ breaks down excess amino acids (deamination) and makes bile?',
+    gallbladder: 'Where is bile stored before it is released into the small intestine?',
+    pancreas: 'Which organ makes a juice containing amylase, protease and lipase and releases it into the small intestine?',
+    stomach: 'In which organ is protein digested in acidic conditions, with hydrochloric acid that also kills bacteria?',
+    smallint: 'Where are most digested food molecules absorbed into the blood, through villi?',
+    largeint: 'Where is most of the remaining water absorbed from undigested food?',
+    bicuspid: 'Which valve stops blood flowing back from the left ventricle into the left atrium?',
+    tricuspid: 'Which valve stops blood flowing back from the right ventricle into the right atrium?',
+    semilunar: 'Which valves, at the bases of the aorta and the pulmonary artery, stop blood flowing back into the ventricles?',
+    pulmart: 'Which blood vessel is the only artery that carries deoxygenated blood?',
+    pulmvein: 'Which blood vessel is the only vein that carries oxygenated blood?',
+    aorta: 'A clot blocks the large artery that leaves the left ventricle. Name the blocked vessel.',
+    venacava: 'Which large vein brings deoxygenated blood from the body back into the right atrium?',
+    septum: 'Which wall of muscle stops oxygenated and deoxygenated blood mixing inside the heart?',
+    capillaries: 'Which blood vessels have walls only one cell thick, so substances diffuse between the blood and the tissues?',
+    veins: 'Which type of blood vessel carries blood at low pressure and has valves to stop it flowing backwards?',
+    arteries: 'Which type of blood vessel has thick, elastic, muscular walls to withstand high pressure?',
+    diaphragm: 'Which dome-shaped sheet of muscle contracts and flattens when you breathe in?',
+    alveoli: 'Name the tiny structures in the lungs where oxygen diffuses into the blood.',
+    trachea: 'Which tube is held open by C-shaped rings of cartilage and lined with cilia that sweep mucus away from the lungs?'
+  };
+  TT.byMakeQ = (lv = 2, parts = Object.keys(TT.BY_ORGANS), prev = null, rng = Math.random) => {
+    const pick = a => a[Math.floor(rng() * a.length)];
+    if (lv === 3) {
+      if (rng() < 0.4) {
+        const [verb, path] = pick(PATHS), i = 1 + Math.floor(rng() * (path.length - 2)), n = j => TT.BY_ORGANS[path[j]][0].toLowerCase();
+        if (path[i] !== prev) return { text: `${verb}: ${n(i - 1)} → ? → ${n(i + 1)}. Type the name of the missing part.`, id: path[i], glow: false };
+      }
+      const id = pick(Object.keys(BY_HARD).filter(k => k !== prev));
+      return { text: BY_HARD[id] + ' Type its name.', id, glow: false };
+    }
+    const id = pick(parts.filter(p => p !== prev)), name = TT.BY_ORGANS[id][0], w = name.split(' ').length;
+    const text = 'One organ is glowing orange (labels are hidden). Type its name.';
+    return { text: lv === 1 ? `${text} Hint: it starts with “${name[0]}” and is ${w} word${w > 1 ? 's' : ''}, ${name.replace(/ /g, '').length} letters long.` : text, id, glow: true };
+  };
+
   // Body outline: the left half as cubic segments, mirrored for the right half.
   const START = [186, 86], SEGS = [[186, 112, 178, 124, 156, 130], [130, 134, 110, 140, 103, 160], [97, 176, 96, 200, 94, 228], [92, 258, 88, 290, 84, 320], [80, 350, 76, 380, 74, 404], [72, 416, 70, 430, 76, 438], [82, 446, 92, 444, 94, 432], [96, 420, 96, 410, 98, 400], [102, 370, 108, 340, 114, 312], [118, 280, 120, 250, 124, 212], [128, 240, 136, 280, 138, 318], [138, 340, 128, 365, 130, 392], [132, 430, 140, 480, 146, 520], [150, 550, 150, 570, 150, 582], [148, 590, 150, 598, 160, 598], [176, 598, 186, 596, 186, 588], [186, 560, 190, 520, 192, 480], [194, 450, 196, 420, 200, 402]];
   const outline = () => {
@@ -190,7 +235,7 @@
           <div id="by-live" aria-live="polite"></div>
           <div class="card"><b>Challenge: label the organ</b><p id="by-q"></p>
             <div class="row"><label for="by-a" style="margin-top:0;flex:1">Name of the glowing organ<input id="by-a" autocomplete="off"></label><button class="pri" id="by-chk">Check</button></div>
-            <div class="row"><button id="by-new">New organ</button><button id="by-show">Show answer</button></div><p id="by-r" aria-live="polite"></p></div>
+            <div class="row"><button id="by-new">New organ</button><button id="by-show">Show answer</button>${TT.levelSel('by')}</div><p id="by-r" aria-live="polite"></p></div>
         </div>
       </div>`;
       const $ = id => el.querySelector('#' + id), svg = $('by-svg'), ins = $('by-in');
@@ -330,21 +375,21 @@
 
       // ---- Challenge: name the glowing organ ----
       const newQ = () => {
-        const parts = visibleParts().filter(p => p !== s.target);
-        s.target = TT.pick(parts); s.sel = s.target;
-        $('by-q').textContent = 'One organ is glowing orange (labels are hidden). Type its name.';
+        s.q = TT.byMakeQ(TT.level('by'), visibleParts(), s.q ? s.q.id : null);
+        if (s.q.glow) { s.target = s.q.id; s.sel = s.target; } else s.target = null;
+        $('by-q').textContent = s.q.text;
         $('by-a').value = ''; $('by-r').textContent = ''; $('by-r').className = '';
         el.classList.add('by-nolab'); info();
       };
-      const endQ = () => { s.target = null; el.classList.toggle('by-nolab', !s.labels); info(); };
-      $('by-new').onclick = newQ;
-      $('by-show').onclick = () => { if (!s.target) return; const o = TT.byOrgan(s.target); $('by-r').textContent = `It is the ${o.name.toLowerCase()}. ${o.fn}`; $('by-r').className = 'bad'; endQ(); };
+      const endQ = () => { s.target = null; s.q = null; el.classList.toggle('by-nolab', !s.labels); info(); };
+      $('by-new').onclick = newQ; $('by-lvl').onchange = newQ;
+      $('by-show').onclick = () => { if (!s.q) return; const o = TT.byOrgan(s.q.id); $('by-r').textContent = `It is the ${o.name.toLowerCase()}. ${o.fn}`; $('by-r').className = 'bad'; endQ(); };
       const check = () => {
-        if (!s.target) { newQ(); return; }
-        const typed = $('by-a').value, o = TT.byOrgan(s.target);
+        if (!s.q) { newQ(); return; }
+        const typed = $('by-a').value, o = TT.byOrgan(s.q.id);
         if (!typed.trim()) return;
-        if (TT.byCheck(s.target, typed)) { $('by-r').textContent = `Correct: the ${o.name.toLowerCase()}. ${o.fn}`; $('by-r').className = 'ok'; endQ(); }
-        else { $('by-r').textContent = `“${typed.trim().slice(0, 40)}” is not right. Look at where it is and what it is joined to, then try again.`; $('by-r').className = 'bad'; }
+        if (TT.byCheck(s.q.id, typed)) { $('by-r').textContent = `Correct: the ${o.name.toLowerCase()}. ${o.fn}`; $('by-r').className = 'ok'; endQ(); }
+        else { $('by-r').textContent = `“${typed.trim().slice(0, 40)}” is not right. ${s.q.glow ? 'Look at where it is and what it is joined to, then try again.' : 'Think it through again, or press Show answer.'}`; $('by-r').className = 'bad'; }
       };
       $('by-chk').onclick = check;
       $('by-a').onkeydown = e => { if (e.key === 'Enter') check(); };

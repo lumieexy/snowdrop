@@ -26,6 +26,48 @@
   // H2 Mathematics wording for the conclusion.
   nd.conclude = (t, r) => `Since the p-value = ${n4(r.p)} ${r.reject ? '≤' : '>'} ${n4(t.alpha)}, ${r.reject ? 'we reject H₀' : 'we do not reject H₀'}. There is ${r.reject ? 'sufficient' : 'insufficient'} evidence at the ${n4(t.alpha * 100)}% level of significance to conclude that the population mean is ${{ gt: 'greater than', lt: 'less than', ne: 'not equal to' }[t.tail]} ${n4(t.mu0)}.`;
   nd.n4 = n4;
+  // ---- Challenge questions: answers to 3 s.f. ----
+  const s3 = v => (Math.abs(v) >= 100 ? String(+(+v).toPrecision(3)) : (+v).toPrecision(3)).replace('-', '−'), N = (m, s) => `N(${n4(m)}, ${n4(s)}²)`, Z = (x, m, s) => `(${n4(x)} − ${n4(m)}) ÷ ${n4(s)}`;
+  nd.hard = {
+    // σ from μ and one tail probability.
+    findSd: (mu, a, p) => { const z = nd.invPhi(1 - p), sd = (a - mu) / z; return { q: `X ~ N(${mu}, σ²) and P(X > ${a}) = ${p}. Find σ, to 3 s.f.`, ans: sd,
+      how: `P(Z > (${a} − ${mu})/σ) = ${p} ⇒ (${a} − ${mu})/σ = invNorm(${n4(1 - p)}) = ${n4(z)} ⇒ σ = ${s3(sd)}` }; },
+    // μ (and σ) from two tail probabilities.
+    findMu: (a, p1, b, p2) => { const z1 = nd.invPhi(p1), z2 = nd.invPhi(1 - p2), sd = (b - a) / (z2 - z1), mu = a - sd * z1; return { q: `X ~ N(μ, σ²). P(X < ${a}) = ${p1} and P(X > ${b}) = ${p2}. Find μ, to 3 s.f.`, ans: mu,
+      how: `${a} = μ ${z1 < 0 ? '−' : '+'} ${n4(Math.abs(z1))}σ and ${b} = μ ${z2 < 0 ? '−' : '+'} ${n4(Math.abs(z2))}σ. Solve: σ = ${s3(sd)}, μ = ${s3(mu)}` }; },
+    // Total of m independent copies.
+    total: (mu, sd, m, c) => { const P = 1 - nd.Phi((c - m * mu) / (sd * Math.sqrt(m))); return { q: `The mass of an apple, in grams, is ${N(mu, sd)}. Find the probability that ${m} randomly chosen apples have a total mass of more than ${c} g, to 3 s.f.`, ans: P,
+      how: `T = X₁ + … + X${m} ~ N(${m * mu}, ${m}×${n4(sd)}²) = N(${m * mu}, ${n4(m * sd * sd)}); P(T > ${c}) = ${s3(P)}` }; },
+    // X − 2Y: twice one bag is not the sum of two bags.
+    twice: (mx, sx, my, sy) => { const m = mx - 2 * my, v = sx * sx + 4 * sy * sy, P = 1 - nd.Phi(-m / Math.sqrt(v)); return { q: `Large bags have mass X ~ ${N(mx, sx)} and small bags Y ~ ${N(my, sy)}, independently (kg). Find the probability that a large bag is more than twice as heavy as a small bag, to 3 s.f.`, ans: P,
+      how: `X − 2Y ~ N(${n4(mx)} − 2(${n4(my)}), ${n4(sx)}² + 2²×${n4(sy)}²) = N(${n4(m)}, ${n4(v)}); P(X − 2Y > 0) = ${s3(P)}. (Var(2Y) = 4Var(Y), not 2Var(Y).)` }; },
+    // Sample mean.
+    mean: (mu, sd, n, c) => { const se = sd / Math.sqrt(n), P = 1 - nd.Phi((c - mu) / se); return { q: `X ~ ${N(mu, sd)}. A random sample of ${n} values is taken. Find the probability that the sample mean is more than ${c}, to 3 s.f.`, ans: P,
+      how: `X̄ ~ N(${n4(mu)}, ${n4(sd)}²/${n}), so P(X̄ > ${c}) = P(Z > ${Z(c, mu, se)}) = ${s3(P)}` }; },
+    // p-value of an upper-tail z-test.
+    pval: (mu0, sd, n, xbar) => { const r = nd.ztest({ mu0, xbar, n, sd, tail: 'gt', alpha: 0.05 }); return { q: `H₀: μ = ${mu0} against H₁: μ > ${mu0}. The population standard deviation is ${sd}. A sample of ${n} has mean ${xbar}. Find the p-value, to 3 s.f.`, ans: r.p,
+      how: `z = (${xbar} − ${mu0}) ÷ (${sd}/√${n}) = ${n4(r.z)}, p-value = P(Z ≥ ${n4(r.z)}) = ${s3(r.p)}` }; },
+  };
+  nd.makeQ = level => {
+    const mu = TT.rint(8, 16) * 5, sd = TT.rint(2, 6) * 2;
+    if (level === 1) {
+      if (TT.rint(0, 1)) { const z = TT.rint(-25, 25) / 10; return { q: `Z ~ N(0, 1). Find P(Z < ${n4(z)}), to 3 s.f.`, ans: nd.Phi(z), how: `normalcdf(−1E99, ${n4(z)}, 0, 1) = ${s3(nd.Phi(z))}` }; }
+      const k = TT.pick([-2, -1, 1, 2]), x = mu + k * sd; return { q: `X ~ ${N(mu, sd)}. Find P(X < ${x}), to 3 s.f.`, ans: nd.Phi(k), how: `z = ${Z(x, mu, sd)} = ${n4(k)}, P(Z < ${n4(k)}) = ${s3(nd.Phi(k))}` };
+    }
+    if (level === 3) {
+      const H = nd.hard, k = TT.rint(0, 5);
+      if (k === 0) return H.findSd(mu, mu + TT.rint(2, 12), TT.pick([0.05, 0.1, 0.15, 0.2, 0.025, 0.3]));
+      if (k === 1) { const a = mu - TT.rint(2, 15) / 10 * sd, b = mu + TT.rint(2, 15) / 10 * sd; return H.findMu(Math.round(a), +nd.Phi((Math.round(a) - mu) / sd).toFixed(3), Math.round(b), +(1 - nd.Phi((Math.round(b) - mu) / sd)).toFixed(3)); }
+      if (k === 2) { const w = TT.rint(15, 30) * 10, s = TT.rint(15, 30), m = TT.rint(3, 6); return H.total(w, s, m, m * w + TT.rint(-6, 8) * 5); }
+      if (k === 3) { const my = TT.rint(10, 25), mx = 2 * my + TT.rint(-4, 4); return H.twice(mx, TT.rint(10, 30) / 10, my, TT.rint(5, 15) / 10); }
+      if (k === 4) { const n = TT.pick([16, 25, 36, 40, 50]); return H.mean(mu, sd, n, +(mu + TT.rint(1, 8) / 4 * sd / Math.sqrt(n)).toFixed(1)); }
+      const n = TT.pick([30, 40, 50, 60]); return H.pval(mu, sd, n, +(mu + TT.rint(2, 10) / 4 * sd / Math.sqrt(n)).toFixed(1));
+    }
+    if (TT.rint(0, 1)) { const a = mu - TT.rint(1, 8) * sd / 4, b = mu + TT.rint(1, 8) * sd / 4, P = nd.cdf(b, mu, sd) - nd.cdf(a, mu, sd); return { q: `X ~ ${N(mu, sd)}. Find P(${n4(a)} < X < ${n4(b)}), to 3 s.f.`, ans: P, how: `normalcdf(${n4(a)}, ${n4(b)}, ${mu}, ${sd}) = ${s3(P)}` }; }
+    const p = TT.pick([0.1, 0.2, 0.25, 0.75, 0.8, 0.9, 0.95]), a = nd.inv(p, mu, sd); return { q: `X ~ ${N(mu, sd)} and P(X < a) = ${p}. Find a, to 3 s.f.`, ans: a, how: `a = invNorm(${p}, ${mu}, ${sd}) = ${s3(a)}` };
+  };
+  // The Check button's test: the 3 s.f. value or anything more accurate.
+  nd.accept = (ch, text) => { const t = String(text).replace(/[−–]/g, '-').trim(), x = /^-?\d*\.?\d+(e-?\d+)?$/i.test(t) ? +t : NaN, near = y => Math.abs(x - y) <= Math.abs(ch.ans) * 0.002 + 1e-9; return isFinite(x) && (near(+ch.ans.toPrecision(3)) || near(ch.ans)); };
 
   TT.tools.normaldist = {
     name: 'Normal distribution', subject: 'Mathematics', level: 'JC1–2',
@@ -41,6 +83,8 @@
       <div class="panel">
         <div class="seg" role="group" aria-label="What to do">${[['prob', 'Find a probability'], ['inv', 'Find a from a probability'], ['test', 'Hypothesis test']].map(([k, t]) => `<button data-v="${k}">${t}</button>`).join('')}</div>
         <div id="nd-ctl"></div><ol class="steps" id="nd-w"></ol>
+        <div class="card"><b>Challenge</b><p id="nd-cq">Press New challenge.</p><label for="nd-ca">Answer</label><input id="nd-ca" inputmode="decimal" autocomplete="off">
+          <div class="row"><button class="pri" id="nd-cnew">New challenge</button>${TT.levelSel('nd')}<button id="nd-cchk">Check</button></div><p id="nd-cr" aria-live="polite"></p><p class="note tt-teacher" id="nd-ct"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id);
       const num = v => parseFloat(String(v).replace(/[−–]/g, '-'));
@@ -107,6 +151,12 @@
         $('nd-w').innerHTML = st.map(([t, x]) => `<li>${TT.esc(t)}${x ? `<code style="white-space:pre-line">${TT.esc(x)}</code>` : ''}</li>`).join('');
       };
       el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { s.view = b.dataset.v; ctl(); info(); });
+      let ch = null;
+      $('nd-cnew').onclick = () => { ch = nd.makeQ(TT.level('nd')); $('nd-cq').textContent = ch.q; $('nd-ca').value = ''; $('nd-cr').textContent = ''; $('nd-ct').textContent = 'Teacher: ' + ch.how; };
+      $('nd-cchk').onclick = () => {
+        if (!ch) return; const ok = nd.accept(ch, $('nd-ca').value);
+        $('nd-cr').className = ok ? 'ok' : 'bad'; $('nd-cr').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Standardise with z = (x − μ)/σ, and check which tail the question wants.';
+      };
       ctl(); info();
     }
   };

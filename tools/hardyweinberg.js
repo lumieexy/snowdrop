@@ -33,6 +33,47 @@
     },
   };
   const f4 = v => (+v).toFixed(4), pc = v => (+(v * 100).toFixed(1)) + '%';
+
+  // ---- Challenge questions: hw.makeQ(level 1–3, rng) → {kind, text, ans, show, tol, work}; hw.ok(q, typed) ----
+  const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1)), pk = (r, a) => a[Math.floor(r() * a.length)];
+  const d = (v, n) => String(+(+v).toFixed(n)), sf = (v, n) => String(+(+v).toPrecision(n)), sfz = (v, n) => (+v).toPrecision(n);   // sfz keeps trailing zeros: 2.0 is 2 s.f.
+  hw.makeQ = (lv, r = Math.random) => {
+    const Q = (kind, text, ans, show, tol, work, x = {}) => ({ kind, text, ans, show, tol, work, ...x });
+    if (lv === 1) {
+      const q = ri(r, 1, 9) / 10, p = 1 - q, k = pk(r, ['p', 'q2', 'p2', '2pq']);
+      if (k === 'p') return Q(k, `In a population the frequency of allele a is q = ${q}. What is the frequency of allele A, p?`, p, d(p, 2), 0.001, `p + q = 1, so p = 1 − ${q} = ${d(p, 2)}.`);
+      const [nm, v, f] = { q2: ['homozygous recessive (aa)', q * q, 'q²'], p2: ['homozygous dominant (AA)', p * p, 'p²'], '2pq': ['heterozygous (Aa)', 2 * p * q, '2pq'] }[k];
+      return Q(k, `In a population in Hardy–Weinberg equilibrium, p = ${d(p, 2)} and q = ${q}. What is the frequency of ${nm} individuals?`, v, d(v, 2), 0.001, `${nm.split(' (')[0]} = ${f} = ${f === 'q²' ? `${q}²` : f === 'p²' ? `${d(p, 2)}²` : `2 × ${d(p, 2)} × ${q}`} = ${d(v, 2)}.`);
+    }
+    if (lv === 2) {
+      if (r() < 0.6) {
+        const m = ri(r, 1, 5), k = ri(r, 2, 12), N = 400 * m, rec = k * k * m, q = k / 20, p = 1 - q, ask = pk(r, ['p', '2pq']);
+        const steps = `q² = ${rec}/${N} = ${d(q * q, 4)}, q = ${d(q, 2)}, p = 1 − ${d(q, 2)} = ${d(p, 2)}`;
+        return ask === 'p' ? Q('phen-p', `In a population of ${N}, ${rec} show the recessive phenotype (aa). Assuming Hardy–Weinberg equilibrium, calculate the frequency of the dominant allele, p.`, p, d(p, 2), 0.002, steps + '.')
+          : Q('phen-2pq', `In a population of ${N}, ${rec} show the recessive phenotype (aa). Assuming Hardy–Weinberg equilibrium, calculate the frequency of heterozygous carriers (Aa) to 3 decimal places.`, 2 * p * q, d(2 * p * q, 3), 0.002, `${steps}; 2pq = 2 × ${d(p, 2)} × ${d(q, 2)} = ${d(2 * p * q, 4)}.`);
+      }
+      const AA = ri(r, 10, 300), Aa = ri(r, 10, 300), aa = ri(r, 10, 300), g = hw.fromGenotypes(AA, Aa, aa);
+      return Q('gen-p', `A population has ${AA} AA, ${Aa} Aa and ${aa} aa individuals. Calculate the frequency of allele A, p, to 3 decimal places.`, g.p, d(g.p, 3), 0.0015, `p = (2 × ${AA} + ${Aa}) / (2 × ${g.N}) = ${2 * AA + Aa}/${2 * g.N} = ${d(g.p, 4)}.`);
+    }
+    const k = pk(r, ['carrier%', 'carrierOfDom', 'child', 'expHet']);
+    if (k === 'expHet') {
+      const AA = ri(r, 20, 400), Aa = ri(r, 20, 400), aa = ri(r, 20, 400), g = hw.fromGenotypes(AA, Aa, aa), e = 2 * g.p * g.q * g.N;
+      return Q(k, `A survey finds ${AA} AA, ${Aa} Aa and ${aa} aa individuals. If this population were in Hardy–Weinberg equilibrium, how many heterozygotes would be expected? Give a whole number.`, e, String(Math.round(e)), 0.5,
+        `N = ${g.N}; p = (2 × ${AA} + ${Aa}) / ${2 * g.N} = ${d(g.p, 4)}, q = ${d(g.q, 4)}; expected Aa = 2pq × N = ${d(2 * g.p * g.q, 4)} × ${g.N} = ${d(e, 1)}, about ${Math.round(e)} (observed ${Aa}).`, { AA, Aa, aa });
+    }
+    const n = pk(r, [20, 25, 40, 50, 60, 70, 80, 100]), X = n * n, q = 1 / n, p = 1 - q;
+    const intro = `A recessive genetic disease affects 1 in ${X.toLocaleString('en')} people. Assume Hardy–Weinberg equilibrium.`, base = `q² = 1/${X}, so q = 1/${n} = ${sf(q, 4)} and p = ${sf(p, 4)}.`;
+    if (k === 'carrier%') { const v = 200 * p * q; return Q(k, `${intro} What percentage of the population are carriers? Give 2 significant figures.`, v, sfz(v, 2), v * 0.02, `${base} Carriers = 2pq = ${sf(2 * p * q, 4)} = ${sf(v, 3)}%.`, { X }); }
+    const c = 2 * q / (1 + q);
+    if (k === 'carrierOfDom') return Q(k, `${intro} What fraction of people who do NOT have the disease are carriers? Give 3 significant figures.`, c, sfz(c, 3), c * 0.01, `${base} Unaffected = p² + 2pq; carriers among them = 2pq / (p² + 2pq) = 2q/(1 + q) = ${sf(c, 4)}.`, { X });
+    const v = c * c / 4;
+    return Q(k, `${intro} Two unrelated people without the disease have a child. What is the probability that the child has the disease? Give 3 significant figures.`, v, sfz(v, 3), v * 0.01,
+      `${base} Chance an unaffected person is a carrier = 2pq/(p² + 2pq) = ${sf(c, 4)}. Both carriers and the child aa: ${sf(c, 4)} × ${sf(c, 4)} × 1/4 = ${sf(v, 3)}.`, { X });
+  };
+  hw.ok = (q, raw) => {
+    const t = String(raw).trim().replace(/[−–]/g, '-').replace(/[\s,%]/g, ''), m = t.match(/^(-?[\d.]+)\/([\d.]+)$/), n = m ? m[1] / m[2] : Number(t);
+    return t !== '' && isFinite(n) && Math.abs(n - q.ans) <= q.tol + 1e-12;
+  };
   const COL = ['#2f6fe0', '#e4002b', '#2fae4a', '#f7901e', '#7a3fb8'];
 
   TT.tools.hardyweinberg = {
@@ -44,8 +85,20 @@
         .hw-svg{width:100%;display:block;border:2px solid var(--line);border-radius:16px;background:#fff;color:#14161f}.hw-svg text{font:700 12px Nunito,sans-serif;fill:#14161f}
         .hw-bar{display:flex;height:40px;border-radius:10px;overflow:hidden;border:2px solid var(--line);margin:6px 0}.hw-bar span{display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden}</style>
       <div class="seg" role="group" aria-label="What to do" style="margin-bottom:10px"><button data-v="calc">Calculator</button><button data-v="sim">Selection and drift</button></div>
-      <div class="split"><div id="hw-pic"></div><div class="panel" id="hw-ctl"></div></div>`;
+      <div class="split"><div id="hw-pic"></div><div class="panel" id="hw-ctl"></div></div>
+      <div class="card" style="margin-top:12px"><b>Challenge</b><p id="hw-q">Press New challenge.</p>
+        <div class="row"><label for="hw-a" style="margin:0">Answer</label><input id="hw-a" inputmode="decimal" autocomplete="off" style="font-size:20px;min-height:44px;max-width:9em"><button id="hw-chk">Check</button><button class="pri" id="hw-new">New challenge</button>${TT.levelSel('hw')}</div>
+        <p id="hw-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id);
+      let q = null;
+      $('hw-new').onclick = () => { q = hw.makeQ(TT.level('hw')); $('hw-q').textContent = q.text; $('hw-a').value = ''; $('hw-r').textContent = ''; };
+      const check = () => {
+        if (!q) return;
+        if (!$('hw-a').value.trim()) { $('hw-r').textContent = 'Type an answer first.'; $('hw-r').className = ''; return; }
+        const ok = hw.ok(q, $('hw-a').value);
+        $('hw-r').textContent = (ok ? 'Correct! ' : `Not yet. The answer is ${q.show}${q.kind === 'carrier%' ? '%' : ''}. `) + q.work; $('hw-r').className = ok ? 'ok' : 'bad';
+      };
+      $('hw-chk').onclick = check; $('hw-a').onkeydown = e => { if (e.key === 'Enter') check(); };
       const num = v => String(v).trim() === '' ? NaN : Number(v);
       const bar = (fr, labels) => `<div class="hw-bar">${fr.map((f, i) => f > 0 ? `<span style="flex:${f};background:${['#2f6fe0', '#7a3fb8', '#e4002b'][i]}">${f > 0.08 ? labels[i] : ''}</span>` : '').join('')}</div>`;
       const calc = () => {

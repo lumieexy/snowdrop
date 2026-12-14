@@ -19,7 +19,7 @@
     load: st => st.keys.length / st.size,
     insert: (st0, key) => {
       const st = { ...st0, slots: st0.slots.map(x => Array.isArray(x) ? x.slice() : x), keys: st0.keys.slice() }, m = st.size, h0 = hash.h(key, m, st.fn);
-      const steps = [hash.working(key, m, st.fn)], visits = [];
+      const steps = [hash.working(key, m, st.fn) + '.'], visits = [];
       if (st.mode === 'chain') {
         visits.push(h0); const ch = st.slots[h0];
         if (ch.includes(key)) { steps.push(`${key} is already in the chain at slot ${h0}. Not added again.`); return { st: st0, steps, visits, at: h0, out: false }; }
@@ -44,7 +44,7 @@
       return { st: st0, steps, visits, at: -1, out: false };
     },
     search: (st, key) => {
-      const m = st.size, h0 = hash.h(key, m, st.fn), steps = [hash.working(key, m, st.fn)], visits = [];
+      const m = st.size, h0 = hash.h(key, m, st.fn), steps = [hash.working(key, m, st.fn) + '.'], visits = [];
       if (st.mode === 'chain') {
         visits.push(h0); const ch = st.slots[h0];
         for (let j = 0; j < ch.length; j++) {
@@ -71,7 +71,55 @@
       else { st.slots[r.at] = hash.DEL; r.steps.push(`Replace ${key} with a deleted marker, not an empty slot. An empty slot would stop later searches too early.`); }
       return { ...r, st, out: true };
     },
-    build: (size, fn, mode, keys) => keys.reduce((s, k) => hash.insert(s, k).st, hash.make(size, fn, mode))
+    build: (size, fn, mode, keys) => keys.reduce((s, k) => hash.insert(s, k).st, hash.make(size, fn, mode)),
+    // Challenge question for level 1 Easy, 2 Medium (the original two kinds), 3 Hard. Answer is a whole number as a string.
+    makeQ: (level = 2, rng = Math.random) => {
+      const int = (a, b) => a + Math.floor(rng() * (b - a + 1)), pick = a => a[Math.floor(rng() * a.length)];
+      const AZ = 'A = 65, B = 66, …, Z = 90.', q = (kind, text, ans, explain) => ({ kind, text, answer: String(ans), explain });
+      if (level === 1) {
+        if (rng() < 0.5) { const m = pick([5, 7, 10]), k = int(10, 99); return q('emod', `h(key) = key mod ${m}. Which slot does ${k} go to?`, hash.h(k, m, 'mod'), hash.working(k, m, 'mod')); }
+        const a = int(10, 89), b = a + 10 * int(1, 9 - Math.floor(a / 10)), r = hash.insert(hash.build(10, 'mod', 'probe', [a]), b);
+        return q('eprobe', `Table size 10, h(key) = key mod 10, linear probing. Insert ${a}, then ${b}. Which slot does ${b} end up in?`, r.at, r.steps.join(' '));
+      }
+      if (level === 3) {
+        const kind = pick(['hdel', 'hchain', 'hana', 'hclust']);
+        if (kind === 'hdel') {
+          // n keys all hash to the same slot, so they sit side by side; delete one, then search
+          const m = pick([7, 11, 13]), b = int(0, m - 1), n = int(3, 4), keys = [];
+          while (keys.length < n) { const k = b + m * int(1, 8); if (!keys.includes(k)) keys.push(k); }
+          const d = keys[int(0, n - 2)], miss = rng() < 0.5;
+          let t = hash.remove(hash.build(m, 'mod', 'probe', keys), d).st;
+          let x = keys[n - 1]; if (miss) { x = b + m * 9; }
+          const r = hash.search(t, x);
+          return q(kind, `Table size ${m}, h(key) = key mod ${m}, linear probing. Insert ${keys.join(', ')} in that order, then delete ${d}. Now search for ${x}. How many slots are probed (looked at) before the search ${miss ? 'gives up' : 'finds it'}?`, r.visits.length, r.steps.join(' '));
+        }
+        if (kind === 'hchain') {
+          const m = pick([5, 7]), n = int(7, 9), keys = [];
+          while (keys.length < n) { const k = int(10, 99); if (!keys.includes(k)) keys.push(k); }
+          const t = hash.build(m, 'mod', 'chain', keys), long = t.slots.reduce((a, c) => c.length > a.length ? c : a), x = long[long.length - 1], r = hash.search(t, x);
+          return q(kind, `Table size ${m}, h(key) = key mod ${m}, chaining (new keys go on the end of a chain). Insert ${keys.join(', ')} in that order. How many key comparisons does a search for ${x} make?`, r.out, r.steps.join(' '));
+        }
+        if (kind === 'hana') {
+          const set = pick([['CAT', 'ACT'], ['TAB', 'BAT'], ['NOW', 'OWN', 'WON'], ['EAT', 'TEA', 'ATE'], ['POT', 'TOP', 'OPT'], ['ARM', 'RAM', 'MAR']]), m = pick([11, 13]);
+          const ws = rng() < 0.5 ? set : set.slice().reverse(), r = hash.insert(hash.build(m, 'chars', 'probe', ws.slice(0, -1)), ws[ws.length - 1]);
+          return q(kind, `h(key) = (sum of the character codes) mod ${m}, linear probing, table size ${m}. ${AZ} Insert ${ws.map(w => `"${w}"`).join(', ')} in that order into an empty table. Which slot does "${ws[ws.length - 1]}" end up in?`, r.at, `They are anagrams, so every one has the same hash. ${r.steps.join(' ')}`);
+        }
+        const m = 7, keys = [];
+        while (keys.length < 5) { const k = int(10, 60); if (!keys.includes(k)) keys.push(k); }
+        let t = hash.make(m, 'mod', 'probe'), tot = 0; const per = [];
+        keys.forEach(k => { const r = hash.insert(t, k); t = r.st; tot += r.visits.length; per.push(`${k}: ${r.visits.length}`); });
+        return q('hclust', `Table size 7, h(key) = key mod 7, linear probing. Insert ${keys.join(', ')} in that order into an empty table. Counting every slot looked at, how many probes do the five inserts take altogether?`, tot, `Probes per key: ${per.join(', ')}. Total ${tot}.`);
+      }
+      if (rng() < 0.35) {
+        const w = pick(['BAT', 'TAB', 'SUN', 'KEY', 'MAP', 'LOG', 'PIE', 'HEN', 'OWL', 'ZIP']), m = pick([7, 11, 13]);
+        return q('chars', `h(key) = (sum of the character codes) mod ${m}. ${AZ} Which slot does "${w}" go to?`, hash.h(w, m, 'chars'), hash.working(w, m, 'chars'));
+      }
+      const m = pick([7, 11, 13]), base = int(0, m - 1), keys = [];
+      while (keys.length < 4) { const k = base + m * int(1, 6) + (keys.length === 1 ? 1 : 0); if (!keys.includes(k)) keys.push(k); }
+      const last = hash.insert(hash.build(m, 'mod', 'probe', keys.slice(0, 3)), keys[3]);
+      return q('probe', `Table size ${m}, h(key) = key mod ${m}, linear probing. Insert ${keys.join(', ')} in that order. Which slot does ${keys[3]} end up in?`, last.at, last.steps.join(' '));
+    },
+    check: (q, input) => (String(input).match(/-?\d+/) || [''])[0] === q.answer
   };
 
   const EXAMPLES = { mod: [12, 25, 32, 47, 19, 52], chars: ['CAT', 'DOG', 'ACT', 'COW', 'EMU'] };
@@ -107,7 +155,7 @@
           <b id="hs-what"></b>
           <ol class="steps" id="hs-steps" aria-live="polite"></ol>
           <div class="card"><b>Challenge</b><p id="hs-q"></p>
-            <div class="row"><input id="hs-a" aria-label="Your answer" class="mono" autocomplete="off" inputmode="numeric"><button class="pri" id="hs-chk">Check</button><button id="hs-cnew">New challenge</button></div>
+            <div class="row"><input id="hs-a" aria-label="Your answer" class="mono" autocomplete="off" inputmode="numeric"><button class="pri" id="hs-chk">Check</button><button id="hs-cnew">New challenge</button>${TT.levelSel('hs')}</div>
             <p id="hs-r" aria-live="polite"></p></div>
         </div>
       </div>`;
@@ -173,25 +221,16 @@
       $('hs-clear').onclick = () => { reset([]); draw(); };
       $('hs-ex').onclick = () => { reset(EXAMPLES[s.fn]); draw(); };
 
-      let ans;
+      let cq;
       const newQ = () => {
-        if (Math.random() < 0.35) {
-          const w = TT.pick(['BAT', 'TAB', 'SUN', 'KEY', 'MAP', 'LOG', 'PIE', 'HEN', 'OWL', 'ZIP']), m = TT.pick([7, 11, 13]);
-          ans = String(hash.h(w, m, 'chars'));
-          $('hs-q').textContent = `h(key) = (sum of the character codes) mod ${m}. A = 65, B = 66, …, Z = 90. Which slot does "${w}" go to?`;
-        } else {
-          const m = TT.pick([7, 11, 13]), base = TT.rint(0, m - 1), keys = [];
-          while (keys.length < 4) { const k = base + m * TT.rint(1, 6) + (keys.length === 1 ? 1 : 0); if (!keys.includes(k)) keys.push(k); }
-          const r = keys.slice(0, 3).reduce((st, k) => hash.insert(st, k).st, hash.make(m, 'mod', 'probe')), last = hash.insert(r, keys[3]);
-          ans = String(last.at);
-          $('hs-q').textContent = `Table size ${m}, h(key) = key mod ${m}, linear probing. Insert ${keys.join(', ')} in that order. Which slot does ${keys[3]} end up in?`;
-        }
+        cq = hash.makeQ(TT.level('hs'));
+        $('hs-q').textContent = cq.text;
         $('hs-a').value = ''; $('hs-r').textContent = '';
       };
-      $('hs-cnew').onclick = newQ;
+      $('hs-cnew').onclick = newQ; $('hs-lvl').onchange = newQ;
       $('hs-chk').onclick = () => {
-        const got = ($('hs-a').value.match(/-?\d+/) || [''])[0], ok = got === ans;
-        $('hs-r').textContent = ok ? 'Correct, well done!' : `Not yet. The answer is ${ans}.`; $('hs-r').className = ok ? 'ok' : 'bad';
+        const ok = hash.check(cq, $('hs-a').value);
+        $('hs-r').textContent = ok ? `Correct, well done! ${cq.explain}` : `Not yet. The answer is ${cq.answer}. ${cq.explain}`; $('hs-r').className = ok ? 'ok' : 'bad';
       };
       // Open on the last example key being inserted, so the probing steps show at once
       s.last = { ...hash.insert(hash.build(10, 'mod', 'probe', EXAMPLES.mod.slice(0, -1)), 52), kind: 'ins', key: 52 }; s.st = s.last.st;

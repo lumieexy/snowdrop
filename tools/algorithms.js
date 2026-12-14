@@ -144,6 +144,63 @@
   };
   TT.algoCounts = (kind, a, t) => { const st = TT.algoTrace(kind, a, t), z = st[st.length - 1]; return { c: z.c, s: z.s, a: z.a }; };
 
+  // Challenge questions. level 1 Easy, 2 Medium (the original questions), 3 Hard. ans = numbers joined by commas.
+  TT.algoQ = (k, level = 2, rng = Math.random) => {
+    const ri = (a, b) => a + Math.floor(rng() * (b - a + 1)), pk = x => x[Math.floor(rng() * x.length)];
+    const rand = (n, max = 30) => { const v = [...Array(max).keys()].map(x => x + 1); for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; } return v.slice(0, n); };
+    const srt = x => x.slice().sort((p, r) => p - r), L = x => `[${x.join(', ')}]`;
+    const mids = (a, t) => TT.algoTrace('binary', a, t).filter(z => z.line === 6).map(z => z.a[z.hl.mid]);
+    const pass1 = x => { const b = x.slice(); for (let j = 0; j < b.length - 1; j++) if (b[j] > b[j + 1]) [b[j], b[j + 1]] = [b[j + 1], b[j]]; return b; };
+    const merge = (l, r) => { let i = 0, j = 0, c = 0; const o = []; while (i < l.length && j < r.length) { c++; o.push(l[i] <= r[j] ? l[i++] : r[j++]); } return { o: o.concat(l.slice(i), r.slice(j)), c }; };
+    if (level === 1) {
+      const a = rand(ri(4, 5), 12), t = pk(a), sorted = srt(a);
+      if (k === 'linear') return { text: `Linear search for ${t} in ${L(a)}. How many comparisons are made?`, ans: String(a.indexOf(t) + 1), why: `It checks positions 0 to ${a.indexOf(t)} in turn.` };
+      if (k === 'binary') return { text: `Binary search for ${t} in ${L(sorted)}. Which values are checked, in order? (e.g. 9, 4)`, ans: mids(sorted, t).join(',') };
+      if (k === 'bubble') return { text: `Write the list ${L(a)} after the FIRST pass of bubble sort.`, ans: pass1(a).join(',') };
+      if (k === 'insertion') return { text: `Insertion sort on ${L(a)}. Write the list after the first item has been inserted (i = 1).`, ans: srt(a.slice(0, 2)).concat(a.slice(2)).join(','), why: 'Only the first two items are put in order.' };
+      const l = srt(rand(2, 12)), r = srt(rand(6, 12).filter(x => !l.includes(x)).slice(0, 2));
+      return { text: `Merge the sorted halves ${L(l)} and ${L(r)} into one sorted list.`, ans: merge(l, r).o.join(','), why: 'Keep taking the smaller front item.' };
+    }
+    if (level === 3) {
+      const n = ri(8, 10), a = rand(n), sorted = srt(a), t = pk(a), kind = ri(0, 2);
+      if (k === 'linear') {
+        if (kind === 0) { const miss = ri(31, 40); return { text: `Linear search for ${miss} in ${L(a)}. How many comparisons are made before it returns -1?`, ans: String(n), why: 'A missing target means every item is checked.' }; }
+        if (kind === 1) { const b = a.slice(0, 6), d = b[ri(0, 2)]; b.splice(ri(4, 6), 0, d); return { text: `The list ${L(b)} holds ${d} twice. A linear search for ${d} runs. What index is returned, and how many comparisons are made? (e.g. 3, 4)`, ans: `${b.indexOf(d)},${b.indexOf(d) + 1}`, why: 'It returns at the FIRST match and stops.' }; }
+        const t2 = pk(a.filter(x => x !== t)); return { text: `Two linear searches run on ${L(a)}: one for ${t}, then one for ${t2}. How many comparisons are made altogether?`, ans: String(a.indexOf(t) + a.indexOf(t2) + 2), why: `${a.indexOf(t) + 1} + ${a.indexOf(t2) + 1}.` };
+      }
+      if (k === 'binary') {
+        if (kind === 0) { const gaps = []; for (let i = 1; i < n; i++) if (sorted[i] - sorted[i - 1] > 1) gaps.push(sorted[i] - 1); const miss = gaps.length ? pk(gaps) : sorted[n - 1] + 1; return { text: `Binary search for ${miss} in ${L(sorted)}. ${miss} is not in the list. Which values are checked, in order?`, ans: mids(sorted, miss).join(','), why: 'It stops when low > high and returns -1.' }; }
+        if (kind === 1) { const st = TT.algoTrace('binary', sorted, t), z = st[st.length - 1]; return { text: `Binary search for ${t} in ${L(sorted)}. What index is returned, and how many comparisons are made? (e.g. 5, 3)`, ans: `${sorted.indexOf(t)},${z.c}`, why: `Values checked: ${mids(sorted, t).join(', ')}.` }; }
+        const ms = mids(sorted, t); if (ms.length < 2) return TT.algoQ(k, 3, rng);
+        const st = TT.algoTrace('binary', sorted, t), z = st.filter(y => y.line === 9 || y.line === 11)[0];
+        return { text: `Binary search for ${t} in ${L(sorted)}, positions 0 to ${n - 1}. After the first comparison, what are low and high? (e.g. 0, 3)`, ans: `${z.hl.low},${z.hl.high}`, why: `First mid = ${(n - 1) >> 1}, holding ${sorted[(n - 1) >> 1]}.` };
+      }
+      if (k === 'bubble') {
+        const b = a.slice(0, ri(6, 7)), st = TT.algoTrace('bubble', b), z = st[st.length - 1];
+        if (kind === 0) return { text: `Write the list ${L(b)} after the SECOND pass of bubble sort.`, ans: pass1(pass1(b)).join(','), why: `After pass 1: ${pass1(b).join(', ')}.` };
+        if (kind === 1) return { text: `Bubble sort (with the early stop) on ${L(b)}. How many passes does it make, counting the last pass with no swaps?`, ans: String(st.filter(y => y.line === 9).length), why: 'It stops after a pass with no swaps, or after n - 1 passes.' };
+        return { text: `Bubble sort on ${L(b)}. How many swaps are made in total?`, ans: String(z.s), why: 'Each swap fixes one pair that is out of order, so count the out-of-order pairs.' };
+      }
+      if (k === 'insertion') {
+        const b = a.slice(0, ri(6, 7)), z = TT.algoCounts('insertion', b);
+        if (kind === 0) return { text: `Insertion sort on ${L(b)}. Write the list after the first 3 items have been inserted (i = 1, 2 and 3).`, ans: srt(b.slice(0, 4)).concat(b.slice(4)).join(',') };
+        if (kind === 1) return { text: `Insertion sort on ${L(b)}. How many shifts (line 6) are made in total?`, ans: String(z.s), why: 'Each shift moves one bigger item past a smaller one: count the out-of-order pairs.' };
+        return { text: `Insertion sort on ${L(b)}. How many comparisons (line 5, items[j] > key) are made in total?`, ans: String(z.c) };
+      }
+      const b = a.slice(0, 8), h1 = srt(b.slice(0, 4)), h2 = srt(b.slice(4));
+      if (kind === 0) return { text: `Merge sort on ${L(b)}. How many comparisons (line 10) does it make in total?`, ans: String(TT.algoCounts('merge', b).c) };
+      if (kind === 1) return { text: `Merge sort on ${L(b)}. The very last merge joins two sorted halves. Write the left half, then the right half, as they are just before that merge.`, ans: h1.concat(h2).join(','), why: 'The left half is the first 4 items sorted; the right half is the last 4 sorted.' };
+      return { text: `Merge the sorted halves ${L(h1)} and ${L(h2)}. How many comparisons are made?`, ans: String(merge(h1, h2).c), why: 'One comparison per item taken until one half runs out.' };
+    }
+    const a = rand(ri(5, 7)), sorted = srt(a), t = pk(a);
+    if (k === 'linear') return { text: `Linear search for ${t} in ${L(a)}. How many comparisons are made?`, ans: String(a.indexOf(t) + 1) };
+    if (k === 'binary') return { text: `Binary search for ${t} in ${L(sorted)}. Which values are checked, in order? (e.g. 9, 4, 6)`, ans: mids(sorted, t).join(',') };
+    if (k === 'bubble') return { text: `Write the list ${L(a)} after the FIRST pass of bubble sort.`, ans: pass1(a).join(',') };
+    if (k === 'insertion') return { text: `Insertion sort on ${L(a)}. Write the list after the first 2 items have been inserted (i = 1 and i = 2).`, ans: srt(a.slice(0, 3)).concat(a.slice(3)).join(',') };
+    return { text: `Merge sort on ${L(a)}. How many comparisons (line 10) does it make in total? Work it out on paper by splitting and merging.`, ans: String(TT.algoCounts('merge', a).c) };
+  };
+  TT.algoCheck = (q, input) => (String(input).match(/-?\d+/g) || []).join(',') === q.ans;
+
   const NAMES = { linear: 'Linear search', binary: 'Binary search', bubble: 'Bubble sort', insertion: 'Insertion sort', merge: 'Merge sort' };
   const ABOUT = {
     linear: 'Checks items one by one from the start. Works on any list. Worst case: checks every item (n comparisons).',
@@ -186,7 +243,7 @@
           <pre class="al-code" id="al-code"></pre>
           <p class="note">Bars: <b>yellow</b> = being compared, <b>red</b> = just moved, <b>green</b> = sorted or found, faded = ruled out.</p>
           <div class="card"><b>Challenge</b><p id="al-q"></p>
-            <div class="row"><input id="al-a" aria-label="Your answer" class="mono"><button class="pri" id="al-chk">Check</button><button id="al-cnew">New challenge</button></div>
+            <div class="row"><input id="al-a" aria-label="Your answer" class="mono"><button class="pri" id="al-chk">Check</button><button id="al-cnew">New challenge</button>${TT.levelSel('al')}</div>
             <p id="al-r" aria-live="polite"></p></div>
         </div>
       </div>`;
@@ -233,20 +290,12 @@
       $('al-t').onchange = e => { s.target = +e.target.value; rebuild(); };
       el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { s.k = b.dataset.k; rebuild(); });
 
-      let ans;
-      const newQ = () => {
-        const a = rand(TT.rint(5, 7)), k = s.k, sorted = a.slice().sort((x, y) => x - y), t = TT.pick(a);
-        if (k === 'linear') { ans = String(a.indexOf(t) + 1); $('al-q').textContent = `Linear search for ${t} in [${a.join(', ')}]. How many comparisons are made?`; }
-        else if (k === 'binary') { const st = TT.algoTrace('binary', sorted, t); ans = st.filter(z => z.line === 6).map(z => z.a[z.hl.mid]).join(','); $('al-q').textContent = `Binary search for ${t} in [${sorted.join(', ')}]. Which values are checked, in order? (e.g. 9, 4, 6)`; }
-        else if (k === 'bubble') { const b = a.slice(); for (let j = 0; j < b.length - 1; j++) if (b[j] > b[j + 1]) [b[j], b[j + 1]] = [b[j + 1], b[j]]; ans = b.join(','); $('al-q').textContent = `Write the list [${a.join(', ')}] after the FIRST pass of bubble sort.`; }
-        else if (k === 'insertion') { const b = a.slice(0, 3).sort((x, y) => x - y).concat(a.slice(3)); ans = b.join(','); $('al-q').textContent = `Insertion sort on [${a.join(', ')}]. Write the list after the first 2 items have been inserted (i = 1 and i = 2).`; }
-        else { ans = String(TT.algoCounts('merge', a).c); $('al-q').textContent = `Merge sort on [${a.join(', ')}]. How many comparisons (line 10) does it make in total? Work it out on paper by splitting and merging.`; }
-        $('al-a').value = ''; $('al-r').textContent = '';
-      };
+      let q;
+      const newQ = () => { q = TT.algoQ(s.k, TT.level('al')); $('al-q').textContent = q.text; $('al-a').value = ''; $('al-r').textContent = ''; };
       $('al-cnew').onclick = newQ;
       $('al-chk').onclick = () => {
-        const got = ($('al-a').value.match(/-?\d+/g) || []).join(','), ok = got === ans;
-        $('al-r').textContent = ok ? 'Correct, well done!' : `Not yet. The answer is ${ans.replace(/,/g, ', ')}.`; $('al-r').className = ok ? 'ok' : 'bad';
+        const ok = TT.algoCheck(q, $('al-a').value);
+        $('al-r').textContent = ok ? 'Correct, well done!' + (q.why ? ' ' + q.why : '') : `Not yet. The answer is ${q.ans.replace(/,/g, ', ')}.` + (q.why ? ' ' + q.why : ''); $('al-r').className = ok ? 'ok' : 'bad';
       };
       rebuild();
     }

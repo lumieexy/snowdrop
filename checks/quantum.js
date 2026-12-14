@@ -36,4 +36,29 @@ for (let n = 3; n <= 6; n++) assert.equal(Q.region(Q.lineNm(n, 2)), 'visible');
 for (let n = 2; n <= 6; n++) assert.equal(Q.region(Q.lineNm(n, 1)), 'ultraviolet');
 for (let n = 4; n <= 6; n++) assert.equal(Q.region(Q.lineNm(n, 3)), 'infrared');
 assert.equal(Q.sci(4.9725e-19), '4.97 × 10⁻¹⁹'); assert.equal(Q.sci(7.5e14), '7.50 × 10¹⁴');
+
+// ---- Challenge levels: 300 questions per level, all clean and accepted by the tool's own checker
+for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = Q.makeQ(lv);
+  assert.ok(!/NaN|undefined|Infinity/.test(q.q + q.ans + q.how) && isFinite(q.ans) && q.ans > 0, JSON.stringify(q));
+  assert.ok(Q.check(q, String(q.ans)) && Q.check(q, String(+q.ans.toPrecision(3))), 'own answer rejected ' + JSON.stringify(q));
+  assert.ok(!Q.check(q, String(q.ans * 1.1)), 'wrong answer accepted ' + JSON.stringify(q));
+  // Hard answers re-worked here from the givens, with the constants written out
+  if (lv === 3) {
+    const h = 6.63e-34, c = 3e8, e = 1.6e-19, p = q.p, want = {
+      phi: () => h * c / (p.l * 1e-9) / e - p.Vs,
+      speed: () => Math.sqrt(2 * (h * c / (p.l * 1e-9) - p.phi * e) / 9.11e-31) / 1e5,
+      flux: () => p.Pw * 1e-3 * p.l * 1e-9 / (h * c) / 1e15,
+      ion: () => 13.6 / p.n ** 2 * e / h / 1e14,
+      level: () => Math.round(Math.sqrt(13.6 / (13.6 - p.E))),
+      planck: () => e * (p.V1 - p.V2) / (c * (1 / (p.l1 * 1e-9) - 1 / (p.l2 * 1e-9))) / 1e-34,
+    }[q.k]();
+    near(q.ans, want, Math.abs(want) * 1e-9, q.k);
+  }
+}
+// Fixed hard cases by hand: n = 2 ionisation f = 3.4 × 1.6e-19 / 6.63e-34 = 8.205e14 Hz; 12.75 eV from n = 1 reaches n = 4
+near(13.6 / 4 * Q.e / Q.h / 1e14, 8.205, 1e-3);
+assert.equal(Math.round(Math.sqrt(13.6 / (13.6 - 12.75))), 4);
+// Planck from two exact stopping potentials gives back h
+{ const l1 = 300, l2 = 400, V = l => Q.photonJ(l * 1e-9) / Q.e - 2.3; near(Q.e * (V(l1) - V(l2)) / (Q.c * (1 / (l1 * 1e-9) - 1 / (l2 * 1e-9))), 6.63e-34, 1e-40); }
 console.log('quantum ok');

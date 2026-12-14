@@ -52,6 +52,64 @@
   };
   const F = TT.fac;
   const prod = a => a.reduce((x, y) => x * y, 1);
+  // ---- Challenge maker (pure): lv 1 Easy, 2 Medium (today's), 3 Hard.
+  // q.kind: 'ix' (answer n in index notation) | 'hcf' | 'lcm' | 'num' (a number, with q.why). q.key = an accepted answer.
+  const smooth = () => { let n = 1; while (n < 40) n = [2, 2, 2, 3, 3, 5, 7].filter(() => Math.random() < .5).reduce((x, y) => x * y, 1) * TT.pick([1, 2, 3, 4]); return Math.min(n, 9999); };
+  F.makeQ = (lv = 2) => {
+    const r = TT.rint;
+    let q;
+    if (lv === 3) { const i = r(0, F.hard.length - 1); q = { ...F.hard[i](), hk: i }; }
+    else {
+      const kind = TT.pick(['ix', 'hcf', 'lcm', 'hcf', 'lcm']);
+      if (kind === 'ix') { let n; do n = lv === 1 ? TT.pick([2, 3, 5]) * TT.pick([2, 3, 4, 5, 6, 7, 9, 10]) : smooth(); while (lv === 1 && n > 60); q = { kind, n, t: `Write ${n} as a product of its prime factors in index notation.` }; }
+      else {
+        let g, a, b;
+        do { g = lv === 1 ? TT.pick([2, 3, 5]) : TT.pick([2, 3, 4, 6, 8, 12]); a = g * r(2, lv === 1 ? 5 : 9); b = g * r(2, lv === 1 ? 5 : 9); } while (a === b);
+        const ctx = lv !== 1 && Math.random() < .5;
+        q = { kind, a, b, ans: kind === 'hcf' ? F.hcf(a, b) : F.lcm(a, b),
+          t: kind === 'hcf' ? (ctx ? `${a} pens and ${b} pencils are shared equally into goodie bags with nothing left over. What is the largest number of bags?` : `Find the HCF of ${a} and ${b}.`)
+            : (ctx ? `Two lights flash every ${a} s and every ${b} s. They flash together now. After how many seconds do they next flash together?` : `Find the LCM of ${a} and ${b}.`) };
+      }
+    }
+    q.key = q.kind === 'ix' ? F.str(q.n).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '^' + [...m].map(c => SUP.indexOf(c)).join('')) : String(q.ans);
+    return q;
+  };
+  // Hard kinds (Sec 1–2) from explicit numbers.
+  F.hardQ = {
+    three: (kind, a, b, c) => ({ kind: 'num', ans: kind === 'hcf' ? F.hcf(a, b, c) : F.lcm(a, b, c), t: `Find the ${kind.toUpperCase()} of ${a}, ${b} and ${c}.`, why: `${a} = ${F.str(a)}, ${b} = ${F.str(b)}, ${c} = ${F.str(c)}. ${kind === 'hcf' ? 'Take the lowest power of each prime they all share' : 'Take the highest power of every prime'}: ${F.str(kind === 'hcf' ? F.hcf(a, b, c) : F.lcm(a, b, c))}` }),
+    // Smallest k making n × k a perfect square (pw 2) or cube (pw 3).
+    power: (n, pw) => { const k = F.index(n).reduce((v, [p, e]) => v * p ** ((pw - e % pw) % pw), 1); return { kind: 'num', ans: k, t: `${n} = ${F.str(n)}. Find the smallest whole number k such that ${n}k is a perfect ${pw === 2 ? 'square' : 'cube'}.`, why: `Every index must be a multiple of ${pw}. Multiply by ${F.str(k)} = ${k} to get ${F.str(n * k)}` }; },
+    root: (m, pw) => ({ kind: 'num', ans: m, t: `Use prime factorisation to find the ${pw === 2 ? 'square' : 'cube'} root of ${m ** pw}.`, why: `${m ** pw} = ${F.str(m ** pw)}. Divide every index by ${pw}: ${F.str(m)} = ${m}` }),
+    other: (g, x, y) => ({ kind: 'num', ans: g * y, t: `Two numbers have HCF ${g} and LCM ${g * x * y}. One of the numbers is ${g * x}. Find the other number.`, why: `HCF × LCM = product of the two numbers: ${g} × ${g * x * y} ÷ ${g * x} = ${g * y}` }),
+    ix: n => ({ kind: 'ix', n, t: `Write ${n} as a product of its prime factors in index notation.` })
+  };
+  {
+    const r = TT.rint, PK = TT.pick, H = F.hardQ, cop = [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [3, 7], [4, 7], [5, 8], [2, 9]];
+    F.hard = [
+      () => { const g = PK([2, 3, 4, 6]), m = PK([[2, 3, 5], [3, 4, 5], [2, 5, 7], [4, 6, 9], [3, 5, 8], [6, 10, 15]]); return H.three(PK(['hcf', 'lcm']), g * m[0], g * m[1], g * m[2]); },
+      () => { const pw = PK([2, 2, 3]); let n; do n = PK([2, 4, 8, 16, 3, 9, 27]) * PK([3, 5, 7, 9, 25, 1]) * PK([1, 5, 7, 11]); while (n < 20 || F.hardQ.power(n, pw).ans === 1 || n > 5000); return H.power(n, pw); },
+      () => Math.random() < .6 ? H.root(PK([12, 14, 18, 21, 24, 28, 36, 42, 45, 48, 56, 63, 72, 84]), 2) : H.root(PK([6, 12, 14, 15, 18, 21]), 3),
+      () => { const [x, y] = PK(cop), sw = Math.random() < .5; return H.other(PK([2, 3, 4, 6, 7, 12]), sw ? y : x, sw ? x : y); },
+      () => H.ix(PK([2, 4, 8, 16]) * PK([9, 27, 3]) * PK([5, 7, 25, 11, 13]))
+    ];
+  }
+  // {ok, msg} for a typed answer.
+  F.checkQ = (q, rawIn) => {
+    const raw = String(rawIn).trim();
+    if (!raw) return { ok: false, msg: 'Type your answer first.' };
+    if (q.kind === 'ix') {
+      const p = F.parse(raw);
+      if (!p) return { ok: false, msg: 'Write it like 2^3 × 3^2 × 5 (use ^ for the power).' };
+      if (p.value !== q.n) return { ok: false, msg: `Those multiply to ${p.value}, not ${q.n}. Try a factor tree.` };
+      if (!p.primes) return { ok: false, msg: `It equals ${q.n}, but ${p.ix.filter(([x]) => !F.isPrime(x)).map(x => x[0]).join(', ')} is not prime. Split it further.` };
+      return { ok: true, msg: `Correct! ${q.n} = ${F.str(q.n)}.` };
+    }
+    const v = +raw.replace(/[^\d.]/g, '');
+    if (q.kind === 'num') return v === q.ans ? { ok: true, msg: `Correct! ${q.why}.` } : { ok: false, msg: `Not yet. ${q.why}.` };
+    if (v === q.ans) return { ok: true, msg: `Correct! The ${q.kind.toUpperCase()} of ${q.a} and ${q.b} is ${q.ans}.` };
+    const other = q.kind === 'hcf' ? F.lcm(q.a, q.b) : F.hcf(q.a, q.b);
+    return { ok: false, msg: v === other ? `That is the ${q.kind === 'hcf' ? 'LCM' : 'HCF'}. ${q.kind === 'hcf' ? 'HCF uses only the shared primes.' : 'LCM uses every prime in the Venn diagram.'}` : `Not yet. Put ${q.a} and ${q.b} into the HCF & LCM diagram to see why.` };
+  };
 
   TT.tools.factors = {
     name: 'Factor trees, HCF & LCM', subject: 'Maths', level: 'P5–Sec 2',
@@ -91,7 +149,7 @@
           <div class="card">
             <b>Challenge</b>
             <p id="fa-q">Press New question.</p>
-            <div class="row"><label for="fa-ans" style="margin:0">Answer</label><input id="fa-ans" placeholder="e.g. 18 or 2^3 × 3^2" style="width:170px"><button id="fa-chk">Check</button><button class="pri" id="fa-new">New question</button></div>
+            <div class="row"><label for="fa-ans" style="margin:0">Answer</label><input id="fa-ans" placeholder="e.g. 18 or 2^3 × 3^2" style="width:170px"><button id="fa-chk">Check</button><button class="pri" id="fa-new">New question</button>${TT.levelSel('fa')}</div>
             <p id="fa-r" aria-live="polite"></p>
           </div>
         </div>
@@ -211,35 +269,14 @@
       el.querySelectorAll('#fa-m button').forEach(x => x.onclick = () => { st.mode = x.dataset.m; setup(); });
 
       // ---- Challenge
-      const r = TT.rint, smooth = () => { let n = 1; while (n < 40) n = [2, 2, 2, 3, 3, 5, 7].filter(() => Math.random() < .5).reduce((x, y) => x * y, 1) * TT.pick([1, 2, 3, 4]); return Math.min(n, 9999); };
       $('fa-new').onclick = () => {
-        const kind = TT.pick(['ix', 'hcf', 'lcm', 'hcf', 'lcm']);
-        if (kind === 'ix') { const n = smooth(); q = { kind, n, t: `Write ${n} as a product of its prime factors in index notation.` }; }
-        else {
-          const g = TT.pick([2, 3, 4, 6, 8, 12]), a = g * r(2, 9), b = g * r(2, 9);
-          if (a === b) return $('fa-new').onclick();
-          const ctx = Math.random() < .5;
-          q = { kind, a, b, ans: kind === 'hcf' ? F.hcf(a, b) : F.lcm(a, b),
-            t: kind === 'hcf' ? (ctx ? `${a} pens and ${b} pencils are shared equally into goodie bags with nothing left over. What is the largest number of bags?` : `Find the HCF of ${a} and ${b}.`)
-              : (ctx ? `Two lights flash every ${a} s and every ${b} s. They flash together now. After how many seconds do they next flash together?` : `Find the LCM of ${a} and ${b}.`) };
-        }
+        q = F.makeQ(TT.level('fa'));
         $('fa-q').textContent = q.t; $('fa-ans').value = ''; $('fa-r').textContent = '';
       };
       $('fa-chk').onclick = () => {
         if (!q) return;
-        const raw = $('fa-ans').value.trim(), out = (ok, m) => { $('fa-r').className = ok ? 'ok' : 'bad'; $('fa-r').textContent = m; };
-        if (!raw) return out(false, 'Type your answer first.');
-        if (q.kind === 'ix') {
-          const p = F.parse(raw);
-          if (!p) return out(false, 'Write it like 2^3 × 3^2 × 5 (use ^ for the power).');
-          if (p.value !== q.n) return out(false, `Those multiply to ${p.value}, not ${q.n}. Try a factor tree.`);
-          if (!p.primes) return out(false, `It equals ${q.n}, but ${p.ix.filter(([x]) => !F.isPrime(x)).map(x => x[0]).join(', ')} is not prime. Split it further.`);
-          return out(true, `Correct! ${q.n} = ${F.str(q.n)}.`);
-        }
-        const v = +raw.replace(/[^\d.]/g, '');
-        if (v === q.ans) return out(true, `Correct! The ${q.kind.toUpperCase()} of ${q.a} and ${q.b} is ${q.ans}.`);
-        const other = q.kind === 'hcf' ? F.lcm(q.a, q.b) : F.hcf(q.a, q.b);
-        out(false, v === other ? `That is the ${q.kind === 'hcf' ? 'LCM' : 'HCF'}. ${q.kind === 'hcf' ? 'HCF uses only the shared primes.' : 'LCM uses every prime in the Venn diagram.'}` : `Not yet. Put ${q.a} and ${q.b} into the HCF & LCM diagram to see why.`);
+        const res = F.checkQ(q, $('fa-ans').value);
+        $('fa-r').className = res.ok ? 'ok' : 'bad'; $('fa-r').textContent = res.msg;
       };
       setup();
     }

@@ -46,4 +46,18 @@ b = F.beam(F.e, F.mp, 200, 0.04, 0.1, 5e5); assert.ok(b.a < 0);
 b = F.beam(-F.e, F.me, 200, 0.04, 0.1, 1e7); assert.ok(b.hit > 0 && b.hit < 0.1); near(0.5 * b.a * (b.hit / 1e7) ** 2, 0.02);
 // No p.d.: straight through
 b = F.beam(-F.e, F.me, 0, 0.04, 0.1, 3e7); near(b.y, 0); assert.equal(b.hit, null);
+
+// ---- Challenge levels: 300 questions per level, all finite, own answer accepted
+for (const lvl of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+  const q = F.makeQ(lvl);
+  assert.ok(!/NaN|undefined|Infinity/.test(q.q + q.ans + q.how) && isFinite(q.ans) && q.ans !== 0, JSON.stringify(q));
+  assert.ok(F.check(q, String(q.ans)) && F.check(q, q.ans.toPrecision(3)), JSON.stringify(q));
+}
+const hard = c => { const r = Math.random; Math.random = () => c; try { return F.makeQ(3); } finally { Math.random = r; } };
+const rel = (a, b, e = 0.002) => assert.ok(Math.abs(a - b) <= Math.abs(b) * e, a + ' vs ' + b);
+rel(hard(0.24).ans, 8);          // +3 nC and +3 nC, 16 cm apart: zero field halfway
+rel(hard(0.3).ans, 9.336e-7);    // +2 nC from 13 cm to 4 cm of +3 nC: 8.99e9 × 3e-9 × 2e-9 × (25 − 7.692)
+rel(hard(0.6).ans, 858.4);       // 4.0e-15 kg, 4 electrons, 14 mm: V = mgd/(ne)
+rel(hard(0.9).ans, 16182);       // +9 nC and −9 nC, 20 cm apart: k × 18e-9 / 0.1²
+assert.ok(F.check({ ans: 3.6e4 }, '3.6 x 10^4') && F.check({ ans: -450 }, '−450') && !F.check({ ans: -450 }, '450'));
 console.log('efield ok');

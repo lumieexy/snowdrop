@@ -57,6 +57,210 @@
   const num = x => (+(+x).toPrecision(6)).toLocaleString('en-GB', { maximumFractionDigits: 4 });
   const randStrand = n => Array.from({ length: n }, () => TT.pick(['A', 'T', 'C', 'G'])).join('');
 
+  // ---------- Challenge questions (pure, so checks can call TT.br.makeQ) ----------
+  // Medium: the original questions, unchanged.
+  const QS = {
+    dna() {
+      if (TT.rint(0, 1)) { const st = randStrand(6), rna = !!TT.rint(0, 1); return { q: `Write the ${rna ? 'mRNA' : 'complementary DNA'} strand for the DNA strand ${st}.`, ans: TT.br.complement(st, rna), kind: 'text', why: rna ? 'For mRNA: A → U, T → A, C → G, G → C. RNA has U instead of T.' : 'A pairs with T and C pairs with G.' }; }
+      const b = TT.pick(['A', 'T', 'C', 'G']), p = TT.pick([15, 20, 22, 26, 30, 35, 40]), tgt = TT.pick(['A', 'T', 'C', 'G'].filter(x => x !== b));
+      const sh = TT.br.baseShares('AT'.includes(b) ? p : (100 - 2 * p) / 2);
+      return { q: `A sample of double-stranded DNA is ${p}% ${b}. What percentage is ${tgt}?`, ans: sh[tgt], kind: 'num',
+        why: PAIR[b] === tgt ? `${b} always pairs with ${tgt}, so they are equal: ${p}%.` : `${b} pairs with ${PAIR[b]}, so ${PAIR[b]} is also ${p}%. That leaves 100 − ${2 * p} = ${100 - 2 * p}%, shared equally by the other pair: ${num(sh[tgt])}% each.` };
+    },
+    sav() {
+      if (TT.rint(0, 1)) { const n = TT.rint(1, 6), r = TT.br.saToV(n); return { q: `A cube has sides of ${n} cm. What is its surface area : volume ratio? (Give x in x : 1.)`, ans: r.ratio, kind: 'num', why: `SA = 6 × ${n} × ${n} = ${r.sa} cm², V = ${n}³ = ${r.v} cm³, so SA : V = ${r.sa} ÷ ${r.v} = ${num(r.ratio)} : 1.` }; }
+      const [a, b] = TT.shuffle([1, 2, 3, 4, 5, 6]).slice(0, 2), big = Math.max(a, b), sm = Math.min(a, b);
+      return { q: `Which has the larger surface area : volume ratio: a ${a} cm cube or a ${b} cm cube?`, choices: [`${a} cm cube`, `${b} cm cube`], ans: `${sm} cm cube`, kind: 'choice', why: `The smaller cube: ${num(6 / sm)} : 1 against ${num(6 / big)} : 1. Smaller objects have a larger SA : V ratio.` };
+    },
+    osm() {
+      if (TT.rint(0, 2)) {
+        const a = TT.pick([0, 5, 10, 20, 30]), b = TT.rint(0, 3) ? TT.pick([0, 5, 10, 20, 30]) : a, d = TT.br.osmosisDirection(a, b), lab = { AtoB: 'A → B', BtoA: 'B → A', none: 'No net movement' };
+        return { q: `Side A has ${a}% sugar solution and side B has ${b}% sugar solution, separated by a partially permeable membrane. Which way does water move overall?`, choices: Object.values(lab), ans: lab[d], kind: 'choice',
+          why: d === 'none' ? 'Equal concentrations mean equal water potential: water crosses both ways at the same rate.' : `Water moves from higher water potential (the more dilute ${d === 'AtoB' ? 'A' : 'B'}) to lower water potential (the more concentrated ${d === 'AtoB' ? 'B' : 'A'}).` };
+      }
+      const c = TT.pick([['A plant cell is put into a concentrated salt solution. What happens?', 'It becomes plasmolysed', 'Water leaves by osmosis; the cell membrane pulls away from the cell wall.'],
+        ['A plant cell is put into distilled water. What happens?', 'It becomes turgid', 'Water enters by osmosis; the cell wall stops the cell from bursting.'],
+        ['A red blood cell is put into distilled water. What happens?', 'It bursts', 'Water enters by osmosis and an animal cell has no cell wall to stop it bursting.'],
+        ['A red blood cell is put into a concentrated salt solution. What happens?', 'It becomes crenated', 'Water leaves by osmosis, so the cell shrinks and wrinkles.']]);
+      return { q: c[0], choices: ['It becomes turgid', 'It becomes plasmolysed', 'It bursts', 'It becomes crenated'], ans: c[1], kind: 'choice', why: c[2] };
+    },
+    energy() {
+      const e0 = TT.pick([10000, 20000, 25000, 50000, 80000, 150000]), i = TT.rint(1, 3), e = TT.br.energyChain(e0, i + 1);
+      return { q: `In the chain grass → grasshopper → frog → snake, the grass traps ${num(e0)} kJ. About how much energy (kJ) reaches the ${LEVELS[i][1]} (the ${LEVELS[i][0].toLowerCase()})?`, ans: e[i], kind: 'num',
+        why: `About 10% passes on at each step: ${e.map(num).join(' → ')} kJ. The rest is lost, mostly as heat from respiration.` };
+    },
+    cross() {
+      const [p1, p2] = TT.pick([['Aa', 'Aa'], ['Aa', 'aa'], ['AA', 'aa'], ['AA', 'Aa'], ['aa', 'aa']]), r = TT.br.crossRatios(p1, p2);
+      return { q: `Purple (A) is dominant to white (a). In the cross ${p1} × ${p2}, what percentage of offspring are expected to be white?`, ans: r.recessive * 25, kind: 'num',
+        why: `Offspring genotypes: ${r.genotypeRatio}. Only aa plants are white: ${r.recessive} in 4 = ${r.recessive * 25}%.` };
+    },
+    enz() {
+      if (TT.rint(0, 2)) { const t = TT.pick([5, 10, 15]), d = TT.pick([10, 20]), r = TT.pick([2, 3, 4, 5]); return { q: `Below its optimum, an enzyme makes ${r} cm³ of product per minute at ${t} °C. Using the rule of thumb, estimate the rate at ${t + d} °C (cm³ per minute).`, ans: r * 2 ** (d / 10), kind: 'num', why: `The rate roughly doubles for each 10 °C rise: ${d === 10 ? `${r} × 2 = ${r * 2}` : `${r} × 2 × 2 = ${r * 4}`}.` }; }
+      const hot = !!TT.rint(0, 1);
+      return { q: `A human enzyme is kept at ${hot ? 70 : 2} °C. What is true about it?`, choices: ['It is denatured', 'It is inactive but not denatured', 'It works at its fastest rate'], ans: hot ? 'It is denatured' : 'It is inactive but not denatured', kind: 'choice',
+        why: hot ? 'Far above the optimum, the active site changes shape permanently, so the substrate no longer fits.' : 'In the cold, molecules move slowly and collide less often, but the active site keeps its shape. It works again when warmed.' };
+    }
+  };
+
+  // Easy: one step, small friendly numbers.
+  const EASY = {
+    dna() {
+      if (TT.rint(0, 1)) { const st = randStrand(4); return { q: `Write the complementary DNA strand for ${st}. (A pairs with T, C pairs with G.)`, ans: TT.br.complement(st), kind: 'text', why: 'A pairs with T and C pairs with G.' }; }
+      const b = TT.pick(['A', 'T', 'C', 'G']), p = TT.pick([10, 20, 30, 40]);
+      return { q: `A sample of DNA is ${p}% ${b}. ${b} pairs with ${PAIR[b]}. What percentage is ${PAIR[b]}?`, ans: p, kind: 'num', why: `${b} always pairs with ${PAIR[b]}, so there is the same amount of each: ${p}%.` };
+    },
+    sav() {
+      const n = TT.rint(1, 5);
+      return { q: `A cube has sides of ${n} cm. It has 6 square faces. What is its total surface area in cm²?`, ans: 6 * n * n, kind: 'num', why: `Each face is ${n} × ${n} = ${n * n} cm², and there are 6 faces: 6 × ${n * n} = ${6 * n * n} cm².` };
+    },
+    osm() {
+      const [a, b] = TT.shuffle([0, 5, 10, 20, 30]).slice(0, 2), d = TT.br.osmosisDirection(a, b), lab = { AtoB: 'A → B', BtoA: 'B → A' };
+      return { q: `Side A has ${a}% sugar solution and side B has ${b}% sugar solution. Water moves towards the more concentrated side. Which way does water move overall?`, choices: Object.values(lab), ans: lab[d], kind: 'choice',
+        why: `The more concentrated side is ${d === 'AtoB' ? 'B' : 'A'} (${Math.max(a, b)}%), so water moves ${lab[d]}.` };
+    },
+    energy() {
+      const e0 = TT.pick([1000, 2000, 5000, 10000, 20000]);
+      return { q: `About 10% of the energy passes from one level to the next. Grass traps ${num(e0)} kJ. About how much energy (kJ) reaches the grasshopper that eats it?`, ans: e0 / 10, kind: 'num', why: `10% of ${num(e0)} = ${num(e0)} ÷ 10 = ${num(e0 / 10)} kJ.` };
+    },
+    cross() {
+      const [p1, p2] = TT.pick([['AA', 'aa'], ['aa', 'aa'], ['AA', 'AA'], ['AA', 'Aa']]), r = TT.br.crossRatios(p1, p2);
+      return { q: `Purple (A) is dominant to white (a). A plant needs aa to be white. In the cross ${p1} × ${p2}, what percentage of offspring are expected to be white?`, ans: r.recessive * 25, kind: 'num',
+        why: `Offspring genotypes: ${r.genotypeRatio}. ${r.recessive ? 'Every offspring is aa, so 100% are white.' : 'No offspring can be aa, so 0% are white.'}` };
+    },
+    enz() {
+      if (TT.rint(0, 1)) { const t = TT.pick([10, 20]), r = TT.pick([2, 3, 4, 5]); return { q: `Below its optimum, an enzyme's rate roughly doubles for each 10 °C rise. At ${t} °C it makes ${r} cm³ per minute. Estimate the rate at ${t + 10} °C (cm³ per minute).`, ans: r * 2, kind: 'num', why: `Double it: ${r} × 2 = ${r * 2}.` }; }
+      const hot = !!TT.rint(0, 1);
+      return { q: `A human enzyme is put at ${hot ? 37 : 80} °C. Will it work well?`, choices: ['Yes, this is about its optimum', 'No, it is denatured'], ans: hot ? 'Yes, this is about its optimum' : 'No, it is denatured', kind: 'choice',
+        why: hot ? 'Human enzymes work best at about body temperature, 37 °C.' : 'Very high temperatures change the shape of the active site for good.' };
+    }
+  };
+
+  // Hard: multi-step, reverse and explain questions at the top of O-level. Several kinds per rule.
+  const r2 = x => Math.round(x * 100) / 100;
+  const HARD = {
+    dna: [
+      () => { // mRNA back to the template strand
+        const coding = randStrand(9), m = coding.replace(/T/g, 'U'), tpl = TT.br.complement(coding);
+        return { q: `An mRNA strand reads ${m}. Write the DNA template strand it was transcribed from.`, ans: tpl, kind: 'text', why: `The template is complementary to the mRNA, with T in place of U: U → A, A → T, C → G, G → C. So ${m} came from ${tpl}.` };
+      },
+      () => { // count of a base in a whole molecule
+        const n = TT.pick([1200, 1600, 2000, 2400, 3000, 4800]), b = TT.pick(['A', 'T', 'C', 'G']), p = TT.pick([15, 20, 24, 30, 35]), tgt = TT.pick(['C', 'G', 'A', 'T'].filter(x => x !== b && x !== PAIR[b]));
+        const pt = (100 - 2 * p) / 2, ans = n * pt / 100;
+        return { q: `A double-stranded DNA molecule has ${num(n)} bases in total, and ${p}% of them are ${b}. How many ${tgt} bases does it have?`, ans, kind: 'num',
+          why: `${PAIR[b]} = ${b} = ${p}%, so ${tgt} and ${PAIR[tgt]} share 100 − ${2 * p} = ${100 - 2 * p}%: ${num(pt)}% each. ${num(pt)}% of ${num(n)} = ${num(ans)}.` };
+      },
+      () => { // A + T from G
+        const g = TT.pick([12, 18, 21, 27, 32, 38]), b = TT.pick(['C', 'G']);
+        return { q: `In a DNA sample, ${g}% of the bases are ${b}. What percentage of the bases are A or T (A + T together)?`, ans: 100 - 2 * g, kind: 'num', why: `${b} = ${PAIR[b]} = ${g}%, so C + G = ${2 * g}% and A + T = 100 − ${2 * g} = ${100 - 2 * g}%.` };
+      },
+      () => { // triplet code
+        const aa = TT.rint(40, 150), bases = 3 * aa;
+        return { q: `A gene's coding strand has ${bases} bases (ignore start and stop codons). Each amino acid is coded by three bases. How many amino acids can it code for at most?`, ans: aa, kind: 'num', why: `The code is a triplet code: ${bases} ÷ 3 = ${aa} amino acids.` };
+      },
+    ],
+    sav: [
+      () => { // cuboid SA:V
+        const [a, b, c] = [TT.rint(1, 4), TT.rint(2, 5), TT.rint(3, 8)], sa = 2 * (a * b + b * c + a * c), v = a * b * c;
+        return { q: `A cuboid cell model measures ${a} cm × ${b} cm × ${c} cm. What is its surface area : volume ratio? (Give x in x : 1, to 2 d.p.)`, ans: r2(sa / v), tol: 0.011, kind: 'num',
+          why: `SA = 2(${a}×${b} + ${b}×${c} + ${a}×${c}) = ${sa} cm², V = ${a}×${b}×${c} = ${v} cm³, so SA : V = ${sa} ÷ ${v} = ${r2(sa / v)} : 1.` };
+      },
+      () => { // cut a cube into smaller cubes
+        const k = TT.pick([1, 2]), m = TT.pick([2, 3, 4]), n = k * m, pieces = m ** 3;
+        return { q: `A ${n} cm cube of agar is cut into ${pieces} equal cubes of side ${k} cm. How many times larger is the total surface area now?`, ans: m, kind: 'num',
+          why: `Before: 6 × ${n}² = ${6 * n * n} cm². After: ${pieces} × 6 × ${k}² = ${pieces * 6 * k * k} cm². ${pieces * 6 * k * k} ÷ ${6 * n * n} = ${m}. The volume is the same, so SA : V is also ${m} times larger: diffusion into the agar is faster.` };
+      },
+      () => { // reverse: ratio to side
+        const side = TT.pick([0.5, 1.5, 2, 3, 4, 5]), x = 6 / side;
+        return { q: `A cube has a surface area : volume ratio of ${num(x)} : 1. What is the length of its side in cm?`, ans: side, kind: 'num', why: `For a cube of side L, SA : V = 6L² ÷ L³ = 6 ÷ L. So L = 6 ÷ ${num(x)} = ${num(side)} cm.` };
+      },
+    ],
+    osm: [
+      () => { // % change in mass
+        const m0 = TT.rint(180, 320) / 100, pc = TT.pick([-1, 1]) * TT.rint(4, 18), m1 = Math.round(m0 * (1 + pc / 100) * 100) / 100, ans = Math.round((m1 - m0) / m0 * 1000) / 10;
+        return { q: `A potato strip had a mass of ${m0.toFixed(2)} g. After 30 min in a sucrose solution its mass was ${m1.toFixed(2)} g. What is the percentage change in mass? (1 d.p., use − for a loss)`, ans, tol: 0.051, kind: 'num',
+          why: `% change = (${m1.toFixed(2)} − ${m0.toFixed(2)}) ÷ ${m0.toFixed(2)} × 100 = ${ans}%. ${ans < 0 ? 'It lost water: the solution had a lower water potential than the cell sap.' : 'It gained water: the solution had a higher water potential than the cell sap.'}` };
+      },
+      () => { // three cells in a row
+        const [a, b, c] = TT.shuffle([0.2, 0.3, 0.4, 0.5]).slice(0, 3), n = (b > a) + (b > c);
+        const ch = ['Y gains water from both X and Z', 'Y loses water to both X and Z', 'Y gains water from one neighbour and loses it to the other'];
+        return { q: `Three plant cells sit in a row: X (sap ${a} mol/dm³) – Y (sap ${b} mol/dm³) – Z (sap ${c} mol/dm³). What happens to the middle cell Y by osmosis?`, choices: ch, ans: ch[n === 2 ? 0 : n === 0 ? 1 : 2], kind: 'choice',
+          why: `Water moves from the more dilute sap (higher water potential) to the more concentrated sap. Y (${b}) is ${b > a ? 'more' : 'less'} concentrated than X (${a}) and ${b > c ? 'more' : 'less'} concentrated than Z (${c}).` };
+      },
+      () => { // combine plant and animal cells
+        const c = TT.pick([
+          ['Red blood cells burst in solution P. What happens to plant cells put in solution P?', 'They become turgid', 'P has a higher water potential than the cells, so water enters. The plant cell wall stops the cell bursting.'],
+          ['Red blood cells become crenated in solution Q. What happens to plant cells put in solution Q?', 'They become plasmolysed', 'Q has a lower water potential than the cells, so water leaves. The membrane pulls away from the cell wall.'],
+          ['A potato strip in solution R has no change in mass. What is true about solution R?', 'It has the same water potential as the cell sap', 'No net movement of water means equal water potential on both sides of the membrane.'],
+        ]);
+        return { q: c[0], choices: ['They become turgid', 'They become plasmolysed', 'They burst', 'It has the same water potential as the cell sap'], ans: c[1], kind: 'choice', why: c[2] };
+      },
+    ],
+    energy: [
+      () => { // reverse: back to the producer
+        const i = TT.rint(2, 3), e = TT.pick([15, 20, 30, 45, 80]), e0 = e * 10 ** i;
+        return { q: `In the chain grass → grasshopper → frog → snake, about 10% of the energy passes on at each step. The ${LEVELS[i][1]} receives ${e} kJ. About how much energy (kJ) did the grass trap?`, ans: e0, kind: 'num', why: `Work backwards, × 10 for each of the ${i} steps: ${e} × ${10 ** i} = ${num(e0)} kJ.` };
+      },
+      () => { // efficiency from data
+        const x = TT.pick([12000, 16000, 24000, 30000, 45000]), p = TT.pick([6, 8, 9, 11, 12, 15]), y = x * p / 100;
+        return { q: `Grass traps ${num(x)} kJ and the grasshoppers that eat it gain ${num(y)} kJ. What percentage of the energy was transferred?`, ans: p, kind: 'num', why: `${num(y)} ÷ ${num(x)} × 100 = ${p}%. The rest is lost as heat from respiration, in faeces and in parts not eaten.` };
+      },
+      () => { // two different efficiencies
+        const e0 = TT.pick([20000, 50000, 60000, 80000]), p1 = TT.pick([5, 8, 10, 12]), p2 = TT.pick([10, 15, 20]), ans = e0 * p1 * p2 / 10000;
+        return { q: `A producer traps ${num(e0)} kJ. ${p1}% passes to the primary consumer and ${p2}% of that passes to the secondary consumer. How much energy (kJ) reaches the secondary consumer?`, ans, kind: 'num', why: `${num(e0)} × ${p1 / 100} = ${num(e0 * p1 / 100)} kJ, then × ${p2 / 100} = ${num(ans)} kJ.` };
+      },
+    ],
+    cross: [
+      () => { // expected numbers
+        const [p1, p2] = TT.pick([['Aa', 'Aa'], ['Aa', 'aa']]), r = TT.br.crossRatios(p1, p2), n = TT.pick([120, 240, 360, 400, 480, 800]), k = TT.pick(['white', 'heterozygous (Aa)', 'purple']);
+        const c = k === 'white' ? r.recessive : k === 'purple' ? r.dominant : r.Aa;
+        return { q: `Purple (A) is dominant to white (a). The cross ${p1} × ${p2} gives ${n} seeds. How many are expected to be ${k}?`, ans: n * c / 4, kind: 'num',
+          why: `Offspring genotypes: ${r.genotypeRatio}. ${k[0].toUpperCase() + k.slice(1)}: ${c} in 4, so ${c} ÷ 4 × ${n} = ${n * c / 4}. Real numbers are close to this, not exact.` };
+      },
+      () => { // test cross reasoning
+        const het = !!TT.rint(0, 1), n = TT.pick([12, 20, 24, 30]);
+        return { q: `Black fur (B) is dominant to white (b). A black mouse is crossed with a white mouse and has ${n} young: ${het ? `${n / 2} black and ${n / 2} white` : `all ${n} black`}. What is the genotype of the black parent?`, choices: ['BB', 'Bb', 'bb'], ans: het ? 'Bb' : 'BB', kind: 'choice',
+          why: het ? 'White young are bb and must get a b from each parent, so the black parent carries b: Bb. Bb × bb gives 1 black : 1 white.' : 'If the black parent were Bb, about half the young would be white. All black means it is almost certainly BB (BB × bb gives all Bb).' };
+      },
+      () => { // reverse: parents from a ratio
+        const c = TT.pick([['3 purple : 1 white', 'Aa × Aa', 'Aa × Aa gives AA : Aa : aa = 1 : 2 : 1, so 3 purple : 1 white.'],
+          ['1 purple : 1 white', 'Aa × aa', 'Aa × aa gives Aa : aa = 1 : 1.'],
+          ['all white', 'aa × aa', 'White is recessive, so white plants are aa; only aa × aa gives all white.']]);
+        return { q: `Purple (A) is dominant to white (a). A cross gives offspring in the ratio ${c[0]}. What were the parents' genotypes?`, choices: ['Aa × Aa', 'Aa × aa', 'AA × aa', 'aa × aa'], ans: c[1], kind: 'choice', why: c[2] };
+      },
+    ],
+    enz: [
+      () => { // time doubles as rate halves
+        const t0 = TT.pick([20, 30, 40, 50]), T = TT.pick([27, 30, 35]), d = TT.pick([10, 20]), ans = t0 * 2 ** (d / 10);
+        return { q: `Below its optimum, an enzyme's rate roughly doubles for each 10 °C rise. A reaction takes ${t0} s at ${T} °C. Estimate how long it takes at ${T - d} °C (s).`, ans, kind: 'num',
+          why: `${d} °C cooler, so the rate is ${d === 10 ? 'halved' : 'a quarter'}. Time = 1 ÷ rate, so the time is ${d === 10 ? 'doubled' : '× 4'}: ${t0} × ${2 ** (d / 10)} = ${ans} s.` };
+      },
+      () => { // reverse: temperature for a target rate
+        const t = TT.pick([5, 10, 12, 15]), r = TT.pick([1.5, 2, 3]), f = TT.pick([2, 4]);
+        return { q: `Below its optimum, an enzyme's rate roughly doubles for each 10 °C rise. At ${t} °C its rate is ${r} units per minute. At about what temperature (°C) would the rate be ${num(r * f)} units per minute?`, ans: t + 10 * Math.log2(f), kind: 'num',
+          why: `${num(r * f)} ÷ ${r} = ${f} = ${f === 2 ? '2' : '2 × 2'}, which is ${Math.log2(f)} doubling${f === 4 ? 's' : ''}: ${t} + ${10 * Math.log2(f)} = ${t + 10 * Math.log2(f)} °C.` };
+      },
+      () => { // predict after a temperature change
+        const c = TT.pick([['A human enzyme is kept at 70 °C for 10 min, then cooled to 37 °C. What happens to its activity?', 'It stays inactive: denaturing is permanent', 'At 70 °C the active site changed shape for good. Cooling cannot reform it.'],
+          ['A human enzyme is kept at 5 °C for 10 min, then warmed to 37 °C. What happens to its activity?', 'It works at its normal rate again', 'Cold only slows the molecules; the active site keeps its shape.'],
+          ['A human enzyme is moved from 37 °C to 45 °C. What happens to the rate of reaction?', 'It falls, as some enzyme molecules start to denature', 'Above the optimum, more and more active sites lose their shape.']]);
+        return { q: c[0], choices: ['It stays inactive: denaturing is permanent', 'It works at its normal rate again', 'It falls, as some enzyme molecules start to denature', 'It works faster than before'], ans: c[1], kind: 'choice', why: c[2] };
+      },
+    ],
+  };
+
+  // level 1 Easy, 2 Medium (the original questions), 3 Hard.
+  TT.br.makeQ = (rule, level = 2) => level === 1 ? EASY[rule]() : level === 3 ? TT.pick(HARD[rule])() : QS[rule]();
+  TT.br.RULE_IDS = RULES.map(r => r[0]);
+  TT.br.HARD = HARD;
+  // Is the raw answer right? true / false, or a string telling the student what to type.
+  TT.br.isRight = (q, raw) => {
+    if (q.kind === 'choice') return raw == null ? 'Pick an answer first.' : raw === q.ans;
+    if (q.kind === 'text') { const v = String(raw ?? '').toUpperCase().replace(/[^A-Z]/g, ''); return v ? v === q.ans : 'Type the strand of letters.'; }
+    const v = parseFloat(String(raw ?? '').replace(/[,\s]/g, '').replace(/^[−–]/, '-'));
+    if (Number.isNaN(v)) return 'Type a number.';
+    return Math.abs(v - q.ans) <= (q.tol ?? 1e-6 * Math.max(1, Math.abs(q.ans)));
+  };
+
   TT.tools.biorules = {
     name: 'Biology rules', subject: 'Biology', level: 'Sec 1–4',
     blurb: 'Six key biology rules, each with a picture that moves and a quick challenge: DNA base pairing, surface area : volume, osmosis direction, the 10% energy rule, inheritance ratios and enzymes with temperature.',
@@ -112,7 +316,7 @@
       <div class="card"><b>Challenge</b><p id="br-q"></p>
         <div class="seg" id="br-ch" role="group" aria-label="Choices"></div>
         <div class="row" id="br-arow"><label for="br-a" style="margin-top:0;flex:1">Your answer<input id="br-a" autocomplete="off" spellcheck="false"></label></div>
-        <div class="row"><button class="pri" id="br-chk">Check</button><button id="br-new">New challenge</button></div>
+        <div class="row"><button class="pri" id="br-chk">Check</button><button id="br-new">New challenge</button>${TT.levelSel('br')}</div>
         <p id="br-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id);
       const replay = svg => { svg.classList.remove('br-on'); svg.getBoundingClientRect(); svg.classList.add('br-on'); };
@@ -429,50 +633,8 @@
       };
 
       // ---------- Challenge ----------
-      const QS = {
-        dna() {
-          if (TT.rint(0, 1)) { const st = randStrand(6), rna = !!TT.rint(0, 1); return { q: `Write the ${rna ? 'mRNA' : 'complementary DNA'} strand for the DNA strand ${st}.`, ans: TT.br.complement(st, rna), kind: 'text', why: rna ? 'For mRNA: A → U, T → A, C → G, G → C. RNA has U instead of T.' : 'A pairs with T and C pairs with G.' }; }
-          const b = TT.pick(['A', 'T', 'C', 'G']), p = TT.pick([15, 20, 22, 26, 30, 35, 40]), tgt = TT.pick(['A', 'T', 'C', 'G'].filter(x => x !== b));
-          const sh = TT.br.baseShares('AT'.includes(b) ? p : (100 - 2 * p) / 2);
-          return { q: `A sample of double-stranded DNA is ${p}% ${b}. What percentage is ${tgt}?`, ans: sh[tgt], kind: 'num',
-            why: PAIR[b] === tgt ? `${b} always pairs with ${tgt}, so they are equal: ${p}%.` : `${b} pairs with ${PAIR[b]}, so ${PAIR[b]} is also ${p}%. That leaves 100 − ${2 * p} = ${100 - 2 * p}%, shared equally by the other pair: ${num(sh[tgt])}% each.` };
-        },
-        sav() {
-          if (TT.rint(0, 1)) { const n = TT.rint(1, 6), r = TT.br.saToV(n); return { q: `A cube has sides of ${n} cm. What is its surface area : volume ratio? (Give x in x : 1.)`, ans: r.ratio, kind: 'num', why: `SA = 6 × ${n} × ${n} = ${r.sa} cm², V = ${n}³ = ${r.v} cm³, so SA : V = ${r.sa} ÷ ${r.v} = ${num(r.ratio)} : 1.` }; }
-          const [a, b] = TT.shuffle([1, 2, 3, 4, 5, 6]).slice(0, 2), big = Math.max(a, b), sm = Math.min(a, b);
-          return { q: `Which has the larger surface area : volume ratio: a ${a} cm cube or a ${b} cm cube?`, choices: [`${a} cm cube`, `${b} cm cube`], ans: `${sm} cm cube`, kind: 'choice', why: `The smaller cube: ${num(6 / sm)} : 1 against ${num(6 / big)} : 1. Smaller objects have a larger SA : V ratio.` };
-        },
-        osm() {
-          if (TT.rint(0, 2)) {
-            const a = TT.pick([0, 5, 10, 20, 30]), b = TT.rint(0, 3) ? TT.pick([0, 5, 10, 20, 30]) : a, d = TT.br.osmosisDirection(a, b), lab = { AtoB: 'A → B', BtoA: 'B → A', none: 'No net movement' };
-            return { q: `Side A has ${a}% sugar solution and side B has ${b}% sugar solution, separated by a partially permeable membrane. Which way does water move overall?`, choices: Object.values(lab), ans: lab[d], kind: 'choice',
-              why: d === 'none' ? 'Equal concentrations mean equal water potential: water crosses both ways at the same rate.' : `Water moves from higher water potential (the more dilute ${d === 'AtoB' ? 'A' : 'B'}) to lower water potential (the more concentrated ${d === 'AtoB' ? 'B' : 'A'}).` };
-          }
-          const c = TT.pick([['A plant cell is put into a concentrated salt solution. What happens?', 'It becomes plasmolysed', 'Water leaves by osmosis; the cell membrane pulls away from the cell wall.'],
-            ['A plant cell is put into distilled water. What happens?', 'It becomes turgid', 'Water enters by osmosis; the cell wall stops the cell from bursting.'],
-            ['A red blood cell is put into distilled water. What happens?', 'It bursts', 'Water enters by osmosis and an animal cell has no cell wall to stop it bursting.'],
-            ['A red blood cell is put into a concentrated salt solution. What happens?', 'It becomes crenated', 'Water leaves by osmosis, so the cell shrinks and wrinkles.']]);
-          return { q: c[0], choices: ['It becomes turgid', 'It becomes plasmolysed', 'It bursts', 'It becomes crenated'], ans: c[1], kind: 'choice', why: c[2] };
-        },
-        energy() {
-          const e0 = TT.pick([10000, 20000, 25000, 50000, 80000, 150000]), i = TT.rint(1, 3), e = TT.br.energyChain(e0, i + 1);
-          return { q: `In the chain grass → grasshopper → frog → snake, the grass traps ${num(e0)} kJ. About how much energy (kJ) reaches the ${LEVELS[i][1]} (the ${LEVELS[i][0].toLowerCase()})?`, ans: e[i], kind: 'num',
-            why: `About 10% passes on at each step: ${e.map(num).join(' → ')} kJ. The rest is lost, mostly as heat from respiration.` };
-        },
-        cross() {
-          const [p1, p2] = TT.pick([['Aa', 'Aa'], ['Aa', 'aa'], ['AA', 'aa'], ['AA', 'Aa'], ['aa', 'aa']]), r = TT.br.crossRatios(p1, p2);
-          return { q: `Purple (A) is dominant to white (a). In the cross ${p1} × ${p2}, what percentage of offspring are expected to be white?`, ans: r.recessive * 25, kind: 'num',
-            why: `Offspring genotypes: ${r.genotypeRatio}. Only aa plants are white: ${r.recessive} in 4 = ${r.recessive * 25}%.` };
-        },
-        enz() {
-          if (TT.rint(0, 2)) { const t = TT.pick([5, 10, 15]), d = TT.pick([10, 20]), r = TT.pick([2, 3, 4, 5]); return { q: `Below its optimum, an enzyme makes ${r} cm³ of product per minute at ${t} °C. Using the rule of thumb, estimate the rate at ${t + d} °C (cm³ per minute).`, ans: r * 2 ** (d / 10), kind: 'num', why: `The rate roughly doubles for each 10 °C rise: ${d === 10 ? `${r} × 2 = ${r * 2}` : `${r} × 2 × 2 = ${r * 4}`}.` }; }
-          const hot = !!TT.rint(0, 1);
-          return { q: `A human enzyme is kept at ${hot ? 70 : 2} °C. What is true about it?`, choices: ['It is denatured', 'It is inactive but not denatured', 'It works at its fastest rate'], ans: hot ? 'It is denatured' : 'It is inactive but not denatured', kind: 'choice',
-            why: hot ? 'Far above the optimum, the active site changes shape permanently, so the substrate no longer fits.' : 'In the cold, molecules move slowly and collide less often, but the active site keeps its shape. It works again when warmed.' };
-        }
-      };
       const newQ = () => {
-        const q = s.q = QS[s.rule](); s.pick = null;
+        const q = s.q = TT.br.makeQ(s.rule, TT.level('br')); s.pick = null;
         $('br-q').textContent = q.q; $('br-r').textContent = ''; $('br-r').className = ''; $('br-a').value = '';
         $('br-arow').hidden = q.kind === 'choice';
         $('br-ch').innerHTML = q.kind === 'choice' ? q.choices.map(c => `<button data-v="${TT.esc(c)}">${TT.esc(c)}</button>`).join('') : '';
@@ -480,14 +642,12 @@
       segOn('br-ch', v => { s.pick = v; segSet('br-ch', v); });
       const check = () => {
         const q = s.q; if (!q) return;
-        let ok;
-        if (q.kind === 'choice') { if (s.pick == null) { $('br-r').textContent = 'Pick an answer first.'; $('br-r').className = 'bad'; return; } ok = s.pick === q.ans; }
-        else if (q.kind === 'text') { const v = $('br-a').value.toUpperCase().replace(/[^A-Z]/g, ''); if (!v) { $('br-r').textContent = 'Type the strand of letters.'; $('br-r').className = 'bad'; return; } ok = v === q.ans; }
-        else { const v = parseFloat($('br-a').value.replace(/[,\s]/g, '')); if (Number.isNaN(v)) { $('br-r').textContent = 'Type a number.'; $('br-r').className = 'bad'; return; } ok = Math.abs(v - q.ans) < 1e-6 * Math.max(1, Math.abs(q.ans)); }
+        const ok = TT.br.isRight(q, q.kind === 'choice' ? s.pick : $('br-a').value);
+        if (typeof ok === 'string') { $('br-r').textContent = ok; $('br-r').className = 'bad'; return; }
         $('br-r').textContent = (ok ? 'Correct! ' : `Not yet: the answer is ${q.kind === 'num' ? num(q.ans) : q.ans}. `) + q.why;
         $('br-r').className = ok ? 'ok' : 'bad';
       };
-      $('br-chk').onclick = check; $('br-new').onclick = newQ; $('br-a').onkeydown = e => { if (e.key === 'Enter') check(); };
+      $('br-chk').onclick = check; $('br-new').onclick = newQ; $('br-lvl').onchange = newQ; $('br-a').onkeydown = e => { if (e.key === 'Enter') check(); };
 
       const show = r => {
         s.rule = r; anim++;

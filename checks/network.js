@@ -45,4 +45,30 @@ const k = ip => N.kind(N.parseIP(ip))[0];
 ['172.15.0.1', '172.32.0.1', '8.8.8.8', '203.0.114.10', '11.0.0.1', '192.169.0.1'].forEach(ip => assert.equal(k(ip), 'Public', ip));
 assert.equal(k('127.0.0.1'), 'Loopback'); assert.equal(k('169.254.3.4'), 'Link-local'); assert.equal(k('224.0.0.5'), 'Multicast');
 assert.equal(k('255.255.255.255'), 'Broadcast'); assert.equal(k('203.0.113.10'), 'Documentation'); assert.equal(k('0.0.0.0'), 'Reserved');
+
+// ---- Challenge levels: 300 seeded questions per level, every answer accepted by the tool's own checker
+const lcg = s => () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const seen = new Set();
+const maskOf = p => [0, 1, 2, 3].map(i => parseInt(('1'.repeat(p) + '0'.repeat(32 - p)).slice(i * 8, i * 8 + 8), 2)).join('.');
+for (const lv of [1, 2, 3]) {
+  const rng = lcg(lv * 31 + 5);
+  for (let i = 0; i < 300; i++) {
+    const q = N.makeQ(lv, rng); seen.add(q.kind);
+    assert.ok(!/NaN|undefined|Infinity/.test(q.text + q.answer + q.explain), JSON.stringify(q));
+    assert.ok(N.check(q, q.answer), JSON.stringify(q));
+    assert.ok(!N.check(q, q.type === 'yn' ? (q.answer === 'yes' ? 'no' : 'yes') : q.type === 'ip' ? '1.2.3.4' : String(+q.answer + 1)), JSON.stringify(q));
+    let m;   // independent re-working of Hard answers from the question text
+    if (q.kind === 'hmask') assert.equal(q.answer, maskOf(+q.text.match(/\/(\d+)/)[1]));
+    if (q.kind === 'hsplit') { m = q.text.match(/192\.168\.(\d+)\.0\/24 is split into (\d+) .* number (\d+)/); assert.equal(q.answer, `192.168.${m[1]}.${(m[3] - 1) * 256 / m[2]}`); }
+    if (q.kind === 'hprefix') { const n = +q.text.match(/least (\d+)/)[1]; let p = 30; while (2 ** (32 - p) - 2 < n) p--; assert.equal(q.answer, String(p)); }
+  }
+}
+assert.deepEqual([...seen].sort(), ['bc', 'ebits', 'enet', 'hlast', 'hmask', 'hosts', 'hprefix', 'hsame', 'hsplit', 'net']);
+// Hand-worked Hard cases
+assert.equal(maskOf(27), '255.255.255.224'); assert.equal(N.str(N.mask(27)), '255.255.255.224');
+assert.equal(N.str(N.calc(N.parseIP('192.168.5.77'), 26).last), '192.168.5.126');   // 77 is in 64–127; broadcast .127
+const yn = { type: 'yn', answer: 'no' }; assert.ok(N.check(yn, ' No ') && N.check(yn, 'n') && !N.check(yn, 'yes'));
+// 10.0.0.200 and 10.0.1.5 under /23 are both in 10.0.0.0/23; under /24 they are not
+assert.equal(N.calc(N.parseIP('10.0.0.200'), 23).network, N.calc(N.parseIP('10.0.1.5'), 23).network);
+assert.notEqual(N.calc(N.parseIP('10.0.0.200'), 24).network, N.calc(N.parseIP('10.0.1.5'), 24).network);
 console.log('network ok');

@@ -24,13 +24,61 @@
       return `${w} ${k.big}${rem ? ' ' + rem + ' ' + k.base : ''}`;
     },
     // Answer in the base unit or the big unit → base unit (rounded to avoid 0.1 errors).
-    toBase: (kind, x, unit) => r2(unit === K[kind].big ? x * K[kind].f : x)
+    toBase: (kind, x, unit) => r2(unit === K[kind].big ? x * K[kind].f : x),
+    QS: { ruler: 'How long is the pencil?', scale: 'What is the mass on the scale?', cyl: 'How much water is in the cylinder?', thermo: 'What temperature does the thermometer show?' },
+    // A reading for one instrument at lv 1 Easy, 2 Medium (today's), 3 Hard: {si, start, v, t, ans, key}; ans is in the base unit.
+    makeQ(kind, lv = 2) {
+      const r = TT.rint, M = TT.ms;
+      let q;
+      if (lv === 3) { const i = r(0, M.hard[kind].length - 1); q = { ...M.hard[kind][i](), kind: i }; }
+      else if (lv === 1) {
+        const si = r(0, K[kind].sc.length - 1), s = K[kind].sc[si];
+        let v; do v = kind === 'ruler' ? r(1, 14) * 10 : s.min + r(1, Math.round((s.max - s.min) / s.major) - 1) * s.major; while (v <= 0);
+        q = { si, start: 0, v, t: M.QS[kind] };
+      } else {
+        const si = TT.rint(0, K[kind].sc.length - 1), start = kind === 'ruler' && Math.random() < .4 ? TT.rint(1, 4) * 10 : 0;
+        q = { si, start, v: kind === 'ruler' ? TT.rint(10, 140 - start) : TT.ms.gen(kind, K[kind].sc[si]), t: M.QS[kind] };
+      }
+      if (q.ans == null) q.ans = q.v;
+      q.key = String(q.ans);
+      return q;
+    },
+    // Hard kinds from explicit numbers (base units).
+    hardQ: {
+      offset: (start, v) => ({ si: 0, start, v, ans: v, t: 'How long is the pencil? (Look where it starts!)', why: `It goes from ${(start + v) / 10} cm back to ${start / 10} cm: ${(start + v) / 10} − ${start / 10} = ${v / 10} cm.` }),
+      longer: (v, other) => ({ si: 0, start: 0, v, ans: v - other, t: `How much longer is the pencil than an eraser ${other / 10} cm long?`, why: `${TT.ms.words('ruler', v)} − ${TT.ms.words('ruler', other)} = ${TT.ms.words('ruler', v - other)}.` }),
+      read: (kind, si, v) => ({ si, start: 0, v, ans: v, t: TT.ms.QS[kind] + ' (Careful: check what each small mark is worth.)' }),
+      times: (si, v, n) => ({ si, start: 0, v, ans: n * v, t: `This is the mass of 1 bag of rice. What is the total mass of ${n} such bags?`, why: `${n} × ${v} g = ${n * v} g = ${TT.ms.words('scale', n * v)}.` }),
+      more: (si, v, cap) => ({ si, start: 0, v, ans: cap - v, t: `How much more water must be added to make ${TT.ms.words('cyl', cap)}?`, why: `${cap} ml − ${v} ml = ${cap - v} ml.` }),
+      pour: (si, v, x) => ({ si, start: 0, v, ans: v - x, t: `${x} ml of water is poured out. How much water is left?`, why: `${v} ml − ${x} ml = ${v - x} ml.` }),
+      rise: (si, v, d) => ({ si, start: 0, v, ans: r2(v + d), t: `The temperature rises by ${d} °C. What will the thermometer show then?`, why: `${v} + ${d} = ${r2(v + d)} °C.` })
+    },
+    // {ok, msg} for a typed reading x in unit u.
+    checkQ(kind, q, raw, u) {
+      const x = parseFloat(String(raw).replace(/[−–]/g, '-'));
+      if (!Number.isFinite(x)) return { ok: false, msg: 'Type a number.' };
+      const got = kind === 'ruler' && u === 'cm' ? r2(x * 10) : TT.ms.toBase(kind, x, u), ok = got === q.ans;
+      const it = `It reads ${TT.ms.words(kind, q.v)}.`;
+      return { ok, msg: ok ? `Correct! ${q.why || it}` : `Not yet. ${it} ${q.why || 'Work out what each small mark is worth first.'}` };
+    }
   };
+  {
+    const R = TT.rint, H = TT.ms.hardQ, on = (kind, si) => TT.ms.gen(kind, K[kind].sc[si]);
+    // A reading that is not on a labelled mark.
+    const off = (kind, si) => { const s = K[kind].sc[si]; let v; do v = on(kind, si); while (Math.abs(v / s.major - Math.round(v / s.major)) < 1e-9); return v; };
+    TT.ms.hard = {
+      ruler: [() => { const st = R(11, 39); return H.offset(st, R(25, 140 - st)); }, () => { const v = R(60, 140); return H.longer(v, R(2, Math.floor(v / 10) - 1) * 10 + R(0, 9)); }],
+      scale: [() => { const si = R(3, 4); return H.read('scale', si, off('scale', si)); }, () => { const si = R(0, 2); return H.times(si, off('scale', si), R(3, 6)); }],
+      cyl: [() => { const si = R(1, 4), s = K.cyl.sc[si], v = off('cyl', si); return H.more(si, v, Math.ceil((v + 1) / s.major) * s.major + s.major); },
+        () => { const si = R(1, 4), s = K.cyl.sc[si]; let v; do v = off('cyl', si); while (v < s.major); return H.pour(si, v, R(1, Math.floor(v / s.minor) - 1) * s.minor); }],
+      thermo: [() => H.read('thermo', 3, off('thermo', 3)), () => { const si = R(0, 1), s = K.thermo.sc[si]; let v; do v = off('thermo', si); while (v <= 0 || v > s.max - 10); return H.rise(si, v, R(3, Math.min(25, s.max - v))); }]
+    };
+  }
 
   TT.tools.measure = {
     name: 'Reading scales', subject: 'Maths', level: 'P1–P5', blurb: 'Read a ruler, weighing scale, measuring cylinder and thermometer, with different scale intervals.',
     mount(el) {
-      let kind = 'scale', si = 0, v = 1250, hide = false, start = 0;
+      let kind = 'scale', si = 0, v = 1250, hide = false, start = 0, q = null;
       const sc = () => K[kind].sc[si];
       el.innerHTML = `
       <style>
@@ -51,7 +99,7 @@
             <b>Challenge</b>
             <p id="ms-q">Press New reading, read the scale, then Check.</p>
             <div class="row"><label for="ms-a" style="margin:0">Reading</label><input id="ms-a" inputmode="decimal" style="width:120px;flex:0 1 120px"><select id="ms-u" aria-label="Unit" style="width:90px"></select><button id="ms-chk">Check</button></div>
-            <div class="row"><button class="pri" id="ms-new">New reading</button></div>
+            <div class="row"><button class="pri" id="ms-new">New reading</button>${TT.levelSel('ms')}</div>
             <p id="ms-r" aria-live="polite"></p>
           </div>
         </div>
@@ -111,21 +159,17 @@
       $('ms-sc').onchange = e => setKind(kind, +e.target.value);
       $('ms-v').oninput = e => { v = r2(+e.target.value); draw(); };
       $('ms-new').onclick = () => {
-        si = TT.rint(0, K[kind].sc.length - 1); $('ms-sc').value = si;
-        start = kind === 'ruler' && Math.random() < .4 ? TT.rint(1, 4) * 10 : 0;
-        v = kind === 'ruler' ? TT.rint(10, 140 - start) : TT.ms.gen(kind, sc());
+        q = TT.ms.makeQ(kind, TT.level('ms'));
+        si = q.si; $('ms-sc').value = si; start = q.start; v = q.v;
         hide = true; $('ms-a').value = ''; $('ms-r').textContent = '';
-        $('ms-q').textContent = kind === 'ruler' ? 'How long is the pencil?' : kind === 'scale' ? 'What is the mass on the scale?' : kind === 'cyl' ? 'How much water is in the cylinder?' : 'What temperature does the thermometer show?';
+        $('ms-q').textContent = q.t;
         draw();
       };
       $('ms-chk').onclick = () => {
-        if (!hide) return;
-        const x = parseFloat($('ms-a').value.replace(/[−–]/g, '-')), u = $('ms-u').value;
-        if (!Number.isFinite(x)) { $('ms-r').textContent = 'Type a number.'; $('ms-r').className = 'bad'; return; }
-        const got = kind === 'ruler' && u === 'cm' ? r2(x * 10) : TT.ms.toBase(kind, x, u), ok = got === v;
-        $('ms-r').textContent = ok ? `Correct! It reads ${TT.ms.words(kind, v)}.` : `Not yet. It reads ${TT.ms.words(kind, v)}. Work out what each small mark is worth first.`;
-        $('ms-r').className = ok ? 'ok' : 'bad';
-        hide = false; draw();
+        if (!hide || !q) return;
+        const res = TT.ms.checkQ(kind, q, $('ms-a').value, $('ms-u').value);
+        $('ms-r').textContent = res.msg; $('ms-r').className = res.ok ? 'ok' : 'bad';
+        if (res.msg !== 'Type a number.') { hide = false; draw(); }
       };
       setKind('scale', 2); v = 1300; draw();
     }

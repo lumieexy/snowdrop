@@ -39,6 +39,72 @@
     return out;
   };
 
+
+  // Every food chain from a producer up to id, as arrays of ids.
+  TT.fwChains = (h, id) => { const o = orgs(h).find(x => x.id === id); return o.kind === 'P' ? [[id]] : o.kind === 'D' ? [] : o.eats.flatMap(f => TT.fwChains(h, f).map(c => [...c, id])); };
+  // Challenge questions: makeQ(level 1–3, habitat, rng) → { q, opts, ans, why }. Medium is the original question.
+  const pk = (a, rng) => a[Math.floor(rng() * a.length)];
+  const num = x => +x.toFixed(3) + ' kJ';
+  TT.fw = {
+    easy: [
+      (h, rng) => { const O = orgs(h), p = pk(O.filter(o => o.kind === 'P'), rng), c = O.filter(o => o.kind === 'C');
+        const w = []; while (w.length < 2) { const x = pk(c, rng).name; if (!w.includes(x)) w.push(x); }
+        return { q: 'Which of these is a producer (makes its own food)?', opts: [p.name, ...w], ans: p.name, why: `The ${p.name.toLowerCase()} is a plant: it makes its own food by photosynthesis. Animals are consumers.` }; },
+      (h, rng) => { const O = orgs(h), o = pk(O.filter(x => x.kind === 'C'), rng), fid = pk(o.eats, rng), f = O.find(x => x.id === fid), no = O.filter(x => x.kind !== 'D' && x.id !== o.id && !o.eats.includes(x.id));
+        const w = []; while (w.length < Math.min(2, no.length)) { const x = pk(no, rng).name; if (!w.includes(x)) w.push(x); }
+        return { q: `In the ${TT.fwHabitats[h].name.toLowerCase()} food web, which of these does the ${o.name.toLowerCase()} eat?`, opts: [f.name, ...w], ans: f.name, why: `The arrow goes from the ${f.name.toLowerCase()} to the ${o.name.toLowerCase()}: energy passes to the animal that eats it.` }; }
+    ],
+    hard: [
+      // Role of one organism in a food chain written out in full.
+      (h, rng) => {
+        const O = orgs(h), nm = id => O.find(x => x.id === id).name, ch = pk(O.filter(o => o.kind === 'C').flatMap(o => TT.fwChains(h, o.id)).filter(c => c.length >= 3 && c.length <= 4), rng), i = 1 + Math.floor(rng() * (ch.length - 1));
+        const R = ['producer', 'primary consumer', 'secondary consumer', 'tertiary consumer', 'quaternary consumer'], ans = R[i];
+        return { q: `In the food chain ${ch.map(nm).join(' → ')}, what is the ${nm(ch[i]).toLowerCase()}?`, opts: R.filter((r, j) => Math.abs(j - i) <= 2).slice(0, 4), ans,
+          why: `Count along the chain: the producer is first, then primary, secondary, tertiary consumer. The ${nm(ch[i]).toLowerCase()} is number ${i + 1}, so it is a ${ans}. (In the web it may have other roles too, which is why the chain is given.)` };
+      },
+      // About 10% of the energy passes from one level to the next.
+      (h, rng) => {
+        const O = orgs(h), nm = id => O.find(x => x.id === id).name.toLowerCase(), ch = pk(O.filter(o => o.kind === 'C').flatMap(o => TT.fwChains(h, o.id)).filter(c => c.length >= 3 && c.length <= 4), rng), n = ch.length - 1, up = rng() < 0.5;
+        const E = pk([10000, 20000, 50000, 80000, 120000], rng), top = E / 10 ** n, ans = num(up ? top : E);
+        const w = up ? [top * 10, top / 10, E * 0.1, E - E * 0.1 * n] : [E / 10, E * 10, top * 10 * n, E * 100];
+        return { q: `Only about 10% of the energy at one level passes to the next. In the chain ${ch.map(nm).join(' → ')}, ${up ? `the ${nm(ch[0])} captures ${num(E)} from sunlight. About how much energy reaches the ${nm(ch[n])}?` : `about ${num(top)} reaches the ${nm(ch[n])}. About how much energy did the ${nm(ch[0])} capture?`}`,
+          opts: [...new Set([ans, ...w.filter(x => x > 0).map(num)])].slice(0, 4), ans,
+          why: `There are ${n} steps, so ${up ? `divide by 10 ${n} times: ${num(E)} ÷ ${10 ** n} = ${ans}` : `multiply by 10 ${n} times: ${num(top)} × ${10 ** n} = ${ans}`}. The rest is lost as heat (respiration), movement and waste at each step.` };
+      },
+      // How many food chains end at one animal.
+      (h, rng) => {
+        const O = orgs(h), o = pk(O.filter(x => x.kind === 'C' && TT.fwChains(h, x.id).length >= 2), rng), n = TT.fwChains(h, o.id).length;
+        return { q: `Use the whole ${TT.fwHabitats[h].name.toLowerCase()} food web (press Show the whole web). How many different food chains end with the ${o.name.toLowerCase()}?`, opts: [n, n - 1, n + 1, n + 2].map(String), ans: String(n),
+          why: `Follow every path back to a producer: ${TT.fwChains(h, o.id).map(c => c.map(id => O.find(x => x.id === id).name.toLowerCase()).join(' → ')).join('; ')}. That is ${n}.` };
+      },
+      // Knock-on effect two links away.
+      (h, rng) => {
+        const O = orgs(h), nm = id => O.find(x => x.id === id).name.toLowerCase(), cases = [];
+        O.filter(o => o.kind !== 'D').forEach(g => { const e = TT.fwEffects(h, g.id); O.forEach(t => {
+          if (t.kind === 'D' || t.id === g.id || e[t.id]) return;
+          const eaters = O.filter(x => x.eats.includes(t.id) && e[x.id]);
+          if (eaters.length && eaters.every(x => e[x.id] === 'increase') && !t.eats.some(f => e[f]) && !O.some(x => x.eats.includes(t.id) && x.id === g.id)) cases.push([g, t, eaters[0]]);
+        }); });
+        if (rng() < 1 / 3) { // sometimes the direct prey, so the answer is not always "decrease"
+          const g = pk(O.filter(o => o.kind === 'C' && o.eats.length), rng), tid = pk(g.eats, rng), t = O.find(x => x.id === tid);
+          return { q: `In the ${TT.fwHabitats[h].name.toLowerCase()}, every ${nm(g.id)} is removed. After some weeks, what happens to the ${nm(t.id)} population?`, opts: ['increase', 'decrease', 'stays the same'], ans: 'increase',
+            why: `The ${nm(g.id)} ate the ${nm(t.id)}. With no ${nm(g.id)} left, fewer ${nm(t.id)} are eaten, so the ${nm(t.id)} population increases.` };
+        }
+        const [g, t, a] = pk(cases, rng);
+        return { q: `In the ${TT.fwHabitats[h].name.toLowerCase()}, every ${nm(g.id)} is removed. After some weeks, what happens to the ${nm(t.id)} population?`, opts: ['increase', 'decrease', 'stays the same'], ans: 'decrease',
+          why: `With no ${nm(g.id)} left to eat it, the ${nm(a.id)} population increases. More ${nm(a.id)} eat more ${nm(t.id)}, so the ${nm(t.id)} population decreases.` };
+      }
+    ],
+    makeQ(lv, h = 'garden', rng = Math.random, kind) {
+      if (lv === 1) return pk(TT.fw.easy, rng)(h, rng);
+      if (lv === 3) return TT.fw.hard[kind ?? Math.floor(rng() * TT.fw.hard.length)](h, rng);
+      const O = orgs(h).filter(o => o.kind !== 'D'), g = pk(O.filter(o => Object.keys(TT.fwEffects(h, o.id)).length), rng), e = TT.fwEffects(h, g.id), t = pk(Object.keys(e), rng);
+      const ans = e[t] === 'increase' ? 'increase' : 'decrease';
+      return { q: `In the ${TT.fwHabitats[h].name.toLowerCase()}, all the ${g.name.toLowerCase()}s die. What happens to the number of ${O.find(x => x.id === t).name.toLowerCase()}s at first?`, opts: ['increase', 'decrease'], ans, why: '' };
+    },
+    ok: (Q, a) => a === Q.ans
+  };
+
   TT.tools.foodweb = {
     name: 'Food web builder', subject: 'Science', level: 'P5–Sec 2', blurb: 'Connect organisms from Singapore habitats into food chains and webs, remove one and see what happens.',
     mount(el) {
@@ -52,7 +118,7 @@
           <svg class="fw-svg" id="fw-pyr" viewBox="0 0 520 170" role="img" aria-label="Energy pyramid"></svg></div>
         <div class="panel"><p class="note">Arrows point from the food to the eater: they show the direction energy flows. In Link mode tap the food, then the animal that eats it.</p>
           <p class="big" id="fw-big" aria-live="polite"></p><ul class="facts" id="fw-facts"></ul>
-          <div class="card"><b>Challenge</b><p id="fw-q">Press New question.</p><div class="row" id="fw-o"></div><button class="pri" id="fw-new">New question</button><p id="fw-r" aria-live="polite"></p></div></div>
+          <div class="card"><b>Challenge</b><p id="fw-q">Press New question.</p><div class="row" id="fw-o"></div><div class="row"><button class="pri" id="fw-new">New question</button>${TT.levelSel('fw')}</div><p id="fw-r" aria-live="polite"></p></div></div>
       </div>`;
       const $ = id => el.querySelector('#' + id);
       let msg = ['Garden food chain', []];
@@ -112,12 +178,12 @@
       $('fw-all').onclick = () => { orgs(hab).forEach(o => o.eats.forEach(f => links.add(f + '>' + o.id))); msg = ['The whole food web', ['A food web is many food chains joined together. Most animals eat more than one kind of food, so a web is more stable than a single chain.']]; draw(); };
       $('fw-clr').onclick = () => { links = new Set(); draw(); };
       $('fw-new').onclick = () => {
-        const O = orgs(hab).filter(o => o.kind !== 'D'), g = TT.pick(O.filter(o => Object.keys(TT.fwEffects(hab, o.id)).length)), e = TT.fwEffects(hab, g.id), t = TT.pick(Object.keys(e));
-        quiz = e[t] === 'increase' ? 'increase' : 'decrease';
-        $('fw-q').textContent = `In the ${TT.fwHabitats[hab].name.toLowerCase()}, all the ${g.name.toLowerCase()}s die. What happens to the number of ${O.find(x => x.id === t).name.toLowerCase()}s at first?`; $('fw-r').textContent = '';
-        $('fw-o').innerHTML = ['increase', 'decrease'].map(x => `<button data-o="${x}">${x}</button>`).join('');
-        $('fw-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz; $('fw-r').textContent = ok ? 'Correct!' : `No: it would ${quiz}. Switch to Remove mode to see why.`; $('fw-r').className = ok ? 'ok' : 'bad'; });
+        quiz = TT.fw.makeQ(TT.level('fw'), hab);
+        $('fw-q').textContent = quiz.q; $('fw-r').textContent = '';
+        $('fw-o').innerHTML = (TT.level('fw') === 2 ? quiz.opts : TT.shuffle(quiz.opts)).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('fw-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = TT.fw.ok(quiz, b.dataset.o); $('fw-r').textContent = ok ? 'Correct!' + (quiz.why ? ' ' + quiz.why : '') : `No: ${quiz.ans}. ` + (quiz.why || 'Switch to Remove mode to see why.'); $('fw-r').className = ok ? 'ok' : 'bad'; });
       };
+      $('fw-lvl').onchange = () => $('fw-new').click();
       msg = ['Grass → grasshopper → spider → lizard', ['A food chain always starts with a producer.', 'Tap two organisms to add more arrows, or Show the whole web.']];
       draw();
     }

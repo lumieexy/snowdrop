@@ -91,6 +91,51 @@
   // Missing value i in a closed cycle Σ c·v = 0.
   en.solve = (terms, i) => -terms.reduce((a, t, j) => j === i ? a : a + t.c * t.v, 0) / terms[i].c;
 
+  // ===== Practice questions =====
+  // en.makeQ(lv) → {q, rows: [[label, value or '?', note?]], label, ans, unit, tol, steps}. Level 2 is the original "hide one term of a cycle".
+  const cycleQ = (q, terms, steps, hide) => ({ q, steps, label: terms[hide].label, ans: en.solve(terms, hide), unit: 'kJ mol⁻¹', tol: 1,
+    rows: terms.map((t, j) => [t.label, j === hide ? '?' : kj(t.v), Math.abs(t.c) !== 1 ? `× ${Math.abs(t.c)} in the cycle` : '']) });
+  const kindQ = kind => {
+    if (kind === 'bh') { const k = TT.pick(Object.keys(en.solids)), B = en.bornHaber(k); return [`Born–Haber cycle for ${SUB(k)}`, B.terms, B.working]; }
+    if (kind === 'bond') { const r = TT.pick(en.bondRxns); return [r.eq + ' (bond energies)', en.bondTerms(r), en.bondCalc(r).steps]; }
+    const r = TT.pick(en.hessRxns.filter(x => x.mode === kind)), H = en.hess(r);
+    return [en.eqText(r), H.terms, H.steps];
+  };
+  en.ok = (P, v) => { v = parseFloat(String(v).replace(/[−–]/g, '-').replace(/\s/g, '')); return isFinite(v) && Math.abs(v - P.ans) <= Math.max(P.tol, Math.abs(P.ans) * 0.005); };
+  en.makeQ = lv => {
+    if (lv === 1) { const [q, t, st] = kindQ(TT.pick(['f', 'c', 'bond'])); return cycleQ(q, t, st, 0); }
+    if (lv === 2) { const [q, t, st] = kindQ(TT.pick(['f', 'c', 'bond', 'bh', 'bh'])); return cycleQ(q, t, st, TT.rint(0, t.length - 1)); }
+    const k = TT.pick(['bhIE', 'bondBE', 'rev', 'calN', 'calC', 'gibbs']);
+    if (k === 'bhIE') { const key = TT.pick(Object.keys(en.solids)), B = en.bornHaber(key), idx = B.terms.map((t, j) => /IE|EA/.test(t.label) ? j : -1).filter(j => j > 0);
+      return cycleQ(`Born–Haber cycle for ${SUB(key)}: the lattice energy is known; find the missing step`, B.terms, B.working, TT.pick(idx)); }
+    if (k === 'bondBE') { const r = TT.pick(en.bondRxns), T = en.bondTerms(r); return cycleQ(r.eq + ' (bond energies): find the missing bond energy', T, en.bondCalc(r).steps, TT.rint(1, T.length - 1)); }
+    if (k === 'rev') {
+      const r = TT.pick(en.hessRxns), m = TT.pick([1, 2]), r2 = { ...r, reac: r.prod.map(([c, x]) => [c * m, x]), prod: r.reac.map(([c, x]) => [c * m, x]) }, H = en.hess(r2);
+      return { ...cycleQ(`${en.eqText(r2)}  (note: ${m === 2 ? 'doubled and ' : ''}reversed)`, H.terms, H.steps, 0) };
+    }
+    if (k === 'calN') {
+      const [acid, base] = TT.pick([['HCl', 'NaOH'], ['HNO₃', 'KOH'], ['HCl', 'KOH']]), V = TT.pick([25, 50]), c = TT.pick([1, 2]), n = V * c / 1000;
+      const dT = +(TT.pick([6.2, 6.5, 6.7, 6.9]) * c).toFixed(1), Q = 2 * V * 4.18 * dT, ans = -Q / n / 1000;
+      return { q: `${V}.0 cm³ of ${c}.00 mol dm⁻³ ${acid} is mixed with ${V}.0 cm³ of ${c}.00 mol dm⁻³ ${base}. The temperature rises by ${dT} °C. Find ΔH of neutralisation.`, label: 'ΔHneut', ans, unit: 'kJ mol⁻¹', tol: 0.6,
+        rows: [['Total volume (density 1.00 g cm⁻³)', `${2 * V} cm³`], ['Specific heat capacity c', '4.18 J g⁻¹ K⁻¹'], ['ΔT', `${dT} K`], ['ΔHneut', '?']],
+        steps: [`q = mcΔT = ${2 * V} × 4.18 × ${dT} = ${+Q.toFixed(1)} J`, `n(H₂O formed) = ${V}/1000 × ${c} = ${n} mol`, `ΔH = −q ÷ n = −${+Q.toFixed(1)} ÷ ${n} J mol⁻¹ = ${kj(ans)} kJ mol⁻¹ (exothermic, so negative)`] };
+    }
+    if (k === 'calC') {
+      const [name, f, Mr, dHc] = TT.pick([['methanol', 'CH₃OH', 32, -726], ['ethanol', 'C₂H₅OH', 46, -1367], ['propan-1-ol', 'C₃H₇OH', 60, -2021]]), m = TT.pick([0.46, 0.6, 0.75, 0.92, 1.2]), mw = TT.pick([100, 150, 200]), eff = TT.pick([0.45, 0.55, 0.65]);
+      const dT = +(eff * -dHc * 1000 * m / Mr / (mw * 4.18)).toFixed(1), Q = mw * 4.18 * dT, n = m / Mr, ans = -Q / n / 1000;
+      return { q: `Burning ${m.toFixed(2)} g of ${name} (${f}, Mr ${Mr}) heats ${mw} g of water by ${dT} °C. Find the experimental ΔHc of ${name}.`, label: `ΔHc(${f})`, ans, unit: 'kJ mol⁻¹', tol: 1,
+        rows: [['Mass of water heated', `${mw} g`], ['Specific heat capacity c', '4.18 J g⁻¹ K⁻¹'], ['ΔT', `${dT} K`], [`Mass of ${name} burned`, `${m.toFixed(2)} g`], [`ΔHc(${f})`, '?']],
+        steps: [`q = mcΔT = ${mw} × 4.18 × ${dT} = ${+Q.toFixed(0)} J`, `n(${f}) = ${m.toFixed(2)} ÷ ${Mr} = ${n.toPrecision(3)} mol`, `ΔHc = −q ÷ n = ${kj(ans)} kJ mol⁻¹. It is less exothermic than the data-book value (${kj(dHc)}) because heat is lost to the surroundings.`] };
+    }
+    const [eq, dH, dS] = TT.pick([['CaCO₃(s) → CaO(s) + CO₂(g)', 178, 161], ['N₂O₄(g) → 2NO₂(g)', 57.2, 176], ['NH₄Cl(s) → NH₃(g) + HCl(g)', 176, 285], ['2NaHCO₃(s) → Na₂CO₃(s) + H₂O(g) + CO₂(g)', 129, 334]]);
+    if (TT.rint(0, 1)) { const T = TT.pick([298, 400, 500, 800, 1200]), G = dH - T * dS / 1000;
+      return { q: `${eq}: ΔH = ${kj(dH)} kJ mol⁻¹, ΔS = +${dS} J K⁻¹ mol⁻¹. Find ΔG at ${T} K.`, label: 'ΔG', ans: G, unit: 'kJ mol⁻¹', tol: 0.5, rows: [['ΔH', `${kj(dH)} kJ mol⁻¹`], ['ΔS', `+${dS} J K⁻¹ mol⁻¹`], ['T', `${T} K`], ['ΔG', '?']],
+        steps: [`ΔG = ΔH − TΔS; change ΔS to kJ: ${dS / 1000} kJ K⁻¹ mol⁻¹`, `ΔG = ${dH} − ${T} × ${dS / 1000} = ${kj(G)} kJ mol⁻¹`, G < 0 ? 'Negative, so feasible at this temperature.' : 'Positive, so not feasible at this temperature.'] }; }
+    const T = dH * 1000 / dS;
+    return { q: `${eq}: ΔH = ${kj(dH)} kJ mol⁻¹, ΔS = +${dS} J K⁻¹ mol⁻¹. Above what temperature (in K) does the reaction become feasible?`, label: 'T', ans: T, unit: 'K', tol: 2, rows: [['ΔH', `${kj(dH)} kJ mol⁻¹`], ['ΔS', `+${dS} J K⁻¹ mol⁻¹`], ['T (ΔG = 0)', '?']],
+      steps: ['Feasible when ΔG = ΔH − TΔS < 0, i.e. T > ΔH ÷ ΔS', `T = ${dH * 1000} J mol⁻¹ ÷ ${dS} J K⁻¹ mol⁻¹ = ${num(T)} K`] };
+  };
+
   // ===== UI =====
   const CSS = `.en-root .seg button,.en-root .chip{min-height:44px}.en-root .chips{margin:4px 0 10px}
     .en-svg{width:100%;display:block;background:#fff;border:2px solid var(--line);border-radius:16px}
@@ -221,29 +266,22 @@
       const pracTab = () => {
         let P = null;
         $('en-body').innerHTML = `<div class="panel wide"><div class="card"><b>Find the missing value</b><p class="en-eq" id="en-q"></p><div class="scroll"><table id="en-tab"></table></div>
-          <div class="row"><label for="en-in">Missing value (kJ mol⁻¹)</label><input id="en-in" type="text" inputmode="decimal" autocomplete="off"><button class="pri" id="en-chk">Check</button><button id="en-work">Show working</button><button id="en-new">New question</button></div>
+          <div class="row"><label for="en-in" id="en-u">Missing value (kJ mol⁻¹)</label><input id="en-in" type="text" inputmode="decimal" autocomplete="off"><button class="pri" id="en-chk">Check</button><button id="en-work">Show working</button><button id="en-new">New question</button>${TT.levelSel('en')}</div>
           <p id="en-fb" aria-live="polite"></p><div id="en-steps"></div><details class="note tt-teacher"><summary>Answer (teacher)</summary><span id="en-ans"></span></details></div></div>`;
-        const make = () => {
-          const kind = TT.pick(['f', 'c', 'bond', 'bh', 'bh']);
-          if (kind === 'bh') { const k = TT.pick(Object.keys(en.solids)), B = en.bornHaber(k); return { q: `Born–Haber cycle for ${SUB(k)}`, terms: B.terms, steps: B.working }; }
-          if (kind === 'bond') { const r = TT.pick(en.bondRxns); return { q: r.eq + ' (bond energies)', terms: en.bondTerms(r), steps: en.bondCalc(r).steps }; }
-          const r = TT.pick(en.hessRxns.filter(x => x.mode === kind)), H = en.hess(r);
-          return { q: en.eqText(r), terms: H.terms, steps: H.steps };
-        };
         const newQ = () => {
-          P = make(); P.hide = TT.rint(0, P.terms.length - 1); P.ans = en.solve(P.terms, P.hide);
-          $('en-q').innerHTML = P.q; $('en-in').value = ''; $('en-fb').textContent = ''; $('en-fb').className = ''; $('en-steps').innerHTML = '';
-          $('en-tab').innerHTML = `<tr><th>Quantity</th><th>kJ mol⁻¹</th></tr>` + P.terms.map((t, j) => `<tr><td>${t.label}${Math.abs(t.c) !== 1 ? ` <span class="note">(× ${Math.abs(t.c)} in the cycle)</span>` : ''}</td><td>${j === P.hide ? '<b>?</b>' : kj(t.v)}</td></tr>`).join('');
-          $('en-ans').textContent = `${P.terms[P.hide].label} = ${kj(P.ans)} kJ mol⁻¹`;
+          P = en.makeQ(TT.level('en'));
+          $('en-q').textContent = P.q; $('en-u').textContent = `Missing value (${P.unit})`; $('en-in').value = ''; $('en-fb').textContent = ''; $('en-fb').className = ''; $('en-steps').innerHTML = '';
+          $('en-tab').innerHTML = `<tr><th>Quantity</th><th>Value</th></tr>` + P.rows.map(([l, v, n]) => `<tr><td>${TT.esc(l)}${n ? ` <span class="note">(${TT.esc(n)})</span>` : ''}</td><td>${v === '?' ? '<b>?</b>' : TT.esc(v)}</td></tr>`).join('');
+          $('en-ans').textContent = `${P.label} = ${P.unit === 'K' ? num(P.ans) : kj(P.ans)} ${P.unit}`;
         };
         $('en-chk').onclick = () => {
           const v = parseFloat($('en-in').value.replace(/[−–]/g, '-').replace(/\s/g, '')), fb = $('en-fb');
           if (!isFinite(v)) { fb.textContent = 'Type a number, with its sign.'; fb.className = ''; return; }
-          const ok = Math.abs(v - P.ans) <= Math.max(1, Math.abs(P.ans) * 0.005);
-          fb.textContent = ok ? `Correct! ${P.terms[P.hide].label} = ${kj(P.ans)} kJ mol⁻¹.` : (Math.abs(v + P.ans) <= 1 ? 'Check the sign: the size is right.' : 'Not quite. Draw the cycle and follow the arrows, or tap Show working.');
+          const ok = en.ok(P, v);
+          fb.textContent = ok ? `Correct! ${$('en-ans').textContent}.` : (Math.abs(v + P.ans) <= Math.max(P.tol, Math.abs(P.ans) * 0.005) ? 'Check the sign: the size is right.' : 'Not quite. Draw the cycle and follow the arrows, or tap Show working.');
           fb.className = ok ? 'ok' : 'bad';
         };
-        $('en-work').onclick = () => { $('en-steps').innerHTML = ol(P.steps) + `<p>So ${P.terms[P.hide].label} = <b>${kj(P.ans)} kJ mol⁻¹</b></p>`; };
+        $('en-work').onclick = () => { $('en-steps').innerHTML = ol(P.steps) + `<p>So <b>${TT.esc($('en-ans').textContent)}</b></p>`; };
         $('en-new').onclick = newQ; newQ();
       };
 

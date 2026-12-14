@@ -31,6 +31,47 @@
   // Probabilities to 3 s.f. as in H2 answers (0.650, not 0.65), but keep tiny ones readable.
   const p3 = v => v === 0 || v === 1 ? String(v) : v < 1e-4 ? v.toExponential(2).replace('-', '−') : v.toPrecision(3);
   bn.n4 = n4; bn.p3 = p3;
+  // ---- Challenge questions. Answers are accepted exactly or to 3 s.f.; tol widens that for exact answers ----
+  const cdf = (n, p, r) => bn.range(bn.dist(n, p), 0, r), ex = v => String(+v.toFixed(6)), B = (n, p) => `X ~ B(${n}, ${n4(p)})`;
+  bn.hard = {
+    // P(a < X ≤ b), in words.
+    between: (n, p, a, b) => { const P = cdf(n, p, b) - cdf(n, p, a); return { q: `${B(n, p)}. Find the probability that X is more than ${a} but at most ${b}, to 3 s.f.`, ans: P,
+      how: `P(${a} < X ≤ ${b}) = P(X ≤ ${b}) − P(X ≤ ${a}) = ${p3(cdf(n, p, b))} − ${p3(cdf(n, p, a))} = ${p3(P)}` }; },
+    // Least n with P(at least one success) > P.
+    leastN: (p, P) => { let n = 1; while (1 - (1 - p) ** n <= P) n++; return { q: `Each ticket wins a prize with probability ${n4(p)}, independently. Find the least number of tickets needed so that the probability of winning at least one prize is more than ${n4(P)}.`, ans: n, tol: 1e-9,
+      how: `P(X ≥ 1) = 1 − ${n4(1 - p)}ⁿ > ${n4(P)} ⇒ ${n4(1 - p)}ⁿ < ${n4(1 - P)} ⇒ n > ln ${n4(1 - P)} ÷ ln ${n4(1 - p)} = ${n4(Math.log(1 - P) / Math.log(1 - p))}, so n = ${n}` }; },
+    // Reverse: n from E(X) and Var(X).
+    findN: (n, p) => ({ q: `X ~ B(n, p) with E(X) = ${ex(n * p)} and Var(X) = ${ex(n * p * (1 - p))}. Find n.`, ans: n, tol: 1e-6,
+      how: `np(1 − p) ÷ np = 1 − p = ${ex(n * p * (1 - p))} ÷ ${ex(n * p)} = ${ex(1 - p)}, so p = ${ex(p)} and n = ${ex(n * p)} ÷ ${ex(p)} = ${n}` }),
+    // Conditional: P(X > a | X ≤ b).
+    cond: (n, p, a, b) => { const P = (cdf(n, p, b) - cdf(n, p, a)) / cdf(n, p, b); return { q: `${B(n, p)}. Find P(X > ${a} | X ≤ ${b}), to 3 s.f.`, ans: P,
+      how: `P(${a} < X ≤ ${b}) ÷ P(X ≤ ${b}) = (${p3(cdf(n, p, b))} − ${p3(cdf(n, p, a))}) ÷ ${p3(cdf(n, p, b))} = ${p3(P)}` }; },
+    // Two stages: q = P(box has more than r faulty); then exactly k of m boxes.
+    boxes: (n, p, r, m, k) => { const q = 1 - cdf(n, p, r), P = bn.nCr(m, k) * q ** k * (1 - q) ** (m - k); return { q: `Each bulb is faulty with probability ${n4(p)}, independently. Bulbs are packed in boxes of ${n}. A box is rejected if it has more than ${r} faulty bulbs. Find the probability that exactly ${k} of ${m} boxes ${k === 1 ? 'is' : 'are'} rejected, to 3 s.f.`, ans: P,
+      how: `Bulbs: X ~ B(${n}, ${n4(p)}), q = P(X > ${r}) = 1 − P(X ≤ ${r}) = ${p3(q)}. Boxes: Y ~ B(${m}, q), P(Y = ${k}) = ${m}C${k} q^${k} (1 − q)^${m - k} = ${p3(P)}` }; },
+  };
+  bn.makeQ = level => {
+    const k = TT.rint(0, level === 3 ? 4 : 1);
+    if (level === 1) {
+      const n = TT.rint(3, 6), p = TT.pick([0.5, 0.2, 0.4, 0.3]), r = TT.rint(0, 3), d = bn.dist(n, p);
+      if (k) return { q: `${B(n, p)}. Find P(X = ${r}), to 3 s.f.`, ans: d[r], how: `${n}C${r} × ${n4(p)}^${r} × ${n4(1 - p)}^${n - r} = ${bn.nCr(n, r)} × ${p3(p ** r)} × ${p3((1 - p) ** (n - r))} = ${p3(d[r])}` };
+      const m = TT.rint(2, 10) * 5; return { q: `${B(m, p)}. Find E(X).`, ans: m * p, tol: 1e-6, how: `E(X) = np = ${m} × ${n4(p)} = ${ex(m * p)}` };
+    }
+    if (level === 3) {
+      const H = bn.hard, n = TT.rint(12, 30), p = TT.pick([0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45]), mu = Math.round(n * p);
+      if (k === 0) return H.between(n, p, Math.max(0, mu - TT.rint(1, 3)), mu + TT.rint(1, 3));
+      if (k === 1) return H.leastN(TT.pick([0.05, 0.08, 0.1, 0.12, 0.15, 0.2]), TT.pick([0.9, 0.95, 0.99]));
+      if (k === 2) return H.findN(TT.rint(10, 60), TT.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.6, 0.75, 0.8]));
+      if (k === 3) return H.cond(n, p, Math.max(1, mu - TT.rint(1, 3)), mu + TT.rint(1, 3));
+      return H.boxes(TT.rint(10, 25), TT.pick([0.05, 0.08, 0.1, 0.12]), TT.rint(1, 2), TT.rint(4, 8), TT.rint(1, 3));
+    }
+    const n = TT.rint(10, 20), p = TT.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6]), r = Math.max(1, Math.round(n * p) + TT.rint(-2, 2)), kind = TT.rint(0, 2);
+    if (kind === 0) return { q: `${B(n, p)}. Find P(X ≤ ${r}), to 3 s.f.`, ans: cdf(n, p, r), how: `binomcdf(${n}, ${n4(p)}, ${r}) = ${p3(cdf(n, p, r))}` };
+    if (kind === 1) return { q: `${B(n, p)}. Find P(X ≥ ${r}), to 3 s.f.`, ans: 1 - cdf(n, p, r - 1), how: `1 − P(X ≤ ${r - 1}) = 1 − ${p3(cdf(n, p, r - 1))} = ${p3(1 - cdf(n, p, r - 1))}` };
+    return { q: `${B(n, p)}. Find Var(X).`, ans: n * p * (1 - p), tol: 1e-6, how: `Var(X) = np(1 − p) = ${n} × ${n4(p)} × ${n4(1 - p)} = ${ex(n * p * (1 - p))}` };
+  };
+  // The Check button's test: a decimal or fraction, exact (within tol) or to 3 s.f. or better.
+  bn.accept = (ch, text) => { const x = bn.num(text), near = y => Math.abs(x - y) <= Math.abs(ch.ans) * 0.002 + 1e-9; return isFinite(x) && (Math.abs(x - ch.ans) <= (ch.tol || 0) || near(+ch.ans.toPrecision(3)) || near(ch.ans)); };
 
   TT.tools.binomial = {
     name: 'Binomial distribution', subject: 'Mathematics', level: 'JC1–2',
@@ -47,6 +88,8 @@
       <div class="panel">
         <div class="seg" role="group" aria-label="Which distribution">${[['bin', 'Binomial B(n, p)'], ['tab', 'Your own table']].map(([k, t]) => `<button data-v="${k}">${t}</button>`).join('')}</div>
         <div id="bn-ctl"></div><ol class="steps" id="bn-w"></ol>
+        <div class="card"><b>Challenge</b><p id="bn-cq">Press New challenge.</p><label for="bn-ca">Answer</label><input id="bn-ca" inputmode="decimal" autocomplete="off">
+          <div class="row"><button class="pri" id="bn-cnew">New challenge</button>${TT.levelSel('bn')}<button id="bn-cchk">Check</button></div><p id="bn-cr" aria-live="polite"></p><p class="note tt-teacher" id="bn-ct"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id);
       const box = (k, label) => `<div><label for="bn-${k}">${label}</label><input id="bn-${k}" inputmode="decimal" value="${s[k]}"></div>`;
@@ -121,6 +164,12 @@
         }
       };
       el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { s.view = b.dataset.v; ctl(); info(); });
+      let ch = null;
+      $('bn-cnew').onclick = () => { ch = bn.makeQ(TT.level('bn')); $('bn-cq').textContent = ch.q; $('bn-ca').value = ''; $('bn-cr').textContent = ''; $('bn-ct').textContent = 'Teacher: ' + ch.how; };
+      $('bn-cchk').onclick = () => {
+        if (!ch) return; const ok = bn.accept(ch, $('bn-ca').value);
+        $('bn-cr').className = ok ? 'ok' : 'bad'; $('bn-cr').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. Write X ~ B(n, p) first, then turn the words into ≤ or ≥ before using the GC.';
+      };
       ctl(); info();
     }
   };

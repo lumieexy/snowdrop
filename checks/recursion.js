@@ -50,4 +50,29 @@ assert.equal(last('hanoi', 3).moves[0], '1:A→C');                             
 ['factorial', 'fib', 'hanoi'].forEach(k => linesOk(k, 4)); linesOk('total', [1, 2]); linesOk('bsearch', { items, target: 40 });
 // Every trace ends with an empty stack
 ['factorial', 'fib', 'hanoi'].forEach(k => assert.equal(last(k, 3).depth, 0));
+// ---- Challenge levels: 300 questions per kind and level, answers accepted by the tool's own checker
+{
+  const lcg = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+  for (const k of ['factorial', 'fib', 'total', 'bsearch', 'hanoi']) for (const lv of [1, 2, 3]) {
+    const r = lcg(lv * 31 + k.length);
+    for (let i = 0; i < 300; i++) {
+      const q = R.makeQ(k, lv, r), s = q.text + ' ' + q.answer + ' ' + (q.explain || '');
+      assert.ok(!/NaN|undefined|Infinity|null/.test(s), s);
+      assert.ok(R.check(q, q.answer), s); assert.ok(!R.check(q, q.answer + '9'), s);
+    }
+  }
+  // Hard answers worked by hand
+  assert.equal(R.callsFib(8), 67);                                    // 2 × fib(9) − 1 = 2 × 34 − 1
+  assert.equal(R.trace('fib', 7).pop().bases, R.fibN(8));             // fib(7): 21 base cases
+  assert.equal(R.trace('fib', 9).pop().maxDepth, 9);
+  assert.equal(R.trace('factorial', 8).pop().maxDepth, 9);
+  assert.equal(R.trace('hanoi', 5).pop().moves.filter(m => m.startsWith('1:')).length, 16);
+  const mv = R.trace('hanoi', 4).pop().moves; assert.equal(mv[11][0], '3');  // move 12 = 2² × 3 → disc 3
+  assert.equal(mv[7][0], '4');                                          // move 8 → disc 4
+  // bsearch for 60: mid 4 (16), 7 (56), 8 (72), then low 8 > high 7 → -1
+  const hq = []; const r = lcg(1); for (let i = 0; i < 400; i++) hq.push(R.makeQ('bsearch', 3, r));
+  const m60 = hq.find(q => /for 60 .*value of mid/.test(q.text)); assert.ok(m60); assert.equal(m60.answer, '4,7,8');
+  assert.ok(R.check({ answer: '4,7,8' }, '4, 7, 8') && R.check({ answer: '-1' }, '−1'));
+  assert.equal(R.result('bsearch', { items, target: 60 }), -1); assert.equal(last('bsearch', { items, target: 60 }).calls, 4);
+}
 console.log('recursion ok');

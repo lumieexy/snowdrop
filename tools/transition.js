@@ -49,6 +49,50 @@
   ];
   tr.CX = CX; tr.LX = LX;
 
+  // Challenge {q, a, o, why}, multiple choice. 1 Easy: atoms. 2 Medium: ions. 3 Hard: oxidation state + d count, colour reasoning, definitions.
+  const uq = a => [...new Set(a.map(String))];
+  const ionsOf = () => EL.flatMap(([x, , , , qs]) => qs.map(q => [x, q]));
+  // [formula, metal, oxidation state]: the charge balance gives the state (ligand charges: H₂O, NH₃, CO 0; Cl⁻, CN⁻, OH⁻ −1; O²⁻ −2).
+  const CPX = [['MnO₄⁻', 'Mn', 7], ['Cr₂O₇²⁻', 'Cr', 6], ['CrO₄²⁻', 'Cr', 6], ['[Fe(CN)₆]³⁻', 'Fe', 3], ['[Fe(CN)₆]⁴⁻', 'Fe', 2], ['[CuCl₄]²⁻', 'Cu', 2], ['[Co(NH₃)₆]³⁺', 'Co', 3],
+    ['[Cr(H₂O)₆]³⁺', 'Cr', 3], ['VO₂⁺', 'V', 5], ['VO²⁺', 'V', 4], ['[Ni(CO)₄]', 'Ni', 0], ['[CoCl₄]²⁻', 'Co', 2], ['[Cu(NH₃)₄(H₂O)₂]²⁺', 'Cu', 2], ['MnO₂', 'Mn', 4], ['[Fe(H₂O)₆]³⁺', 'Fe', 3]];
+  tr.CPX = CPX;
+  tr.makeQ = lv => {
+    if (lv === 1) {
+      const [x, nm, d, s4] = TT.pick(EL), k = TT.rint(0, 1);
+      if (k) return { q: `How many 3d electrons does a ${nm} atom have?`, a: String(d), o: uq([d, d + 1, d - 1 < 0 ? d + 2 : d - 1, d + s4, 10 - d]).slice(0, 4), why: `${x}: ${tr.config({ d, s: s4 })}${x === 'Cr' || x === 'Cu' ? ' (an exception: a half-full or full 3d is more stable)' : ''}.` };
+      const c = TT.pick(Object.values(CX)), col = c[4] !== 'colourless';
+      return { q: `Is ${c[0]} coloured or colourless?`, a: col ? 'coloured' : 'colourless', o: ['coloured', 'colourless'], why: `It is ${c[4]}. ${col ? 'The metal ion has a partly filled 3d subshell.' : 'The metal ion has an empty or full 3d subshell, so no d–d transition is possible.'}` };
+    }
+    if (lv === 2) {
+      const [x, q] = TT.pick(ionsOf().filter(([, q]) => q > 0)), r = tr.ion(x, q), a = tr.config(r);
+      if (TT.rint(0, 1)) {
+        const e = EL.find(y => y[0] === x), wrong = [tr.config({ d: Math.max(0, e[2] - q), s: e[3] }), tr.config({ d: r.d, s: 2 }), tr.config({ d: r.d - 1 >= 0 ? r.d - 1 : r.d + 1, s: r.s })];
+        return { q: `What is the electronic configuration of ${tr.ionName(x, q)}?`, a, o: uq([a, ...wrong, tr.config({ d: r.d + 1, s: 0 })]).slice(0, 4), why: `Remove the 4s electrons first, then 3d: ${tr.ionName(x, q)} is ${a}.` };
+      }
+      const u = tr.unpaired(r.d);
+      return { q: `How many unpaired electrons does a free ${tr.ionName(x, q)} ion have?`, a: String(u), o: uq([u, 0, 1, 2, 3, 4, 5]).slice(0, 4).concat(String(u)).filter((v, i, z) => z.indexOf(v) === i), why: `${a}: Hund's rule puts one electron in each 3d orbital before pairing, so ${u} unpaired.` };
+    }
+    const k = TT.pick(['ox', 'dcount', 'colour', 'def', 'lx']);
+    if (k === 'ox' || k === 'dcount') {
+      const [f, x, ox] = TT.pick(k === 'ox' ? CPX : CPX.filter(c => c[2] > 0)), sg = v => (v > 0 ? '+' : '') + v;   // Ni(0) in [Ni(CO)₄] is not a simple ion
+      if (k === 'ox') return { q: `What is the oxidation state of ${x} in ${f}?`, a: sg(ox), o: uq([ox, ox - 1, ox + 1, ox + 2, ox - 2].filter(v => v >= 0).map(sg)).slice(0, 4), why: `Ligands: H₂O, NH₃, CO are neutral; Cl⁻, CN⁻ −1; O −2. The rest of the charge belongs to ${x}: ${sg(ox)}.` };
+      const r = tr.ion(x, ox), d = r.d;
+      return { q: `How many 3d electrons does the ${x} ion have in ${f}?`, a: String(d), o: uq([d, d + 1, Math.abs(d - 1), d + 2, 10 - d]).slice(0, 4), why: `${x} is ${sg(ox)} here, so ${tr.ionName(x, ox)} = ${tr.config(r)}: d${SUP(d)}.` };
+    }
+    if (k === 'colour') {
+      const w = TT.pick(tr.WHEEL)[0], rev = TT.rint(0, 1), a = tr.complement(w);
+      return rev ? { q: `A solution of a complex looks ${w}. Which colour of light does it mainly absorb?`, a, o: tr.WHEEL.map(z => z[0]).filter(z => z !== w), why: `The colour seen is the complement of the colour absorbed: opposite ${w} on the colour wheel is ${a}.` }
+        : { q: `A complex absorbs mainly ${w} light. What colour does it look?`, a, o: tr.WHEEL.map(z => z[0]).filter(z => z !== w), why: `The light that is not absorbed reaches your eye: opposite ${w} on the wheel is ${a}.` };
+    }
+    if (k === 'def') return TT.pick([
+      { q: 'Which of these is NOT a transition element (by the syllabus definition)?', a: 'zinc', o: ['zinc', 'scandium', 'copper', 'iron'], why: 'Zinc is 3d¹⁰ and its only ion Zn²⁺ is also 3d¹⁰: no incomplete d subshell. Scandium’s atom is 3d¹; copper forms Cu²⁺, 3d⁹.' },
+      { q: 'Why is [Sc(H₂O)₆]³⁺ colourless?', a: 'Sc³⁺ has no 3d electrons, so no d–d transition can happen', o: ['Sc³⁺ has no 3d electrons, so no d–d transition can happen', 'water ligands do not split the d orbitals', 'Sc³⁺ has a full 3d subshell', 'scandium is not a metal'], why: 'Sc³⁺ is [Ar] 3d⁰.' },
+      { q: 'Why does replacing H₂O ligands with NH₃ change the colour of a Cu²⁺ complex?', a: 'the energy gap ΔE between the split d orbitals changes, so a different wavelength is absorbed', o: ['the energy gap ΔE between the split d orbitals changes, so a different wavelength is absorbed', 'the oxidation state of copper changes', 'NH₃ is coloured', 'the number of d electrons changes'], why: 'Different ligands split the d orbitals by different amounts.' },
+      { q: 'Why do transition elements show variable oxidation states?', a: 'the 3d and 4s electrons are close in energy, so different numbers can be lost', o: ['the 3d and 4s electrons are close in energy, so different numbers can be lost', 'they have very high ionisation energies', 'their atoms are very large', 'they have full d subshells'], why: 'Successive ionisation energies rise gradually, not in one big jump.' }]);
+    const [a0, b0, add, , obs] = TT.pick(LX);
+    return { q: `${add[0].toUpperCase() + add.slice(1)} is added to ${CX[a0][0]} (${CX[a0][4]}). What is observed?`, a: obs, o: uq([obs, ...LX.filter(l => l[4] !== obs).map(l => l[4])]).slice(0, 4), why: `Ligand exchange gives ${CX[b0][0]}, ${CX[b0][3]}.` };
+  };
+
   TT.tools.transition = {
     name: 'Transition elements', subject: 'Chemistry', level: 'JC1–2',
     blurb: 'Electronic configurations of Sc–Zn atoms and ions (4s removed first), d-orbital splitting in an octahedral complex, colour as the complement of the light absorbed, and ligand exchange with Cu²⁺ and Co²⁺.',
@@ -64,7 +108,8 @@
         .tx-lx{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;text-align:center}
       </style>
       <div class="seg" role="group" aria-label="Topic" style="margin-bottom:10px"><button data-v="config">Configurations</button><button data-v="colour">Splitting and colour</button><button data-v="lx">Ligand exchange</button></div>
-      <div class="split"><div id="tx-pic"></div><div class="panel" id="tx-ctl"></div></div>`;
+      <div class="split"><div id="tx-pic"></div><div class="panel" id="tx-ctl"></div></div>
+      <div class="card"><b>Challenge</b><p id="tx-q">Press New challenge.</p><div class="row" id="tx-o"></div><div class="row"><button class="pri" id="tx-new">New challenge</button>${TT.levelSel('tx')}</div><p id="tx-r" aria-live="polite"></p></div>`;
       const $ = id => el.querySelector('#' + id);
       const boxHtml = (d, s4) => `<span class="tx-lab">3d</span><span class="tx-box">${tr.boxes(d).map(b => `<span>${b}</span>`).join('')}</span><span class="tx-box"><span>${s4 === 2 ? '↑↓' : s4 === 1 ? '↑' : ''}</span></span> <b>4s</b>`;
       const config = () => {
@@ -136,6 +181,11 @@
       };
       const show = () => { el.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === s.view)); ({ config, colour, lx })[s.view](); };
       el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { s.view = b.dataset.v; show(); });
+      $('tx-new').onclick = () => {
+        const Q = tr.makeQ(TT.level('tx')); $('tx-q').textContent = Q.q; $('tx-r').textContent = '';
+        $('tx-o').innerHTML = TT.shuffle(Q.o).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+        $('tx-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === Q.a; $('tx-r').textContent = (ok ? 'Correct! ' : `No: ${Q.a}. `) + Q.why; $('tx-r').className = ok ? 'ok' : 'bad'; });
+      };
       show();
     }
   };

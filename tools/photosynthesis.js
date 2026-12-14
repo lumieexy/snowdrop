@@ -18,6 +18,64 @@
     none: ['No leaf (control)', 'red / orange (no change)', '#e0553a', 'Nothing is respiring or photosynthesising, so CO₂ stays the same as in the air. This control shows that the leaf causes the change in the other tubes.']
   };
 
+
+  // Challenge questions: makeQ(level 1–3, rng) → { q, opts, ans, why }. Medium is the original set.
+  const pk = (a, rng) => a[Math.floor(rng() * a.length)];
+  const r1 = x => +x.toFixed(1);
+  TT.pz = {
+    easy: [
+      ['Which gas do plants take in for photosynthesis?', ['Carbon dioxide', 'Oxygen', 'Nitrogen'], 'Carbon dioxide', 'Carbon dioxide + water → glucose + oxygen (light energy absorbed by chlorophyll).'],
+      ['Which green pigment absorbs the light energy for photosynthesis?', ['Chlorophyll', 'Haemoglobin', 'Starch'], 'Chlorophyll', 'Chlorophyll is in the chloroplasts.'],
+      ['Photosynthesis makes glucose and which gas?', ['Oxygen', 'Carbon dioxide', 'Hydrogen'], 'Oxygen', 'Carbon dioxide + water → glucose + oxygen.'],
+      ['In which part of a leaf cell does photosynthesis happen?', ['Chloroplasts', 'Nucleus', 'Cell wall'], 'Chloroplasts', 'Chloroplasts contain chlorophyll.'],
+      ['The lamp is moved closer to the pondweed. What happens to the light intensity?', ['It increases', 'It decreases', 'It stays the same'], 'It increases', 'Closer lamp → brighter light → more bubbles, while light is the limiting factor.']
+    ],
+    medium: [
+      rng => { const [a, b] = pk([[20, 10], [10, 20], [30, 15], [40, 20], [15, 30]], rng), k = (a / b) ** 2; const f = x => x >= 1 ? `${x} times as bright` : `1/${1 / x} as bright`; return [`The lamp is moved from ${a} cm to ${b} cm. The light intensity becomes…`, [k, 1 / k, a / b, b / a].map(f), f(k)]; },
+      rng => { const k = pk(Object.keys(TT.INDICATOR), rng), v = TT.INDICATOR[k]; return [`Hydrogencarbonate indicator, a few hours later: ${v[0].toLowerCase()}. What colour?`, ['purple', 'red / orange (no change)', 'yellow'], v[1]]; },
+      () => ['The rate stays the same when the lamp is moved closer. What could be limiting it?', ['Light intensity', 'Carbon dioxide or temperature', 'Nothing'], 'Carbon dioxide or temperature'],
+      () => ['What gas makes the bubbles from pondweed?', ['Oxygen', 'Carbon dioxide', 'Hydrogen'], 'Oxygen'],
+      () => ['What does yeast make in anaerobic respiration?', ['Ethanol and carbon dioxide', 'Lactic acid', 'Oxygen and water'], 'Ethanol and carbon dioxide']
+    ],
+    hard: [
+      // Inverse square law with awkward distances: rate ∝ light intensity ∝ 1/d².
+      rng => {
+        const [a, b] = pk([[25, 10], [10, 25], [30, 20], [20, 30], [40, 25], [15, 10], [10, 15], [50, 20], [20, 50], [24, 16]], rng), N = pk([6, 8, 12, 15, 20, 24], rng), f = x => r1(x) + (+r1(x) === 1 ? ' bubble' : ' bubbles') + ' per minute';
+        return [`Pondweed gives ${N} bubbles per minute with the lamp ${a} cm away, and light is the limiting factor. The lamp is moved to ${b} cm. Assuming the rate is proportional to light intensity, what is the new rate?`,
+          [N * (a / b) ** 2, N * a / b, N * (b / a) ** 2, N * b / a].map(f), f(N * (a / b) ** 2), `Light intensity ∝ 1/d², so the rate changes by (${a}/${b})² = ${r1((a / b) ** 2 * 100) / 100}: ${N} × ${r1((a / b) ** 2 * 100) / 100} ≈ ${r1(N * (a / b) ** 2)}.`];
+      },
+      // Find the limiting factor from what changes the rate.
+      rng => {
+        const L = pk(['light', 'carbon dioxide', 'temperature'], rng), ch = { light: 'the lamp is moved closer', 'carbon dioxide': 'more sodium hydrogencarbonate is added', temperature: 'the water is warmed from 15 °C to 25 °C' };
+        const ans = { light: 'Light intensity', 'carbon dioxide': 'Carbon dioxide concentration', temperature: 'Temperature' }[L];
+        return [`A student changes one thing at a time. The rate of bubbling ${Object.keys(ch).map(k => `${k === L ? 'rises' : 'does not change'} when ${ch[k]}`).join('; ')}. Which factor was limiting the rate?`,
+          ['Light intensity', 'Carbon dioxide concentration', 'Temperature'], ans, `Only increasing the limiting factor speeds up photosynthesis; increasing a factor that is already in excess has no effect.`];
+      },
+      // Explain an indicator result.
+      rng => {
+        const k = pk(['bright', 'dim', 'dark'], rng), v = TT.INDICATOR[k], E = { bright: 'Photosynthesis is faster than respiration, so CO₂ in the tube falls', dim: 'Photosynthesis and respiration happen at the same rate, so CO₂ stays the same', dark: 'Only respiration happens, so CO₂ in the tube rises' };
+        return [`Hydrogencarbonate indicator, a few hours later: ${v[0].toLowerCase()}. The indicator is ${v[1]}. Which explanation is correct?`, Object.values(E), E[k], v[3]];
+      },
+      // Balanced equation: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂.
+      rng => {
+        const k = pk([2, 3, 4, 5, 10], rng), [give, ask, n, ans] = pk([['carbon dioxide', 'glucose', 6 * k, k], ['glucose', 'oxygen', k, 6 * k], ['oxygen', 'carbon dioxide', 6 * k, 6 * k], ['carbon dioxide', 'water', 6 * k, 6 * k]], rng);
+        return [`6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂. A leaf ${give === 'oxygen' ? 'gives out' : give === 'glucose' ? 'makes' : 'takes in'} ${n} molecules of ${give}. How many molecules of ${ask} ${ask === 'oxygen' ? 'are given out' : ask === 'glucose' ? 'are made' : 'are used'}?`,
+          [...new Set([ans, ans === k ? 6 * k : k, ans * 2, ans + 6])].map(String), String(ans), `The equation has 6 CO₂, 6 H₂O and 6 O₂ for every 1 glucose. ${n} ${give} → ${ans} ${ask}.`];
+      },
+      // Starch test after destarching.
+      rng => {
+        const [part, has] = pk([['the part covered with black paper', false], ['the uncovered part', true], ['the white (no chlorophyll) part of a variegated leaf', false], ['the green part of a variegated leaf', true]], rng);
+        return [`A plant is kept in the dark for 48 hours, then put in bright light for 6 hours. One leaf had part of it covered with black paper; another leaf is variegated (green and white). Each leaf is boiled, put in alcohol and tested with iodine. What colour is ${part}?`, ['Blue-black', 'Stays yellow-brown', 'Brick-red'], has ? 'Blue-black' : 'Stays yellow-brown',
+          `The dark period destarches the leaf. ${has ? 'This part had light and chlorophyll, so it photosynthesised and made starch.' : 'This part lacked ' + (/white/.test(part) ? 'chlorophyll' : 'light') + ', so it made no starch.'}`];
+      }
+    ],
+    makeQ(lv, rng = Math.random, kind) {
+      const r = lv === 1 ? pk(TT.pz.easy, rng) : lv === 3 ? TT.pz.hard[kind ?? Math.floor(rng() * TT.pz.hard.length)](rng) : pk(TT.pz.medium, rng)(rng);
+      return { q: r[0], opts: [...new Set(r[1])], ans: r[2], why: r[3] || '' };
+    },
+    ok: (Q, a) => a === Q.ans
+  };
+
   TT.tools.photosynthesis = {
     name: 'Photosynthesis lab', subject: 'Biology', level: 'Sec 3–4', blurb: 'Count pondweed bubbles as you move the lamp, add CO₂ and change temperature, and find the limiting factor.',
     mount(el) {
@@ -54,7 +112,7 @@
         <div><p class="big" id="pz-ib"></p><p id="pz-iw"></p>
           <ul class="facts"><li><b style="color:#c9a50f">Yellow</b>: more CO₂ than in air</li><li><b style="color:#e0553a">Red / orange</b>: same CO₂ as in air (starting colour)</li><li><b style="color:#8e3fa8">Purple</b>: less CO₂ than in air</li></ul></div>
       </div>
-      <div class="card"><b>Challenge</b><p id="pz-q"></p><div class="row" id="pz-opts"></div><p id="pz-r" aria-live="polite"></p><button id="pz-new">New challenge</button></div>`;
+      <div class="card"><b>Challenge</b><p id="pz-q"></p><div class="row" id="pz-opts"></div><p id="pz-r" aria-live="polite"></p><div class="row"><button id="pz-new">New challenge</button>${TT.levelSel('pz')}</div></div>`;
       const $ = id => el.querySelector('#' + id), r1 = x => +x.toFixed(1);
       const tabs = () => { ['exp', 'eq', 'ind'].forEach(k => { $('pz-' + k).hidden = s.tab !== k; }); el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === s.tab)); };
       el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { s.tab = b.dataset.t; tabs(); });
@@ -105,19 +163,13 @@
       };
       el.querySelectorAll('#pz-ic .chip').forEach(b => b.onclick = () => { s.ind = b.dataset.i; ind(); });
 
-      const QS = [
-        () => { const [a, b] = TT.pick([[20, 10], [10, 20], [30, 15], [40, 20], [15, 30]]), k = (a / b) ** 2; const f = x => x >= 1 ? `${x} times as bright` : `1/${1 / x} as bright`; return [`The lamp is moved from ${a} cm to ${b} cm. The light intensity becomes…`, [k, 1 / k, a / b, b / a].map(f), f(k)]; },
-        () => { const k = TT.pick(Object.keys(TT.INDICATOR)), v = TT.INDICATOR[k]; return [`Hydrogencarbonate indicator, a few hours later: ${v[0].toLowerCase()}. What colour?`, ['purple', 'red / orange (no change)', 'yellow'], v[1]]; },
-        () => ['The rate stays the same when the lamp is moved closer. What could be limiting it?', ['Light intensity', 'Carbon dioxide or temperature', 'Nothing'], 'Carbon dioxide or temperature'],
-        () => ['What gas makes the bubbles from pondweed?', ['Oxygen', 'Carbon dioxide', 'Hydrogen'], 'Oxygen'],
-        () => ['What does yeast make in anaerobic respiration?', ['Ethanol and carbon dioxide', 'Lactic acid', 'Oxygen and water'], 'Ethanol and carbon dioxide']
-      ];
       const newQ = () => {
-        const [q, opts, ans] = TT.pick(QS)();
-        $('pz-q').textContent = q; $('pz-r').textContent = '';
-        $('pz-opts').innerHTML = TT.shuffle([...new Set(opts)]).map(o => `<button data-a="${TT.esc(o)}">${TT.esc(o)}</button>`).join('');
-        $('pz-opts').onclick = e => { const b = e.target.closest('button'); if (!b) return; const ok = b.dataset.a === ans; $('pz-r').textContent = ok ? 'Correct, well done!' : `Not yet. Answer: ${ans}.`; $('pz-r').className = ok ? 'ok' : 'bad'; };
+        const Q = TT.pz.makeQ(TT.level('pz'));
+        $('pz-q').textContent = Q.q; $('pz-r').textContent = '';
+        $('pz-opts').innerHTML = TT.shuffle(Q.opts).map(o => `<button data-a="${TT.esc(o)}">${TT.esc(o)}</button>`).join('');
+        $('pz-opts').onclick = e => { const b = e.target.closest('button'); if (!b) return; const ok = TT.pz.ok(Q, b.dataset.a); $('pz-r').textContent = (ok ? 'Correct, well done!' : `Not yet. Answer: ${Q.ans}.`) + (Q.why ? ' ' + Q.why : ''); $('pz-r').className = ok ? 'ok' : 'bad'; };
       };
+      $('pz-lvl').onchange = newQ;
       $('pz-new').onclick = newQ;
       tabs(); draw(); ind(); newQ(); requestAnimationFrame(frame);
     }
