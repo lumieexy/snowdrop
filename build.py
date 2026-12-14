@@ -23,7 +23,7 @@ print(f'{len(tools)} tools, {len(keys)} courses')
 
 if len(sys.argv) > 1:
     out = os.path.abspath(sys.argv[1])
-    shared = ['site.css', 'site.js', 'snowy.js', 'app.js', 'clock.js', 'equation.js', 'graph.js', 'circuit.js', 'atom.js', 'balance.js', 'board.js', 'quiz.js']
+    shared = ['site.css', 'site.js', 'snowy.js', 'app.js', 'clock.js', 'equation.js', 'graph.js', 'circuit.js', 'atom.js', 'balance.js', 'board.js', 'quiz.js', 'icons.js', 'icons.css']
     for site in ('public', 'tutor'):
         d = os.path.join(out, site)
         if os.path.isdir(d): shutil.rmtree(d)

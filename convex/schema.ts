@@ -21,6 +21,7 @@ export default defineSchema({
     steps: v.array(v.object({ minutes: v.number(), activity: v.string(), materials: v.string() })),
     exitCheck: v.string(),
     notes: v.string(),
+    keyWords: v.optional(v.array(v.object({ term: v.string(), meaning: v.string() }))),
   }).index("by_tutor", ["tutorId"]),
 
   // Students have their own login (username + password set by their tutor), separate from tutor accounts.
@@ -86,6 +87,14 @@ export default defineSchema({
     .index("by_tutor", ["tutorId"]),
 
   // The owner's grants: which tutors may see a lesson plan written by another tutor.
+  // Feedback anyone can send from the toolkit page; only the owner reads it.
+  feedback: defineTable({
+    rating: v.number(),
+    message: v.string(),
+    name: v.string(),
+    page: v.string(),
+    role: v.string(),
+  }),
   planAccess: defineTable({
     planId: v.id("lessonPlans"),
     tutorId: v.id("users"),

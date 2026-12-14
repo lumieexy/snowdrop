@@ -11,6 +11,8 @@
 import type * as assignments from "../assignments.js";
 import type * as auth from "../auth.js";
 import type * as choices from "../choices.js";
+import type * as feedback from "../feedback.js";
+import type * as flashcards from "../flashcards.js";
 import type * as lessons from "../lessons.js";
 import type * as lib from "../lib.js";
 import type * as plans from "../plans.js";
@@ -30,6 +32,8 @@ declare const fullApi: ApiFromModules<{
   assignments: typeof assignments;
   auth: typeof auth;
   choices: typeof choices;
+  feedback: typeof feedback;
+  flashcards: typeof flashcards;
   lessons: typeof lessons;
   lib: typeof lib;
   plans: typeof plans;

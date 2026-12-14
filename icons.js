@@ -1,0 +1,399 @@
+(TT => {
+  // Toolbox card icons: inner SVG for a 0 0 36 36 viewBox, keyed by tool id. site.js falls back to its own IC map.
+  // Inside each icon "$" becomes "<id>-" so gradient/clip/pattern ids stay unique on the page. Motion classes live in icons.css.
+  TT.icons = TT.icons || {};
+  const P = { ice: ['#DDF3FC', '#6FB6D8'], violet: ['#DCD1FB', '#8A70E0'], pink: ['#F6D3DD', '#C9708A'], mint: ['#D3F6E6', '#4FB48A'],
+    amber: ['#FBE3AE', '#D9952F'], ink: ['#FFFFFF', '#BDB7B0'], navy: ['#363C54', '#1B1F2C'] };
+  const ICE = '#A9DDF3', VIO = '#B7A1F2', PNK = '#E3A1B4', MNT = '#9FE3C4', AMB = '#F2C46D', INK = '#ECE8E3', DK = '#14161f';
+  const o = 'stroke="#0F1117" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"';
+  const G = (n, k) => `<linearGradient id="$${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[k][0]}"/><stop offset="1" stop-color="${P[k][1]}"/></linearGradient>`;
+  const R = (n, k) => `<radialGradient id="$${n}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${P[k][0]}"/><stop offset="1" stop-color="${P[k][1]}"/></radialGradient>`;
+  const F = n => `fill="url(#$${n})"`;
+  const ln = (d, c, w = 1.4, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+  const draw = (d, c, w = 1.6, cls = '', x = '') => ln(d, c, w, `pathLength="1" class="ic-draw ${cls}" ${x}`);
+  const hl = d => `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.1" stroke-linecap="round"/>`;
+  const sh = (rx = 11, cy = 32.6) => `<ellipse cx="18" cy="${cy}" rx="${rx}" ry="1.6" fill="#000" opacity=".3"/>`;
+  const T = (x, y, s, t, c = DK, x2 = '') => `<text x="${x}" y="${y}" font-size="${s}" font-family="Fredoka,system-ui,sans-serif" font-weight="600" text-anchor="middle" fill="${c}" ${x2}>${t}</text>`;
+  const add = (id, defs, body) => { TT.icons[id] = `<defs>${defs}</defs>${body}`.replace(/\$/g, id + '-'); };
+
+  // ---------- existing tools ----------
+  add('algorithms', G('a', 'violet') + G('b', 'ice') + G('c', 'pink') + G('d', 'mint'),
+    sh(13) + `<rect x="5" y="23" width="5.5" height="8" rx="1.5" ${F('a')} ${o} class="ic-grow"/><rect x="12" y="19" width="5.5" height="12" rx="1.5" ${F('b')} ${o} class="ic-grow d1"/><rect x="19" y="14" width="5.5" height="17" rx="1.5" ${F('c')} ${o} class="ic-grow d2"/><rect x="26" y="9" width="5.5" height="22" rx="1.5" ${F('d')} ${o} class="ic-grow d3"/>` +
+    draw('M7.5 19.5c0-6 6-8 8.5-3.5', AMB, 1.4) + ln('M13.8 16.2l2.3.5.2-2.3', AMB) + hl('M6.8 25v3.5M13.8 21v7'));
+
+  add('angles', G('p', 'ice'),
+    `<path d="M4 28a14 14 0 0 1 28 0z" ${F('p')} opacity=".45" ${o}/>` + ln('M30.1 21l-2.2 1.3M25 15.9l-1.3 2.2M18 14v2.5M11 15.9l1.3 2.2M5.9 21l2.2 1.3', '#0F1117', 1) +
+    ln('M18 28h15', INK, 1.8) + `<g class="ic-swing" style="--o:18px 28px">${ln('M18 28L27 15.6', INK, 1.8)}</g>` + draw('M24 28A6 6 0 0 0 21.5 23.1', AMB, 1.8) + `<circle cx="18" cy="28" r="1.8" fill="${PNK}" ${o}/>`);
+
+  add('areagrid', G('n', 'navy') + G('m', 'mint'),
+    `<rect x="5.5" y="5.5" width="25" height="25" rx="3" ${F('n')} ${o}/>` + ln('M10.5 5.5v25M15.5 5.5v25M20.5 5.5v25M25.5 5.5v25M5.5 10.5h25M5.5 15.5h25M5.5 20.5h25M5.5 25.5h25', ICE, .7, 'opacity=".3"') +
+    `<path d="M10.5 10.5h10v10h5v5h-15z" ${F('m')} opacity=".9"/>` + draw('M10.5 10.5h10v10h5v5h-15z', AMB, 1.6));
+
+  add('atom', R('n', 'pink'),
+    `<g class="ic-orbit"><g fill="none" stroke="${ICE}" stroke-width="1.4" opacity=".9"><ellipse cx="18" cy="18" rx="14" ry="5.5"/><ellipse cx="18" cy="18" rx="14" ry="5.5" transform="rotate(60 18 18)"/><ellipse cx="18" cy="18" rx="14" ry="5.5" transform="rotate(-60 18 18)"/></g>` +
+    `<circle cx="32" cy="18" r="2.2" fill="${VIO}" ${o}/><circle cx="11" cy="5.9" r="2.2" fill="${MNT}" ${o}/><circle cx="25" cy="30.1" r="2.2" fill="${AMB}" ${o}/></g>` +
+    `<circle cx="18" cy="18" r="4.8" ${F('n')} ${o} class="ic-pulse"/><circle cx="16.6" cy="16.6" r="1.2" fill="#fff" opacity=".7"/>`);
+
+  add('balance', G('a', 'amber') + G('b', 'ice') + G('c', 'violet'),
+    sh(9) + `<path d="M11 31.5h14l-2.5-3.5h-9z" ${F('b')} ${o}/><rect x="16.8" y="9" width="2.4" height="19.5" rx="1" ${F('b')} ${o}/>` +
+    `<g class="ic-tilt" style="--o:18px 10px">${ln('M7 11l-3.5 9M7 11l3.5 9M29 11l-3.5 9M29 11l3.5 9', INK, .9)}<rect x="4.5" y="9" width="27" height="2.4" rx="1.2" ${F('a')} ${o}/>` +
+    `<path d="M2.5 20h9a4.5 3.2 0 0 1-9 0z" ${F('a')} ${o}/><path d="M24.5 20h9a4.5 3.2 0 0 1-9 0z" ${F('a')} ${o}/><rect x="5" y="15.6" width="4" height="4.2" rx=".8" ${F('c')} ${o}/></g>` +
+    `<circle cx="18" cy="10.2" r="2" fill="${PNK}" ${o}/>`);
+
+  add('barmodel', G('a', 'pink') + G('b', 'violet') + G('c', 'ice') + G('d', 'mint'),
+    ln('M5 9V6.5h26V9M18 6.5V4.5', AMB) + `<g class="ic-growx"><rect x="5" y="11" width="8.7" height="7.5" rx="1.5" ${F('a')} ${o}/><rect x="13.7" y="11" width="8.7" height="7.5" rx="1.5" ${F('b')} ${o}/><rect x="22.4" y="11" width="8.6" height="7.5" rx="1.5" ${F('c')} ${o}/></g>` +
+    `<rect x="5" y="22" width="17.4" height="7.5" rx="1.5" ${F('d')} ${o} class="ic-growx d1"/>` + hl('M7 13.5h4M7 24.5h12') + T(28, 28.6, 9, '?', AMB, 'class="ic-bob"'));
+
+  add('binary', G('n', 'navy') + G('m', 'mint') + G('b', 'ice'),
+    `<path d="M13.5 28h9l1.2 4h-11.4z" ${F('b')} ${o}/><rect x="3" y="5" width="30" height="23" rx="3.5" ${F('n')} ${o}/>` +
+    [[7, 10, 1], [13, 10, 0], [19, 10, 1], [25, 10, 1], [7, 18, 0], [13, 18, 1], [19, 18, 1], [25, 18, 0]].map(([x, y, on], i) => on
+      ? `<rect x="${x}" y="${y}" width="4.5" height="5.5" rx="1.3" ${F('m')} ${o}${i % 3 ? '' : ` class="ic-blink d${i % 4}"`}/>`
+      : `<rect x="${x + .5}" y="${y + .5}" width="3.5" height="4.5" rx="1" fill="none" stroke="${ICE}" stroke-width="1" opacity=".5"/>`).join(''));
+
+  add('board', G('w', 'ink') + G('p', 'pink'),
+    ln('M10 27l-3 5.5M26 27l3 5.5', INK) + `<rect x="3" y="5" width="30" height="21" rx="2.5" ${F('w')} ${o}/>` + ln('M5.5 23.5h25', '#8C8F9F', 1) +
+    draw('M7 19c3-6 6-8 9-4s5 2 8-5', '#7C62D6', 1.8) + `<g class="ic-bob"><path d="M24.5 9.5l4.5-4.5 2.2 2.2-4.5 4.5z" ${F('p')} ${o}/><path d="M24.5 9.5l-1 3.2 3.2-1z" fill="${DK}"/></g>`);
+
+  add('bonds', R('a', 'violet') + R('b', 'ice') + R('c', 'pink'),
+    ln('M15 13L10.5 21.5M21 13l4.5 8.5', INK, 1.6) + `<circle cx="18" cy="9" r="6.2" ${F('a')} ${o}/>` + T(18, 11.6, 7, '10') +
+    `<g class="ic-pulse"><circle cx="9" cy="26" r="5.5" ${F('b')} ${o}/>${T(9, 28.5, 7, '6')}</g><g class="ic-pulse d2"><circle cx="27" cy="26" r="5.5" ${F('c')} ${o}/>${T(27, 28.5, 7, '4')}</g>`);
+
+  add('calculus', '',
+    ln('M5 31V5M5 31h26', INK, 1.2, 'opacity=".6"') + `<path d="M6 28C14 27 18 22 21 15V31H6z" fill="${VIO}" opacity=".18"/>` + draw('M6 28C14 27 18 22 21 15s6-9 10-10', VIO, 1.8) +
+    `<g class="ic-swing" style="--o:21px 15px">${ln('M15.5 27L26.5 3', AMB)}</g><circle cx="21" cy="15" r="2.3" fill="${PNK}" ${o}/>`);
+
+  add('cells', R('c', 'pink') + R('n', 'violet') + G('m', 'amber'),
+    `<path d="M18 4c7.5 0 13.5 5 13 12.5-.5 8-6.5 15-14.5 14.5S4.5 25.5 5 18 10 4 18 4z" ${F('c')} ${o} class="ic-pulse"/>` + hl('M9.5 10.5c2-2.5 4.5-3.8 7.5-4') +
+    `<circle cx="16" cy="17" r="5.2" ${F('n')} ${o}/><circle cx="17" cy="16" r="1.7" fill="#6B4FC4"/><ellipse cx="24" cy="24.5" rx="3.8" ry="2" ${F('m')} ${o}/>` + ln('M21.5 24.5c.8-1 1.6 1 2.4 0s1.6 1 2.4 0', '#8A5A14', .8) +
+    `<g fill="#7C62D6"><circle cx="25" cy="12" r=".9"/><circle cx="10" cy="24" r=".9"/><circle cx="27" cy="18" r=".9"/><circle cx="12" cy="10.5" r=".9"/></g>`);
+
+  add('circuit', R('b', 'amber') + G('c', 'amber') + G('r', 'violet'),
+    ln('M10 9h16a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z', ICE, 1.6) +
+    `<rect x="4" y="14" width="6" height="8" rx="1.2" ${F('c')} ${o}/>` + ln('M5.8 12.5v1.5M8.2 12.5v1.5', INK, 1.2) + `<rect x="26" y="15" width="6" height="7" rx="1.2" ${F('r')} ${o}/>` +
+    `<circle cx="18" cy="9" r="7.5" fill="${AMB}" opacity=".22" class="ic-glow"/><rect x="16" y="12.2" width="4" height="2.6" rx=".6" fill="${INK}" ${o}/><circle cx="18" cy="8.6" r="4.3" ${F('b')} ${o}/>` +
+    ln('M16.4 9.5l1-1.6 1.2 1.6 1-1.6', '#8A5A14', .9) + `<circle cx="18" cy="27" r="1.5" fill="${MNT}" ${o}/>`);
+
+  add('clock', G('b', 'violet') + R('f', 'ink'),
+    sh(10, 33.2) + `<circle cx="18" cy="18" r="15" ${F('b')} ${o}/><circle cx="18" cy="18" r="12" ${F('f')} ${o}/>` + ln('M18 6.8v2M29.2 18h-2M18 29.2v-2M6.8 18h2', '#4A4F66', 1.4) +
+    ln('M18 18h5.5', DK, 1.8) + `<g class="ic-orbit">${ln('M18 18V9.5', '#7C62D6', 1.6)}</g><circle cx="18" cy="18" r="1.6" fill="${PNK}" ${o}/>` + hl('M10 11.5a10 10 0 0 1 5-3.6'));
+
+  add('code', G('n', 'navy'),
+    `<rect x="3" y="6" width="30" height="24" rx="3" ${F('n')} ${o}/><path d="M3.7 11V9a2.3 2.3 0 0 1 2.3-2.3h24A2.3 2.3 0 0 1 32.3 9v2z" fill="${VIO}" opacity=".35"/>` +
+    `<circle cx="7" cy="8.9" r=".9" fill="${PNK}"/><circle cx="10" cy="8.9" r=".9" fill="${AMB}"/><circle cx="13" cy="8.9" r=".9" fill="${MNT}"/>` +
+    ln('M7 15.5l3 2.5-3 2.5', MNT, 1.6) + draw('M13 18h8', ICE, 1.4) + draw('M7 25h5', VIO, 1.4, 'd1') + draw('M14.5 25h10', PNK, 1.4, 'd2') + `<rect x="23" y="15.5" width="2.2" height="5" rx=".5" fill="${INK}" class="ic-caret"/>`);
+
+  add('datagraph', G('a', 'pink') + G('b', 'amber') + G('c', 'mint'),
+    ln('M6 12h26M6 19h26', ICE, .7, 'opacity=".2"') + `<rect x="9" y="14" width="5" height="16" rx="1" ${F('a')} ${o} class="ic-grow"/><rect x="16" y="8" width="5" height="22" rx="1" ${F('b')} ${o} class="ic-grow d1"/><rect x="23" y="17" width="5" height="13" rx="1" ${F('c')} ${o} class="ic-grow d2"/>` +
+    hl('M10.6 16.5v4M17.6 10.5v4M24.6 19.5v3') + ln('M6 5v25h26', INK, 1.4));
+
+  add('density', G('v', 'violet') + G('i', 'ice') + G('c', 'amber'),
+    sh(10, 33) + `<path d="M8 6h20v22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="${ICE}" opacity=".12"/>` +
+    `<path d="M8.7 17h18.6v7H8.7z" ${F('i')} opacity=".85"/><path d="M8.7 24h18.6v4a3.3 3.3 0 0 1-3.3 3.3H12A3.3 3.3 0 0 1 8.7 28z" ${F('v')}/>` +
+    `<rect x="14" y="12.5" width="6.5" height="6.5" rx="1" ${F('c')} ${o} class="ic-bob"/>` + `<path d="M8 6h20v22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="none" ${o}/>` + ln('M6.5 6h23', INK, 1.6) + hl('M10.6 9v15'));
+
+  add('diagrams', G('l', 'mint') + G('t', 'ink'),
+    `<path d="M4 27C4 16 11 9 22 9c0 11-7 18-18 18z" ${F('l')} ${o}/>` + ln('M4 27L18 13M9 22l-1-4M12 19l3 1M14 17l-.6-4', '#2F7D5B', 1) +
+    ln('M13 17.5L24 19M9 22.5L24 26.5', INK, 1) + `<rect x="24" y="17" width="9" height="4.4" rx="1.2" ${F('t')} ${o}/><rect x="24" y="24.3" width="9" height="4.4" rx="1.2" ${F('t')} ${o}/>` +
+    ln('M26 19.2h5M26 26.5h4', '#6B6F82', 1) + `<circle cx="13" cy="17.5" r="1.4" fill="${AMB}" class="ic-pulse"/><circle cx="9" cy="22.5" r="1.4" fill="${PNK}" class="ic-pulse d2"/>`);
+
+  add('energy', G('n', 'navy') + G('a', 'amber'),
+    `<circle cx="18" cy="18" r="14" ${F('n')} ${o}/><circle cx="18" cy="18" r="11.5" fill="none" stroke="${AMB}" stroke-width="1" opacity=".35"/>` +
+    `<path d="M20 5.5L10.5 20h7l-2 10.5L25.5 16h-7z" ${F('a')} ${o} class="ic-pulse"/>` + ln('M6 9l2 1.5M30 9l-2 1.5M5 26l2-1M31 26l-2-1', AMB, 1.2, 'class="ic-blink"'));
+
+  add('enzymes', G('e', 'violet') + G('s', 'amber'),
+    sh(12, 33) + `<path d="M4 23c0-6 5-10 9.5-10H14l2 4h4l2-4h.5C27 13 32 17 32 23s-6 9-14 9S4 29 4 23z" ${F('e')} ${o}/>` + hl('M7.5 20c1-2 2.5-3.5 4.5-4') +
+    `<path d="M12 4h12v4l-2 4.5-2 4h-4l-2-4L12 8z" ${F('s')} ${o} class="ic-bob"/>` + ln('M10 26h3M22 27h4', '#4B3699', 1.2));
+
+  add('equation', G('c', 'violet') + G('b', 'amber'),
+    `<rect x="3" y="7" width="30" height="22" rx="4.5" ${F('c')} ${o}/>` + hl('M6.5 10.5h8') + T(11.5, 23, 11, 'x =') +
+    `<g class="ic-bob"><rect x="20" y="12" width="10" height="12.5" rx="2.5" ${F('b')} ${o}/>${T(25, 22, 9.5, '?')}</g>`);
+
+  add('foodweb', R('l', 'mint') + R('b', 'amber') + R('v', 'violet') +
+    `<marker id="$m" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0l6 3-6 3z" fill="${INK}"/></marker>`,
+    draw('M13 27.5h9.5', INK, 1.4, '', 'marker-end="url(#$m)"') + draw('M10 22.5L15.5 13.5', INK, 1.4, 'd1', 'marker-end="url(#$m)"') + draw('M25.5 20.5L20.5 13.5', INK, 1.4, 'd2', 'marker-end="url(#$m)"') +
+    `<circle cx="8" cy="27" r="4.8" ${F('l')} ${o}/><circle cx="28" cy="27" r="4.8" ${F('b')} ${o}/><circle cx="18" cy="8" r="4.8" ${F('v')} ${o} class="ic-pulse"/>` +
+    ln('M6 29c0-3 2-4.5 4.5-4.5-.2 2.6-2 4.5-4.5 4.5', '#2F7D5B', 1) + ln('M26 27h4M28 25v4', '#8A5A14', 1) + ln('M15.5 8.5l2.5-1.5 2.5 1.5', '#4B3699', 1.1));
+
+  add('formulas', G('p', 'ink'),
+    sh(9, 33.4) + `<g class="ic-bob"><path d="M8 4h14l6 6v22H8z" ${F('p')} ${o}/><path d="M22 4v6h6z" fill="#BDB7B0" ${o}/>` + T(17.5, 19, 8, 'F=ma', '#5B44B8') + ln('M11 23.5h14M11 27.5h9', '#8C8F9F', 1.2) + `</g>`);
+
+  add('fractions', G('p', 'pink') + G('a', 'amber'),
+    sh(11, 33.4) + `<path d="M17 19V6A13 13 0 1 0 30 19z" ${F('p')} ${o}/>` + ln('M17 19V6M17 19h13', '#0F1117', 1.2) + hl('M8.5 11a12 12 0 0 1 5-3.8') +
+    `<path d="M19 17V4A13 13 0 0 1 32 17z" ${F('a')} ${o} class="ic-pop"/>`);
+
+  add('genetics', '',
+    `<g class="ic-flip">${ln('M12 6h12M13.5 15h9M11.5 18h13M13.5 21h9M12 30h12', MNT, 1.4, 'opacity=".9"')}${ln('M11 3.5c0 6 14 8 14 14.5S11 26 11 32.5', VIO, 2.2)}${ln('M25 3.5c0 6-14 8-14 14.5S25 26 25 32.5', PNK, 2.2)}</g>`);
+
+  add('graph', '',
+    ln('M6 12h25M6 19h25M13 5v25M20 5v25M27 5v25', ICE, .6, 'opacity=".18"') + ln('M6 30V5M6 30h25', INK, 1.3, 'opacity=".75"') + draw('M7 24c4-10 8-14 12-8s8 4 12-9', VIO, 1.9) +
+    `<circle cx="19" cy="16" r="2.4" fill="${AMB}" ${o} class="ic-pulse"/>`);
+
+  add('lifecycles', G('v', 'violet') + G('p', 'pink'),
+    `<g class="ic-float"><g class="ic-flap"><path d="M17 16C12 6 4 6 5 13s7 6 12 5z" ${F('v')} ${o}/><path d="M17 19c-6 1-11 4-9 9s7 1 9-6z" ${F('p')} ${o}/>` +
+    `<path d="M19 16c5-10 13-10 12-3s-7 6-12 5z" ${F('v')} ${o}/><path d="M19 19c6 1 11 4 9 9s-7 1-9-6z" ${F('p')} ${o}/><circle cx="10" cy="12" r="1.5" fill="${AMB}"/><circle cx="26" cy="12" r="1.5" fill="${AMB}"/></g>` +
+    `<ellipse cx="18" cy="18.5" rx="1.7" ry="8" fill="#2A2F44" ${o}/>` + ln('M17.5 11C16 7.5 14.5 6.5 13 6.5M18.5 11C20 7.5 21.5 6.5 23 6.5', INK, 1) + `</g>`);
+
+  add('light', G('g', 'ice'),
+    ln('M2 20.5L12.5 17.4', INK, 1.8) + `<path d="M18 6L29 27H7z" ${F('g')} opacity=".55" ${o}/>` + hl('M16.5 10.5l-5.5 10.5') + ln('M12.5 17.4l10.8.6', INK, 1.2, 'opacity=".6"') +
+    draw('M23.3 18L34 14', PNK, 1.5) + draw('M23.3 18L34 17.3', AMB, 1.5, 'd1') + draw('M23.3 18L34 20.6', MNT, 1.5, 'd2') + draw('M23.3 18L34 24', VIO, 1.5, 'd3'));
+
+  add('logic', G('g', 'violet'),
+    ln('M3 13h6M3 23h6M27 18h3', ICE, 1.6) + `<circle cx="3" cy="13" r="1.4" fill="${MNT}"/><circle cx="3" cy="23" r="1.4" fill="${MNT}"/>` +
+    `<path d="M9 8.5h9a9.5 9.5 0 0 1 0 19H9z" ${F('g')} ${o}/>` + hl('M11.5 11h6') + T(17, 21.5, 9, '&amp;') +
+    `<circle cx="32" cy="18" r="3.6" fill="${AMB}" opacity=".3" class="ic-blink"/><circle cx="32" cy="18" r="2.2" fill="${AMB}" ${o}/>`);
+
+  add('magnets', G('m', 'pink') + G('t', 'ink'),
+    ln('M10.5 9c0-7 15-7 15 0M8.5 9c0-10 19-10 19 0', ICE, 1.1, 'stroke-dasharray="1.5 2" class="ic-march" opacity=".8"') +
+    `<g class="ic-shake"><path d="M7 10v9a11 11 0 0 0 22 0v-9h-7v9a4 4 0 0 1-8 0v-9z" ${F('m')} ${o}/><rect x="7" y="10" width="7" height="5" ${F('t')} ${o}/><rect x="22" y="10" width="7" height="5" ${F('t')} ${o}/>` +
+    T(10.5, 14, 4.5, 'N') + T(25.5, 14, 4.5, 'S') + hl('M9 21a9 9 0 0 0 3.5 6') + `</g>`);
+
+  add('measure', G('r', 'amber'),
+    draw('M6 8h24', ICE, 1.3) + ln('M6 6v4M30 6v4', ICE, 1.3) +
+    `<g class="ic-slide"><rect x="3" y="14" width="30" height="10" rx="2" ${F('r')} ${o}/>` + ln('M6 14v4.5M9 14v2.5M12 14v4.5M15 14v2.5M18 14v5.5M21 14v2.5M24 14v4.5M27 14v2.5M30 14v4.5', '#5E3C0C', 1) + hl('M5 22h26') + `</g>`);
+
+  add('moles', G('v', 'violet') + G('t', 'ink'),
+    sh(11, 33.2) + `<path d="M14 4h8v9l8 14a3 3 0 0 1-2.6 4.5H8.6A3 3 0 0 1 6 27l8-14z" fill="${ICE}" opacity=".12"/>` +
+    `<path d="M10.3 20h15.4l3.6 6.4a2 2 0 0 1-1.7 3H8.4a2 2 0 0 1-1.7-3z" ${F('v')}/>` + `<path d="M14 4h8v9l8 14a3 3 0 0 1-2.6 4.5H8.6A3 3 0 0 1 6 27l8-14z" fill="none" ${o}/>` + ln('M13 4h10', INK, 1.6) +
+    `<rect x="12.5" y="23" width="11" height="5" rx="1.2" ${F('t')} ${o}/>` + T(18, 26.9, 4.4, 'mol') +
+    `<circle cx="17" cy="16.5" r="1.2" fill="none" stroke="${ICE}" class="ic-rise"/><circle cx="19.5" cy="13" r=".9" fill="none" stroke="${ICE}" class="ic-rise d2"/>`);
+
+  const coin = y => `<path d="M6 ${y}v2.6a8 3 0 0 0 16 0V${y}" fill="#C7841F" ${o}/><ellipse cx="14" cy="${y}" rx="8" ry="3" fill="url(#$a)" ${o}/>`;
+  add('money', G('a', 'amber') + G('n', 'mint'),
+    sh(12, 32.8) + `<rect x="17" y="6" width="16" height="10" rx="1.5" ${F('n')} ${o}/><circle cx="25" cy="11" r="2.6" fill="none" stroke="#2F7D5B" stroke-width="1.1"/>` +
+    coin(27) + coin(23.5) + `<g class="ic-bob">${coin(20)}${hl('M10 19.3h4')}</g>`);
+
+  add('motion', R('b', 'pink'),
+    ln('M3 28.5h30', INK, 1.2, 'opacity=".5"') + draw('M3 15h8', ICE, 1.4) + draw('M5 20h7', ICE, 1.4, 'd1') + draw('M3 25h8', ICE, 1.4, 'd2') +
+    `<g class="ic-spin"><circle cx="23" cy="21" r="7.2" ${F('b')} ${o}/>${ln('M17 18c4 1 8 4 10.5 8.5', '#fff', 1.2, 'opacity=".55"')}</g>` + ln('M15 8.5h12M24 5.5l3 3-3 3', AMB, 1.6));
+
+  add('numberline', '',
+    ln('M3 25h30', INK, 1.6) + ln('M6 22.5v5M12 23.5v3M18 22.5v5M24 23.5v3M30 22.5v5', INK, 1.2) +
+    draw('M6 22c2-8 10-8 12 0', AMB, 1.6) + draw('M18 22c2-8 10-8 12 0', AMB, 1.6, 'd2') + `<circle cx="30" cy="19.5" r="2.8" fill="${VIO}" ${o} class="ic-bob"/>`);
+
+  add('particles', G('n', 'navy') + R('a', 'ice') + R('b', 'pink') + R('c', 'mint'),
+    `<rect x="4" y="4" width="28" height="28" rx="4.5" ${F('n')} ${o}/>` +
+    [[11, 11, 'a', ''], [22, 9, 'b', 'd1'], [27, 18, 'c', 'd2'], [16, 19, 'a', 'd3'], [9, 25, 'b', 'd2'], [21, 27, 'c', ''], [27, 27, 'a', 'd1']]
+      .map(([x, y, g, d]) => `<circle cx="${x}" cy="${y}" r="3" ${F(g)} ${o} class="ic-jitter ${d}"/>`).join(''));
+
+  add('percent', '',
+    `<circle cx="18" cy="18" r="13" fill="none" stroke="#2A2F44" stroke-width="4"/>` + draw('M18 5a13 13 0 1 1-12.4 17', MNT, 4) + T(18, 22.5, 12, '%', INK));
+
+  add('periodic', G('t', 'violet'),
+    sh(11, 33) + `<g class="ic-pulse"><rect x="5" y="4.5" width="26" height="26" rx="4" ${F('t')} ${o}/>` + hl('M8.5 7.5h8') + T(9.5, 12, 5.5, '11') + T(18, 23, 12.5, 'Na') + ln('M12.5 27h11', DK, 1, 'opacity=".45"') + `</g>`);
+
+  add('ph', G('m', 'mint'),
+    `<path d="M8 4h8v22a4 4 0 0 1-8 0z" fill="${ICE}" opacity=".12"/><path d="M8.7 15h6.6v11a3.3 3.3 0 0 1-6.6 0z" ${F('m')}/><path d="M8 4h8v22a4 4 0 0 1-8 0z" fill="none" ${o}/>` + ln('M7 4h10', INK, 1.6) +
+    `<circle cx="11" cy="20" r=".9" fill="none" stroke="#fff" class="ic-rise"/><circle cx="13" cy="23" r=".7" fill="none" stroke="#fff" class="ic-rise d2"/>` +
+    [PNK, '#EFB38A', AMB, MNT, ICE, VIO].map((c, i) => `<rect x="24" y="${4 + i * 4.6}" width="8" height="4.6" fill="${c}"/>`).join('') + `<rect x="24" y="4" width="8" height="27.6" rx="1" fill="none" ${o}/>` +
+    `<path d="M19.5 17.2l3 1.6-3 1.6z" fill="${INK}" ${o} class="ic-bob"/>`);
+
+  add('photosynthesis', R('s', 'amber') + G('l', 'mint'),
+    `<g class="ic-spin">${ln('M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.7 3.7l1.4 1.4M12.9 12.9l1.4 1.4M3.7 14.3l1.4-1.4M12.9 5.1l1.4-1.4', AMB, 1.4)}</g><circle cx="9" cy="9" r="4.3" ${F('s')} ${o}/>` +
+    draw('M14.5 14.5l4 4', AMB, 1.2) + `<path d="M10 32C10 20 19 13 32 13c0 12-8 19-22 19z" ${F('l')} ${o}/>` + ln('M10 32L26.5 17M17 25l-1-4M21 21.5l3.5.6', '#2F7D5B', 1.1) + hl('M28 16.5c-.8 3-2 5.5-4 7.5'));
+
+  add('placevalue', G('h', 'ice') + G('t', 'violet') + G('u', 'pink'),
+    sh(14, 33) + `<rect x="3" y="11" width="15" height="15" rx="1" ${F('h')} ${o}/>` + ln('M6 11v15M9 11v15M12 11v15M15 11v15M3 14h15M3 17h15M3 20h15M3 23h15', '#0F1117', .6, 'opacity=".4"') +
+    `<rect x="20" y="11" width="3.5" height="15" rx=".8" ${F('t')} ${o}/><rect x="24.5" y="11" width="3.5" height="15" rx=".8" ${F('t')} ${o}/>` + ln('M20 14h8M20 17h8M20 20h8M20 23h8', '#0F1117', .6, 'opacity=".4"') +
+    `<rect x="29.5" y="22.5" width="3.5" height="3.5" rx=".7" ${F('u')} ${o} class="ic-bob"/><rect x="29.5" y="18" width="3.5" height="3.5" rx=".7" ${F('u')} ${o} class="ic-bob d1"/><rect x="29.5" y="13.5" width="3.5" height="3.5" rx=".7" ${F('u')} ${o} class="ic-bob d2"/>`);
+
+  add('probability', '',
+    sh(11, 33.4) + `<path d="M18 19V6A13 13 0 0 1 31 19z" fill="${VIO}"/><path d="M18 19h13A13 13 0 0 1 18 32z" fill="${PNK}"/><path d="M18 19v13A13 13 0 0 1 5 19z" fill="${MNT}"/><path d="M18 19H5A13 13 0 0 1 18 6z" fill="${AMB}"/>` +
+    `<circle cx="18" cy="19" r="13" fill="none" ${o}/>` + hl('M9 11a12 12 0 0 1 5-3.6') + `<g class="ic-orbit" style="--o:18px 19px">${ln('M18 19l6-7.5', DK, 2)}<path d="M25.5 10l-.6 3.6-2.6-2z" fill="${DK}"/></g><circle cx="18" cy="19" r="2" fill="${INK}" ${o}/>`);
+
+  add('ptable', `<pattern id="$p" width="3.8" height="3.7" patternUnits="userSpaceOnUse"><path d="M3.8 0V3.7H0" fill="none" stroke="#0F1117" stroke-width=".7"/></pattern>`,
+    `<rect x="3.8" y="3.7" width="3.8" height="22.2" fill="${PNK}"/><rect x="7.6" y="7.4" width="3.8" height="18.5" fill="${PNK}"/><rect x="11.4" y="14.8" width="11.4" height="11.1" fill="${ICE}"/>` +
+    `<rect x="22.8" y="7.4" width="7.6" height="18.5" fill="${MNT}"/><rect x="30.4" y="3.7" width="3.8" height="22.2" fill="${VIO}"/><rect x="11.4" y="29.6" width="18.9" height="3.7" fill="${AMB}"/>` +
+    `<rect x="3.8" y="3.7" width="30.4" height="29.6" fill="url(#$p)"/><rect x="15.2" y="18.5" width="3.8" height="3.7" fill="#fff" class="ic-blink"/><rect x="26.6" y="11.1" width="3.8" height="3.7" fill="#fff" opacity=".8" class="ic-blink d2"/>`);
+
+  add('quiz', G('a', 'violet') + G('b', 'pink') + G('c', 'amber') + G('d', 'mint'),
+    `<rect x="4" y="4" width="13" height="13" rx="3.5" ${F('a')} ${o}/><rect x="19" y="4" width="13" height="13" rx="3.5" ${F('b')} ${o}/><rect x="4" y="19" width="13" height="13" rx="3.5" ${F('c')} ${o}/>` +
+    `<path d="M10.5 7.5l3.5 6h-7z" fill="${DK}" opacity=".5"/><path d="M25.5 7l3.5 3.5-3.5 3.5-3.5-3.5z" fill="${DK}" opacity=".5"/><circle cx="10.5" cy="25.5" r="3" fill="${DK}" opacity=".5"/>` +
+    `<g class="ic-pulse"><rect x="19" y="19" width="13" height="13" rx="3.5" ${F('d')} ${o}/>${ln('M22 25.5l2.6 2.6 4.6-5', DK, 1.9)}</g>` + hl('M6.5 6.5h4M21.5 6.5h4M6.5 21.5h4'));
+
+  add('rates', G('p', 'pink') + R('w', 'ink'),
+    `<path d="M8 8h6v7l6 11a2.5 2.5 0 0 1-2.2 3.7H4.2A2.5 2.5 0 0 1 2 26l6-11z" fill="${ICE}" opacity=".12"/><path d="M5.3 21h11.4l2.6 4.8a1.6 1.6 0 0 1-1.4 2.4H4.1a1.6 1.6 0 0 1-1.4-2.4z" ${F('p')}/>` +
+    `<path d="M8 8h6v7l6 11a2.5 2.5 0 0 1-2.2 3.7H4.2A2.5 2.5 0 0 1 2 26l6-11z" fill="none" ${o}/>` + ln('M7 8h8', INK, 1.6) +
+    `<circle cx="10" cy="17.5" r="1.1" fill="none" stroke="${INK}" class="ic-rise"/><circle cx="12" cy="13" r=".8" fill="none" stroke="${INK}" class="ic-rise d2"/>` +
+    `<rect x="24.8" y="3" width="2.4" height="2.4" rx=".6" fill="${AMB}" ${o}/><circle cx="26" cy="13" r="7" ${F('w')} ${o}/><g class="ic-orbit" style="--o:26px 13px">${ln('M26 13V8.5', '#C9708A', 1.6)}</g><circle cx="26" cy="13" r="1.1" fill="${DK}"/>`);
+
+  add('ratio', G('a', 'violet') + G('b', 'pink'),
+    `<rect x="4" y="8" width="5.5" height="7" rx="1.2" ${F('a')} ${o} class="ic-grow"/><rect x="10.5" y="8" width="5.5" height="7" rx="1.2" ${F('a')} ${o} class="ic-grow d1"/>` +
+    `<rect x="4" y="20" width="5.5" height="7" rx="1.2" ${F('b')} ${o} class="ic-grow"/><rect x="10.5" y="20" width="5.5" height="7" rx="1.2" ${F('b')} ${o} class="ic-grow d1"/><rect x="17" y="20" width="5.5" height="7" rx="1.2" ${F('b')} ${o} class="ic-grow d2"/>` +
+    hl('M5.5 10v3M5.5 22v3') + T(29, 21, 9, '2:3', AMB));
+
+  add('shapes', G('t', 'violet') + R('c', 'pink') + G('s', 'mint') + G('a', 'amber'),
+    `<path d="M10 4l8 14H2z" ${F('t')} ${o} class="ic-spin"/><circle cx="25.5" cy="11" r="6.5" ${F('c')} ${o} class="ic-pulse"/><rect x="5" y="21" width="11" height="11" rx="1.6" ${F('s')} ${o} class="ic-bob"/>` +
+    `<path d="M26 20l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" ${F('a')} ${o} class="ic-spin d1"/>` + hl('M23 7.5a4 4 0 0 1 2.5-1.5'));
+
+  add('stats', G('b', 'ice'),
+    [[6, 4], [11, 10], [16, 16], [21, 10], [26, 4]].map(([x, h], i) => `<rect x="${x}" y="${30 - h}" width="4.4" height="${h}" rx=".8" ${F('b')} opacity=".75" class="ic-grow d${i % 3}"/>`).join('') +
+    ln('M3 30h30', INK, 1.3) + ln('M18.2 8v22', AMB, 1.2, 'stroke-dasharray="1.6 1.6"') + draw('M3 28.5C10 28.5 12 10 18.2 10s8.2 18.5 14.8 18.5', PNK, 1.9));
+
+  add('timestables', G('a', 'violet') + R('b', 'pink'),
+    [0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${4 + c * 7}" y="${13 + r * 7}" width="6" height="6" rx="1.3" ${F('a')} ${o} class="ic-pulse d${(r + c) % 4}"/>`).join('')).join('') +
+    `<circle cx="28" cy="8.5" r="6" ${F('b')} ${o}/>` + T(28, 11.8, 9.5, '×'));
+
+  add('transform', G('t', 'violet'),
+    ln('M4 10h28M4 17h28M4 24h28M11 4v28M25 4v28', ICE, .6, 'opacity=".18"') + ln('M18 3v30', AMB, 1.2, 'stroke-dasharray="2 2"') +
+    `<path d="M30 26l-6-12-3 12z" fill="${PNK}" fill-opacity=".3" stroke="${PNK}" stroke-width="1.2" stroke-dasharray="1.6 1.4" stroke-linejoin="round"/>` +
+    `<path d="M6 26l6-12 3 12z" ${F('t')} ${o} class="ic-mirror"/>`);
+
+  add('trig', G('t', 'ice'),
+    sh(11, 32) + `<path d="M6 29h22V9z" ${F('t')} ${o}/>` + hl('M9.5 26.2L25 14.5') + ln('M24.5 29v-3.5H28', DK, 1.1) + draw('M12.2 29A6.2 6.2 0 0 0 10.6 24.8', AMB, 1.8) + T(14.5, 27.3, 5, 'θ', '#8A5A14'));
+
+  add('watercycle', R('s', 'amber') + G('c', 'ink') + G('w', 'ice'),
+    `<circle cx="8" cy="8" r="6" fill="${AMB}" opacity=".2" class="ic-pulse"/><circle cx="8" cy="8" r="4" ${F('s')} ${o}/>` +
+    `<path d="M13 18a4 4 0 0 1 .8-7.9A6 6 0 0 1 25 8.5a4.8 4.8 0 0 1 5 9.5z" ${F('c')} ${o}/>` +
+    [16, 21, 26].map((x, i) => `<path d="M${x} 20.5l1.2 2a1.2 1.2 0 1 1-2.4 0z" fill="${ICE}" class="ic-fall d${i + 1}"/>`).join('') +
+    draw('M7 27c0-5 2-8 4.5-9', AMB, 1.2) + `<path d="M2 30c3-2 5-2 8 0s5 2 8 0 5-2 8 0 5 2 8 0v4H2z" ${F('w')} ${o}/>`);
+
+  add('waves', G('n', 'navy') + `<clipPath id="$c"><rect x="3" y="5" width="30" height="26" rx="4"/></clipPath>`,
+    `<rect x="3" y="5" width="30" height="26" rx="4" ${F('n')} ${o}/>` +
+    `<g clip-path="url(#$c)">${ln('M3 18h30', INK, .8, 'opacity=".25"')}<g class="ic-wave">${ln('M-12 15q3-7 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0', ICE, 1.8)}</g><g class="ic-wave d2">${ln('M-12 23q3-4 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0', VIO, 1.6)}</g></g>`);
+
+  // ---------- new tools ----------
+  add('timer', G('b', 'violet') + R('f', 'ink') + G('a', 'amber'),
+    sh(10, 33.4) + `<rect x="15.5" y="3" width="5" height="3" rx="1" ${F('a')} ${o}/>` + ln('M18 6v2M27.5 10.5l2-2', INK, 1.8) +
+    `<circle cx="18" cy="20" r="12" ${F('b')} ${o}/><circle cx="18" cy="20" r="9.5" ${F('f')} ${o}/><path d="M18 20V10.5A9.5 9.5 0 0 1 27.2 22.5z" fill="${PNK}" opacity=".35"/>` +
+    ln('M18 11.3v1.5M26.7 20h-1.5M18 28.7v-1.5M9.3 20h1.5', '#4A4F66', 1.2) + `<g class="ic-orbit" style="--o:18px 20px">${ln('M18 20v-7.5', '#C9708A', 1.7)}</g><circle cx="18" cy="20" r="1.5" fill="${DK}"/>`);
+
+  add('picker', G('b', 'violet') + G('c', 'ink') + G('a', 'amber'),
+    `<rect x="8.5" y="9" width="9" height="12" rx="1.5" ${F('c')} ${o}/>` +
+    `<g class="ic-bob"><rect x="16" y="5" width="13" height="9.5" rx="1.6" ${F('a')} ${o}/>${ln('M18.5 8.5h8M18.5 11.3h5', DK, 1.2, 'opacity=".6"')}</g>` +
+    `<path d="M6.5 19h23l-2.5 12a2 2 0 0 1-2 1.6H11a2 2 0 0 1-2-1.6z" ${F('b')} ${o}/><rect x="5" y="17" width="26" height="4" rx="1.6" ${F('b')} ${o}/>` + hl('M10 25.5l1 4') +
+    `<path d="M6 7l.8 1.7L8.5 9.5l-1.7.8L6 12l-.8-1.7L3.5 9.5l1.7-.8z" fill="${AMB}" class="ic-twinkle"/>`);
+
+  const person = (x, y, c) => `<circle cx="${x}" cy="${y}" r="2.3" fill="${c}" ${o}/><path d="M${x - 3.4} ${y + 7}a3.4 3.4 0 0 1 6.8 0z" fill="${c}" ${o}/>`;
+  add('groups', '',
+    [[9.5, 10, VIO, ''], [26.5, 10, PNK, 'd1'], [18, 26, MNT, 'd2']].map(([x, y, c, d]) =>
+      `<circle cx="${x}" cy="${y}" r="7.3" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="1" stroke-dasharray="1.6 1.6"/><g class="ic-bob ${d}">${person(x - 2.4, y - 3, c)}${person(x + 2.4, y - 2.4, c)}</g>`).join(''));
+
+  add('dice', G('l', 'violet') + G('t', 'ink') + R('c', 'amber'),
+    sh(12, 32.6) + `<g class="ic-shake"><path d="M15 4l10 5-10 5-10-5z" ${F('t')} ${o}/><path d="M5 9l10 5v12L5 21z" ${F('l')} ${o}/><path d="M25 9l-10 5v12l10-5z" fill="#6E58C4" ${o}/>` +
+    `<ellipse cx="15" cy="9" rx="1.5" ry=".85" fill="${DK}"/><circle cx="8" cy="14.5" r="1.1" fill="#fff"/><circle cx="12" cy="20.5" r="1.1" fill="#fff"/><circle cx="22.5" cy="13.8" r="1" fill="#fff"/><circle cx="20" cy="17.5" r="1" fill="#fff"/><circle cx="17.5" cy="21.2" r="1" fill="#fff"/></g>` +
+    `<g class="ic-flip"><circle cx="28.5" cy="27" r="5.3" ${F('c')} ${o}/><circle cx="28.5" cy="27" r="3.2" fill="none" stroke="#8A5A14" stroke-width=".9"/></g>`);
+
+  add('scoreboard', G('n', 'navy') + G('a', 'amber'),
+    ln('M11 27v5M25 27v5', INK, 1.4) + `<rect x="3" y="8" width="30" height="19" rx="3" ${F('n')} ${o}/>` + ln('M6 12h24', ICE, .7, 'opacity=".3"') +
+    T(10.5, 24, 11.5, '3', PNK, 'class="ic-pulse"') + T(25.5, 24, 11.5, '2', ICE) + `<circle cx="18" cy="17" r=".9" fill="${INK}"/><circle cx="18" cy="21" r=".9" fill="${INK}"/>` +
+    `<path d="M18 1.5l1.4 2.8 3 .5-2.2 2.1.5 3-2.7-1.4-2.7 1.4.5-3-2.2-2.1 3-.5z" ${F('a')} ${o} class="ic-spin"/>`);
+
+  add('exitticket', G('t', 'pink'),
+    sh(11, 32) + `<g class="ic-shake"><path d="M6 8h24a2 2 0 0 1 2 2v4a3 3 0 0 0 0 6v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4a3 3 0 0 0 0-6v-4a2 2 0 0 1 2-2z" ${F('t')} ${o}/>` +
+    ln('M23.5 9.5v15', DK, 1, 'stroke-dasharray="1.4 1.4" opacity=".4"') + ln('M8 13h12M8 17h9', DK, 1.2, 'opacity=".45"') + draw('M8 21.5l1.8 1.8 3.6-3.8', '#2F6B4F', 1.6) +
+    `<path d="M27.2 14l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="${AMB}" ${o}/>` + hl('M7 10h6') + `</g>`);
+
+  add('flashcards', G('b', 'violet') + G('f', 'ink'),
+    sh(12, 32.5) + `<rect x="9" y="4" width="23" height="16" rx="2.5" ${F('b')} ${o}/>` + ln('M13 9h10M13 12.5h7', DK, 1.1, 'opacity=".4"') +
+    `<g class="ic-flip"><rect x="4" y="12" width="23" height="17" rx="2.5" ${F('f')} ${o}/>${T(15.5, 25, 11, '?', '#C9708A')}${hl('M6.5 14.5h6')}</g>`);
+
+  add('columns', G('n', 'navy'),
+    `<rect x="4" y="3" width="28" height="30" rx="3" ${F('n')} ${o}/>` + ln('M15.6 6v25M20.4 6v25', ICE, .6, 'opacity=".18"') + T(18, 9, 5, '1', AMB, 'class="ic-bob"') +
+    T(18, 16, 7.5, '4', INK) + T(22.8, 16, 7.5, '7', INK) + T(10, 23, 7.5, '+', INK) + T(18, 23, 7.5, '3', INK) + T(22.8, 23, 7.5, '8', INK) + ln('M8 25h20', INK, 1.3) +
+    `<g class="ic-pulse">${T(18, 31, 7.5, '8', MNT)}${T(22.8, 31, 7.5, '5', MNT)}</g>`);
+
+  add('factors', R('a', 'violet') + R('b', 'ice') + R('c', 'pink'),
+    draw('M15.5 10.5L12 15M20.5 10.5L24 15', INK, 1.2) + draw('M9.5 21L7.5 25.5M12.5 21l2.5 4.5M22.5 21l-1.5 4.5M26.5 21l2 4.5', INK, 1.2, 'd1') +
+    `<g font-family="Fredoka,system-ui,sans-serif" font-weight="600" font-size="5" text-anchor="middle" fill="${DK}"><circle cx="18" cy="7" r="4.8" ${F('a')} ${o}/><text x="18" y="8.8" font-size="4.8">36</text>` +
+    `<circle cx="11" cy="18" r="4" ${F('b')} ${o}/><circle cx="25" cy="18" r="4" ${F('b')} ${o}/><text x="11" y="19.8">4</text><text x="25" y="19.8">9</text>` +
+    [[7, 'd1', '2'], [15, 'd2', '2'], [21, 'd3', '3'], [29, '', '3']].map(([x, d, n]) => `<g class="ic-pulse ${d}"><circle cx="${x}" cy="29" r="3.5" ${F('c')} ${o}/><text x="${x}" y="30.8">${n}</text></g>`).join('') + '</g>');
+
+  add('algtiles', G('s', 'violet') + G('x', 'ice') + G('u', 'pink'),
+    `<rect x="4" y="4" width="14" height="14" rx="1.5" ${F('s')} ${o}/>` + T(11, 13.5, 6.5, 'x²') + hl('M6.5 6.5h4') +
+    `<rect x="20" y="4" width="4.5" height="14" rx="1" ${F('x')} ${o}/><rect x="26.5" y="4" width="4.5" height="14" rx="1" ${F('x')} ${o}/><rect x="4" y="20" width="14" height="4.5" rx="1" ${F('x')} ${o}/><rect x="4" y="26.5" width="14" height="4.5" rx="1" ${F('x')} ${o}/>` +
+    [[20, 20, ''], [26.5, 20, 'd1'], [20, 26.5, 'd2'], [26.5, 26.5, 'd3']].map(([x, y, d]) => `<rect x="${x}" y="${y}" width="4.5" height="4.5" rx="1" ${F('u')} ${o} class="ic-bob ${d}"/>`).join(''));
+
+  add('inequal', G('b', 'violet'),
+    `<rect x="5" y="4" width="18" height="10" rx="3" ${F('b')} ${o}/>` + T(14, 11.4, 6.5, 'x &gt; 2') + ln('M3 25h30', INK, 1.4) + ln('M6 23v4M12 23v4M18 23v4M24 23v4M30 23v4', INK, 1) +
+    `<g class="ic-slide">${ln('M14.8 25H29.5', MNT, 3)}${ln('M27.5 21.5L31.5 25l-4 3.5', MNT, 2)}</g><circle cx="12" cy="25" r="2.6" fill="#1B1F2C" stroke="${MNT}" stroke-width="1.6"/>`);
+
+  add('simeq', '',
+    ln('M4 10h28M4 18h28M4 26h28M10 4v28M18 4v28M26 4v28', ICE, .6, 'opacity=".15"') + draw('M5 28L30 8', PNK, 1.9) + draw('M5 10L31 27', ICE, 1.9, 'd1') +
+    `<circle cx="17.4" cy="18.1" r="4.6" fill="none" stroke="${AMB}" stroke-width="1" class="ic-ping"/><circle cx="17.4" cy="18.1" r="2.4" fill="${AMB}" ${o} class="ic-pulse"/>`);
+
+  add('quadratic', '',
+    ln('M3 20h30M18 3v30', INK, 1, 'opacity=".45"') + ln('M18 6v24', PNK, 1.1, 'stroke-dasharray="1.6 1.6" opacity=".8"') + draw('M6 6C10 34 26 34 30 6', VIO, 2) +
+    `<circle cx="9.9" cy="20" r="1.6" fill="${MNT}" ${o}/><circle cx="26.1" cy="20" r="1.6" fill="${MNT}" ${o}/><circle cx="18" cy="27" r="2.3" fill="${AMB}" ${o} class="ic-pulse"/>`);
+
+  add('nets', G('c', 'ice') + G('s', 'violet') + G('t', 'pink'),
+    sh(9, 33.2) + `<rect x="14.5" y="9.5" width="7" height="21" ${F('c')} ${o}/><rect x="7.5" y="9.5" width="7" height="7" ${F('s')} ${o}/><rect x="21.5" y="9.5" width="7" height="7" ${F('s')} ${o}/>` +
+    ln('M14.5 16.5h7M14.5 23.5h7', '#0F1117', 1, 'stroke-dasharray="1.2 1.2"') + `<rect x="14.5" y="2.5" width="7" height="7" ${F('t')} ${o} class="ic-fold"/>`);
+
+  add('bearings', G('n', 'navy') + G('p', 'pink'),
+    T(18, 5.6, 5.5, 'N', INK) + `<circle cx="18" cy="19.5" r="12.5" ${F('n')} ${o}/>` + ln('M18 7.5v2M30 19.5h-2M18 31.5v-2M6 19.5h2', ICE, 1.2) +
+    ln('M18 19.5L28.8 13.3', AMB, 1.2, 'stroke-dasharray="1.6 1.4"') + draw('M18 10.5A9 9 0 0 1 25.8 15', AMB, 1.6) +
+    `<g class="ic-swing" style="--o:18px 19.5px"><path d="M15.6 19.5L18 10l2.4 9.5z" ${F('p')} ${o}/><path d="M15.6 19.5L18 29l2.4-9.5z" fill="${INK}" ${o}/></g><circle cx="18" cy="19.5" r="1.3" fill="${AMB}"/>`);
+
+  add('piechart', G('a', 'amber'),
+    sh(11, 33.2) + `<path d="M18 18V5A13 13 0 0 1 24.5 29.26z" fill="${VIO}" ${o}/><path d="M18 18L24.5 29.26A13 13 0 0 1 5.78 22.45z" fill="${ICE}" ${o}/><path d="M18 18L5.78 22.45A13 13 0 0 1 9.64 8.04z" fill="${MNT}" ${o}/>` +
+    hl('M21.5 7.5a11 11 0 0 1 6 5') + `<path d="M17.3 16.1L8.94 6.14A13 13 0 0 1 17.3 3.1z" ${F('a')} ${o} class="ic-pop" style="--dx:-.7px;--dy:-1.8px"/>`);
+
+  add('stdform', G('b', 'violet'),
+    sh(12, 31.6) + `<rect x="3" y="8" width="30" height="20" rx="5" ${F('b')} ${o}/>` + hl('M7 11h8') + T(15.5, 23, 9.5, '4×10') + T(29, 16.5, 6.5, '6', '#7A2E48', 'class="ic-bob"'));
+
+  add('body', G('b', 'ice') + G('h', 'pink'),
+    sh(7, 33) + `<circle cx="18" cy="6.5" r="3.6" ${F('b')} ${o}/><path d="M13.5 11.5h9a3 3 0 0 1 3 3V22h-2.5v10.5h-3.6v-8h-.8v8h-3.6V22h-2.5v-7.5a3 3 0 0 1 3-3z" ${F('b')} ${o}/>` +
+    ln('M15.5 14v7', '#5A8FB0', .9, 'opacity=".6"') + `<path d="M19.6 20l-2.6-2.6a1.5 1.5 0 0 1 2.6-1.8 1.5 1.5 0 0 1 2.6 1.8z" ${F('h')} stroke="#0F1117" stroke-width=".9" stroke-linejoin="round" class="ic-pulse"/>`);
+
+  add('plants', G('l', 'mint') + G('p', 'amber'),
+    `<g class="ic-sway" style="--o:18px 22px">${ln('M18 22V9', '#4FB48A', 1.6)}<path d="M18 17.5c-4 0-7-2-8-6 4 0 7 2 8 6z" ${F('l')} ${o}/><path d="M18 13.5c4 0 7-2 8-6-4 0-7 2-8 6z" ${F('l')} ${o}/><circle cx="18" cy="7" r="2.6" fill="${PNK}" ${o}/></g>` +
+    `<circle cx="18" cy="20" r=".9" fill="${ICE}" class="ic-rise"/><path d="M11 24h14l-2 8.5H13z" ${F('p')} ${o}/><rect x="10" y="21.8" width="16" height="3.2" rx="1" fill="#C7841F" ${o}/>` + hl('M13.5 27l.6 3.5'));
+
+  add('microscope', G('v', 'violet') + G('i', 'ice') + R('l', 'amber'),
+    `<rect x="7" y="29.5" width="20" height="3.5" rx="1.5" ${F('v')} ${o}/><path d="M20 29.5v-11a4 4 0 0 0-4-4h-1v-3h1a7 7 0 0 1 7 7v11z" ${F('v')} ${o}/>` +
+    `<rect x="11" y="4" width="5" height="12" rx="1" ${F('i')} ${o}/><rect x="10.2" y="2.5" width="6.6" height="3" rx="1" fill="${INK}" ${o}/><path d="M12 16h3l-.5 3h-2z" fill="${INK}" ${o}/>` +
+    `<rect x="8" y="20" width="12" height="2" rx=".8" fill="${INK}" ${o}/><rect x="10" y="19" width="8" height="1" fill="${ICE}"/>` + hl('M12.5 6v8') +
+    `<circle cx="13.5" cy="25.5" r="3.5" fill="${AMB}" opacity=".25" class="ic-pulse"/><circle cx="13.5" cy="25.5" r="2" ${F('l')} ${o}/><g class="ic-spin"><circle cx="23" cy="19" r="2.2" fill="${AMB}" ${o}/>${ln('M23 17.6v1.4', DK, 1)}</g>`);
+
+  add('quadrat', G('g', 'mint'),
+    `<rect x="6" y="6" width="24" height="24" rx="1" ${F('g')} fill-opacity=".22"/>` + ln('M9 28l1-3 1 3M24 12l1-3 1 3M14.5 20l1-3 1 3M25 27l1-3 1 3M8 15l1-3 1 3', MNT, 1) +
+    [[10, 10, PNK, ''], [26, 18, AMB, 'd1'], [18, 26, VIO, 'd2'], [19.5, 11, PNK, 'd3']].map(([x, y, c, d]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="${c}" ${o} class="ic-pulse ${d}"/>`).join('') +
+    ln('M14 6v24M22 6v24M6 14h24M6 22h24', AMB, .8, 'opacity=".7"') + `<rect x="6" y="6" width="24" height="24" rx="1" fill="none" stroke="${AMB}" stroke-width="2"/>`);
+
+  add('heating', R('f', 'amber'),
+    ln('M5 4v27h27', INK, 1.3, 'opacity=".75"') + draw('M6 28L11 21h6l4-8h5l4-7', PNK, 1.8) + ln('M11 21h6M21 13h5', MNT, 2.2) +
+    `<path d="M27 30.5c-2.5 0-4-1.6-4-3.6 0-2.4 2.2-3.4 2.5-6 1.6 1 2.2 2.4 2 3.8.6-.4 1-1.1 1.1-2 1.3 1.2 2.4 2.6 2.4 4.3 0 2-1.6 3.5-4 3.5z" ${F('f')} ${o} class="ic-flicker"/>`);
+
+  add('separation', G('p', 'ink') + G('w', 'ice'),
+    `<path d="M10 22h16v9a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2z" fill="${ICE}" opacity=".12"/><path d="M10.7 27h14.6v4a1.4 1.4 0 0 1-1.4 1.4H12.1a1.4 1.4 0 0 1-1.4-1.4z" ${F('w')}/><path d="M10 22h16v9a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2z" fill="none" ${o}/>` +
+    `<path d="M8 5h20l-8 11v5h-4v-5z" fill="${ICE}" fill-opacity=".15" ${o}/><path d="M10.5 6h15L18 15.5z" ${F('p')} ${o}/><path d="M14 9h8l-2.4 3h-3.2z" fill="#A8742A"/>` +
+    `<path d="M18 22.5l1 1.6a1 1 0 1 1-2 0z" fill="${ICE}" class="ic-fall"/>`);
+
+  add('bonding', R('a', 'violet') + R('b', 'pink'),
+    `<circle cx="12" cy="18" r="8.5" fill="${VIO}" fill-opacity=".18" stroke="${VIO}" stroke-width="1.3"/><circle cx="24" cy="18" r="8.5" fill="${PNK}" fill-opacity=".18" stroke="${PNK}" stroke-width="1.3"/>` +
+    `<circle cx="11" cy="18" r="3.6" ${F('a')} ${o}/><circle cx="25" cy="18" r="3.6" ${F('b')} ${o}/>` +
+    `<g class="ic-orbit" style="--o:12px 18px"><circle cx="3.5" cy="18" r="1.4" fill="${ICE}" ${o}/></g><g class="ic-orbit d2" style="--o:24px 18px"><circle cx="32.5" cy="18" r="1.4" fill="${ICE}" ${o}/></g>` +
+    `<g class="ic-pulse"><circle cx="18" cy="14.5" r="1.6" fill="${AMB}" ${o}/><circle cx="18" cy="21.5" r="1.6" fill="${AMB}" ${o}/></g>`);
+
+  add('electrolysis', G('w', 'ice') + G('e', 'ink') + G('a', 'amber'),
+    ln('M11.5 9V4h13v5', INK, 1.2) + `<rect x="15" y="2" width="6" height="4" rx="1" ${F('a')} ${o}/>` + T(13, 3.8, 4, '+', INK) + T(23, 3.8, 4, '−', INK) +
+    `<path d="M5 12h26v17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="${ICE}" opacity=".12"/><path d="M5.7 16h24.6v13a2.3 2.3 0 0 1-2.3 2.3H8A2.3 2.3 0 0 1 5.7 29z" ${F('w')} opacity=".8"/><path d="M5 12h26v17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="none" ${o}/>` +
+    `<rect x="10" y="8" width="3" height="18" rx=".8" ${F('e')} ${o}/><rect x="23" y="8" width="3" height="18" rx=".8" ${F('e')} ${o}/>` +
+    [[14.6, 24, ''], [8.5, 21, 'd2'], [21.4, 22, 'd1'], [27.6, 25, 'd3']].map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="1" fill="none" stroke="#fff" stroke-width=".9" class="ic-rise ${d}"/>`).join(''));
+
+  add('moments', G('v', 'violet') + G('a', 'amber') + G('p', 'pink') + G('m', 'mint'),
+    ln('M6 31.5h24', INK, 1.2, 'opacity=".5"') + `<path d="M18 21.5l-5.5 10h11z" ${F('v')} ${o}/>` +
+    `<g class="ic-tilt" style="--o:18px 21px"><rect x="3" y="19" width="30" height="3" rx="1.5" ${F('a')} ${o}/><rect x="5" y="12.5" width="6.5" height="6.5" rx="1" ${F('p')} ${o}/><rect x="26" y="15" width="4" height="4" rx=".8" ${F('m')} ${o}/>${ln('M8.2 4v5M6.2 7.4l2 2 2-2', ICE, 1.3)}</g>`);
+
+  add('spectrum', '<linearGradient id="$s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E77A8E"/><stop offset=".25" stop-color="#F2C46D"/><stop offset=".5" stop-color="#9FE3C4"/><stop offset=".75" stop-color="#A9DDF3"/><stop offset="1" stop-color="#B7A1F2"/></linearGradient><clipPath id="$c"><rect x="3" y="22" width="30" height="8" rx="2"/></clipPath>',
+    draw('M3 14c3-8 6-8 9 0s5 7 7 0 3-6 5 0 2.5 5 4 0 2-4 3 0 1.5 3 2 0', INK, 1.5) + `<rect x="3" y="22" width="30" height="8" rx="2" ${F('s')} ${o}/>` +
+    `<g clip-path="url(#$c)"><rect x="1" y="21" width="3" height="10" fill="#fff" opacity=".45" class="ic-sweep"/></g>`);
+
+  add('halflife', '',
+    ln('M5 4v27h27', INK, 1.3, 'opacity=".75"') + ln('M5 17.5h5V31M5 24.2h11.5V31', AMB, 1, 'stroke-dasharray="1.4 1.4" opacity=".8"') + draw('M5.5 5C9 17 15 26 31 29', PNK, 1.9) +
+    [[21, 7, ICE, ''], [25.5, 7, VIO, 'ic-blink'], [30, 7, ICE, ''], [23.2, 11.5, VIO, 'ic-blink d2'], [27.8, 11.5, ICE, 'ic-blink d1']].map(([x, y, c, k]) => `<circle cx="${x}" cy="${y}" r="2" fill="${c}" ${o} class="${k}"/>`).join(''));
+
+  add('flowchart', G('s', 'mint') + G('d', 'amber') + G('b', 'violet'),
+    draw('M18 8.5V11.5', INK, 1.3) + draw('M18 22v3', INK, 1.3, 'd1') + draw('M24 17h4.5v8', INK, 1.3, 'd2') + ln('M16.5 10.3L18 12l1.5-1.7M16.5 23.8L18 25.5l1.5-1.7M27 23.8l1.5 1.7 1.5-1.7', INK, 1.1) +
+    `<rect x="11" y="2.5" width="14" height="6" rx="3" ${F('s')} ${o}/><path d="M18 12l6 5-6 5-6-5z" ${F('d')} ${o} class="ic-pulse"/>` +
+    `<rect x="11" y="25.5" width="14" height="7" rx="1.6" ${F('b')} ${o}/><rect x="25.5" y="25.5" width="7" height="7" rx="1.6" ${F('b')} ${o}/>` + hl('M13.5 4.5h5'));
+
+  add('pixels', G('n', 'navy') + G('p', 'pink') + `<pattern id="$g" width="4" height="4" y="2" patternUnits="userSpaceOnUse"><path d="M4 0V4H0" fill="none" stroke="${ICE}" stroke-width=".5" opacity=".35"/></pattern>`,
+    `<rect x="4" y="4" width="28" height="28" rx="3" ${F('n')} ${o}/><path d="M8 6h8v4H8zM20 6h8v4h-8zM4.7 10h26.6v8H4.7zM8 18h20v4H8zM12 22h12v4H12zM16 26h4v4h-4z" ${F('p')}/>` +
+    `<rect x="4" y="4" width="28" height="28" rx="3" fill="url(#$g)"/><rect x="8" y="10" width="4" height="4" fill="#fff" opacity=".6" class="ic-blink"/><rect x="12" y="6" width="4" height="4" fill="#fff" opacity=".45" class="ic-blink d2"/>`);
+
+  add('spreadsheet', G('w', 'ink'),
+    sh(12, 33) + `<rect x="3" y="5" width="30" height="26" rx="2.5" ${F('w')} ${o}/><path d="M3.7 7.5a1.8 1.8 0 0 1 1.8-1.8h25a1.8 1.8 0 0 1 1.8 1.8V10H3.7z" fill="${VIO}"/><path d="M3.7 10H8v20.3H5.5a1.8 1.8 0 0 1-1.8-1.8z" fill="#DCD1FB"/>` +
+    ln('M8 10v21M16.5 10v21M25 10v21M3 15.5h30M3 21h30M3 26h30', '#8C8F9F', .7) + T(12.2, 9, 3.8, 'fx') +
+    `<g class="ic-pulse"><rect x="16.5" y="21" width="8.5" height="5" fill="${MNT}" fill-opacity=".6" stroke="#2F9A6C" stroke-width="1.2"/>${T(20.75, 25, 4.2, 'Σ')}</g>`);
+})(globalThis.TT = globalThis.TT || {});

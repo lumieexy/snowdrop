@@ -12,6 +12,7 @@ const planFields = {
   steps: v.array(v.object({ minutes: v.number(), activity: v.string(), materials: v.string() })),
   exitCheck: v.string(),
   notes: v.string(),
+  keyWords: v.optional(v.array(v.object({ term: v.string(), meaning: v.string() }))),
 };
 
 export const listMyPlans = query({
@@ -37,6 +38,7 @@ export const savePlan = mutation({
       steps: fields.steps.slice(0, 30).map((s) => ({ minutes: Math.max(0, Math.round(s.minutes) || 0), activity: s.activity.slice(0, 500), materials: s.materials.slice(0, 300) })),
       exitCheck: fields.exitCheck.slice(0, 1000),
       notes: fields.notes.slice(0, 3000),
+      keyWords: (fields.keyWords ?? []).slice(0, 60).map((k) => ({ term: k.term.trim().slice(0, 80), meaning: k.meaning.trim().slice(0, 300) })).filter((k) => k.term),
     };
     if (id) {
       const row = await ctx.db.get(id);

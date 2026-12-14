@@ -38,3 +38,25 @@
 #room-root .lesson-pic svg{width:100%;height:auto;display:block}
 #room-root .lesson-pic figcaption{color:#333;font-size:13px;margin-top:4px}
 #room-root .tt-host{margin:10px 0}
+
+/* Feedback button and form in the footer (Feedback.tsx). */
+#feedback-root{margin-top:14px}
+#feedback-root button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #3a3f4d;background:#1d212b;color:#ECE8E3;font:inherit;font-weight:600;cursor:pointer}
+#feedback-root button:hover{border-color:#B7A1F2}
+#feedback-root button[type=submit]{background:#B7A1F2;color:#14121c;border-color:#B7A1F2}
+#feedback-root .fb-card{max-width:520px;background:#161921;border:1px solid #2c3140;border-radius:18px;padding:18px 20px;color:#ECE8E3;text-align:left}
+#feedback-root h3{margin:0 0 4px;font-size:20px}
+#feedback-root .fb-page{margin:0 0 10px;color:#B9BECB;font-size:14px}
+#feedback-root label{display:block;margin:10px 0;color:#C9CDD8;font-size:15px}
+#feedback-root textarea,#feedback-root input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid #3a3f4d;background:#0F1117;color:#ECE8E3;font:inherit}
+#feedback-root textarea:focus,#feedback-root input:focus{outline:2px solid #A9DDF3;outline-offset:1px}
+#feedback-root .fb-stars{display:flex;align-items:center;gap:4px}
+#feedback-root .fb-stars button{min-width:44px;padding:0;font-size:24px;color:#4b5163;background:transparent;border:none}
+#feedback-root .fb-stars button.on{color:#F2C46D}
+#feedback-root .fb-stars span{margin-left:8px;color:#B9BECB}
+#feedback-root .fb-row{display:flex;gap:8px;flex-wrap:wrap}
+#feedback-root [role=alert]{color:#ff9aa8}
+#room-root .fb-list{list-style:none;padding:0}
+#room-root .fb-list li{border:1px solid #2c3140;border-radius:14px;padding:12px 14px;margin:10px 0}
+#room-root .fb-list b{color:#F2C46D}
+#room-root .fb-list p{white-space:pre-wrap}

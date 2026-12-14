@@ -3,8 +3,9 @@ import { Authenticated, Unauthenticated, useConvexAuth } from "convex/react";
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/username-password";
 import { api } from "../convex/_generated/api";
-import { useQuery, useMutation, useAction } from "convex/react";
+import { useQuery, useMutation, useAction, useConvex } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
+import { OwnerFeedback } from "./Feedback";
 
 // The snowdrop mark shown above the sign-in forms.
 function Brand() {
@@ -85,6 +86,7 @@ function roleTabs(role: "owner" | "tutor" | "student"): { label: string; node: R
         { label: "Pre-made lesson plans", node: <OwnerCourses /> },
         { label: "Lesson sharing", node: <OwnerLessons /> },
         { label: "Lesson plans", node: <OwnerPlans /> },
+        { label: "Feedback", node: <OwnerFeedback /> },
       ]
     : [
         { label: "Lesson settings", node: <><TutorSettings /><SharedLessons /><SharedPlans /></> },
@@ -116,6 +118,20 @@ export function HomeRoom() {
     leave = async () => { await studentSignOut({ token }); localStorage.removeItem(STUDENT_KEY); setToken(null); };
   }
   const signedIn = tabs !== null;
+  const convex = useConvex();
+  const staff = !isLoading && isAuthenticated && !!me;
+  useEffect(() => {
+    const T = (window as unknown as { TT?: Record<string, unknown> }).TT;
+    if (!T) return;
+    if (staff) {
+      T.cardSource = {
+        sources: () => convex.query(api.flashcards.sources, {}),
+        topics: (courseKey: string) => convex.query(api.flashcards.courseTopicList, { courseKey }),
+        deck: (args: Parameters<typeof convex.query<typeof api.flashcards.deck>>[1]) => convex.query(api.flashcards.deck, args),
+      };
+    } else delete T.cardSource;
+    window.dispatchEvent(new Event("tt-cardsource"));
+  }, [staff, convex]);
   useEffect(() => {
     const b = document.querySelector<HTMLElement>(".signin-btn");
     if (b) b.style.display = signedIn ? "none" : "";
@@ -142,7 +158,7 @@ function HomeTabs({ tabs, who, onSignOut }: { tabs: { label: string; node: React
         <span className="room-who">Signed in as {who}</span>
         <button type="button" className="room-out" onClick={() => void onSignOut()}>Sign out</button>
       </nav>
-      {all[i].node}
+      {(all[i] ?? all[0]).node}
     </div>
   );
 }
@@ -196,7 +212,8 @@ function LessonTool({ id }: { id: string }) {
   const host = useRef<HTMLDivElement>(null);
   const tool = (window as unknown as { TT?: { tools?: Record<string, { name: string; mount: (el: HTMLElement) => void }> } }).TT?.tools?.[id];
   useEffect(() => {
-    if (open && tool && host.current) { host.current.innerHTML = ""; tool.mount(host.current); }
+    if (host.current) host.current.replaceChildren();
+    if (open && tool && host.current) { const box = document.createElement("div"); host.current.append(box); tool.mount(box); }
   }, [open, tool]);
   if (!tool) return <p><a href={"/#t/" + id}>Open the {id} tool</a></p>;
   return (
@@ -682,8 +699,11 @@ function ReviewRow({ row, questions }: { row: any; questions: { q: string; answe
 }
 
 // Tutor: their own lesson plans. A plan can start from a lesson topic the owner has shared with them.
-type PlanDraft = { id?: any; title: string; subject: string; level: string; minutes: number; objectives: string; steps: { minutes: number; activity: string; materials: string }[]; exitCheck: string; notes: string };
-const blankPlan = (): PlanDraft => ({ title: "", subject: "", level: "", minutes: 60, objectives: "", steps: [{ minutes: 10, activity: "", materials: "" }], exitCheck: "", notes: "" });
+type PlanDraft = { id?: any; title: string; subject: string; level: string; minutes: number; objectives: string; steps: { minutes: number; activity: string; materials: string }[]; exitCheck: string; notes: string; keyWords: string };
+// Key words are edited as "term: meaning" lines and become flashcards.
+const parseWords = (s: string) => s.split("\n").map((line) => { const i = line.indexOf(":"); return i < 0 ? { term: line.trim(), meaning: "" } : { term: line.slice(0, i).trim(), meaning: line.slice(i + 1).trim() }; }).filter((k) => k.term && k.meaning);
+const wordsText = (ks?: { term: string; meaning: string }[]) => (ks ?? []).map((k) => k.term + ": " + k.meaning).join("\n");
+const blankPlan = (): PlanDraft => ({ title: "", subject: "", level: "", minutes: 60, objectives: "", steps: [{ minutes: 10, activity: "", materials: "" }], exitCheck: "", notes: "", keyWords: "" });
 
 function PlansPanel() {
   const plans = useQuery(api.plans.listMyPlans);
@@ -701,7 +721,8 @@ function PlansPanel() {
     const t = c?.topics.find((x) => x.id === topicId);
     if (!c || !t) return;
     const goals: string[] = Array.isArray(t.data?.tutor?.goals) ? t.data.tutor.goals.map(String) : [];
-    setDraft({ ...draft, title: draft.title || t.title, subject: c.subject, level: c.level, objectives: goals.join("\n") });
+    const words: string[] = Array.isArray(t.data?.words) ? t.data.words.filter((w: unknown) => Array.isArray(w) && w.length >= 2).map((w: unknown[]) => String(w[0]) + ": " + String(w[1])) : [];
+    setDraft({ ...draft, title: draft.title || t.title, subject: c.subject, level: c.level, objectives: goals.join("\n"), keyWords: draft.keyWords || words.join("\n") });
   };
 
   if (draft) {
@@ -723,6 +744,7 @@ function PlansPanel() {
             const id = await savePlan({
               id: draft.id, title: draft.title, subject: draft.subject, level: draft.level, minutes: draft.minutes,
               objectives: draft.objectives.split("\n"), steps: draft.steps, exitCheck: draft.exitCheck, notes: draft.notes,
+              keyWords: parseWords(draft.keyWords),
             });
             setDraft({ ...draft, id }); setSaved(true);
           } catch (err) { setError(err instanceof Error ? err.message : "Could not save the plan."); }
@@ -745,6 +767,7 @@ function PlansPanel() {
           <p>Planned: {draft.steps.reduce((n, x) => n + (Number(x.minutes) || 0), 0)} of {draft.minutes} minutes</p>
           <label>Check for understanding at the end<textarea rows={2} value={draft.exitCheck} onChange={(e) => set({ exitCheck: e.target.value })} /></label>
           <label>Notes for next time<textarea rows={2} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
+          <label>Key words for flashcards (one per line, as term: meaning)<textarea rows={4} value={draft.keyWords} onChange={(e) => set({ keyWords: e.target.value })} placeholder="numerator: the top number of a fraction" /></label>
           <button type="submit">Save plan</button>{" "}
           <button type="button" onClick={() => { setDraft(null); setError(null); setSaved(false); }}>Back to my plans</button>
           {saved ? <p>Saved.</p> : null}
@@ -764,7 +787,7 @@ function PlansPanel() {
         {(plans ?? []).map((p) => (
           <li key={p._id}>
             <b>{p.title}</b> <small>{p.subject} · {p.level} · {p.minutes} min · {p.steps.length} steps</small>{" "}
-            <button type="button" onClick={() => setDraft({ id: p._id, title: p.title, subject: p.subject, level: p.level, minutes: p.minutes, objectives: p.objectives.join("\n"), steps: p.steps, exitCheck: p.exitCheck, notes: p.notes })}>Edit</button>{" "}
+            <button type="button" onClick={() => setDraft({ id: p._id, title: p.title, subject: p.subject, level: p.level, minutes: p.minutes, objectives: p.objectives.join("\n"), steps: p.steps, exitCheck: p.exitCheck, notes: p.notes, keyWords: wordsText(p.keyWords) })}>Edit</button>{" "}
             <button type="button" onClick={() => void deletePlan({ id: p._id })}>Delete</button>
           </li>
         ))}

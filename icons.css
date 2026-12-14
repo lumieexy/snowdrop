@@ -1,0 +1,74 @@
+/* Toolbox card icon animations (see icons.js). Motion plays on card hover/focus; a few icons idle gently.
+   Reduced-motion users get still icons: everything sits inside the media query. */
+@media (prefers-reduced-motion: no-preference) {
+  .ic svg [class*="ic-"] { transform-box: fill-box; transform-origin: center; }
+  /* pivots in icon space: set per element with style="--o:Xpx Ypx" (viewBox units) */
+  .ic svg :is(.ic-orbit, .ic-swing, .ic-tilt, .ic-flap, .ic-mirror, .ic-sway) { transform-box: view-box; transform-origin: var(--o, 18px 18px); }
+  .ic svg :is(.ic-grow, .ic-fold, .ic-flicker) { transform-origin: 50% 100%; }
+  .ic svg .ic-growx { transform-origin: 0 50%; }
+  .ic svg .ic-draw { stroke-dasharray: 1; }
+
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-spin { animation: ic-spin 2.4s linear infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-orbit { animation: ic-spin 3s linear infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-pulse { animation: ic-pulse 1.1s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-bob { animation: ic-bob 1s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-draw { animation: ic-draw .9s ease-out both; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-swing { animation: ic-swing 1.6s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-tilt { animation: ic-tilt 1.8s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-sway { animation: ic-tilt 2.2s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-flap { animation: ic-flap .5s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-flip { animation: ic-flip 1.4s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-grow { animation: ic-grow .7s cubic-bezier(.3,1.4,.5,1) both; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-growx { animation: ic-growx .7s cubic-bezier(.3,1.3,.5,1) both; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-rise { animation: ic-rise 1.4s ease-in infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-fall { animation: ic-fall 1.1s ease-in infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-blink { animation: ic-blink 1s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-glow { animation: ic-glow 1.2s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-slide { animation: ic-slide 1.4s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-jitter { animation: ic-jitter .45s linear infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-shake { animation: ic-shake .7s ease-in-out; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-wave { animation: ic-wave 1.2s linear infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-pop { animation: ic-pop 1.2s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-mirror { animation: ic-mirror 2.6s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-fold { animation: ic-fold 1.6s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-flicker { animation: ic-flicker .35s ease-in-out infinite alternate; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-ping { animation: ic-ping 1.3s ease-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-march { animation: ic-march .8s linear infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .ic-sweep { animation: ic-sweep 1.6s ease-in-out infinite; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic :is(.d1, .d2, .d3) { animation-delay: .15s; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .d2 { animation-delay: .3s; }
+  :is(.toolcard:hover, .toolcard:focus-visible) .ic .d3 { animation-delay: .45s; }
+
+  /* gentle idle motion on a few icons */
+  .ic .ic-float { animation: ic-bob 3.6s ease-in-out infinite; }
+  .ic .ic-caret { animation: ic-caret 1.1s steps(1) infinite; }
+  .ic .ic-twinkle { animation: ic-twinkle 2.8s ease-in-out infinite; }
+
+  @keyframes ic-spin { to { transform: rotate(360deg); } }
+  @keyframes ic-pulse { 50% { transform: scale(1.12); } }
+  @keyframes ic-bob { 50% { transform: translateY(-2px); } }
+  @keyframes ic-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes ic-swing { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+  @keyframes ic-tilt { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+  @keyframes ic-flap { 50% { transform: scaleX(.45); } }
+  @keyframes ic-flip { 50% { transform: scaleX(.06); } }
+  @keyframes ic-grow { from { transform: scaleY(.15); } }
+  @keyframes ic-growx { from { transform: scaleX(.15); } }
+  @keyframes ic-rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-8px); opacity: 0; } }
+  @keyframes ic-fall { from { transform: translateY(-3px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(5px); opacity: 0; } }
+  @keyframes ic-blink { 50% { opacity: .15; } }
+  @keyframes ic-glow { 50% { opacity: .75; transform: scale(1.15); } }
+  @keyframes ic-slide { 50% { transform: translateX(2.5px); } }
+  @keyframes ic-jitter { 25% { transform: translate(.8px, -.6px); } 50% { transform: translate(-.6px, .8px); } 75% { transform: translate(.6px, .6px); } }
+  @keyframes ic-shake { 20% { transform: rotate(-10deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(3deg); } }
+  @keyframes ic-wave { to { transform: translateX(-12px); } }
+  @keyframes ic-pop { 50% { transform: translate(var(--dx, 1.5px), var(--dy, -1.5px)); } }
+  @keyframes ic-mirror { 0%, 15%, 100% { transform: scaleX(1); } 50%, 65% { transform: scaleX(-1); } }
+  @keyframes ic-fold { 50% { transform: scaleY(.2); } }
+  @keyframes ic-flicker { to { transform: scale(.9, 1.1); } }
+  @keyframes ic-ping { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  @keyframes ic-march { to { stroke-dashoffset: -7; } }
+  @keyframes ic-sweep { from { transform: translateX(0); } to { transform: translateX(30px); } }
+  @keyframes ic-caret { 50% { opacity: 0; } }
+  @keyframes ic-twinkle { 0%, 100% { opacity: .4; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.1); } }
+}

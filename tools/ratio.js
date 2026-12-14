@@ -70,7 +70,7 @@
       const sl = (k, label, min, max, step) => `<label for="ra-i${k}">${label} <b id="ra-o${k}"></b></label><input id="ra-i${k}" data-k="${k}" type="range" min="${min}" max="${max}" step="${step}" value="${S[k]}">`;
       const blocks = (x, y, cnt, w, col, lab) => { let s = ''; for (let i = 0; i < cnt; i++) s += `<rect x="${x + i * w}" y="${y}" width="${w - 2}" height="28" rx="4" fill="${col}"/>` + (lab != null ? `<text x="${x + i * w + (w - 2) / 2}" y="${y + 19}" class="ra-in">${lab}</text>` : ''); return s; };
 
-      const controls = () => {
+      const controls = () => { if (!el.isConnected) return;
         el.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.mode));
         $('ra-ctl').innerHTML = {
           ratio: `${st('a', 'A')}${st('b', 'B')}<div id="ra-cw">${st('c', 'C')}</div><label><input type="checkbox" id="ra-three" ${S.three ? 'checked' : ''}> Three quantities</label>`,

@@ -64,7 +64,7 @@
       };
       const valid = () => outs().length && outs()[0][2] > 0;
 
-      const controls = () => {
+      const controls = () => { if (!el.isConnected) return;
         el.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.mode));
         $('pr-ctl').innerHTML = S.mode === 'spin'
           ? S.sectors.map((x, i) => `<div class="pr-sec"><label>Sector ${i + 1} name<input data-sl="${i}" value="${TT.esc(x.label)}" maxlength="12"></label><label>Size<input data-sz="${i}" type="number" min="1" max="99" step="1" value="${x.size}"></label><button data-del="${i}" aria-label="Remove sector ${i + 1}" ${S.sectors.length < 3 ? 'disabled' : ''}>×</button></div>`).join('') + `<div class="row"><button id="pr-add" ${S.sectors.length >= 6 ? 'disabled' : ''}>+ Add sector</button></div><p class="note">Size is the share of the circle: a sector of size 2 is twice as big as size 1.</p>`

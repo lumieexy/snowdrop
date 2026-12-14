@@ -13,7 +13,7 @@
     paper: '<path d="M8 4h14l6 6v22H8z" fill="#fff" stroke="#14161f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12 15h12M12 20h12M12 25h8" stroke="#14161f" stroke-width="2.4"/>',
     quiz: '<rect x="4" y="4" width="13" height="13" rx="3" fill="#e4002b"/><rect x="19" y="4" width="13" height="13" rx="3" fill="#2f54eb"/><rect x="4" y="19" width="13" height="13" rx="3" fill="#e8a400"/><rect x="19" y="19" width="13" height="13" rx="3" fill="#0a8754"/>'
   };
-  const icon = (k, t) => IC[k] || `<text x="18" y="25" text-anchor="middle" font-family="Fredoka" font-size="20" font-weight="600" fill="#14161f">${T.esc(t.name[0])}</text>`;
+  const icon = (k, t) => (T.icons && T.icons[k]) || IC[k] || `<text x="18" y="25" text-anchor="middle" font-family="Fredoka" font-size="20" font-weight="600" fill="#14161f">${T.esc(t.name[0])}</text>`;
   const SUBJ = { All: () => true, Maths: s => s === 'Maths', Science: s => /Physics|Chemistry|Science|Biology/.test(s), Physics: s => s === 'Physics', Chemistry: s => s === 'Chemistry', Biology: s => s === 'Biology', Computing: s => s === 'Computing' };
   const LEVEL = { All: () => true, Primary: l => /^P|All/.test(l), Secondary: l => /Sec|All/.test(l) };
   const pinned = ['lessons', 'paper', 'quiz'];
@@ -36,7 +36,8 @@
     $('home').hidden = !!t; $('view').hidden = !t;
     if (!t) { document.title = base; if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView(); return; }
     $('vt').textContent = t.name; $('vm').textContent = `${t.subject} · ${t.level}`; document.title = t.name + ' · ' + base;
-    $('vb').innerHTML = ''; t.mount($('vb'));
+    // A fresh host per opening, so a closed tool's el.isConnected turns false and its timers stop.
+    const host = document.createElement('div'); $('vb').replaceChildren(host); t.mount(host);
     if (!/^#t\/[\w-]+\/.+\/./.test(location.hash)) scrollTo(0, 0);
   };
   addEventListener('hashchange', route); route();
