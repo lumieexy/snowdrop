@@ -265,10 +265,12 @@
         const z = s.st[s.i], a = z.a, n = a.length, max = Math.max(...a), w = 460 / n, h = z.hl;
         const has = (k, i) => (h[k] || []).includes(i);
         const out = i => (h.low != null && (i < h.low || (h.high != null && i > h.high))) || (h.range && (i < h.range[0] || i > h.range[1]));
+        const seen = {};
         $('al-svg').innerHTML = a.map((v, i) => {
+          const k = v + '-' + (seen[v] = (seen[v] || 0) + 1); // same bar before and after a swap, so it slides
           const bh = 190 * v / max, cls = has('found', i) ? 'al-found' : has('sw', i) ? 'al-sw' : has('cmp', i) ? 'al-cmp' : has('done', i) ? 'al-done' : has('cur', i) ? 'al-cur' : out(i) ? 'al-out' : '';
           const tag = [h.low === i && 'low', h.mid === i && 'mid', h.high === i && 'high'].filter(Boolean).join('/');
-          return `<rect x="${10 + i * w + 3}" y="${225 - bh}" width="${w - 6}" height="${bh}" rx="4" class="${cls}"/><text x="${10 + i * w + w / 2}" y="${220 - bh}">${v}</text><text x="${10 + i * w + w / 2}" y="243" style="font-size:12px;opacity:.6">${i}</text>${tag ? `<text x="${10 + i * w + w / 2}" y="258" style="font-size:12px;fill:var(--red)">${tag}</text>` : ''}`;
+          return `<rect data-k="${k}" x="${10 + i * w + 3}" y="${225 - bh}" width="${w - 6}" height="${bh}" rx="4" class="${cls}"/><text data-k="${k}" x="${10 + i * w + w / 2}" y="${220 - bh}">${v}</text><text x="${10 + i * w + w / 2}" y="243" style="font-size:12px;opacity:.6">${i}</text>${tag ? `<text x="${10 + i * w + w / 2}" y="258" style="font-size:12px;fill:var(--red)">${tag}</text>` : ''}`;
         }).join('');
         $('al-msg').textContent = z.msg;
         el.querySelectorAll('#al-code div').forEach(d => d.classList.toggle('al-now', +d.dataset.l === z.line));

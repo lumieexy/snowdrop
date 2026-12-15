@@ -356,3 +356,18 @@ a.btn.pri,.hero .btn.pri{color:var(--bg)}
 .tt-grip{position:absolute;right:0;bottom:0;width:28px;height:28px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#B7A1F2 50%,#B7A1F2 58%,transparent 58%,transparent 70%,#B7A1F2 70%,#B7A1F2 78%,transparent 78%)}
 .tt-mini{position:fixed}
 .tt-present .paperui{grid-template-columns:minmax(0,1fr)}
+/* ===== Motion in the tools (motion.js slides the pictures; this is the rest). Reduced motion turns it all off above. ===== */
+@keyframes ttRise{from{opacity:0;transform:translateY(10px)}}
+@keyframes ttYes{0%{transform:scale(.97)}45%{transform:scale(1.025)}}
+@keyframes ttNo{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes ttFlow{to{stroke-dashoffset:-32}}
+@keyframes ttTurn{to{transform:rotate(360deg)}}
+#vb>div{animation:ttRise .35s ease-out}
+#vb p.ok,#vb div.ok{animation:ttYes .35s ease-out;transform-origin:left center}
+#vb p.bad,#vb div.bad{animation:ttNo .35s ease-out}
+#vb button:active:not(:disabled){transform:scale(.96)}
+#vb button{transition:background .2s,color .2s,border-color .2s,transform .12s}
+.at-turn{animation:ttTurn linear infinite}
+.tt-flow{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:.1 31.9;pointer-events:none;animation:ttFlow 1.3s linear infinite} /* bright dots moving along a line, start to end */
+@media(prefers-reduced-motion:reduce){.tt-flow{display:none}}
+@media print{#vb *{animation:none!important}.tt-flow{display:none}}

@@ -51,7 +51,8 @@
         // Nucleus: packed protons and neutrons in a spiral.
         const nuc = [...Array(p).fill('pr'), ...Array(n).fill('ne')];
         for (let k = nuc.length - 1; k > 0; k--) { const j = (k * 7919) % (k + 1);[nuc[k], nuc[j]] = [nuc[j], nuc[k]]; }
-        let s = TT.shells(e).map((c, k) => `<circle r="${80 + k * 32}" class="orbit"/>` + Array.from({ length: c }, (_, j) => { const a = j / c * 2 * Math.PI + k; return `<circle cx="${Math.cos(a) * (80 + k * 32)}" cy="${Math.sin(a) * (80 + k * 32)}" r="7" class="el"/>`; }).join('')).join('');
+        // Each shell turns slowly. The delay keeps it at the same point of its turn when the atom is redrawn.
+        let s = TT.shells(e).map((c, k) => `<g class="at-turn" style="animation-duration:${16 + k * 8}s;animation-delay:-${(performance.now() / 1000 % (16 + k * 8)).toFixed(2)}s"><circle r="${80 + k * 32}" class="orbit"/>` + Array.from({ length: c }, (_, j) => { const a = j / c * 2 * Math.PI + k; return `<circle cx="${Math.cos(a) * (80 + k * 32)}" cy="${Math.sin(a) * (80 + k * 32)}" r="7" class="el"/>`; }).join('') + '</g>').join('');
         if (!e) s += '<circle r="80" class="orbit"/>';
         s += nuc.map((c, k) => { const r = 8.5 * Math.sqrt(k), a = k * 2.4; return `<circle cx="${Math.cos(a) * r}" cy="${Math.sin(a) * r}" r="6.2" class="${c}"/>`; }).join('');
         $('at-svg').innerHTML = s + `<text y="160" class="lbl">red = proton · grey = neutron · blue = electron</text>`;

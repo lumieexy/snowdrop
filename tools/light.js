@@ -63,7 +63,7 @@
       const drag = (svg, f) => { let on = false; svg.onpointerdown = e => { on = true; svg.setPointerCapture(e.pointerId); f(pt(svg, e)); }; svg.onpointermove = e => on && f(pt(svg, e)); svg.onpointerup = svg.onpointercancel = () => on = false; };
       const sl = (s, k, l, mn, mx, st, u) => `<label for="li-${k}">${l} = <b id="li-${k}v">${s[k]}</b> ${u}</label><input type="range" id="li-${k}" min="${mn}" max="${mx}" step="${st}" value="${s[k]}">`;
       const bind = (s, keys, after) => keys.forEach(k => $('li-' + k).oninput = e => { s[k] = +e.target.value; $('li-' + k + 'v').textContent = s[k]; after(); });
-      const L = (x1, y1, x2, y2, c = 'ray') => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" class="${c}"/>`;
+      const L = (x1, y1, x2, y2, c = 'ray') => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" class="${c}"/>` + (/^ray/.test(c) ? `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" class="tt-flow"/>` : '');
       // Ray with an arrowhead halfway along.
       const R = (x1, y1, x2, y2, c = 'ray') => { const a = Math.atan2(y2 - y1, x2 - x1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2; return L(x1, y1, x2, y2, c) + `<path d="M${f1(mx - 9 * Math.cos(a - .45))} ${f1(my - 9 * Math.sin(a - .45))}L${f1(mx)} ${f1(my)}L${f1(mx - 9 * Math.cos(a + .45))} ${f1(my - 9 * Math.sin(a + .45))}" class="${c}"/>`; };
       const challenge = (id, label) => `<div class="card"><b>Challenge</b><p id="li-q">Press New challenge.</p><label for="li-a" id="li-lab">${label}</label><input id="li-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="li-new">New challenge</button>${TT.levelSel('li')}<button id="li-chk">Check</button></div><p id="li-r" aria-live="polite"></p></div>`;

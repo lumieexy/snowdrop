@@ -233,7 +233,7 @@ function LessonTool({ id }: { id: string }) {
   };
   useEffect(() => {
     if (host.current) host.current.replaceChildren();
-    if (open && tool && host.current) { const box = document.createElement("div"); host.current.append(box); tool.mount(box); }
+    if (open && tool && host.current) { const box = document.createElement("div"); host.current.append(box); tool.mount(box); (window as unknown as { TT?: { motion?: (el: HTMLElement) => void } }).TT?.motion?.(box); }
   }, [open, tool]);
   if (!tool) return <p><a href={"/#t/" + id}>Open the {id} tool</a></p>;
   return (

@@ -61,7 +61,7 @@
     const body = base === 'AND' ? 'M0 -22 H28 A22 22 0 0 1 28 22 H0 Z' : base === 'OR' || base === 'XOR' ? 'M0 -22 Q30 -22 52 0 Q30 22 0 22 Q12 0 0 -22 Z' : 'M4 -20 L46 0 L4 20 Z';
     return `<g transform="translate(${x},${y})" class="lg-g${on ? ' lg-on' : ''}"><path d="${body}"/>${base === 'XOR' ? '<path d="M-7 -22 Q5 0 -7 22" fill="none"/>' : ''}${bub ? `<circle cx="${base === 'AND' ? 55 : base === 'NOT' ? 51 : 57}" r="5"/>` : ''}<line x1="${bub ? (base === 'AND' ? 60 : base === 'NOT' ? 56 : 62) : base === 'AND' ? 50 : 52}" x2="64" y1="0" y2="0"/><text x="${base === 'NOT' ? 18 : 22}" y="4" class="lg-t">${t}</text></g>`;
   };
-  const wire = (x1, y1, x2, y2, on, mx) => `<path d="M${x1} ${y1} H${mx} V${y2} H${x2}" class="lg-w${on ? ' lg-on' : ''}"/>`;
+  const wire = (x1, y1, x2, y2, on, mx, k) => `<path data-k="w${k}" d="M${x1} ${y1} H${mx} V${y2} H${x2}" class="lg-w${on ? ' lg-on' : ''}"/>${on ? `<path d="M${x1} ${y1} H${mx} V${y2} H${x2}" data-k="f${k}" class="tt-flow"/>` : ''}`;
 
   TT.tools.logic = {
     name: 'Logic gates', subject: 'Computing', level: 'Sec 3–4', blurb: 'Click inputs on AND, OR, NOT, NAND, NOR and XOR gates, then build small circuits and get their truth tables.',
@@ -111,12 +111,12 @@
           const pins = x.t === 'NOT' ? [x.y] : [x.y - 12, x.y + 12];
           pins.forEach((py, j) => {
             const src = x.in[j], sx = src[0] === 'g' ? X(+src.slice(1)) + 64 : 74, sy = src[0] === 'g' ? c.g[+src.slice(1)].y : inY[src];
-            w += wire(sx, sy, X(i) + (x.t.includes('OR') ? 6 : 0), py, val(src), X(i) - 14 - (k++ % 3) * 8);
+            w += wire(sx, sy, X(i) + (x.t.includes('OR') ? 6 : 0), py, val(src), X(i) - 14 - (k % 3) * 8, k++);
           });
           g += sym(x.t, X(i), x.y, r.g[i]);
         });
         const last = c.g.length - 1, ox = X(last) + 64, oy = c.g[last].y;
-        w += wire(ox, oy, 500, oy, r.q, 490);
+        w += wire(ox, oy, 500, oy, r.q, 490, 'q');
         $('lg-svg').innerHTML = w + g + [...c.ins].map(L => inBox(L, 30, inY[L])).join('') + outBox(500, oy, r.q);
         $('lg-expr').textContent = 'Q = ' + TT.circuitExpr(c);
         const rows = TT.truthTable(c), cur = rows.findIndex(row => [...c.ins].every(L => row.v[L] === s.v[L]));

@@ -40,7 +40,7 @@
     // A fresh host per opening, so a closed tool's el.isConnected turns false and its timers stop.
     // A tool coming back from the mini player or pop-out keeps its state instead.
     if (parked && parked.id === m[1]) { $('vb').replaceChildren(parked.node); parked = null; }
-    else { const host = document.createElement('div'); $('vb').replaceChildren(host); t.mount(host); }
+    else { const host = document.createElement('div'); $('vb').replaceChildren(host); t.mount(host); T.motion?.(host); }
     $('vb').classList.toggle('tt-present', inClass()); teach();
     if (!/^#t\/[\w-]+\/.+\/./.test(location.hash)) scrollTo(0, 0);
   };

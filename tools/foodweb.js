@@ -136,7 +136,7 @@
         let s = '<defs><marker id="fw-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f54eb"/></marker></defs>';
         s += '<line x1="0" x2="520" y1="322" y2="322" stroke="#ddd" stroke-dasharray="4 4"/><text x="515" y="14" style="text-anchor:end;font-size:11px">decomposers feed on all dead matter</text>';
         links.forEach(k => { const [a, b] = k.split('>'); if (!pos[a] || !pos[b] || a === gone || b === gone) return; const p = pos[a], q = pos[b], d = Math.hypot(q.x - p.x, q.y - p.y);
-          s += `<line x1="${p.x + (q.x - p.x) * 22 / d}" y1="${p.y + (q.y - p.y) * 22 / d}" x2="${q.x - (q.x - p.x) * 24 / d}" y2="${q.y - (q.y - p.y) * 24 / d}" stroke="#2f54eb" stroke-width="2.5" marker-end="url(#fw-ar)"/>`; });
+          s += `<line x1="${p.x + (q.x - p.x) * 22 / d}" y1="${p.y + (q.y - p.y) * 22 / d}" x2="${q.x - (q.x - p.x) * 24 / d}" y2="${q.y - (q.y - p.y) * 24 / d}" stroke="#2f54eb" stroke-width="3" marker-end="url(#fw-ar)"/><line x1="${p.x + (q.x - p.x) * 22 / d}" y1="${p.y + (q.y - p.y) * 22 / d}" x2="${q.x - (q.x - p.x) * 24 / d}" y2="${q.y - (q.y - p.y) * 24 / d}" class="tt-flow"/>`; });
         O.forEach(o => {
           const p = pos[o.id], col = o.kind === 'P' ? '#8fd18a' : o.kind === 'D' ? '#c9b18f' : '#ffcf7a', e = eff[o.id];
           s += `<g data-id="${o.id}" role="button" aria-label="${o.name}" opacity="${o.id === gone ? .25 : 1}"><circle cx="${p.x}" cy="${p.y}" r="21" fill="${col}" stroke="${pick === o.id ? '#e4002b' : '#14161f'}" stroke-width="${pick === o.id ? 4 : 1.5}"/>

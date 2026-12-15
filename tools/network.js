@@ -162,9 +162,9 @@
         const arrow = ([a, b, t]) => {
           const [x1, y1] = N[a], [x2, y2] = N[b];
           // Computer and server talk across the whole network: draw a curve under the routers.
-          if ((a === 'pc' && b === 'sv') || (a === 'sv' && b === 'pc')) return `<path d="M${x1} ${y1 + 17}Q${(x1 + x2) / 2} 300 ${x2} ${y2 + 17}" marker-end="url(#nw-ah)" style="fill:none;stroke:var(--blue);stroke-width:3"/>` + lab(200, 244, t);
+          if ((a === 'pc' && b === 'sv') || (a === 'sv' && b === 'pc')) return `<path d="M${x1} ${y1 + 17}Q${(x1 + x2) / 2} 300 ${x2} ${y2 + 17}" marker-end="url(#nw-ah)" style="fill:none;stroke:var(--blue);stroke-width:3"/><path d="M${x1} ${y1 + 17}Q${(x1 + x2) / 2} 300 ${x2} ${y2 + 17}" class="tt-flow"/>` + lab(200, 244, t);
           const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, k = Math.min(44 / Math.abs(ux || 1e-9), 17 / Math.abs(uy || 1e-9)) + 4;
-          return `<line x1="${x1 + ux * k}" y1="${y1 + uy * k}" x2="${x2 - ux * k}" y2="${y2 - uy * k}" marker-end="url(#nw-ah)" style="stroke:var(--blue);stroke-width:3"/>` + (a === 'dns' || b === 'dns' ? lab(198, 30, t, 'start') : lab((x1 + x2) / 2, (y1 + y2) / 2 - 8, t));
+          return `<line x1="${x1 + ux * k}" y1="${y1 + uy * k}" x2="${x2 - ux * k}" y2="${y2 - uy * k}" marker-end="url(#nw-ah)" style="stroke:var(--blue);stroke-width:3"/><line x1="${x1 + ux * k}" y1="${y1 + uy * k}" x2="${x2 - ux * k}" y2="${y2 - uy * k}" class="tt-flow"/>` + (a === 'dns' || b === 'dns' ? lab(198, 30, t, 'start') : lab((x1 + x2) / 2, (y1 + y2) / 2 - 8, t));
         };
         const pk = ([n, x, y]) => `<rect x="${x - 8}" y="${y - 8}" width="16" height="16" rx="3" style="fill:${S.miss && n === 3 ? 'var(--red)' : 'var(--ok)'};stroke:#14161f"/><text x="${x}" y="${y + 4}" text-anchor="middle" style="font-size:11px;font-weight:800;fill:#14161f">${n}</text>`;
         $('nw-body').innerHTML = `<div class="split"><div><svg class="nw-svg" viewBox="0 0 400 256" role="img" aria-label="${TT.esc(S.t)}">
