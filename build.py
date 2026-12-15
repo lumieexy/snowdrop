@@ -67,6 +67,14 @@ if len(sys.argv) > 1:
     os.makedirs(os.path.join(t, 'content'))
     for k in keys: shutil.copy(P('content', k + '.js'), os.path.join(t, 'content'))
     pub = os.path.join(out, 'public')
+    for f in ('privacy.html', 'terms.html'):
+        shutil.copy(P(f), pub)
+    # Netlify reads _headers: no embedding in other sites, no guessing file types.
+    open(os.path.join(pub, '_headers'), 'w', encoding='utf-8').write('/*\n'
+                 '  X-Content-Type-Options: nosniff\n'
+                 '  X-Frame-Options: SAMEORIGIN\n'
+                 '  Referrer-Policy: strict-origin-when-cross-origin\n'
+                 '  Content-Security-Policy: frame-ancestors \'self\'; object-src \'none\'; base-uri \'self\'\n')
     seo_pages(pub)
     # Guard: nothing private in the public folder.
     for dp, _, fs in os.walk(pub):

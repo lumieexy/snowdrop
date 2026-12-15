@@ -17,8 +17,11 @@ const checkPassword = (password: string, stored: string) => {
   return want.length === got.length && timingSafeEqual(got, want);
 };
 const checkNewPassword = (password: string) => {
-  if (password.length < 6 || password.length > 100) throw new Error("Passwords need 6 to 100 characters");
+  if (password.length < 8 || password.length > 100) throw new Error("Passwords need 8 to 100 characters");
 };
+
+// The same message for every failure, so it does not reveal which usernames exist.
+const WRONG = "Wrong username or password. After 10 wrong tries, wait 15 minutes.";
 
 // Tutor: add a student with a username and the password they will use.
 export const createStudent = action({
@@ -46,8 +49,9 @@ export const resetStudentPassword = action({
 export const studentSignIn = action({
   args: { username: v.string(), password: v.string() },
   handler: async (ctx, args): Promise<string> => {
-    const s = await ctx.runQuery(internal.students.getStudentByUsername, { username: args.username.trim().toLowerCase() });
-    if (!s || !checkPassword(args.password, s.passwordHash)) throw new Error("Wrong username or password");
+    if (args.password.length > 100) throw new Error(WRONG);
+    const s = await ctx.runMutation(internal.students.startSignIn, { username: args.username.trim().toLowerCase() });
+    if (!s || !checkPassword(args.password, s.passwordHash)) throw new Error(WRONG);
     const token = randomBytes(32).toString("hex");
     await ctx.runMutation(internal.students.createSession, { studentId: s._id, token });
     return token;

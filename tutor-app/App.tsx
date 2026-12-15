@@ -65,6 +65,7 @@ function SignIn() {
           {mode === "in" ? "New tutor? Create an account" : "Already have an account? Sign in"}
         </button>
       </p>
+      <p className="auth-sub">By using the tutor room you agree to the <a href="/terms.html">terms</a> and <a href="/privacy.html">privacy policy</a>.</p>
     </form>
   );
 }
@@ -500,9 +501,11 @@ function StudentsPanel() {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          const form = e.currentTarget;
           setError(null);
           try {
             await createStudent({ username, displayName, password });
+            form.reset(); // ask for permission again for the next student
             setUsername(""); setDisplayName(""); setPassword("");
           } catch (err) {
             setError(err instanceof Error ? err.message : "Could not add the student.");
@@ -511,7 +514,8 @@ function StudentsPanel() {
       >
         <label>Username <input value={username} onChange={(e) => setUsername(e.target.value)} required /></label>
         <label>Name shown to the student <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></label>
-        <label>Password for the student <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></label>
+        <label>Password for the student <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} /></label>
+        <label><input type="checkbox" required /> The student has agreed to this account, or a parent or guardian has if the student is under 13. They have seen the <a href="/privacy.html" target="_blank">privacy policy</a>.</label>
         <button type="submit">Add student</button>
         {error ? <p role="alert">{error}</p> : null}
       </form>
@@ -522,8 +526,8 @@ function StudentsPanel() {
           <li key={st.id}>
             <b>{st.displayName}</b> <small>({st.username})</small>{" "}
             <input type="password" placeholder="New password" value={newPass[st.id] ?? ""} onChange={(e) => setNewPass({ ...newPass, [st.id]: e.target.value })} />{" "}
-            <button type="button" onClick={async () => { try { await resetPassword({ studentId: st.id, password: newPass[st.id] ?? "" }); setNewPass({ ...newPass, [st.id]: "" }); } catch (err) { setError(err instanceof Error ? err.message : "Could not change the password."); } }}>Change password</button>{" "}
-            <button type="button" onClick={() => void removeStudent({ id: st.id })}>Remove</button>{" "}
+            <button type="button" onClick={async () => { if ((newPass[st.id] ?? "").length < 8) { setError("Passwords need 8 to 100 characters."); return; } try { await resetPassword({ studentId: st.id, password: newPass[st.id] ?? "" }); setNewPass({ ...newPass, [st.id]: "" }); } catch (err) { setError(err instanceof Error ? err.message : "Could not change the password."); } }}>Change password</button>{" "}
+            <button type="button" onClick={() => { if (window.confirm(`Remove ${st.displayName}? Their login, homework, answers and marks are deleted for good.`)) void removeStudent({ id: st.id }); }}>Remove</button>{" "}
             <button type="button" onClick={() => setWeakOpen(weakOpen === st.id ? null : st.id)}>{weakOpen === st.id ? "Hide weak topics" : "Weak topics"}</button>
             {weakOpen === st.id ? <WeakTopics studentId={st.id} name={st.displayName} /> : null}
           </li>
@@ -966,7 +970,7 @@ function StudentPage() {
           localStorage.setItem(STUDENT_KEY, t);
           setToken(t);
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Could not sign in.");
+          setError("Could not sign in. Check your username and password. After 10 wrong tries, wait 15 minutes.");
         }
       }}
     >

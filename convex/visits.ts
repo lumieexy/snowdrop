@@ -6,13 +6,21 @@ import { requireRole } from "./lib";
 // YYYY-MM-DD in Singapore time (UTC+8, no daylight saving).
 const sgDay = (t: number) => new Date(t + 8 * 3600_000).toISOString().slice(0, 10);
 
+// Anyone can call /hit, so a bot may not write without end: past these limits a visit is not counted.
+const MAX_PER_PAGE = 5000; // a day
+const MAX_PAGES = 400; // different pages a day; the site has about 150
+
 export const hit = internalMutation({
   args: { page: v.string() },
   handler: async (ctx, { page }) => {
     const day = sgDay(Date.now());
     const row = await ctx.db.query("visits").withIndex("by_day_page", (q) => q.eq("day", day).eq("page", page)).unique();
-    if (row) await ctx.db.patch(row._id, { n: row.n + 1 });
-    else await ctx.db.insert("visits", { day, page, n: 1 });
+    if (row) {
+      if (row.n < MAX_PER_PAGE) await ctx.db.patch(row._id, { n: row.n + 1 });
+      return;
+    }
+    const today = await ctx.db.query("visits").withIndex("by_day_page", (q) => q.eq("day", day)).take(MAX_PAGES);
+    if (today.length < MAX_PAGES) await ctx.db.insert("visits", { day, page, n: 1 });
   },
 });
 

@@ -30,6 +30,9 @@ export default defineSchema({
     username: v.string(),
     displayName: v.string(),
     passwordHash: v.string(),
+    // Wrong-password limit: tries since triesSince (see startSignIn).
+    tries: v.optional(v.number()),
+    triesSince: v.optional(v.number()),
   })
     .index("by_tutor", ["tutorId"])
     .index("by_username", ["username"]),
