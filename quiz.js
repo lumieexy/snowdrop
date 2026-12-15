@@ -84,9 +84,9 @@
         $('qz-clear').onclick = () => { if (confirm('Remove every question?')) { quiz.qs = []; keep(); list(); } };
         TT.lessonCourses().then(list => { const s = $('qz-lc'); if (s) s.insertAdjacentHTML('beforeend', list.map(c => `<option value="${TT.esc(c.key)}">${TT.esc(c.subject + ' · ' + c.level)}</option>`).join('')); }).catch(() => { });
         $('qz-lgo').onclick = async () => {
-          $('qz-lr').textContent = 'Loading questions…';
-          try { const got = await TT.lessonQuiz($('qz-lc').value, +$('qz-ln').value || 10); quiz.qs.push(...got.qs); keep(); list(); $('qz-lr').textContent = `Added ${got.qs.length} question${got.qs.length === 1 ? '' : 's'}.`; }
-          catch { $('qz-lr').textContent = 'Could not load questions. Check your connection.'; }
+          const note = $('qz-lr'); note.textContent = 'Loading questions…';
+          try { const got = await TT.lessonQuiz($('qz-lc').value, +$('qz-ln').value || 10); if (!note.isConnected) return; quiz.qs.push(...got.qs); keep(); list(); note.textContent = `Added ${got.qs.length} question${got.qs.length === 1 ? '' : 's'}.`; }
+          catch { note.textContent = 'Could not load questions. Check your connection.'; }
         };
         $('qz-host').onclick = () => quiz.qs.length && setup();
         $('qz-solo').onclick = () => quiz.qs.length && play(null);
@@ -207,20 +207,23 @@
           <label>Questions <input type="number" id="qz-cnt" min="5" max="20" value="10"></label></div>
           <p id="qz-err" class="bad" aria-live="polite"></p>
           <div class="row"><button class="pri lg" id="qz-start">Start</button><button class="lg" id="qz-join">Join a tutor's quiz</button></div></div>`;
+        // Loading takes a moment and the screen may have changed by then, so hold on to this screen's own parts.
+        const err = $('qz-err'), course = $('qz-course');
         $('qz-join').onclick = () => join('');
         $('qz-start').onclick = async () => {
-          $('qz-err').textContent = 'Loading questions…';
+          err.textContent = 'Loading questions…';
           try {
-            const got = await TT.lessonQuiz($('qz-course').value, +$('qz-cnt').value || 10);
-            if (!got || got.qs.length < 1) return $('qz-err').textContent = 'No questions are ready for that subject yet.';
+            const got = await TT.lessonQuiz(course.value, +$('qz-cnt').value || 10);
+            if (!err.isConnected) return;
+            if (!got || got.qs.length < 1) return err.textContent = 'No questions are ready for that subject yet.';
             quiz = got; student = null; play(null);
-          } catch { $('qz-err').textContent = 'Could not load questions. Check your connection and try again.'; }
+          } catch { err.textContent = 'Could not load questions. Check your connection and try again.'; }
         };
         try {
           const list = await TT.lessonCourses();
-          $('qz-course').insertAdjacentHTML('beforeend', list.map(c => `<option value="${TT.esc(c.key)}">${TT.esc(c.subject + ' · ' + c.level)}</option>`).join(''));
-          $('qz-err').textContent = '';
-        } catch { $('qz-err').textContent = 'Could not reach the question bank. Check your connection.'; }
+          course.insertAdjacentHTML('beforeend', list.map(c => `<option value="${TT.esc(c.key)}">${TT.esc(c.subject + ' · ' + c.level)}</option>`).join(''));
+          err.textContent = '';
+        } catch { err.textContent = 'Could not reach the question bank. Check your connection.'; }
       };
 
       // Sign-in can arrive after the tool opened: swap the start screen, never a game in progress.
