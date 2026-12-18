@@ -48,3 +48,5 @@ console.log('density ok');
     assert.ok(n >= 160, 'density level ' + lv + ': only ' + n + ' of 200 printable');
   }
 }
+// The can spills as the object goes under: nothing above the water, half when half under, all once it is covered.
+assert.deepEqual([60, 105, 120, 200].map(top => TT.dipped(top, 30, 120)), [0, 0.5, 1, 1]);

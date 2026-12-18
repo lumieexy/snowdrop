@@ -180,6 +180,12 @@ for (const id of ids) for (let s = 1; s <= 200; s++) {
   near(hard('ohm', 2), 1, 1e-9);        // 2 Ω × 2 (twice as long) ÷ 2² (twice the diameter)
 }
 
+// Density: the stone stays inside the cylinder (bottom at y = 340), and the water goes from V1 to V1 + V, never down, as it is lowered.
+for (const V1 of [40, 50]) for (const v of [6, 24.5]) {
+  let last = V1; const at = sy => ({ V1, vols: [v], i: 0, sy });
+  for (let k = 0; k <= 50; k++) { const S = at(k / 50), L = TT.pl.dnLevel(S); assert.ok(TT.pl.dnStone(S).bottom <= 340 && L >= last); last = L; }
+  assert.equal(TT.pl.dnLevel(at(0)), V1); assert.equal(last, V1 + v);
+}
 console.log('physlab checks passed');
 
 // ---- Printable worksheet maker (TT.qmakers.physlab): mostly printable, plain text, choices hold the answer, safe svg

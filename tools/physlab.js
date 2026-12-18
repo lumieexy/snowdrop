@@ -352,7 +352,12 @@
   };
 
   // 4. Density by displacement
-  const dnLevel = S => S.V1 + S.vols[S.i] * clamp((S.sy - 0.45) / 0.5, 0, 1);
+  // Where the stone is in the drawing (y grows downwards, the inside bottom of the cylinder is y = 340): it ends resting on the bottom.
+  const dnY = v => 340 - v * 2.6;
+  const dnStone = S => { const sz = 7 + Math.cbrt(S.vols[S.i]) * 4.2, top = 20 + S.sy * (338 - 2 * sz - 20); return { sz, top, bottom: top + 2 * sz }; };
+  // The water rises as the stone goes under: not at all until it touches, fully once it is covered.
+  const dnLevel = S => { const b = dnStone(S); return S.V1 + S.vols[S.i] * clamp((b.bottom - dnY(S.V1)) / (2 * b.sz), 0, 1); };
+  pl.dnStone = dnStone; pl.dnLevel = dnLevel;
   L.dens = {
     group: 'Measurement', name: 'Density by displacement', alt: 'Stone on a thread lowered into a measuring cylinder of water, with a magnified view of the meniscus',
     aim: 'To find the density of an irregular solid (a rock) by measuring its mass and its volume by displacement of water.',
@@ -370,10 +375,10 @@
     sync: (S, c) => { c.el.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === S.i)); c.$('pl-in').textContent = S.inn ? 'Lift the stone out' : 'Lower the stone in'; },
     tick(S, dt) { const T = S.inn ? 1 : 0; if (S.sy === T) return false; S.sy = S.sy < T ? Math.min(T, S.sy + dt * 0.8) : Math.max(T, S.sy - dt * 0.8); return true; },
     svg(S) {
-      const lvl = dnLevel(S), Y = v => 340 - v * 2.6, x0 = 160, x1 = 240, vol = S.vols[S.i], sz = 7 + Math.cbrt(vol) * 4.2;
+      const lvl = dnLevel(S), Y = dnY, x0 = 160, x1 = 240, { sz, top: sy } = dnStone(S);
       let s = bench(350) + `<g filter="url(#pl-sh)"><rect x="${x0 - 22}" y="340" width="${x1 - x0 + 44}" height="10" rx="3" fill="url(#pl-glass)" stroke="#9fb8d6"/></g>`;
       s += `<path d="M${x0} ${Y(lvl) - 4}Q${x0 + 6} ${Y(lvl)} ${x0 + 14} ${Y(lvl)}H${x1 - 14}Q${x1 - 6} ${Y(lvl)} ${x1} ${Y(lvl) - 4}V340H${x0}Z" fill="url(#pl-water)"/>`;
-      const sy = 20 + S.sy * (340 - sz - 26), st = [[-1, -.7], [-.2, -1], [.8, -.8], [1, .1], [.6, .9], [-.4, 1], [-1, .4]].map(([a, b]) => `${200 + a * sz * 1.25},${sy + sz + b * sz}`).join(' ');
+      const st = [[-1, -.7], [-.2, -1], [.8, -.8], [1, .1], [.6, .9], [-.4, 1], [-1, .4]].map(([a, b]) => `${200 + a * sz * 1.25},${sy + sz + b * sz}`).join(' ');
       s += `<line x1="200" y1="0" x2="200" y2="${sy + 2}" stroke="#7b6a55" stroke-width="1.3"/><polygon points="${st}" fill="url(#pl-stone)" stroke="#3d3934" stroke-linejoin="round"/>`;
       s += `<rect x="${x0}" y="70" width="${x1 - x0}" height="270" fill="url(#pl-glass)" stroke="#8aa6c8" stroke-width="1.5"/><path d="M${x0 - 6} 70H${x1 + 4}" stroke="#8aa6c8" stroke-width="3" stroke-linecap="round"/>`;
       for (let v = 0; v <= 100; v += 2) s += `<line x1="${x0}" y1="${Y(v)}" x2="${x0 + (v % 10 ? 8 : 16)}" y2="${Y(v)}" stroke="#16181f" stroke-width=".8"/>` + (v % 10 || !v ? '' : `<text x="${x0 - 4}" y="${Y(v) + 4}" text-anchor="end" style="font-size:10px">${v}</text>`);

@@ -5,6 +5,8 @@
   TT.floats = (rhoObj, rhoLiq) => rhoObj < rhoLiq;
   // Fraction of a floating object under the surface (1 = fully under, it sinks or just hovers).
   TT.submerged = (rhoObj, rhoLiq) => Math.min(1, rhoObj / rhoLiq);
+  // Lowering an object of height h into a full can: how much of it is under the water line, 0 to 1 (y grows downwards).
+  TT.dipped = (top, h, water) => Math.min(1, Math.max(0, (top + h - water) / h));
   TT.pressure = (F, A) => F / A;
   // Pressure from a liquid column, ρ in kg/m³, h in m → Pa.
   TT.liquidPressure = (h, rho, g = G) => h * rho * g;
@@ -85,23 +87,23 @@
 
       const disp = tok => {
         const S = [['Small stone', 54, 20], ['Big stone', 135, 50], ['Steel bolt', 158, 20], ['Brass weight', 340, 40], ['Glass marble', 25, 10]];
-        let k = 0, p = still ? 1 : 0, go = false, ch = null;
+        let k = 0, p = still ? 1 : 0, go = false, last = 0, ch = null;
         body.innerHTML = `<div class="split"><svg id="de-s" class="de-svg" viewBox="0 0 520 300" role="img" aria-label="Displacement can and measuring cylinder"></svg>
           <div class="panel"><label for="de-o">Object</label><select id="de-o">${S.map((o, i) => `<option value="${i}">${o[0]}</option>`).join('')}</select><div class="row"><button id="de-go" class="pri">Lower it in</button></div><ol class="steps" id="de-w"></ol>
           <div class="card"><b>Challenge</b><p id="de-q">Press New challenge.</p><label for="de-a" id="de-al">Density (g/cm³)</label><input id="de-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="de-new">New challenge</button>${TT.levelSel('de')}<button id="de-chk">Check</button></div><p id="de-r" aria-live="polite"></p></div></div></div>`;
         const draw = () => {
-          const [name, m, V] = S[k], q = Math.min(1, p * 2), out = Math.max(0, p * 2 - 1) * V, oy = 30 + q * 150;
-          $('de-s').innerHTML = `<path d="M60 90 V270 H200 V90 M200 120 L250 140" class="ax" style="stroke-width:4"/><rect x="62" y="120" width="136" height="148" class="wt"/>
-            <line x1="130" y1="10" x2="130" y2="${oy}" class="ax" style="stroke-width:1"/><rect x="${130 - 16 - V / 5}" y="${oy}" width="${32 + V / 2.5}" height="${26 + V / 6}" rx="8" style="fill:#868e96;stroke:#14161f"/>
-            ${out > 0 && p < 1 ? '<path d="M250 140 Q262 150 262 200" style="stroke:#4dabf7;stroke-width:4;fill:none"/>' : ''}
+          const [name, m, V] = S[k], oh = 26 + V / 6, oy = 30 + p * (238 - oh), out = TT.dipped(oy, oh, 120) * V; // ends resting on the bottom of the can (y = 268)
+          $('de-s').innerHTML = `<path d="M60 90 V270 H200 V90 M200 120 L250 140" class="ax" style="stroke-width:4"/>
+            <line x1="130" y1="10" x2="130" y2="${oy}" class="ax" style="stroke-width:1"/><rect x="${130 - 16 - V / 5}" y="${oy}" width="${32 + V / 2.5}" height="${oh}" rx="8" style="fill:#868e96;stroke:#14161f"/><rect x="62" y="120" width="136" height="148" class="wt"/>
+            ${out > 0 && out < V ? `<path d="M200 118 L250 138 Q262 146 262 ${278 - out * 1.8}" style="stroke:#4dabf7;stroke-width:4;fill:none"/>` : ''}
             <path d="M240 150 V280 H290 V150" class="ax" style="stroke-width:3"/><rect x="242" y="${278 - out * 1.8}" width="46" height="${out * 1.8}" class="wt"/>${[0, 20, 40, 60].map(v => `<line x1="290" x2="300" y1="${278 - v * 1.8}" y2="${278 - v * 1.8}" class="ax" style="stroke-width:1"/><text x="320" y="${282 - v * 1.8}" class="t">${v}</text>`).join('')}
             <text x="330" y="140" class="t" style="text-anchor:start">cm³</text><text x="430" y="60" class="t">mass on balance</text><text x="430" y="84" class="t" style="font-size:20px">${m} g</text>`;
           $('de-w').innerHTML = [`Fill the can to the spout, then lower the ${name.toLowerCase()} in gently.`, `The water it pushes out runs into the measuring cylinder: <b>${f2(out)} cm³</b>${p < 1 ? ' so far' : ''}. That is the object's volume.`,
-            p >= 1 ? `<code>density = m ÷ V = ${m} ÷ ${V} = ${f2(TT.density(m, V))} g/cm³</code>` : 'Wait for all the water to run out.', 'This works for irregular objects that you cannot measure with a ruler.'].map(x => `<li>${x}</li>`).join('');
+            p >= 1 ? `<code>density = m ÷ V = ${m} ÷ ${V} = ${f2(TT.density(m, V))} g/cm³</code>` : 'Wait until it rests on the bottom.', 'This works for irregular objects that you cannot measure with a ruler.'].map(x => `<li>${x}</li>`).join('');
         };
         $('de-o').onchange = e => { k = +e.target.value; p = still ? 1 : 0; draw(); };
         $('de-go').onclick = () => { if (still) { p = 1; draw(); } else { p = 0; go = true; } };
-        const step = () => { if (!el.isConnected || tok !== run) return; if (go) { p = Math.min(1, p + 0.006); if (p >= 1) go = false; draw(); } requestAnimationFrame(step); };
+        const step = t => { if (!el.isConnected || tok !== run) return; const dt = Math.min(50, t - last); last = t; if (go) { p = Math.min(1, p + dt / 3500); if (p >= 1) go = false; draw(); } requestAnimationFrame(step); };
         requestAnimationFrame(step);
         $('de-new').onclick = () => { ch = TT.densityQ(TT.level('de')); $('de-q').textContent = ch.q; $('de-al').textContent = ch.label; $('de-r').textContent = ''; $('de-a').value = ''; };
         $('de-chk').onclick = () => { if (ch == null) return; const ok = TT.densityQ.check(ch, $('de-a').value); $('de-r').className = ok ? 'ok' : 'bad'; $('de-r').textContent = ok ? `Correct: ${ch.work}` : 'Not yet. Density = mass ÷ volume (the volume is the water pushed out), pressure = force ÷ area, and liquid pressure = hρg.'; };
