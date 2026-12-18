@@ -31,10 +31,13 @@ assert.equal(tx('sum', { a: '1', b: '10' }, 'x²'), 'Sum = 385'); assert.throws(
 assert.equal(tx('norm', { a: '', b: '1.96', m: '0', d: '1' }), 'Probability = 0.975002'); assert.equal(tx('norm', { a: '-1', b: '1', m: '0', d: '1' }), 'Probability = 0.682689'); assert.equal(tx('inv', { p: '0.975', m: '0', d: '1' }), 'a = 1.95996');
 assert.equal(tx('bin', { a: '3', b: '3', n: '10', p: '0.2' }), 'Probability = 0.201327'); assert.equal(tx('bin', { a: '0', b: '10', n: '10', p: '1/6' }), 'Probability = 1');
 assert.equal(tx('reg', { p: '1,2,3', q: '3,5,7' }), 'y = 1 + 2x'); assert.match(go('reg', { p: '1 2 3', q: '6 4 2' }).note, /r = −1\./); assert.throws(() => go('reg', { p: '1,2', q: '1' }), /2 x values but 1/); assert.throws(() => go('reg', { p: '2,2', q: '1,3' }), /same/);
-const gr = (f, v) => go('graph', { a: '-4', b: '4', ...v }, f, false), g1 = gr('x³-3x', { g: 'x' }); assert.deepEqual(g1.lines.slice(0, 3), ['f(x) crosses the x-axis at x: −1.73205,  0,  1.73205', 'Turning points of f: maximum (−1, 2),  minimum (1, −2)', 'f and g meet at: (−2, −2),  (0, 0),  (2, 2)']);
-for (const [f, v] of [['1÷x', {}], ['tan(x)', { lo: '-5', hi: '5' }], ['ln(x)', {}], ['5', {}], ['0', {}], ['e^(x²)', {}]]) { const r = gr(f, v); assert.ok(!/NaN|Infinity|undefined/.test(r.svg) && /<path d="M[^"]+L/.test(r.svg), f); }
-assert.ok((gr('tan(x)', { lo: '-5', hi: '5' }).svg.match(/fill="none"/) || gr('1÷x', {}).svg) && /d="M[^"]+M/.test(gr('1÷x', {}).svg)); // the curve breaks at x = 0
-assert.throws(() => gr('√(-1-x²)', {}), /no points/); assert.throws(() => gr('x', { lo: '1' }), /both y/);
+// Graph screen
+const Y = (...f) => f.map((x, i) => ({ i, f: C.compile(x, rad) })), pic = (gs, a = -4, b = 4) => { const [lo, hi] = C.fit(gs, a, b); assert.ok(lo < 0 && hi > 0 || lo < hi); return C.plot(gs, { a, b, lo, hi }, 1); };
+assert.deepEqual(C.analyse(Y('x³-3x', 'x'), -4, 4), ['Y1 zeros: x: −1.73205,  0,  1.73205', 'Y1 turning points: maximum (−1, 2),  minimum (1, −2)', 'Y2 zeros: x: 0', 'Y1 and Y2 meet at: (−2, −2),  (0, 0),  (2, 2)']);
+assert.deepEqual(C.analyse(Y('x+1', 'x+1'), 2, 4), []); assert.deepEqual(C.analyse(Y('1÷x'), -4, 4), []); // the same line twice, and an asymptote, give no points
+for (const f of ['1÷x', 'tan(x)', 'ln(x)', '5', '0', 'e^(x²)', 'x']) { const v = pic(Y(f)); assert.ok(!/NaN|Infinity|undefined/.test(v) && /<path d="M[^"]+L/.test(v), f); }
+assert.match(pic(Y('1÷x')), /d="M[^"L]+L[^"]+M/); assert.equal((pic(Y('x', 'x²', '2')).match(/<circle/g) || []).length, 3); // broken at x = 0; one trace dot on each curve
+assert.ok(!/NaN/.test(pic([]))); assert.ok(!/NaN/.test(pic(Y('√(-1-x²)'))));
 assert.equal(tx('stats', { v: '2, 4 4,4;5 5 7 9' }), 'Mean = 5, σ = 2, s = 2.13809'); assert.equal(tx('stats', { v: '3' }), 'Mean = 3, σ = 0'); assert.throws(() => go('stats', { v: '1, cat' }), /do not know/);
 assert.throws(() => go('norm', { a: '1', b: '2', m: '', d: '1' }), /Fill in/); assert.throws(() => go('table', { a: '0', b: '9', h: '0' }, 'x'), /step/);
 for (const [id, t] of Object.entries(C.more)) assert.ok(go(id, Object.fromEntries(t.in.map(([k, , v]) => [k, v])), t.f), id); // every starting example works
