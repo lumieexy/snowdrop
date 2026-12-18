@@ -8,29 +8,62 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { OwnerFeedback } from "./Feedback";
 import OwnerVisits from "./OwnerVisits";
 import { SlideButtons } from "./Slides";
+import { pwLevel, pwWhy } from "./pwLevel";
 import { cleanSvg, planSlides, topicSlides, PlanLike } from "./slideDeck";
 
-// The snowdrop mark shown above the sign-in forms.
-function Brand() {
+// The winter scene on the sign-in forms. A snowdrop grows out of the snow as a new password gets stronger (level 0 to 3),
+// a gust bends it over when signing in fails, and the moon lights up with a tick once it works. The words on the form say the same.
+const FLAKES = [[84, 5], [100, 8], [122, 6], [142, 9], [204, 7], [222, 5], [244, 8], [284, 6]]; // x position, seconds to fall
+function Brand({ level = 2, mood }: { level?: number; mood?: "sad" | "done" }) {
+  const petal = "M0 0C-8 7 -9 21 0 30C9 21 8 7 0 0Z";
   return (
-    <svg className="auth-brand" viewBox="0 0 40 40" aria-hidden="true">
-      <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="#161921" stroke="#A9DDF3" strokeWidth="1.4" />
-      <path d="M20 36 V21" stroke="#9FE3C4" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="M20 31 C14.5 30.5 11.5 27 11 23 C15.5 23 19 26 20 31Z" fill="#9FE3C4" opacity=".75" />
-      <path d="M20 28 C25.5 27.5 28.5 24 29 20 C24.5 20 21 23 20 28Z" fill="#9FE3C4" opacity=".55" />
-      <ellipse cx="20" cy="13" rx="3.3" ry="5.2" fill="#ECE8E3" />
-      <ellipse cx="15.2" cy="16.6" rx="2.9" ry="4.5" transform="rotate(-24 15.2 16.6)" fill="#ECE8E3" />
-      <ellipse cx="24.8" cy="16.6" rx="2.9" ry="4.5" transform="rotate(24 24.8 16.6)" fill="#ECE8E3" />
-      <circle cx="20" cy="15.5" r="1" fill="#E3A1B4" />
+    <svg className={`auth-brand sd sd-${level}${mood ? " sd-" + mood : ""}`} viewBox="84 0 212 124" aria-hidden="true">
+      <defs>
+        <linearGradient id="sd-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1B2136" /><stop offset="1" stopColor="#3A4468" /></linearGradient>
+        <radialGradient id="sd-glow"><stop offset="0" stopColor="#CFEBFA" stopOpacity=".65" /><stop offset="1" stopColor="#A9DDF3" stopOpacity="0" /></radialGradient>
+        <linearGradient id="sd-petal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#D5E4F3" /></linearGradient>
+      </defs>
+      <rect width="320" height="124" fill="url(#sd-sky)" />
+      <circle className="sd-halo" cx="262" cy="36" r="42" fill="url(#sd-glow)" />
+      <circle className="sd-moon" cx="262" cy="36" r="17" fill="#F3EFE6" />
+      <path d="M0 92Q60 70 130 88T320 80V124H0Z" fill="#8FA3C8" opacity=".45" />
+      <g fill="#fff">{FLAKES.map(([x, t], i) => <circle key={x} className="sd-flake" cx={x} cy="-4" r={1.3 + (i % 3) * .6} style={{ animationDuration: t + "s", animationDelay: -i * 1.3 + "s" }} />)}</g>
+      <circle className="sd-bloomglow" cx="182" cy="60" r="44" fill="url(#sd-glow)" />
+      <g className="sd-plant">
+        <path className="sd-leaf" d="M157 108C150 92 140 78 130 70C133 86 143 102 155 109Z" fill="#6FBF9B" />
+        <path className="sd-leaf" d="M161 108C164 92 170 82 180 76C180 90 173 102 163 109Z" fill="#58A685" />
+        <path className="sd-stem" d="M159 110C156 80 156 42 166 31C173 23 182 27 182 36" pathLength={1} fill="none" stroke="#7FD0AB" strokeWidth="3.4" strokeLinecap="round" />
+        <g transform="translate(182 36)">
+          <g className="sd-bell"><g className="sd-swing">
+            <path className="sd-p sd-pl" d={petal} fill="url(#sd-petal)" />
+            <path className="sd-p sd-pr" d={petal} fill="url(#sd-petal)" />
+            <path className="sd-cup" d="M-5 5C-6 14 -6 18 -4 22L0 19.5L4 22C6 18 6 14 5 5Z" fill="#fff" />
+            <path className="sd-cup" d="M-3.4 18L0 15.4L3.4 18" fill="none" stroke="#58A685" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <path className="sd-p sd-pc" d={petal} fill="url(#sd-petal)" />
+            <ellipse cy="1" rx="4.2" ry="4.8" fill="#7FD0AB" />
+          </g></g>
+        </g>
+      </g>
+      <path d="M0 108Q70 92 160 106T320 102V124H0Z" fill="#E9F0F9" />
+      <path d="M140 108Q159 97 180 108Z" fill="#fff" />
+      <circle className="sd-ring" cx="182" cy="56" r="30" fill="none" stroke="#FFF6D6" strokeWidth="2.5" />
+      <g className="sd-spark" fill="#FFF6D6">{[[222, 34], [140, 46], [222, 80], [166, 14], [130, 76], [204, 12]].map(([x, y], i) => <path key={x} style={{ animationDelay: i * .12 + "s" }} d={`M${x} ${y - 9}Q${x} ${y} ${x + 9} ${y}Q${x} ${y} ${x} ${y + 9}Q${x} ${y} ${x - 9} ${y}Q${x} ${y} ${x} ${y - 9}Z`} />)}</g>
+      {mood === "sad" ? <g className="sd-wind" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round"><path pathLength={1} d="M60 42H136Q154 42 154 30T138 24" /><path pathLength={1} d="M70 60H210" /><path pathLength={1} d="M64 78H120Q136 78 136 88T124 94" /></g> : null}
+      {mood === "done" ? <path className="sd-tick" d="M253.5 36.5L259.5 42.5L271 30.5" pathLength={1} fill="none" stroke="#3E9C78" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" /> : null}
     </svg>
   );
 }
+
+// True from pressing Sign in until it fails, so the page only stops to bloom for someone who has just signed in.
+let justSignedIn = false;
 
 function SignIn() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [sad, setSad] = useState(0); // counts failures, so the flower droops again each time
+  const level = pwLevel(password, DEFAULT_MIN_PASSWORD_LENGTH);
   const { signIn, pending: inPending } = useSignInWithUsernamePassword(api.auth);
   const { signUp, pending: upPending } = useSignUpWithUsernamePassword(api.auth);
   const pending = inPending || upPending;
@@ -40,13 +73,16 @@ function SignIn() {
       onSubmit={async (e) => {
         e.preventDefault();
         setError(null);
+        justSignedIn = true;
         const result = mode === "in" ? await signIn({ username, password }) : await signUp({ username, password });
         if (result.status !== "complete") {
+          justSignedIn = false;
+          setSad((n) => n + 1);
           setError("Could not " + (mode === "in" ? "sign in" : "create the account") + ". Check your details and try again.");
         }
       }}
     >
-      <Brand />
+      <Brand key={sad} level={mode === "up" ? level : 2} mood={sad ? "sad" : undefined} />
       <h1>{mode === "in" ? "Tutor sign in" : "Create a tutor account"}</h1>
       <p className="auth-sub">{mode === "in" ? "Welcome back. Your lessons and students are waiting." : "Make a free tutor room in a minute."}</p>
       <p className="auth-links"><a href="#student">I'm a student</a> · <a href="/">Back to the toolkit</a></p>
@@ -56,12 +92,19 @@ function SignIn() {
       </label>
       <label>
         Password
-        <input type="password" minLength={DEFAULT_MIN_PASSWORD_LENGTH} value={password} onChange={(e) => setPassword(e.target.value)} required disabled={pending} />
+        <input type="password" minLength={DEFAULT_MIN_PASSWORD_LENGTH} value={password} onChange={(e) => { setPassword(e.target.value); setSad(0); }} onInvalid={() => { if (password) setSad((n) => n + 1); }} aria-describedby={mode === "up" ? "pw-rules" : undefined} required disabled={pending} />
       </label>
+      {mode === "up" ? <p className={`pw-say pw-${level}`} role="status">{["", "Weak: " + pwWhy(password, DEFAULT_MIN_PASSWORD_LENGTH), "Okay: make it longer and it will bloom", "✓ Strong password"][level]}</p> : null}
+      {mode === "up" ? (
+        <p className="pw-rules" id="pw-rules">
+          <b>Weak:</b> under {DEFAULT_MIN_PASSWORD_LENGTH} characters, the same few characters repeated, or a common start like “password” or “12345”.<br />
+          <b>Strong:</b> 14 or more characters, or {DEFAULT_MIN_PASSWORD_LENGTH + 2} or more that mix at least three of: small letters, capitals, numbers and symbols.
+        </p>
+      ) : null}
       {error ? <p role="alert">{error}</p> : null}
       <button type="submit" disabled={pending}>{mode === "in" ? "Sign in" : "Create account"}</button>
       <p>
-        <button type="button" onClick={() => setMode(mode === "in" ? "up" : "in")}>
+        <button type="button" onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(null); setSad(0); }}>
           {mode === "in" ? "New tutor? Create an account" : "Already have an account? Sign in"}
         </button>
       </p>
@@ -79,8 +122,12 @@ function Room() {
 
 // Signed in on the sign-in page: carry on to the toolkit page, where the room tabs are.
 function GoHome() {
-  useEffect(() => { window.location.replace("/"); }, []);
-  return <p>Signed in. Opening the toolkit…</p>;
+  const bloom = justSignedIn;
+  useEffect(() => {
+    const t = setTimeout(() => window.location.replace("/"), bloom ? 1100 : 0);
+    return () => clearTimeout(t);
+  }, []);
+  return <div className="auth-done">{bloom ? <Brand level={3} mood="done" /> : null}<p>Signed in. Opening the toolkit…</p></div>;
 }
 
 // The room tabs for each role, shown on the toolkit page next to the Toolbox tab.
@@ -959,27 +1006,31 @@ function StudentPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [sad, setSad] = useState(0);
   if (token && me) return <GoHome />;
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         setError(null);
+        justSignedIn = true;
         try {
           const t = await signIn({ username, password });
           localStorage.setItem(STUDENT_KEY, t);
           setToken(t);
         } catch (err) {
+          justSignedIn = false;
+          setSad((n) => n + 1);
           setError("Could not sign in. Check your username and password. After 10 wrong tries, wait 15 minutes.");
         }
       }}
     >
-      <Brand />
+      <Brand key={sad} mood={sad ? "sad" : undefined} />
       <h1>Student sign in</h1>
       <p className="auth-links"><a href="/tutor/">I'm a tutor</a> · <a href="/">Back to the toolkit</a></p>
       <p className="auth-sub">Use the username and password your tutor gave you.</p>
       <label>Username <input value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" /></label>
-      <label>Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
+      <label>Password <input type="password" value={password} onChange={(e) => { setPassword(e.target.value); setSad(0); }} required autoComplete="current-password" /></label>
       <button type="submit">Sign in</button>
       {error ? <p role="alert">{error}</p> : null}
     </form>

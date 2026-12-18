@@ -1,5 +1,7 @@
 // Self-check for the pure logic: node test.js
 const assert = require('assert');
+assert.deepStrictEqual(['', 'abc', 'aaaaaaaaaaaaaa', 'password1234!A', 'sunflower', 'Snowy7drops!', 'purple otter sings'].map(p => require('./tutor-app/pwLevel.ts').pwLevel(p, 8)), [0, 1, 1, 1, 2, 3, 3]); // sign-up flower
+assert.match(require('./tutor-app/pwLevel.ts').pwWhy('abc', 8), /3 of 8/);
 ['app', 'clock', 'equation', 'balance', 'atom', 'circuit', 'graph', 'board', 'quiz'].forEach(f => require('./' + f + '.js'));
 const T = globalThis.TT;
 

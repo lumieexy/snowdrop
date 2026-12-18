@@ -43,7 +43,7 @@ form:has(> h1) p:last-of-type button { border: none; background: none; color: va
 
 /* Compact sign-in card (used in the home page panel and on /tutor/) */
 form:has(> h1) { width: min(360px, 100%); padding: 20px 20px; margin: 10px auto; border-radius: 18px; }
-form:has(> h1) .auth-brand { width: 40px; height: 40px; margin-bottom: 4px; }
+form:has(> h1) .auth-brand { width: 100%; height: auto; border-radius: 14px; margin-bottom: 12px; }
 form:has(> h1) h1 { font-size: 22px; }
 form:has(> h1) .auth-sub { font-size: 14px; margin-bottom: 12px; }
 form:has(> h1) label { margin-top: 10px; font-size: 14px; }
@@ -52,6 +52,58 @@ form:has(> h1) button[type="submit"] { min-height: 42px; margin-top: 14px; font-
 
 .auth-links{text-align:center;font-size:14px;margin:10px 0 0}
 .auth-links a{color:var(--ice)}
+
+/* The sign-in winter scene: bare snow, a sprout, a bud, a bloom, bent by a gust, or bloomed with a ticked moon */
+.sd { overflow: hidden; }
+.sd-leaf, .sd-plant { transform-origin: 159px 109px; transition: transform .7s cubic-bezier(.3,1.4,.5,1); }
+.sd-stem { stroke-dasharray: 1 2; transition: stroke-dashoffset .7s ease-out; }
+.sd-bell { transition: transform .5s .25s cubic-bezier(.3,1.6,.5,1); }
+.sd-p { transition: transform .6s cubic-bezier(.3,1.5,.5,1); }
+.sd-bloomglow, .sd-halo, .sd-spark { opacity: 0; transition: opacity .6s; }
+.sd-moon { opacity: .8; transition: opacity .5s; }
+.sd-0 .sd-leaf { transform: scale(0); }
+.sd-0 .sd-stem { stroke-dashoffset: 1.1; }
+.sd-1 .sd-leaf { transform: scale(.6); }
+.sd-1 .sd-stem { stroke-dashoffset: .72; }
+.sd-0 .sd-bell, .sd-1 .sd-bell { transform: scale(0); transition-delay: 0s; }
+.sd-2 .sd-bell { transform: scale(1.15); }
+.sd-2 .sd-pl { transform: rotate(9deg); }
+.sd-2 .sd-pr { transform: rotate(-9deg); }
+.sd-3 .sd-bell { transform: scale(1.6); }
+.sd-3 .sd-pl { transform: rotate(42deg); }
+.sd-3 .sd-pr { transform: rotate(-42deg); }
+.sd-3 .sd-pc { transform: scale(.82, .62); }
+.sd-3 .sd-bloomglow, .sd-3 .sd-spark, .sd-done .sd-halo, .sd-done .sd-moon { opacity: 1; }
+.sd-ring { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.sd-3 .sd-ring { animation: sd-ring .7s .3s ease-out; }
+form:has(> h1):has(.sd-sad) { animation: sd-no .5s ease-out; }
+.sd-swing { animation: sd-swing 4s ease-in-out infinite alternate; }
+.sd-flake { opacity: .8; animation: sd-flake linear infinite; }
+.sd-spark path { transform-box: fill-box; transform-origin: center; animation: sd-spark 1.6s ease-in-out infinite alternate; }
+.sd-sad .sd-plant { transform: rotate(17deg); animation: sd-gust 1.1s ease-out; }
+.sd-sad .sd-swing { transform: rotate(-12deg); animation: none; }
+.sd-wind path { stroke-dasharray: .45 2; stroke-dashoffset: .45; animation: sd-wind .8s ease-in; }
+.sd-wind path:nth-child(2) { animation-delay: .1s; }
+.sd-done .sd-moon { transform-box: fill-box; transform-origin: center; animation: sd-moon .5s ease-out; }
+.sd-done .sd-bell { animation: sd-open .6s cubic-bezier(.3,1.5,.5,1); }
+.sd-tick { stroke-dasharray: 1; animation: sd-draw .35s .35s ease-out backwards; }
+@keyframes sd-swing { from { transform: rotate(-9deg); } to { transform: rotate(10deg); } }
+@keyframes sd-flake { to { transform: translate(14px, 134px); } }
+@keyframes sd-spark { from { transform: scale(.3); opacity: .2; } }
+@keyframes sd-gust { 0% { transform: none; } 30% { transform: rotate(52deg); } 45% { transform: rotate(40deg); } 60% { transform: rotate(54deg); } 80% { transform: rotate(4deg); } }
+@keyframes sd-wind { from { stroke-dashoffset: .45; } to { stroke-dashoffset: -1; } }
+@keyframes sd-ring { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(2.2); } }
+@keyframes sd-no { 20% { transform: translateX(-11px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(4px); } }
+@keyframes sd-moon { 50% { transform: scale(1.5); } }
+@keyframes sd-open { from { transform: scale(.5); } }
+@keyframes sd-draw { from { stroke-dashoffset: 1; } }
+.pw-say { font-size: 13px; margin: 6px 0 0; min-height: 1.6em; color: var(--muted); }
+.pw-rules { font-size: 13px; line-height: 1.5; margin: 4px 0 0; color: var(--muted); }
+.pw-1 { color: var(--bad); }
+.pw-3 { color: #9FE3C4; font-weight: 600; }
+.auth-done { text-align: center; }
+.auth-done .auth-brand { width: min(360px, 100%); height: auto; border-radius: 18px; margin-top: 28px; }
+@media (prefers-reduced-motion: reduce) { form:has(> h1):has(.sd-sad), .sd * { animation: none !important; transition: none !important; } .sd-flake { transform: translateY(40px); } }
 
 .room-tabs{display:flex;gap:6px;margin:16px 0 12px;flex-wrap:wrap}
 .room-tabs button{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 16px;cursor:pointer}
