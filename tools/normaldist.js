@@ -70,7 +70,7 @@
   nd.accept = (ch, text) => { const t = String(text).replace(/[−–]/g, '-').trim(), x = /^-?\d*\.?\d+(e-?\d+)?$/i.test(t) ? +t : NaN, near = y => Math.abs(x - y) <= Math.abs(ch.ans) * 0.002 + 1e-9; return isFinite(x) && (near(+ch.ans.toPrecision(3)) || near(ch.ans)); };
 
   TT.tools.normaldist = {
-    name: 'Normal distribution', subject: 'Mathematics', level: 'JC1–2',
+    name: 'Normal distribution', subject: 'Maths', level: 'JC1–2',
     blurb: 'Shade P(X < a), P(X > a) or P(a < X < b) under a normal curve, find a from a probability, and run a z-test for the population mean with p-value, critical region and the conclusion in words.',
     mount(el) {
       const s = { view: 'prob', mu: 50, sd: 10, kind: 'lt', a: 60, b: 70, p: 0.95, itail: 'lt', t: { mu0: 50, xbar: 52.5, n: 40, sd: 8, tail: 'gt', alpha: 0.05, known: true } };

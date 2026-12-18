@@ -10,7 +10,8 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'icons.js'), 'utf8
 const icons = ctx.TT.icons;
 
 const ids = ('datastruct recursion bigo hashing sql network crypto volrev slopefield binomial regression efield induction binding titration organic transition chisquare hardyweinberg complex normaldist ecell quantum vectors3d series graphtransform circular shm energetics equilibrium vsepr celldivision dnaprotein handrules mathrules chemrules biorules chemlab physlab biolab algorithms angles areagrid atom balance barmodel binary board bonds calculus cells circuit clock code datagraph density diagrams energy enzymes equation foodweb formulas fractions genetics graph lifecycles light logic magnets measure moles money motion numberline particles percent periodic ph photosynthesis placevalue probability ptable quiz rates ratio shapes stats timestables transform trig watercycle waves ' +
-  'timer picker groups dice scoreboard exitticket flashcards columns factors algtiles inequal simeq quadratic nets bearings piechart stdform body plants microscope quadrat heating separation bonding electrolysis moments spectrum halflife flowchart pixels spreadsheet').split(' ');
+  'timer picker groups dice scoreboard exitticket flashcards columns factors algtiles inequal simeq quadratic nets bearings piechart stdform body plants microscope quadrat heating separation bonding electrolysis moments spectrum halflife flowchart pixels spreadsheet ' +
+  'calculator spelling wordorder grammar editing synthesis vocab compo summary oral pinyin hanzi radicals liangci duanju cihui tingxie zuowen kouyu planner alscore').split(' ');
 
 const seen = new Map();
 for (const id of ids) {

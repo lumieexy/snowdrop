@@ -2,7 +2,7 @@
 const assert = require('assert');
 assert.deepStrictEqual(['', 'abc', 'aaaaaaaaaaaaaa', 'password1234!A', 'sunflower', 'Snowy7drops!', 'purple otter sings'].map(p => require('./tutor-app/pwLevel.ts').pwLevel(p, 8)), [0, 1, 1, 1, 2, 3, 3]); // sign-up flower
 assert.match(require('./tutor-app/pwLevel.ts').pwWhy('abc', 8), /3 of 8/);
-['app', 'clock', 'equation', 'balance', 'atom', 'circuit', 'graph', 'board', 'quiz'].forEach(f => require('./' + f + '.js'));
+['app', 'langkit', 'clock', 'equation', 'balance', 'atom', 'circuit', 'graph', 'board', 'quiz'].forEach(f => require('./' + f + '.js'));
 const T = globalThis.TT;
 
 assert.equal(T.timeWords(3, 0), "three o'clock");
@@ -66,7 +66,7 @@ for (const d of ['tools', 'checks']) { const p = path.join(__dirname, d); if (fs
   try { require(path.join(p, f)); } catch (e) { if (want(f)) throw e; console.log(`skipped ${d}/${f}: ${e.message.split('\n')[0]}`); } } }
 
 // ---- Lesson content: every file in content/ must follow content/FORMAT.md ----
-const TOOL_IDS = 'datastruct recursion bigo hashing sql network crypto volrev slopefield binomial regression efield induction binding titration organic transition chisquare hardyweinberg complex normaldist ecell quantum vectors3d series graphtransform circular shm energetics equilibrium vsepr celldivision dnaprotein handrules mathrules chemrules biorules chemlab physlab biolab clock timestables numberline placevalue bonds fractions barmodel money measure percent ratio angles areagrid shapes datagraph probability stats equation graph trig transform calculus circuit motion energy light waves magnets density particles atom periodic balance ph moles rates foodweb lifecycles diagrams watercycle cells genetics enzymes photosynthesis code binary logic algorithms board quiz flashcards timer picker groups dice scoreboard exitticket columns factors algtiles inequal simeq quadratic nets bearings piechart stdform body plants microscope quadrat heating separation bonding electrolysis moments spectrum halflife flowchart pixels spreadsheet'.split(' ');
+const TOOL_IDS = 'calculator spelling wordorder grammar editing synthesis vocab compo summary oral pinyin hanzi radicals liangci duanju cihui tingxie zuowen kouyu planner alscore datastruct recursion bigo hashing sql network crypto volrev slopefield binomial regression efield induction binding titration organic transition chisquare hardyweinberg complex normaldist ecell quantum vectors3d series graphtransform circular shm energetics equilibrium vsepr celldivision dnaprotein handrules mathrules chemrules biorules chemlab physlab biolab clock timestables numberline placevalue bonds fractions barmodel money measure percent ratio angles areagrid shapes datagraph probability stats equation graph trig transform calculus circuit motion energy light waves magnets density particles atom periodic balance ph moles rates foodweb lifecycles diagrams watercycle cells genetics enzymes photosynthesis code binary logic algorithms board quiz flashcards timer picker groups dice scoreboard exitticket columns factors algtiles inequal simeq quadratic nets bearings piechart stdform body plants microscope quadrat heating separation bonding electrolysis moments spectrum halflife flowchart pixels spreadsheet'.split(' ');
 const DIFFS = { easy: 4, medium: 4, hard: 3, real: 3 };
 const cdir = path.join(__dirname, 'content'), problems = [];
 const bad = (where, msg) => problems.push(where + ': ' + msg);
@@ -76,6 +76,7 @@ for (const f of fs.readdirSync(cdir).filter(f => f.endsWith('.js') && want(f))) 
   T.courses = {}; try { require(path.join(cdir, f)); } catch (e) { bad(f, 'does not load: ' + e.message.split('\n')[0]); continue; }
   const cs = Object.values(T.courses); if (cs.length !== 1) { bad(f, 'must call TT.course exactly once'); continue; }
   const c = cs[0];
+  if (/g1$/.test(c.key)) for (const t of c.topics) for (const k of t.tools || []) if (!T.streamsOf(k).includes(1)) bad(f, `${t.id}: the ${k} tool is not marked as G1`);
   if (c.key + '.js' !== f) bad(f, `key "${c.key}" does not match the file name`);
   ['level', 'subject', 'group', 'syllabus', 'source'].forEach(k => txt(c[k], f, k));
   if (!Array.isArray(c.topics) || !c.topics.length) { bad(f, 'no topics'); continue; }

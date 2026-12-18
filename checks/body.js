@@ -48,7 +48,7 @@ console.log('body challenge checks passed');
       if (p.choices) assert.ok(p.choices.includes(p.a), s);
       if (p.svg) assert.ok(p.svg.startsWith('<svg') && /viewBox=/.test(p.svg) && !/<script|foreignObject|\son[a-z]+\s*=|href="#/i.test(p.svg), s);
     }
-    assert.ok(lv === 3 ? n >= 160 : n === 0, 'body' + ' level ' + lv + ': ' + n);
+    assert.ok(n >= 160, 'body' + ' level ' + lv + ': ' + n);
   }
 }
 console.log('body worksheet checks passed');

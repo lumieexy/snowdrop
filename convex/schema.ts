@@ -46,7 +46,7 @@ export default defineSchema({
     .index("by_token", ["token"])
     .index("by_student", ["studentId"]),
 
-  // The lesson courses (32 of them), imported from the lesson files. Owner-only to read, except
+  // The lesson courses imported from the lesson files. Owner-only to read, except
   // the tutors the owner grants (courseAccess).
   courses: defineTable({
     key: v.string(),

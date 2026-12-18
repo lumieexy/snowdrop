@@ -10,7 +10,7 @@ Copy the shape of `../clock.js` and `../circuit.js`:
   TT.myLogic = (a, b) => ...;
 
   TT.tools['my-id'] = {
-    name: 'Short name', subject: 'Maths' | 'Physics' | 'Chemistry' | 'Science' | 'Biology' | 'All subjects',
+    name: 'Short name', subject: 'Maths' | 'Physics' | 'Chemistry' | 'Science' | 'Biology' | 'Computing' | 'English' | 'Chinese' | 'Study skills' | 'All subjects',
     level: 'P3–P6' | 'Sec 1–4' | ...,
     blurb: 'One sentence: what you do with it.',
     mount(el) {           // el is an empty <div>; build everything inside it
@@ -35,6 +35,8 @@ Copy the shape of `../clock.js` and `../circuit.js`:
 - **Open in a working state:** show a realistic example at once, never an empty tool.
 - **Teach, not just show:** live readouts that explain the rule ("Each bulb gets the full 6 V because …"), and where it fits, a "Challenge" card with a random question, Check button and feedback, like the clock trainer.
 - **Accuracy:** physics and chemistry values must be right (g = 10 N/kg as Singapore schools use, unless the syllabus says 9.81).
-- **No** network calls, `eval`, `alert`/`prompt`, localStorage, or timers left running after the tool's element leaves the page (check `el.isConnected` in loops and stop).
+- **No** network calls, `eval`, `alert`/`prompt`, direct localStorage (use `TT.store`, and only for things the user typed or chose), or timers left running after the tool's element leaves the page (check `el.isConnected` in loops and stop).
 - **Escape** any text a user types before putting it in HTML (`TT.esc`).
 - **Check:** write `checks/<your-name>.js` with `assert` tests for your pure logic (see the bottom of `test.js` for style). `node test.js` from the `tuition-tools` folder must pass, and `node --check tools/<id>.js` for each file.
+- **English and Chinese tools** use `langkit.js` (`TT.lang`): question banks by level band, drills, word tiles, dictation, planners and oral practice. Set `levels: true` and add search terms in `words`.
+- **Courses:** if a tool does not suit every secondary course, add its id to the G2 or G3 list beside `TT.streamsOf` in `app.js`.

@@ -40,7 +40,7 @@
     return { title, items, html: sheet(title, items, apart) };
   };
 
-  TT.worksheet = { build, safeSvg };
+  TT.worksheet = { build, safeSvg, sheet };
   if (typeof document === 'undefined') return;
 
   // The small "Print worksheet" panel: level, how many, answers apart, Print.
@@ -61,14 +61,17 @@
       if (!go) return;
       const w = build(id, +f.lv.value, +f.n.value, undefined, f.sep.checked);
       if (!w.items.length) { alert('This tool has no printable questions at that level. Try another level.'); return; }
+      TT.worksheet.printHtml(w.html);
+    });
+    d.showModal();
+  };
+  TT.worksheet.printHtml = html => {
       let p = document.getElementById('wsdoc');
       if (!p) { p = document.createElement('div'); p.id = 'wsdoc'; p.className = 'sheet'; document.body.append(p); }
-      p.innerHTML = w.html;
+      p.innerHTML = html;
       document.body.classList.add('wsprint');
       const done = () => { document.body.classList.remove('wsprint'); removeEventListener('afterprint', done); };
       addEventListener('afterprint', done);
       try { print(); } catch { done(); }
-    });
-    d.showModal();
   };
 })(globalThis.TT = globalThis.TT || {});

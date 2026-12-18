@@ -74,7 +74,7 @@
   bn.accept = (ch, text) => { const x = bn.num(text), near = y => Math.abs(x - y) <= Math.abs(ch.ans) * 0.002 + 1e-9; return isFinite(x) && (Math.abs(x - ch.ans) <= (ch.tol || 0) || near(+ch.ans.toPrecision(3)) || near(ch.ans)); };
 
   TT.tools.binomial = {
-    name: 'Binomial distribution', subject: 'Mathematics', level: 'JC1–2',
+    name: 'Binomial distribution', subject: 'Maths', level: 'JC1–2',
     blurb: 'Set n and p to see the binomial bar chart, shade P(X = r), P(X ≤ r), P(X ≥ r) or P(a ≤ X ≤ b), and work out E(X) and Var(X) for any discrete table.',
     mount(el) {
       const s = { view: 'bin', n: 10, p: 0.3, q: 'le', r: 3, a: 2, b: 5, rows: [['1', '0.2'], ['2', '0.5'], ['3', '0.3']] };

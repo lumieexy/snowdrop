@@ -29,7 +29,7 @@
     capillaries: ['Capillaries', 'Tiny vessels with walls one cell thick, linking arteries to veins. Oxygen and digested food diffuse out to the cells; carbon dioxide and wastes diffuse in.', ['capillary', 'capillary bed']],
     nose: ['Nasal cavity', 'Air enters through the nostrils. Hairs and mucus trap dust and germs, and the air is warmed and moistened.', ['nose', 'nostrils', 'nasal passage']],
     trachea: ['Trachea', 'The windpipe. C-shaped rings of cartilage keep it open. Mucus traps dust and germs, and cilia sweep them up, away from the lungs.', ['windpipe', 'wind pipe']],
-    bronchi: ['Bronchi', 'The trachea divides into two bronchi, one leading into each lung.', ['bronchus']],
+    bronchi: ['Bronchi', 'The trachea divides into two branches, one leading into each lung.', ['bronchus']],
     bronchioles: ['Bronchioles', 'Smaller and smaller branching tubes inside the lungs. Each ends in a cluster of alveoli.', ['bronchiole']],
     lungs: ['Lungs', 'Spongy organs where gas exchange happens: oxygen diffuses into the blood and carbon dioxide diffuses out of it.', ['lung']],
     alveoli: ['Alveoli', 'Tiny air sacs. Walls one cell thick, a moist lining, a huge total surface area and a dense network of capillaries make the diffusion of oxygen into the blood, and carbon dioxide out of it, fast.', ['alveolus', 'air sacs', 'air sac']],
@@ -400,5 +400,10 @@
     }
   };
   // Printable worksheet questions (worksheet.js): the challenge above as plain text.
-  TT.qmakers.body = { make: lv => { const Q = TT.byMakeQ(lv); return Q.glow ? null : { q: Q.text.replace(/Type/g, 'Write'), a: TT.BY_ORGANS[Q.id][0] }; } };
+  // On paper nothing can glow, so Easy and Medium describe the organ instead.
+  TT.qmakers.body = { make: lv => {
+    const Q = TT.byMakeQ(lv), [name, about] = TT.BY_ORGANS[Q.id]; if (!Q.glow) return { q: Q.text.replace(/Type/g, 'Write'), a: name };
+    const q = `Name this part of the body. ${about.replace(new RegExp('(the )?' + name, 'gi'), 'it')}`, others = TT.shuffle(Object.values(TT.BY_ORGANS).map(o => o[0]).filter(n => n !== name));
+    return lv === 1 ? { q, a: name, choices: TT.shuffle([name, ...others.slice(0, 3)]) } : { q, a: name };
+  } };
 })(globalThis.TT = globalThis.TT || {});

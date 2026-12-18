@@ -5,7 +5,7 @@
 <h1 align="center">Snowdrop Learning</h1>
 
 <p align="center">
-  A free teaching toolbox for Singapore MOE Maths, Science and Computing, from P1 to JC2 (H1 and H2 A-Level).
+  A free teaching toolbox for Singapore MOE English, Chinese, Maths, Science and Computing, from P1 to JC2 (G1 to G3 in secondary, H1 and H2 at A-Level).
 </p>
 
 <p align="center">
@@ -17,16 +17,17 @@
 
 ## What it is
 
-Over 100 interactive tools for tuition teachers and their students to use on a projector, laptop or iPad, free and with no account. They cover Maths, Science and Computing at every level, plus virtual Physics, Chemistry, Biology and circuit labs and classroom helpers like flashcards, a timer, a name picker and a quiz battle.
+Over 100 interactive tools for tuition teachers and their students to use on a projector, laptop or iPad, free and with no account. They cover English, Chinese, Maths, Science and Computing, plus virtual Physics, Chemistry, Biology and circuit labs and classroom helpers like flashcards, a timer, a name picker and a quiz battle.
 
 ## How to use
 
 1. **Open** [snowdrop-learning.netlify.app](https://snowdrop-learning.netlify.app).
-2. **Pick a tool** by subject and level, or search for a topic.
+2. **Pick a tool** by level, year, course (G1, G2 or G3) and subject, or search for a topic.
 3. **Teach with it:**
    - **Classroom mode** fills the screen and hides your teacher panel, so students only see the tool.
    - **Mini player** shrinks a tool into a small window that keeps running while you use the rest of the site.
    - **Pop out** (Chrome or Edge on a computer) puts a tool in its own always-on-top window, even on a projector.
+   - **My questions** lets you edit a question, swap it for a harder one or write your own, then show the set or print it. It is saved in that browser only.
    - **Slides** turn any lesson into a full-screen deck, or a PowerPoint download.
 
 ## Signing in

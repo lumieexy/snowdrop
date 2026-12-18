@@ -99,7 +99,7 @@
   };
 
   TT.tools.volrev = {
-    name: 'Integration: area and volume', subject: 'Mathematics', level: 'JC1–2',
+    name: 'Integration: area and volume', subject: 'Maths', level: 'JC1–2',
     blurb: 'See a definite integral as the limit of a sum of rectangles, find the area between two curves, and spin a region about the x-axis or y-axis to get a volume of revolution.',
     mount(el) {
       const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

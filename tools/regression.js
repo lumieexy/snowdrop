@@ -70,7 +70,7 @@
   };
 
   TT.tools.regression = {
-    name: 'Correlation and regression', subject: 'Mathematics', level: 'JC1–2',
+    name: 'Correlation and regression', subject: 'Maths', level: 'JC1–2',
     blurb: 'Tap to add points or type a table; get r, the least-squares lines of y on x and x on y with residuals, a warning when you extrapolate, and compare r after ln or 1/x transforms.',
     mount(el) {
       const s = { pts: [[1, 2.1], [2, 2.9], [3, 4.4], [4, 6.3], [5, 9.8], [6, 13.5], [7, 21], [8, 30]], tx: 'x', ty: 'y', yx: true, xy: false, res: true, est: 5.5 };

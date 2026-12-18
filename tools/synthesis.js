@@ -1,0 +1,36 @@
+(TT => {
+  const L = TT.lang;
+  // Each question fixes the opening or joining word, so one answer is expected even when it is typed.
+  const bank = L.parse(`
+0|Join with "and": I have a cat. I have a dog.|I have a cat and a dog. / I have a cat and I have a dog.|I have a cat but a dog.;I have a cat or a dog.;I have a cat and have dog.|And adds two things. We do not need to repeat "I have".
+0|Join with "because" in the middle: Tim is wet. He fell into the pool.|Tim is wet because he fell into the pool.|Tim fell into the pool because he is wet.;Because Tim is wet he fell.;Tim is wet because fell into the pool.|Because comes before the reason. Falling in is the reason.
+0|Join with "but": The bag is small. The bag is heavy.|The bag is small but heavy. / The bag is small but it is heavy.|The bag is small because heavy.;The bag is small so heavy.;The bag is but small heavy.|But joins two ideas that surprise us together.
+1|Start with "Although": It was late. Amy kept reading.|Although it was late, Amy kept reading.|Although it was late, but Amy kept reading.;Although Amy kept reading, it was late so.;Although it was late so Amy kept reading.|Never use but together with although.
+1|Use "too … for … to": The box was very heavy. Ali could not lift it.|The box was too heavy for Ali to lift.|The box was too heavy for Ali to lift it.;The box was too heavy to Ali lift.;Ali was too heavy to lift the box.|Too … for someone to … already says it could not be done, so drop "it".
+1|Start with "The girl who": The girl is my neighbour. She plays the violin.|The girl who plays the violin is my neighbour. / The girl who is my neighbour plays the violin.|The girl who she plays the violin is my neighbour.;The girl who play the violin is my neighbour.;The girl who plays the violin she is my neighbour.|Who takes the place of she, so do not keep both.
+2|Start with "The postman": The dog chased the postman.|The postman was chased by the dog.|The postman chased the dog.;The postman is chased by the dog.;The postman was chase by the dog.|The receiver moves to the front, with was + past participle + by.
+2|Start with "Mina said that": "I am tired," said Mina.|Mina said that she was tired.|Mina said that I am tired.;Mina said that she is been tired.;Mina said that I was tired.|I becomes she, and am moves back to was.
+2|Start with "Unless": If you do not hurry, you will miss the bus.|Unless you hurry, you will miss the bus.|Unless you do not hurry, you will miss the bus.;Unless you hurry, you will not miss the bus.;Unless you hurried, you miss the bus.|Unless already means if … not, so remove the not.
+2|Start with "Despite being": Although she was ill, she sat for the test.|Despite being ill, she sat for the test.|Despite being she ill, she sat for the test.;Despite being ill, but she sat for the test.;Despite being ill, she sits for the test.|Despite is followed by a noun or an -ing form, and never needs but.
+2|Use "neither … nor": Jay does not like tea. He does not like coffee.|Jay likes neither tea nor coffee.|Jay does not like neither tea nor coffee.;Jay likes neither tea or coffee.;Jay neither likes tea or coffee.|Neither … nor is already negative, so use likes.
+3|Join with "so" in the middle: The lift was broken. We took the stairs.|The lift was broken, so we took the stairs.|The lift was broken because we took the stairs.;So the lift was broken, we took the stairs.;The lift was broken, but we took the stairs.|So comes before the result.
+3|Make it polite. Start with "Could you" and end with "please?": Send me the form.|Could you send me the form, please?|Could you sending me the form, please?;Could you to send me the form, please?;Could you sent me the form, please?|Could you is followed by the base verb.
+3|Start with "He told me": "Close the gate," he told me.|He told me to close the gate.|He told me close the gate.;He told me closing the gate.;He told me that close the gate.|An order becomes told + person + to + verb.
+4|Start with "Having": She finished her work. Then she went home.|Having finished her work, she went home.|Having finish her work, she went home.;Having finished her work, then she goes home.;Having finishing her work, she went home.|Having + past participle shows the first action was complete.
+4|Start with "No sooner": The bell rang. Immediately, the students left.|No sooner had the bell rung than the students left.|No sooner the bell had rung than the students left.;No sooner had the bell rung when the students left.;No sooner had the bell rang than the students left.|After No sooner put had before the subject, and pair it with than.
+4|Use "so dull that": The film was extremely dull. Many people walked out.|The film was so dull that many people walked out.|The film was so dull many people that walked out.;The film was such dull that many people walked out.;The film was so extremely dull, many walked out that.|So + adjective + that gives the result.
+5|Start with "Had": If we had left earlier, we would have caught the flight.|Had we left earlier, we would have caught the flight.|Had we left earlier, we will catch the flight.;Had we leave earlier, we would have caught the flight.;Had if we left earlier, we would have caught the flight.|Had + subject replaces if, with nothing else changed.
+5|Start with "Not until": She understood his warning only when the storm arrived.|Not until the storm arrived did she understand his warning.|Not until the storm arrived she understood his warning.;Not until the storm arrived did she understood his warning.;Not until did the storm arrive she understood his warning.|The second half takes did + subject + base verb.
+5|Start with "The author whose": The author spoke today. Her novel won a prize.|The author whose novel won a prize spoke today.|The author whose her novel won a prize spoke today.;The author whose novel won a prize she spoke today.;The author whose novel win a prize spoke today.|Whose replaces her, so do not keep both.`);
+  TT.synthBank = bank;
+  TT.tools.synthesis = {
+    name: 'Sentence transformer', subject: 'English', level: 'P1–Sec 4', levels: true, words: 'synthesis transformation join combine passive reported speech g1 g2 g3',
+    blurb: 'Join two sentences or rewrite one without changing its meaning, then see why it works.',
+    mount: el => L.drill(el, 'sy', { bank, make: level => { const q = L.makeQ(bank, level); return q.choices ? { ...q, a: q.a.split(' / ')[0], choices: q.choices.map(c => c.split(' / ')[0]) } : q; }, tips: [
+      ['Keep the meaning', 'Say both versions in your own words. If they mean different things, try again.'],
+      ['Words that never go together', 'although … but, because … so, despite … of, unless … not.'],
+      ['Reported speech moves back', 'am and is become was, will becomes would, today becomes that day, and I changes to he or she.'],
+      ['Passive', 'Receiver + be + past participle + by + doer. Keep the same time as the first sentence.']] })
+  };
+  TT.qmakers.synthesis = { make: level => { const q = L.makeQ(bank, level), one = s => s.split(' / ')[0]; return { q: 'Rewrite without changing the meaning.\n' + q.q, a: one(q.a), ...(q.choices ? { choices: q.choices.map(one) } : {}) }; } };
+})(globalThis.TT = globalThis.TT || {});

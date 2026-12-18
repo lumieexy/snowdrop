@@ -87,7 +87,7 @@
   const OPS = [['add', 'z + w'], ['mul', 'zw'], ['div', 'z / w'], ['conj', 'z*']];
 
   TT.tools.complex = {
-    name: 'Complex numbers', subject: 'Mathematics', level: 'JC1–2',
+    name: 'Complex numbers', subject: 'Maths', level: 'JC1–2',
     blurb: 'An Argand diagram for z and w: sum, product, quotient and conjugate, modulus and principal argument, polar and exponential form, and the n roots of zⁿ = a on a circle.',
     mount(el) {
       const s = { mode: 'ops', op: 'add', z: [3, 4], w: [1, -1], a: [8, 0], n: 3 };

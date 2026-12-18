@@ -14,20 +14,51 @@
     quiz: '<rect x="4" y="4" width="13" height="13" rx="3" fill="#e4002b"/><rect x="19" y="4" width="13" height="13" rx="3" fill="#2f54eb"/><rect x="4" y="19" width="13" height="13" rx="3" fill="#e8a400"/><rect x="19" y="19" width="13" height="13" rx="3" fill="#0a8754"/>'
   };
   const icon = (k, t) => (T.icons && T.icons[k]) || IC[k] || `<text x="18" y="25" text-anchor="middle" font-family="Fredoka" font-size="20" font-weight="600" fill="#14161f">${T.esc(t.name[0])}</text>`;
-  const SUBJ = { All: () => true, Classroom: s => s === 'All subjects', Labs: (s, k) => /^(chemlab|physlab|biolab|circuit)$/.test(k), Maths: s => s === 'Maths', Science: s => /Physics|Chemistry|Science|Biology/.test(s), Physics: s => s === 'Physics', Chemistry: s => s === 'Chemistry', Biology: s => s === 'Biology', Computing: s => s === 'Computing' };
-  const LEVEL = { All: () => true, Primary: l => /^P|All/.test(l), Secondary: l => /Sec|All/.test(l), JC: l => /JC|All/.test(l) };
+  const is = x => s => s === x;
+  // [label, test, sub-choices]. Sub-choices only show once their subject is chosen.
+  const SUBJ = {
+    All: ['All subjects', () => true], English: ['English', is('English')], Chinese: ['Chinese 华文', is('Chinese')], Maths: ['Maths', is('Maths')],
+    Science: ['Science', s => /Physics|Chemistry|Science|Biology/.test(s), { Physics: is('Physics'), Chemistry: is('Chemistry'), Biology: is('Biology'), Labs: (s, k) => /^(chemlab|physlab|biolab|circuit)$/.test(k) }],
+    Computing: ['Computing', is('Computing')], Study: ['Study skills', is('Study skills')], Classroom: ['Classroom', is('All subjects')]
+  };
+  const YEARS = { Primary: [1, 6, 'P'], Secondary: [7, 10, 'Sec '], JC: [11, 12, 'JC'] };
   const pinned = ['lessons', 'paper', 'quiz'];
-  let fs = 'All', fl = 'All', fq = '';
+  // s subject, u sub-subject, l stage, y exact year, g G1/G2/G3. The last choice is remembered.
+  let F = { s: 'All', u: '', l: 'All', y: 0, g: 0, ...TT.store.get('flt', {}) }, fq = '';
+  if (!SUBJ[F.s]) F.s = 'All'; if (!SUBJ[F.s][2]?.[F.u]) F.u = ''; if (!YEARS[F.l]) F.l = 'All', F.y = F.g = 0;
+  const fits = (k, f) => {
+    const t = T.tools[k], [a, b] = T.levelSpan(t.level), Y = YEARS[f.l], [lo, hi] = f.y ? [f.y, f.y] : Y || [1, 12];
+    return SUBJ[f.s][1](t.subject, k) && (!f.u || SUBJ[f.s][2][f.u](t.subject, k)) && a <= hi && b >= lo && (f.l !== 'Secondary' || !f.g || T.streamsOf(k).includes(f.g)) &&
+      fq.split(/\s+/).every(w => `${t.name} ${t.subject} ${t.level} ${t.blurb} ${t.words || ''}`.toLowerCase().includes(w));
+  };
   const cards = () => {
     if (!$('grid')) return;
     const rank = k => pinned.includes(k) ? pinned.indexOf(k) : 99, ks = Object.keys(T.tools).sort((a, b) => rank(a) - rank(b) || T.tools[a].name.localeCompare(T.tools[b].name));
-    const shown = ks.filter(k => { const t = T.tools[k]; return SUBJ[fs](t.subject, k) && LEVEL[fl](t.level) && (!fq || `${t.name} ${t.subject} ${t.level} ${t.blurb}`.toLowerCase().includes(fq)); });
-    $('grid').innerHTML = shown.map(k => { const t = T.tools[k]; return `<a class="toolcard" href="#t/${k}"><span class="ic"><svg viewBox="0 0 36 36" aria-hidden="true">${icon(k, t)}</svg></span><b>${T.esc(t.name)}</b><span class="meta">${T.esc(t.subject)} · ${T.esc(t.level)}</span><span>${T.esc(t.blurb)}</span></a>`; }).join('');
-    $('flt').innerHTML = Object.keys(SUBJ).map(s => `<button aria-pressed="${s === fs}" data-s="${s}">${s}</button>`).join('') + '<span class="gap"></span>' + Object.keys(LEVEL).map(s => `<button aria-pressed="${s === fl}" data-l="${s}">${s === 'All' ? 'All levels' : s}</button>`).join('');
+    const shown = ks.filter(k => fits(k, F)), n = f => ks.filter(k => fits(k, { ...F, ...f })).length;
+    $('grid').innerHTML = shown.map(k => { const t = T.tools[k]; return `<a class="toolcard" href="#t/${k}"><span class="ic"><svg viewBox="0 0 36 36" aria-hidden="true">${icon(k, t)}</svg></span><b>${T.esc(t.name)}</b><span class="meta">${T.esc(t.subject)} · ${T.esc(t.level)}</span><span>${T.esc(t.blurb)}</span></a>`; }).join('') || '<p class="note">No tools match. Try another level or subject, or clear the filters.</p>';
+    const chip = (k, v, label, f) => { const c = n(f), on = F[k] === v; return `<button aria-pressed="${on}" data-k="${k}" data-v="${v}"${c || on ? '' : ' disabled'}>${label} <small>${c}</small></button>`; };
+    const group = (label, html, sub) => `<div class="filters${sub ? ' sub' : ''}" role="group" aria-label="${label}"><b>${label}</b>${html}</div>`;
+    const Y = YEARS[F.l], subs = SUBJ[F.s][2], at = document.activeElement?.closest?.('#flt') && document.activeElement.dataset;
+    $('flt').innerHTML = group('Level', ['All', ...Object.keys(YEARS)].map(l => chip('l', l, l === 'All' ? 'All levels' : l, { l, y: 0, g: 0 })).join('')) +
+      (Y ? group('Year', chip('y', 0, 'Any', { y: 0 }) + Array.from({ length: Y[1] - Y[0] + 1 }, (_, i) => chip('y', Y[0] + i, Y[2] + (i + 1), { y: Y[0] + i })).join(''), 1) : '') +
+      (F.l === 'Secondary' ? group('Course', chip('g', 0, 'Any', { g: 0 }) + [1, 2, 3].map(g => chip('g', g, 'G' + g, { g })).join(''), 1) : '') +
+      group('Subject', Object.keys(SUBJ).map(s => chip('s', s, SUBJ[s][0], { s, u: '' })).join('')) +
+      (subs ? group('Type', chip('u', '', 'All science', { u: '' }) + Object.keys(subs).map(u => chip('u', u, u, { u })).join(''), 1) : '') +
+      (F.s !== 'All' || F.l !== 'All' || fq ? '<button class="fclear" data-clear>Clear filters</button>' : '');
+    if (at?.k) [...$('flt').querySelectorAll('button')].find(b => b.dataset.k === at.k && b.dataset.v === at.v)?.focus({ preventScroll: true });
     $('count').textContent = `${shown.length} of ${ks.length} tools`;
   };
   $('tsearch')?.addEventListener('input', e => { fq = e.target.value.trim().toLowerCase(); cards(); });
-  $('flt')?.addEventListener('click', e => { const d = e.target.dataset; if (d.s) fs = d.s; if (d.l) fl = d.l; cards(); });
+  $('flt')?.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const { k, v } = b.dataset;
+    if (!k) { F = { s: 'All', u: '', l: 'All', y: 0, g: 0 }; fq = $('tsearch').value = ''; }
+    else { F[k] = k === 'y' || k === 'g' ? +v : v; if (k === 'l') F.y = F.g = 0; if (k === 's') F.u = ''; }
+    T.store.set('flt', F);
+    // The language tools open at the level picked here.
+    const band = F.l === 'Primary' && F.y ? Math.ceil(F.y / 2) - 1 : F.l === 'Secondary' && F.g ? 2 + F.g : -1;
+    if (band >= 0) T.store.set('band', band);
+    cards();
+  });
   cards();
 
   const base = document.title.split(' | ').pop(); // tool pages have "<tool> – … | Snowdrop Learning" as their title
@@ -35,7 +66,7 @@
     const m = location.hash.match(/^#t\/([\w-]+)/), t = m && T.tools[m[1]];
     $('home').hidden = !!t; $('view').hidden = !t;
     if (!t) { document.title = base; if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView(); return; }
-    vws.hidden = !(T.worksheet && T.qmakers && T.qmakers[m[1]]);
+    vws.hidden = !(T.worksheet && T.qmakers && T.qmakers[m[1]]); vmy.hidden = !T.myset || pinned.includes(m[1]);
     $('vt').textContent = t.name; $('vm').textContent = `${t.subject} · ${t.level}`; document.title = t.name + ' · ' + base;
     // A fresh host per opening, so a closed tool's el.isConnected turns false and its timers stop.
     // A tool coming back from the mini player or pop-out keeps its state instead.
@@ -139,6 +170,8 @@
   // Print worksheet: only for tools that can make printable questions (worksheet.js).
   const vws = document.createElement('button'); vws.id = 'vws'; vws.hidden = true; vws.textContent = 'Print worksheet';
   $('vmini').after(vws); vws.onclick = () => T.worksheet.open(curId());
+  const vmy = document.createElement('button'); vmy.id = 'vmy'; vmy.textContent = 'My questions';
+  vws.after(vmy); vmy.onclick = () => T.myset.open(curId());
 
   addEventListener('hashchange', route); route();
   $('vfs').onclick = () => {

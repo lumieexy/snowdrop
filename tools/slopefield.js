@@ -101,7 +101,7 @@
   };
 
   TT.tools.slopefield = {
-    name: 'Differential equations', subject: 'Mathematics', level: 'JC1–2',
+    name: 'Differential equations', subject: 'Maths', level: 'JC1–2',
     blurb: 'See the slope field of dy/dx = f(x, y), tap to start a solution curve, and get the general and particular solutions with the working.',
     mount(el) {
       const s = { e: 0, p: {}, pts: [] };

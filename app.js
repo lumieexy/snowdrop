@@ -31,6 +31,16 @@
     ['Easy', 'Medium', 'Hard'].map((n, i) => `<option value="${i + 1}"${i + 1 === TT.store.get('lvl', 2) ? ' selected' : ''}>Level: ${n}</option>`).join('') + '</select>';
   if (typeof document !== 'undefined') document.addEventListener('change', e => { if (e.target.classList?.contains('tt-lvl')) TT.store.set('lvl', +e.target.value); });
   TT.level = p => { const e = typeof document !== 'undefined' && document.getElementById(p + '-lvl'); return e ? +e.value : TT.store.get('lvl', 2); };
+  // Which secondary courses a tool suits (1, 2, 3 for G1, G2, G3), from the topics in the G1 lessons and the G2 syllabus. Tools not named here suit all three.
+  const G3 = 'algorithms binary code logic calculus electrolysis genetics handrules rates'.split(' '), G2 = 'atom balance biorules bonding chemlab chemrules enzymes halflife inequal moles periodic ptable quadrat'.split(' ');
+  TT.streamsOf = k => G3.includes(k) ? [3] : G2.includes(k) ? [2, 3] : [1, 2, 3];
+  // "P5–Sec 2" -> [5, 8]. One scale for the filters: P1–P6 are 1–6, Sec 1–4 are 7–10, JC1–2 are 11–12.
+  TT.levelSpan = s => {
+    if (/all/i.test(s)) return [1, 12];
+    let kind = '';
+    const n = s.replace(/\(.*?\)/g, '').split(/[–-]/).map(x => { const m = x.match(/(P|Sec|JC)?\s*(\d)/); if (!m) return NaN; kind = m[1] || kind; return +m[2] + { P: 0, Sec: 6, JC: 10 }[kind]; });
+    return [n[0], n[n.length - 1]];
+  };
   TT.store = {
     get(k, d) { try { const v = localStorage.getItem('tt:' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem('tt:' + k, JSON.stringify(v)); } catch { } }

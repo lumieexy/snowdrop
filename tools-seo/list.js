@@ -11,6 +11,6 @@ const T = globalThis.TT || { tools: {} };
 const out = Object.entries(T.tools).filter(([id]) => !['lessons', 'paper'].includes(id)).map(([id, t]) => ({
   id, name: t.name, subject: t.subject, level: t.level, blurb: t.blurb || '',
   // shortcut: a level switch called from a helper outside mount() is missed; then the description just skips that line.
-  levels: typeof t.mount === 'function' && t.mount.toString().includes('levelSel'),
+  levels: !!t.levels || typeof t.mount === 'function' && t.mount.toString().includes('levelSel'),
 }));
 process.stdout.write(JSON.stringify(out));
