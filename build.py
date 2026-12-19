@@ -40,6 +40,30 @@ def seo_pages(pub):
     open(os.path.join(pub, 'robots.txt'), 'w', encoding='utf-8').write(f'User-agent: *\nAllow: /\nDisallow: /tutor/\n\nSitemap: {SITE}/sitemap.xml\n')
     print(f'{len(tools)} tool pages, sitemap with {len(urls)} links')
 
+# Hanzi Writer (MIT) and its stroke data (Arphic PL), copied byte-for-byte. Only characters the tools or lessons use.
+HAN = re.compile(r'[\u3400-\u9fff]')
+def hanzi_chars():
+    s = set()
+    for d in ('tools', 'content'):
+        for f in os.listdir(P(d)):
+            if f.endswith('.js'): s |= set(HAN.findall(open(P(d, f), encoding='utf-8').read()))
+    return sorted(s)
+
+def stage_hanzi(site):
+    v = os.path.join(site, 'vendor', 'hanzi-writer'); data = os.path.join(v, 'data'); nm = P('node_modules')
+    os.makedirs(data)
+    shutil.copy(os.path.join(nm, 'hanzi-writer', 'dist', 'hanzi-writer.min.js'), v)
+    shutil.copy(os.path.join(nm, 'hanzi-writer', 'LICENSE'), v)
+    shutil.copy(os.path.join(nm, 'hanzi-writer-data', 'ARPHICPL.TXT'), data)
+    missing = []
+    for ch in hanzi_chars():
+        src = os.path.join(nm, 'hanzi-writer-data', ch + '.json')
+        if os.path.exists(src): shutil.copy(src, data)
+        else: missing.append(ch)
+    for f in (os.path.join(v, 'hanzi-writer.min.js'), os.path.join(v, 'LICENSE'), os.path.join(data, 'ARPHICPL.TXT')):
+        assert os.path.isfile(f), f'missing script or licence: {f}'
+    return missing
+
 tools = sorted(f for f in os.listdir(P('tools')) if f.endswith('.js'))
 tags = ''.join(f'<script src="tools/{f}"></script>' for f in tools)
 for page in ('index.html', 'tutor.html'):
@@ -60,6 +84,8 @@ if len(sys.argv) > 1:
         os.makedirs(os.path.join(d, 'tools'))
         for f in shared: shutil.copy(P(f), d)
         for f in tools: shutil.copy(P('tools', f), os.path.join(d, 'tools'))
+    for site in ('public', 'tutor'): missing = stage_hanzi(os.path.join(out, site))
+    print(f'hanzi data: {len(hanzi_chars()) - len(missing)} characters, {len(missing)} without data: {"".join(missing)}')
     shutil.copy(P('index.html'), os.path.join(out, 'public', 'index.html'))
     t = os.path.join(out, 'tutor')
     shutil.copy(P('tutor.html'), os.path.join(t, 'index.html'))

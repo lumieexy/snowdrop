@@ -58,6 +58,74 @@
         steps: [[2, 'At first the bars are the same length. Ali spent $24 and Ben spent $60 (the dashed parts). What is left: Ali 4 units, Ben 1 unit.'], [3, 'Ben spent $36 more than Ali, so the extra 3 units of Ali\'s must be that $36.', '60 − 24 = 36'], [3, 'So 3 units = $36.', '1 unit = 36 ÷ 3 = $12'], [3, 'Ben at first = 1 unit + $60.', '12 + 60 = $72'], [3, 'Each boy had $72 at first. Check Ali: 4 × 12 + 24 = 72.', '4 × 12 + 24 = 72']] }
     ]
   };
+  // Word problems (the old barword tool, now a mode here). Each one is a worked drawing in the same shape as the examples.
+  // lv: 'p12' (P1–P2), 'p34' (P3–P4), 'p5' (P5), 'p6' (P6). Each level has two problem types, picked at random.
+  TT.bm.wordQ = (lv, rnd = Math.random) => {
+    const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pk = xs => xs[ri(0, xs.length - 1)];
+    const bar = (name, segs) => ({ name, segs }), U = (n, u) => Array.from({ length: n }, () => ({ v: u, t: '', k: 'unit' }));
+    const W = (q, ans, rows, braces, steps) => ({ t: 'Word problem', q, ans, hint: steps[steps.length - 1][2] || steps[steps.length - 1][1], rows, braces, steps, word: true, lv, kind: 'word' });
+    // Share a total in a ratio: one row per person, a row for the whole, and a brace on the whole.
+    const ratio = (names, parts, u, q) => {
+      const sum = parts.reduce((x, y) => x + y, 0), T = sum * u, R = names.length + 1;
+      const rows = names.map((nm, i) => bar(nm, U(parts[i], u))).concat([bar('Together', U(sum, u))]);
+      const steps = names.map((nm, i) => [i + 1, `Draw ${nm}’s bar: ${parts[i]} unit${parts[i] > 1 ? 's' : ''}.`, `${parts[i]} unit${parts[i] > 1 ? 's' : ''}`]);
+      steps.push([R, `Put the bars together: the whole is ${T}.`], [R + 1, `There are ${sum} equal units, so 1 unit = ${T} ÷ ${sum} = ${u}.`, `${T} ÷ ${sum} = ${u}`],
+        [R + 1, `${names[0]} gets ${parts[0]} unit${parts[0] > 1 ? 's' : ''} = ${parts[0]} × ${u} = ${parts[0] * u}.`, `${parts[0]} × ${u} = ${parts[0] * u}`]);
+      return W(q, parts[0] * u, rows, [{ r: R - 1, a: 0, b: T, t: `${T}` }], steps);
+    };
+    const [A, B] = pk([['Ali', 'Ben'], ['Mei', 'Lin'], ['Siti', 'Kumar'], ['Ahmad', 'Devi']]);
+    if (lv === 'p12') {
+      if (rnd() < 0.5) {
+        const a = ri(3, 15), b = ri(2, 12), T = a + b;
+        return W(`${A} has ${a} stamps and ${B} has ${b} stamps. How many stamps do they have altogether?`, T,
+          [bar('Stamps', [{ v: a, t: `${A} ${a}` }, { v: b, t: `${B} ${b}` }])], [{ r: 0, a: 0, b: T, t: '?' }],
+          [[1, `Draw one bar. ${A}’s stamps come first, then ${B}’s.`], [2, 'The brace covers all the stamps.', `${a} + ${b} = ${T}`], [2, `They have ${T} stamps altogether.`, `${a} + ${b} = ${T}`]]);
+      }
+      const T = ri(12, 30), g = ri(3, T - 3);
+      return W(`There are ${T} buns in a tray. ${g} buns are sold. How many buns are left?`, T - g,
+        [bar('Buns', [{ v: T - g, t: '?' }, { v: g, t: `${g} sold`, k: 'gone' }])], [{ r: 0, a: 0, b: T, t: `${T}` }],
+        [[1, 'Draw one bar for all the buns.'], [1, `Cut off the ${g} that were sold (dashed). The rest is what is left.`, `${T} − ${g} = ${T - g}`], [2, `${T - g} buns are left.`, `${T} − ${g} = ${T - g}`]]);
+    }
+    if (lv === 'p34') {
+      if (rnd() < 0.5) {
+        const s0 = ri(4, 20), d = ri(2, 15), T = 2 * s0 + d;
+        return W(`${A} and ${B} have ${T} marbles altogether. ${A} has ${d} more marbles than ${B}. How many marbles does ${B} have?`, s0,
+          [bar(B, [{ v: s0, t: '?' }]), bar(A, [{ v: s0, t: '?' }, { v: d, t: `${d} more`, k: 'diff' }]), bar('Together', [{ v: T, t: `${T}` }])],
+          [{ r: 2, a: 0, b: T, t: `${T} altogether` }],
+          [[1, `Draw ${B}’s bar. Its length is the unknown.`], [2, `Draw ${A}’s bar: the same length, plus the extra ${d} (dashed).`], [3, 'Put the two bars together: this is the total.'],
+            [4, `Take away the extra ${d}. What is left is 2 equal bars.`, `${T} − ${d} = ${T - d}`], [4, `Each bar is ${T - d} ÷ 2 = ${s0}, so ${B} has ${s0}.`, `(${T} − ${d}) ÷ 2 = ${s0}`]]);
+      }
+      const u = ri(3, 12), k = ri(2, 4), T = (k + 1) * u;
+      return W(`${A} has ${k} times as many stickers as ${B}. They have ${T} stickers altogether. How many stickers does ${A} have?`, k * u,
+        [bar(B, [{ v: u, t: '1 unit', k: 'unit' }]), bar(A, U(k, u)), bar('Together', U(k + 1, u))], [{ r: 2, a: 0, b: T, t: `${T} altogether` }],
+        [[1, `Draw ${B}’s bar as 1 unit.`], [2, `${A} has ${k} times as many, so draw ${k} units.`, `${k} units`], [3, 'Put both together: all the bars make the total.'],
+          [4, `There are ${k + 1} units altogether = ${T}, so 1 unit = ${T} ÷ ${k + 1} = ${u}.`, `${T} ÷ ${k + 1} = ${u}`], [4, `${A} has ${k} units = ${k} × ${u} = ${k * u}.`, `${k} × ${u} = ${k * u}`]]);
+    }
+    if (lv === 'p5') {
+      // Parts are different and cannot be simplified (no 2 : 2, no 2 : 4 that is really 1 : 2).
+      const gcd = (x, y) => (y ? gcd(y, x % y) : x);
+      let a, b; do { a = ri(1, 4); b = ri(1, 5); } while (a === b || gcd(a, b) !== 1);
+      const u = ri(2, 9), T = (a + b) * u;
+      return ratio([A, B], [a, b], u, `${A} and ${B} share ${T} stickers in the ratio ${a} : ${b}. How many stickers does ${A} get?`);
+    }
+    if (lv === 'p6') {
+      if (rnd() < 0.5) {
+        const u = ri(4, 15), T = 5 * u, t = ri(u, 2 * u), l = 3 * u - t;
+        return W(`A tank had some water. On Monday, 2/5 of it was used. On Tuesday, ${t} litres more were used, and ${l} litres were left. How much water was in the tank at first?`, T,
+          [bar('At first', [{ v: 2 * u, t: '2/5 used', k: 'gone' }, { v: 3 * u, t: '?' }]), bar('Left', [{ v: t, t: `${t} used`, k: 'gone' }, { v: l, t: `${l} left` }])],
+          [{ r: 0, a: 0, b: 5 * u, t: `${T} at first`, at: 3 }], // the answer brace shows only at the last step
+          [[1, 'Draw the water at first as one bar, cut into 5 equal units.'], [1, 'Monday: 2 units (2/5) are used, so 3 units are left.', `2/5 of ${T} = ${2 * u}`],
+            [2, `Tuesday: ${t} litres were used and ${l} were left. Together these are the 3 units left after Monday.`, `${t} + ${l} = ${3 * u}`],
+            [2, `3 units = ${3 * u}, so 1 unit = ${3 * u} ÷ 3 = ${u}.`, `${3 * u} ÷ 3 = ${u}`], [3, `At first there were 5 units = 5 × ${u} = ${T} litres.`, `5 × ${u} = ${T}`]]);
+      }
+      const [X, Y, Z] = pk([['Ali', 'Ben', 'Chloe'], ['Mei', 'Lin', 'Hui'], ['Siti', 'Kumar', 'Devi']]);
+      const gcd = (x, y) => (y ? gcd(y, x % y) : x);
+      let a, b, c; do { a = ri(1, 4); b = ri(2, 5); c = ri(1, 6); } while (new Set([a, b, c]).size < 3 || gcd(gcd(a, b), c) !== 1);
+      const u = ri(2, 8), T = (a + b + c) * u;
+      return ratio([X, Y, Z], [a, b, c], u, `${X}, ${Y} and ${Z} share ${T} marbles in the ratio ${a} : ${b} : ${c}. How many marbles does ${X} get?`);
+    }
+    return null;
+  };
   // Printable worksheet: the same word problems; the unit comes from the question ("How many stamps", "How much money").
   TT.qmakers.barmodel = {
     make(lv) {
@@ -71,7 +139,7 @@
   const X0 = 120, BW = 600, RH = 110, BH = 46;
   // SVG for rows and braces. M is the value that fills the full width; n limits how many items show.
   const render = (rows, braces, M, n = 99, handles = false) => {
-    const s = BW / M, items = [...rows.map((r, i) => ['r', r, i]), ...braces.map(b => ['b', b])].slice(0, n);
+    const s = BW / M, items = [...rows.map((r, i) => ['r', r, i]), ...braces.filter(b => (b.at || 0) <= n).map(b => ['b', b])].slice(0, n);
     let h = `<defs><pattern id="bm-h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="8" stroke="#8a8f9c" stroke-width="3"/></pattern></defs>`;
     items.forEach(([t, o, ri]) => {
       if (t === 'r') {
@@ -109,6 +177,7 @@
       <div class="chips" id="bm-t">
         ${[['pw', 'Part-whole'], ['cmp', 'Comparison'], ['ba', 'Before-after'], ['units', 'Units']].map(([k, v]) => `<button class="chip" data-t="${k}">Build: ${v}</button>`).join('')}
         ${TT.bm.examples.map((e, i) => `<button class="chip" data-e="${i}">Example: ${e.t}</button>`).join('')}
+        ${[['p12', 'P1–P2'], ['p34', 'P3–P4'], ['p5', 'P5'], ['p6', 'P6']].map(([k, v]) => `<button class="chip" data-w="${k}">Word problem: ${v}</button>`).join('')}
       </div>
       <p class="words" id="bm-q"></p>
       <svg id="bm-s" class="bm-svg" viewBox="0 0 760 260" role="img" aria-label="Bar model. Drag the white handles to change bar lengths."></svg>
@@ -163,18 +232,24 @@
         const add = $('bm-add'); if (add) add.onclick = () => { if (st.parts.length < 3) { st.parts.push(50); st.labels.push(''); } else { st.parts.pop(); st.labels.pop(); } fitM(model()); editor(); draw(); };
       };
       const draw = (full = true) => {
-        el.querySelectorAll('#bm-t button').forEach(b => b.setAttribute('aria-pressed', ex ? b.dataset.e === String(TT.bm.examples.indexOf(ex)) : b.dataset.t === st.type));
+        el.querySelectorAll('#bm-t button').forEach(b => b.setAttribute('aria-pressed', ex ? (ex.word ? b.dataset.w === ex.lv : b.dataset.e === String(TT.bm.examples.indexOf(ex))) : b.dataset.t === st.type));
         let sent, text;
         if (ex) {
           const [n, tx, sn] = ex.steps[step], m = { rows: ex.rows, braces: ex.braces };
           svg.innerHTML = render(m.rows, m.braces, Math.ceil(total(m) * 1.1), n);
+          svg.setAttribute('viewBox', '0 0 760 ' + Math.max(260, 50 + m.rows.length * RH + 40)); // every row fits, not only the first two
           $('bm-q').textContent = ex.q; text = `Step ${step + 1} of ${ex.steps.length}: ${tx}`; sent = ex.steps.slice(0, step + 1).map(s => s[2]).filter(Boolean);
           sent = [...new Set(sent)];
-          $('bm-nav').innerHTML = `<button id="bm-pv" ${step ? '' : 'disabled'}>Back</button><button class="pri" id="bm-nx" ${step < ex.steps.length - 1 ? '' : 'disabled'}>Next step</button>`;
+          $('bm-nav').innerHTML = `<button id="bm-pv" ${step ? '' : 'disabled'}>Back</button><button class="pri" id="bm-nx" ${step < ex.steps.length - 1 ? '' : 'disabled'}>Next step</button>${ex.word ? '<button id="bm-wn" type="button">New problem</button>' : ''}`;
           $('bm-pv').onclick = () => { step--; draw(); }; $('bm-nx').onclick = () => { step++; draw(); };
+          if (ex.word) {
+            q = ex; $('bm-cq').textContent = 'Word problem: draw the bars step by step, then type the answer.';
+            $('bm-wn').onclick = () => { ex = TT.bm.wordQ(ex.lv); q = ex; step = 0; $('bm-a').value = ''; $('bm-r').textContent = ''; draw(); };
+          }
         } else {
           const m = model();
           svg.innerHTML = render(m.rows, m.braces, M, 99, true);
+          svg.setAttribute('viewBox', '0 0 760 ' + Math.max(260, 50 + m.rows.length * RH + 40));
           $('bm-q').textContent = '';
           sent = TT.bm.sentence(st.type, { parts: st.parts, a: st.a, b: st.b, n: st.n, m: st.m, u: st.u, bv: st.bv, c: st.c });
           text = { pw: 'Part + part = whole. If you know the whole and one part, subtract to find the other part.', cmp: 'Line the bars up on the left. The dashed piece is the difference: how many more one has than the other.',
@@ -186,6 +261,7 @@
       };
       el.querySelectorAll('#bm-t button').forEach(b => b.onclick = () => {
         if (b.dataset.e != null) { ex = TT.bm.examples[+b.dataset.e]; step = 0; }
+        else if (b.dataset.w) { ex = TT.bm.wordQ(b.dataset.w); step = 0; $('bm-a').value = ''; $('bm-r').textContent = ''; }
         else { ex = null; st.type = b.dataset.t; fitM(model()); }
         editor(); draw();
       });

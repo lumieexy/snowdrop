@@ -15,9 +15,13 @@
   };
   const icon = (k, t) => (T.icons && T.icons[k]) || IC[k] || `<text x="18" y="25" text-anchor="middle" font-family="Fredoka" font-size="20" font-weight="600" fill="#14161f">${T.esc(t.name[0])}</text>`;
   const is = x => s => s === x;
+  // Explicit tool lists for the two Maths courses, taken from the E and A Maths course plans (plus quadratic and simeq,
+  // which those plans leave out). Tools in both lists show under both.
+  const EMATHS = new Set(['algtiles', 'angles', 'arcsectors', 'areagrid', 'barmodel', 'bearings', 'circles', 'datagraph', 'equation', 'factors', 'graph', 'inequal', 'mathrules', 'matrices', 'measure', 'money', 'nets', 'numberline', 'percent', 'piechart', 'probability', 'quadratic', 'ratio', 'shapes', 'simeq', 'stats', 'stdform', 'transform', 'trig', 'venn']);
+  const AMATHS = new Set(['algtiles', 'angles', 'binexp', 'calculus', 'circles', 'equation', 'graph', 'inequal', 'linearlaw', 'logs', 'mathrules', 'polydiv', 'quadratic', 'rformula', 'simeq', 'surds', 'transform', 'trig']);
   // [label, test, sub-choices]. Sub-choices only show once their subject is chosen.
   const SUBJ = {
-    All: ['All subjects', () => true], English: ['English', is('English')], Chinese: ['Chinese 华文', is('Chinese')], Maths: ['Maths', is('Maths')],
+    All: ['All subjects', () => true], English: ['English', is('English')], Chinese: ['Chinese 华文', is('Chinese')], Maths: ['Maths', is('Maths'), { 'E Maths': (_, k) => EMATHS.has(k), 'A Maths': (_, k) => AMATHS.has(k) }],
     Science: ['Science', s => /Physics|Chemistry|Science|Biology/.test(s), { Physics: is('Physics'), Chemistry: is('Chemistry'), Biology: is('Biology'), Labs: (s, k) => /^(chemlab|physlab|biolab|circuit)$/.test(k) }],
     Computing: ['Computing', is('Computing')], Study: ['Study skills', is('Study skills')], Classroom: ['Classroom', is('All subjects')]
   };
@@ -43,11 +47,16 @@
       (Y ? group('Year', chip('y', 0, 'Any', { y: 0 }) + Array.from({ length: Y[1] - Y[0] + 1 }, (_, i) => chip('y', Y[0] + i, Y[2] + (i + 1), { y: Y[0] + i })).join(''), 1) : '') +
       (F.l === 'Secondary' ? group('Course', chip('g', 0, 'Any', { g: 0 }) + [1, 2, 3].map(g => chip('g', g, 'G' + g, { g })).join(''), 1) : '') +
       group('Subject', Object.keys(SUBJ).map(s => chip('s', s, SUBJ[s][0], { s, u: '' })).join('')) +
-      (subs ? group('Type', chip('u', '', 'All science', { u: '' }) + Object.keys(subs).map(u => chip('u', u, u, { u })).join(''), 1) : '') +
+      (subs ? group('Type', chip('u', '', F.s === 'Maths' ? 'All maths' : 'All science', { u: '' }) + Object.keys(subs).map(u => chip('u', u, u, { u })).join(''), 1) : '') +
       (F.s !== 'All' || F.l !== 'All' || fq ? '<button class="fclear" data-clear>Clear filters</button>' : '');
     if (at?.k) [...$('flt').querySelectorAll('button')].find(b => b.dataset.k === at.k && b.dataset.v === at.v)?.focus({ preventScroll: true });
     $('count').textContent = `${shown.length} of ${ks.length} tools`;
   };
+  // Light or dark, the teacher's choice. Remembered on this device; with no choice the page follows the device.
+  const tb = $('themeBtn'), now = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const paintTheme = () => { if (tb) tb.textContent = now() === 'dark' ? 'Light mode' : 'Dark mode'; };
+  tb?.addEventListener('click', () => { const next = now() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = next; try { localStorage.setItem('snow-theme', next); } catch (e) { } paintTheme(); });
+  paintTheme();
   $('tsearch')?.addEventListener('input', e => { fq = e.target.value.trim().toLowerCase(); cards(); });
   $('flt')?.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const { k, v } = b.dataset;

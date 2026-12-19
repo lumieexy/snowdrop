@@ -38,4 +38,33 @@ for (const lv of [1, 2, 3]) {
   }
   assert.ok(n >= 160, `barmodel printable questions at level ${lv}: ${n}/200`);
 }
+
+// Word problems (merged from barword): each answer is re-derived from the numbers in the drawing, and the
+// bars and braces must agree with the answer.
+let seedW = 21; const rndW = () => (seedW = (seedW * 16807) % 2147483647) / 2147483647;
+for (const lv of ['p12', 'p34', 'p5', 'p6']) for (let i = 0; i < 300; i++) {
+  const q = bm.wordQ(lv, rndW), s2 = JSON.stringify(q);
+  assert.ok(q.word && q.lv === lv && q.kind === 'word', s2);
+  assert.ok(Number.isInteger(q.ans) && q.ans > 0, s2);
+  assert.ok(!bad.test(q.q + q.hint + q.steps.join()), s2);
+  assert.ok(bm.check(q, String(q.ans)) && !bm.check(q, String(q.ans + 1)) && !bm.check(q, ''), s2);
+  // The brace covers the full bar: its width equals the total the question gives.
+  const total = q.braces[q.braces.length - 1].b;
+  assert.ok(total > 0, s2);
+  // Steps reveal rows then braces; the last step's sentence contains the answer.
+  assert.ok(q.steps.every(([n]) => n >= 1 && n <= q.rows.length + q.braces.length), s2);
+  assert.ok(q.steps[q.steps.length - 1][1].includes(String(q.ans)) || (q.steps[q.steps.length - 1][2] || '').includes(String(q.ans)), s2);
+  // Question numbers match the drawing.
+  if (lv === 'p12' && q.q.includes('altogether')) assert.equal(total, q.ans, s2);
+  if (lv === 'p12' && q.q.includes('left')) assert.equal(q.braces[0].b - q.rows[0].segs[1].v, q.ans, s2);
+  if (lv === 'p34' && q.q.includes('marbles does')) { const d = +q.q.match(/has (\d+) more/)[1]; assert.equal(2 * q.ans + d, total, s2); }
+  if (lv === 'p34' && q.q.includes('stickers does')) { const k = +q.q.match(/has (\d+) times/)[1]; assert.equal(q.ans * (k + 1) / k, total, s2); }
+  if (lv === 'p6' && q.q.includes('at first')) assert.equal(q.braces[0].b, q.ans, s2); // 5 units = the tank at first
+  if (lv === 'p6' && q.q.includes('ratio')) { // the drawn units agree: first person's bar × unit = answer; the whole row × unit = total
+    const u = q.rows[0].segs[0].v, R = q.rows.length;
+    assert.equal(q.rows[0].segs.length * u, q.ans, s2);
+    assert.equal(q.rows[R - 1].segs.length * u, total, s2);
+    assert.equal(q.rows.slice(0, R - 1).reduce((x, r) => x + r.segs.length, 0), q.rows[R - 1].segs.length, s2);
+  }
+}
 console.log('barmodel ok');

@@ -9,6 +9,8 @@
   "dependencies": {
     "@convex-dev/auth": "^2.1.0",
     "convex": "^1.51.2",
+    "hanzi-writer": "3.7.3",
+    "hanzi-writer-data": "2.0.1",
     "pptxgenjs": "^4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
