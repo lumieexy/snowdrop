@@ -1,6 +1,7 @@
 /* Snowdrop tutor room: the same palette and fonts as the public site. */
 @import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap");
-:root { color-scheme: dark; --bg: #0F1117; --card: #161921; --ink: #ECE8E3; --muted: #9A9FAE; --line: #262A35; --pink: #E3A1B4; --violet: #B7A1F2; --ice: #A9DDF3; --bad: #F4A6A6; }
+:root { color-scheme: light dark; --bg: light-dark(#FBFAF7,#0F1117); --card: light-dark(#FFFFFF,#161921); --ink: light-dark(#1E2029,#ECE8E3); --muted: light-dark(#5E6372,#9A9FAE); --line: light-dark(#DCD7CC,#262A35); --pink: light-dark(#B0456E,#E3A1B4); --violet: light-dark(#6B4FC9,#B7A1F2); --ice: light-dark(#2B7CA0,#A9DDF3); --bad: light-dark(#B42E2E,#F4A6A6); }
+:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "Hanken Grotesk", system-ui, sans-serif; background-image: radial-gradient(rgba(183,161,242,.07) 1px, transparent 1px); background-size: 22px 22px; }
 h1, h2, h3 { font-family: "Fraunces", Georgia, serif; font-weight: 500; letter-spacing: -.01em; }
 h1 { font-size: clamp(34px, 5vw, 52px); margin: .6em 0 .2em; }
