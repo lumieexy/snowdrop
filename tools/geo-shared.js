@@ -14,7 +14,8 @@
     const stop = () => { playing = false; cancelAnimationFrame(raf); };
     const tick = ts => {
       if (!el.isConnected) return stop();
-      t = Math.min(1, t + (ts - last) / ms); last = ts; draw(t);
+      // The first frame can carry a time before the start time: keep t between 0 and 1.
+      t = Math.min(1, Math.max(0, t + Math.max(0, ts - last) / ms)); last = ts; draw(t);
       if (t >= 1) playing = false; else raf = requestAnimationFrame(tick);
     };
     $('play').onclick = () => {
@@ -90,10 +91,11 @@
       g.setAttribute("opacity", q > 0 ? 1 : 0); for (const el of els) { if (q >= 1) { el.removeAttribute("stroke-dasharray"); el.removeAttribute("stroke-dashoffset"); } else { const L = el.getTotalLength(); el.setAttribute("stroke-dasharray", `${L} ${L}`); el.setAttribute("stroke-dashoffset", (L * (1 - q)).toFixed(2)); } } },
   };
   // Question block shared by the Sec 3-4 tools. Ids: <id>-new, <id>-q, <id>-o, <id>-r. Options stay in the order given.
-  TT.geoQuiz = (el, id, tool) => {
+  // bank: any { make(tool, level) } object; the Geography tools use TT.geoBank, the toolkit tools TT.kitBank.
+  TT.geoQuiz = (el, id, tool, bank = TT.geoBank) => {
     const $ = k => el.querySelector(`#${id}-${k}`);
     const show = () => {
-      const Q = TT.geoBank.make(tool, TT.level(id));
+      const Q = bank.make(tool, TT.level(id));
       $('q').textContent = Q.q; $('r').textContent = '';
       $('o').innerHTML = Q.opts.map((o, i) => `<button data-i="${i}" aria-pressed="false">${TT.esc(o)}</button>`).join('');
       el.querySelectorAll(`#${id}-o [data-i]`).forEach(b => b.onclick = () => {

@@ -32,7 +32,7 @@
   if (typeof document !== 'undefined') document.addEventListener('change', e => { if (e.target.classList?.contains('tt-lvl')) TT.store.set('lvl', +e.target.value); });
   TT.level = p => { const e = typeof document !== 'undefined' && document.getElementById(p + '-lvl'); return e ? +e.value : TT.store.get('lvl', 2); };
   // Which secondary courses a tool suits (1, 2, 3 for G1, G2, G3), from the topics in the G1 lessons and the G2 syllabus. Tools not named here suit all three.
-  const G3 = 'algorithms binary code logic calculus electrolysis genetics handrules rates'.split(' '), G2 = 'atom balance biorules bonding chemlab chemrules enzymes halflife inequal moles periodic ptable quadrat'.split(' ');
+  const G3 = 'algorithms binary code logic calculus electrolysis genetics handrules rates'.split(' '), G2 = 'validation netsafety insidepc electrostatics airquality polymers infection bodycontrol atom balance biorules bonding chemlab chemrules enzymes halflife inequal moles periodic ptable quadrat'.split(' ');
   TT.streamsOf = k => G3.includes(k) ? [3] : G2.includes(k) ? [2, 3] : [1, 2, 3];
   // "P5–Sec 2" -> [5, 8]. One scale for the filters: P1–P6 are 1–6, Sec 1–4 are 7–10, JC1–2 are 11–12.
   TT.levelSpan = s => {
