@@ -69,9 +69,105 @@
     ok: (Q, a) => a === Q.ans
   };
 
-  TT.tools.watercycle = {
-    name: 'Water cycle', subject: 'Science', level: 'P3–P5', blurb: 'Turn up the sun and watch water evaporate, condense, fall as rain and collect; Singapore\'s Four National Taps.',
-    mount(el) {
+  // ---------- Sec 1: eight processes, Forest or Paved, water budget and a challenge ----------
+  // Picture is 520 by 340. Numbers 1 to 8 sit on the picture and match the list beside it.
+  const S1 = {
+    evaporation: { no: 1, name: 'Evaporation', meaning: 'liquid water at the surface turns into water vapour', move: 'vapour rises from the river and the sea', paths: [[[200, 230], [240, 150], [280, 90], [300, 62]]], n: 10, speed: 0.12, shape: 'vapour' },
+    transpiration: { no: 2, name: 'Transpiration', meaning: 'water vapour lost from plants, mostly through the leaves', move: 'vapour rises from the trees', paths: [[[270, 140], [280, 100], [300, 62]]], n: 8, speed: 0.12, shape: 'vapour', forest: true },
+    condensation: { no: 3, name: 'Condensation', meaning: 'water vapour cools and turns into tiny droplets', move: 'droplets gather into cloud', paths: [[[270, 100], [300, 64]]], n: 8, speed: 0.12, shape: 'drop' },
+    precipitation: { no: 4, name: 'Precipitation', meaning: 'water falls from clouds as rain, drizzle, hail or snow', move: 'rain falls', paths: [[[330, 72], [332, 134]], [[360, 72], [362, 150]], [[390, 72], [392, 168]]], n: 9, speed: 0.3, shape: 'rain' },
+    infiltration: { no: 5, name: 'Infiltration', meaning: 'water soaks into the soil', move: 'water sinks from the surface into the soil', paths: [[[262, 146], [262, 172]]], n: 7, speed: 0.2, shape: 'drop', forest: true },
+    percolation: { no: 6, name: 'Percolation', meaning: 'water moves deeper, from the soil into the rock', move: 'water sinks from the soil into the rock', paths: [[[262, 172], [262, 236]]], n: 5, speed: 0.15, shape: 'drop', forest: true },
+    runoff: { no: 7, name: 'Surface runoff', meaning: 'water flows over the land into drains, streams and rivers', move: 'water runs downhill over the surface to the river', paths: [[[300, 120], [260, 146], [220, 170], [200, 200], [200, 230]]], n: 6, speed: 0.25, shape: 'drop', runoff: true },
+    groundwater: { no: 8, name: 'Groundwater flow', meaning: 'water moves slowly underground towards rivers and the sea', move: 'slow sideways drift underground', paths: [[[200, 300], [300, 306], [380, 300]]], n: 4, speed: 0.04, shape: 'diamond', forest: true }
+  };
+  const S1K = Object.keys(S1);
+  const along = (pts, s) => {
+    const segs = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), L = segs.reduce((a, b) => a + b, 0);
+    let d = s * L;
+    for (let i = 0; i < segs.length; i++) { if (d <= segs[i] || i === segs.length - 1) { const f = segs[i] ? Math.min(1, d / segs[i]) : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; } d -= segs[i]; }
+    return pts[0];
+  };
+  // How much of each process happens in each state: Forest or Paved (example data; "more" and "less" only, no figures).
+  const amount = (k, forest) => { const P = S1[k]; if (P.forest) return forest ? 1 : 0.2; if (P.runoff) return forest ? 0.5 : 1.8; return 1; };
+  const SHORT = { evaporation: 'Evaporation', transpiration: 'Transpiration', condensation: 'Condensation', precipitation: 'Precipitation', infiltration: 'Infiltration', percolation: 'Percolation', runoff: 'Surface runoff', groundwater: 'Groundwater flow' };
+  const MEDIUM = [
+    ['After rain falls on a forest, which process moves the most water into the soil?', 'infiltration'],
+    ['After rain falls on a paved area, which process moves the most water away over the surface?', 'runoff'],
+    ['Which process comes next, after water vapour has cooled into droplets in the air?', 'precipitation'],
+    ['Which process takes water deeper, from the soil into the rock?', 'percolation'],
+    ['Which process returns water vapour to the air from the leaves of plants?', 'transpiration'],
+    ['Which process carries water slowly underground towards rivers and the sea?', 'groundwater']
+  ];
+  const label8 = k => SHORT[k];
+  TT.wcs = {
+    S1, SHORT, MEDIUM, along, amount,
+    // Easy: name the process from its meaning. Medium: which process comes next, or with forest or paved. Hard: the water budget sum.
+    makeQ(lv, rng = Math.random) {
+      const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const names = S1K.map(label8);
+      if (lv === 1) { const k = S1K[Math.floor(rng() * S1K.length)], ans = label8(k), opts = shuffle([ans, ...shuffle(names.filter(x => x !== ans)).slice(0, 3)]);
+        return { q: `Which process is this? ${S1[k].meaning.charAt(0).toUpperCase() + S1[k].meaning.slice(1)}.`, opts, ans, why: `${ans}: ${S1[k].meaning}.` }; }
+      if (lv === 2) { const [q, k] = MEDIUM[Math.floor(rng() * MEDIUM.length)], ans = label8(k), opts = shuffle([ans, ...shuffle(names.filter(x => x !== ans)).slice(0, 3)]);
+        return { q, opts, ans, why: `${ans}: ${S1[k].move}.` }; }
+      let P, E, T, R, net;
+      do { P = 20 * (6 + Math.floor(rng() * 16)); E = 5 * (10 + Math.floor(rng() * 20)); T = 5 * (4 + Math.floor(rng() * 14)); R = 5 * (4 + Math.floor(rng() * 16)); net = P - E - T - R; } while (net === 0);
+      const lab = v => (v >= 0 ? `+${v} mm, surplus` : `${v} mm, deficit`);
+      const ans = lab(net), wrong = [lab(-net), lab(P - E - T + R), lab(net + 10), lab(net - 10)].filter(x => x !== ans);
+      return { q: `Example data. Input (precipitation) is ${P} mm. Outputs: evaporation ${E} mm, transpiration ${T} mm and surface runoff ${R} mm. What is the net change, and is there a surplus or a deficit?`,
+        opts: shuffle([ans, ...new Set(wrong)].slice(0, 4)), ans, why: `Net change = input − outputs = ${P} − (${E} + ${T} + ${R}) = ${net} mm.` };
+    },
+    ok: (Q, a) => a === Q.ans
+  };
+  const sec1 = el => {
+    let forest = true, on = new Set(S1K), sumsP = 200, sumsE = 90, sumsT = 40, sumsR = 50, sceneForest = null, scene = null, lastT = 0;
+    // The approved picture has eight stages: Step k moves process k (its numbers stay still). FROM: where each process's moving shapes start.
+    const N = S1K.length, FROM = { evaporation: [-26, 29], transpiration: [0, 24], condensation: [-14, 6], precipitation: [0, -24], infiltration: [0, -18], percolation: [0, -22], runoff: [24, -12], groundwater: [60, 0] };
+    const CAP = S1K.map(k => `Step ${S1[k].no} of ${N}, ${SHORT[k]}: ${S1[k].meaning}.`);
+    const fx = S1K.map((k, i) => ({ stage: i, fn: TT.geoFx.move(`p${i + 1}`, FROM[k][0], FROM[k][1], true, ' > .mv') }));
+    const WRAP = S1K.map((k, i) => `p${i + 1}`);
+    const procList = S1K.map(k => `<li><b>${SHORT[k]}</b>: ${S1[k].meaning}.</li>`).join('');
+    el.innerHTML = `<div class="split"><div><div class="seg" role="group" aria-label="Surface">${['Forest', 'Paved'].map(x => `<button data-f="${x}" aria-pressed="${x === 'Forest'}">${x}</button>`).join('')}</div>
+          <div id="w1-box"></div>${TT.geoControls('w1')}<p id="w1-now" class="note" aria-live="polite"></p>
+          <div class="seg" role="group" aria-label="Processes" style="margin-top:12px">${S1K.map(k => `<button data-p="${k}" aria-pressed="true">${S1[k].no}. ${SHORT[k]}</button>`).join('')}</div>
+          <p id="w1-more" style="margin-top:12px"></p></div>
+        <div class="panel"><div class="card"><b>The eight processes</b><ol style="padding-left:20px">${procList}</ol></div>
+          <div class="card"><b>Water budget (G3, optional for G2)</b><p class="note">Example data, in mm. Input = precipitation. Outputs = evaporation, transpiration and surface runoff.</p>
+            ${[['sumsP', 'Precipitation (input)', 0, 400], ['sumsE', 'Evaporation', 0, 200], ['sumsT', 'Transpiration', 0, 200], ['sumsR', 'Surface runoff', 0, 200]].map(([k, l, lo, hi]) => `<label for="w1-${k}">${l} <b id="w1-${k}v"></b> mm</label><input type="range" id="w1-${k}" min="${lo}" max="${hi}" step="5" value="${{ sumsP: 200, sumsE: 90, sumsT: 40, sumsR: 50 }[k]}">`).join('')}
+            <p id="w1-budget" aria-live="polite"></p></div>
+          <div class="card"><b>Challenge</b><p id="w1-q">Press New question.</p><div class="row" id="w1-o"></div><div class="row"><button class="pri" id="w1-new">New question</button>${TT.levelSel('w1')}</div><p id="w1-r" aria-live="polite"></p></div></div></div>`;
+    const $ = id => el.querySelector('#' + id);
+    // Paints the picture at t (0 to 1). Switching Forest or Paved rebuilds the picture; a process turned off is dimmed.
+    const draw = t => {
+      lastT = t;
+      if (sceneForest !== forest) { sceneForest = forest; scene = TT.geoScene($('w1-box'), TT.geoDrawings[forest ? 'forest' : 'paved'], N, fx, { label: 'Water cycle with eight numbered processes (example data)', wrap: WRAP }); }
+      scene(t);
+      S1K.forEach((k, i) => $('w1-box').querySelector(`[data-part="p${i + 1}"]`).setAttribute('opacity', on.has(k) ? 1 : 0.2));
+      $('w1-now').textContent = t === 0 ? 'Press Play or Step to start.' : CAP[Math.min(N - 1, Math.ceil(t * N - 1e-9) - 1)];
+      el.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === (forest ? 'Forest' : 'Paved'))));
+      el.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(on.has(b.dataset.p))));
+      $('w1-more').innerHTML = forest ? 'Forest: infiltration, percolation, transpiration and groundwater flow are at their normal level, and surface runoff is smaller.'
+        : 'Paved: less infiltration, percolation, transpiration and groundwater flow; more and faster surface runoff.';
+      const net = sumsP - (sumsE + sumsT + sumsR);
+      $('w1-budget').innerHTML = `Net change = input − outputs = ${sumsP} − (${sumsE} + ${sumsT} + ${sumsR}) = <b>${net >= 0 ? '+' : ''}${net} mm</b>: ${net > 0 ? 'a surplus, so storage rises' : net < 0 ? 'a deficit, so storage falls' : 'no change'}.`;
+    };
+    const again = () => draw(lastT);
+    TT.geoPlayer(el, 'w1', N, draw, 12000);
+    el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { forest = b.dataset.f === 'Forest'; again(); });
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const k = b.dataset.p; on.has(k) ? on.delete(k) : on.add(k); again(); });
+    [['sumsP', 'w1-sumsP'], ['sumsE', 'w1-sumsE'], ['sumsT', 'w1-sumsT'], ['sumsR', 'w1-sumsR']].forEach(([k, id]) => {
+      const inp = $(id), show = () => { $(id + 'v').textContent = inp.value; };
+      inp.oninput = () => { if (k === 'sumsP') sumsP = +inp.value; if (k === 'sumsE') sumsE = +inp.value; if (k === 'sumsT') sumsT = +inp.value; if (k === 'sumsR') sumsR = +inp.value; show(); again(); };
+      show();
+    });
+    $('w1-new').onclick = () => {
+      const Q = TT.wcs.makeQ(TT.level('w1')); $('w1-q').textContent = Q.q; $('w1-r').textContent = ''; $('w1-r').className = '';
+      $('w1-o').innerHTML = TT.shuffle(Q.opts).map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
+      $('w1-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = TT.wcs.ok(Q, b.dataset.o); $('w1-r').textContent = (ok ? 'Correct! ' : `No: ${Q.ans}. `) + Q.why; $('w1-r').className = ok ? 'ok' : 'bad'; });
+    };
+    $('w1-lvl').onchange = () => $('w1-new').click();
+  };
+  const primary = el => {
       let sun = 60, s = { cloud: 0.7, raining: false, collected: 0 }, proc = 'evaporation', tap = 'catchment', last = 0, V = [], R = [], quiz = null, clock = 0;
       el.innerHTML = `<style>.wc-svg{width:100%;display:block;border:2px solid var(--line);border-radius:16px;touch-action:manipulation}.wc-svg text{font:800 13px Nunito,sans-serif;text-anchor:middle}.wc-svg g[data-p]{cursor:pointer}</style>
       <div class="split"><div><svg class="wc-svg" id="wc-svg" viewBox="0 0 520 340" role="img" aria-label="The water cycle"></svg>
@@ -120,6 +216,15 @@
       };
       $('wc-lvl').onchange = () => $('wc-new').click();
       text(); requestAnimationFrame(frame);
+  };
+  TT.tools.watercycle = {
+    name: 'Water cycle', subject: 'Science and Geography', level: 'P3–Sec 1', blurb: 'Turn up the sun and watch water evaporate, condense, fall as rain and collect; Singapore\'s Four National Taps.',
+    mount(el) {
+      el.innerHTML = '<div class="seg" role="group" aria-label="Level"><button data-lv="p" aria-pressed="true">P3–P5</button><button data-lv="s" aria-pressed="false">Sec 1</button></div><div id="wc-box"></div>';
+      const box = el.querySelector('#wc-box');
+      const go = lv => { const d = document.createElement('div'); box.replaceChildren(d); (lv === 's' ? sec1 : primary)(d); };
+      el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x === b)); go(b.dataset.lv); });
+      go('p');
     }
   };
   // Printable worksheet questions (worksheet.js): the challenge above as plain text.

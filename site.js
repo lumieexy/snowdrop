@@ -23,7 +23,7 @@
   const SUBJ = {
     All: ['All subjects', () => true], English: ['English', is('English')], Chinese: ['Chinese 华文', is('Chinese')], Maths: ['Maths', is('Maths'), { 'E Maths': (_, k) => EMATHS.has(k), 'A Maths': (_, k) => AMATHS.has(k) }],
     Science: ['Science', s => /Physics|Chemistry|Science|Biology/.test(s), { Physics: is('Physics'), Chemistry: is('Chemistry'), Biology: is('Biology'), Labs: (s, k) => /^(chemlab|physlab|biolab|circuit)$/.test(k) }],
-    Computing: ['Computing', is('Computing')], Study: ['Study skills', is('Study skills')], Classroom: ['Classroom', is('All subjects')]
+    Geography: ['Geography', s => /Geography/.test(s)], Computing: ['Computing', is('Computing')], Study: ['Study skills', is('Study skills')], Classroom: ['Classroom', is('All subjects')]
   };
   const YEARS = { Primary: [1, 6, 'P'], Secondary: [7, 10, 'Sec '], JC: [11, 12, 'JC'] };
   const pinned = ['lessons', 'paper', 'quiz'];

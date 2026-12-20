@@ -50,3 +50,37 @@ console.log('watercycle checks passed');
   }
 }
 console.log('watercycle worksheet checks passed');
+// Sec 1: eight processes, Forest or Paved, and the water budget (node checks/watercycle.js).
+{
+  const Q1 = globalThis.TT.wcs, S1 = Object.keys(Q1.S1);
+  assert.equal(S1.length, 8, 'eight processes');
+  assert.equal(new Set(S1.map(k => Q1.SHORT[k])).size, 8, 'eight different names');
+  // Paved: less of the ground processes, more and faster surface runoff; forest is the reverse.
+  for (const k of ['transpiration', 'infiltration', 'percolation', 'groundwater']) {
+    assert.ok(Q1.amount(k, true) > Q1.amount(k, false), k + ' is less when paved');
+  }
+  assert.ok(Q1.amount('runoff', false) > Q1.amount('runoff', true), 'runoff is more when paved');
+  // Every path stays inside the picture (520 by 340).
+  for (const k of S1) for (const pts of Q1.S1[k].paths) for (const [x, y] of pts) {
+    assert.ok(x >= 0 && x <= 520 && y >= 0 && y <= 340, k + ' path inside the picture');
+  }
+  assert.deepStrictEqual(Q1.along([[0, 0], [10, 0]], 0.5), [5, 0]);
+  assert.deepStrictEqual(Q1.along([[0, 0], [10, 0], [10, 10]], 1), [10, 10]);
+  for (const lv of [1, 2, 3]) {
+    const rng = seeded(lv * 67);
+    for (let i = 0; i < 500; i++) {
+      const Q = Q1.makeQ(lv, rng);
+      assert.doesNotMatch(JSON.stringify(Q), /NaN|undefined|Infinity/, JSON.stringify(Q));
+      assert.equal(new Set(Q.opts).size, Q.opts.length, Q.q);
+      assert.ok(Q.opts.length >= 3 && Q.opts.length <= 4, Q.q);
+      assert.equal(Q.opts.filter(o => Q1.ok(Q, o)).length, 1, 'one right answer: ' + Q.q);
+      if (lv === 3) {
+        // The sign of the answer must match the sum: surplus when the net change is positive, deficit when negative.
+        const net = Number(Q.why.match(/= (-?\d+) mm\./)[1]);
+        assert.equal(/surplus/.test(Q.ans), net > 0, Q.ans + ' vs net ' + net);
+        assert.notEqual(net, 0);
+      }
+    }
+  }
+}
+console.log('watercycle Sec 1 checks passed');

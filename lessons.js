@@ -21,6 +21,7 @@
     ['Pure Biology (G3)', ['Sec 3', 'Sec 4'], 'bio'],
     ['Combined Science (G2 & G3)', ['Sec 3', 'Sec 4'], 'csci'],
     ['Computing (G3)', ['Sec 3', 'Sec 4'], 'computing'],
+    ['Geography (G2 & G3)', ['Sec 1', 'Sec 2'], 'geog'],
     ['H2 Mathematics (A-Level)', ['JC1', 'JC2'], 'h2maths'],
     ['H1 Mathematics (A-Level)', ['JC1', 'JC2'], 'h1maths'],
     ['H2 Physics (A-Level)', ['JC1', 'JC2'], 'h2phys'],
