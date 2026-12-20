@@ -99,7 +99,8 @@
   // ---- Challenge maker (pure): mode 'one' | 'double', lv 1 Easy, 2 Medium (today's), 3 Hard.
   // q.kind: 'solve' (answer an inequality, q.sol) | 'list' (integers, q.ints) | 'int' (one integer, q.ans). q.p loads the board, when set.
   const nz = (lo, hi) => { let v = 0; while (!v) v = TT.rint(lo, hi); return v; };
-  Q.makeQ = (mode, lv = 2) => {
+  Q.makeQ = (modeIn, lv = 2) => {
+    const mode = modeIn === 'two' ? 'double' : modeIn; // the page's button says 'two'; the lists say 'double'
     let q;
     if (lv === 3) { const i = TT.rint(0, Q.hard[mode].length - 1); q = { ...Q.hard[mode][i](), hk: i }; }
     else if (mode === 'one') {

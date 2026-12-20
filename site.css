@@ -163,11 +163,13 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:800;min-height:44px;d
 .example{border:2px dashed var(--blue);border-radius:16px;padding:14px 18px;margin-bottom:12px;font-size:18px}.example .eq{font-weight:800;margin:0 0 6px}.esteps li{margin:4px 0}
 .twocol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:20px}
 .words{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}.words dt{font-weight:800;color:var(--blue)}.words dd{margin:0}
+@media (max-width:600px){.lesson .words{grid-template-columns:1fr;gap:0}.lesson .words dt{font-size:18px}.lesson .words dd{margin:0 0 10px;font-size:17px;font-weight:400;color:var(--ink)}}
+.lesson p,.lesson li,.lesson dt,.lesson dd,.lesson .prow,.pl{overflow-wrap:anywhere}
 .remember{background:var(--sun);color:#14161f;border-color:#14161f}.remember li{font-weight:700;margin-bottom:4px}
 .playarea{border:3px solid var(--sun);border-radius:18px;padding:16px;margin-top:10px}
 .pgroup{margin-top:14px}.dtag{display:inline-block;border-radius:999px;padding:4px 14px;margin:0;font:600 16px Fredoka,sans-serif;color:#fff}
 .d-easy{background:#0a8754}.d-medium{background:#2f54eb}.d-hard{background:#c4001f}.d-real{background:#b86e00}
-.pq li{margin-bottom:12px;font-size:17px}.pq .pic svg{max-width:320px}.mk{font-weight:800;color:var(--blue);font-size:14px;white-space:nowrap}
+.pl{white-space:pre-line}.pq li{margin-bottom:12px;font-size:17px}.pq .pic svg{max-width:320px}.mk{font-weight:800;color:var(--blue);font-size:14px;white-space:nowrap}
 .pq summary{min-height:36px;font-weight:700;color:var(--blue);display:inline-flex;align-items:center;cursor:pointer}.work li{margin:2px 0}
 .tutorbox{margin-top:30px;border:2px solid var(--line);border-radius:16px;padding:6px 18px 14px;background:var(--soft)}.tutorbox summary{font-size:18px}
 .oops li::marker{color:var(--red)}

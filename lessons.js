@@ -82,7 +82,7 @@
       <h3>Let's learn</h3>
       <div class="learn">${t.learn.map((l, j) => `<div class="lcard"><span class="ln">${j + 1}</span><h4>${f(l.h)}</h4><p>${f(l.p)}</p>${pic(TT.svgSafe(l.svg), l.cap)}</div>`).join('')}</div>
       <h3>Watch me do it</h3>
-      ${t.examples.map((x, j) => `<div class="example" data-j="${j}"><p class="eq">${f(x.q)}</p><ol class="esteps">${x.steps.map(s => `<li hidden>${f(s)}</li>`).join('')}</ol><p class="eans" hidden>Answer: <b>${f(x.answer)}</b></p><button class="pri enext">Show the first step</button></div>`).join('')}
+      ${t.examples.map((x, j) => `<div class="example" data-j="${j}"><p class="eq pl">${f(x.q)}</p><ol class="esteps">${x.steps.map(s => `<li class="pl" hidden>${f(s)}</li>`).join('')}</ol><p class="eans" hidden>Answer: <b class="pl">${f(x.answer)}</b></p><button class="pri enext">Show the first step</button></div>`).join('')}
       <div class="twocol">
         <div class="card"><h3>Key words</h3><dl class="words">${t.words.map(([w, m]) => `<dt>${f(w)}</dt><dd>${f(m)}</dd>`).join('')}</dl></div>
         <div class="card remember"><h3>Remember</h3><ul>${t.remember.map(r => `<li>${f(r)}</li>`).join('')}</ul></div>
@@ -92,7 +92,7 @@
       <div class="playarea" id="ls-play" hidden></div>
       <h3>Practice</h3>
       <div class="row"><button id="ls-all">Show all answers</button><a class="btn pri" href="#t/paper/${c.key}/${t.id}">Make a worksheet on this topic</a></div>
-      ${byD.map(([d, qs]) => `<div class="pgroup"><h4 class="dtag d-${d}">${D[d]}</h4><ol class="pq">${qs.map(q => `<li>${f(q.q)} <span class="mk">[${q.marks}]</span>${pic(TT.svgSafe(q.svg))}<details><summary>Answer and working</summary><p><b>${f(String(q.answer))}</b></p><ol class="work">${q.steps.map(([s, m]) => `<li>${f(s)} <span class="mk">${m} mark${m > 1 ? 's' : ''}</span></li>`).join('')}</ol></details></li>`).join('')}</ol></div>`).join('')}
+      ${byD.map(([d, qs]) => `<div class="pgroup"><h4 class="dtag d-${d}">${D[d]}</h4><ol class="pq">${qs.map(q => `<li><span class="pl">${f(q.q)}</span> <span class="mk">[${q.marks}]</span>${pic(TT.svgSafe(q.svg))}<details><summary>Answer and working</summary><p><b class="pl">${f(String(q.answer))}</b></p><ol class="work">${q.steps.map(([s, m]) => `<li><span class="pl">${f(s)}</span> <span class="mk">${m} mark${m > 1 ? 's' : ''}</span></li>`).join('')}</ol></details></li>`).join('')}</ol></div>`).join('')}
       <details class="tutorbox"><summary>Tutor notes: goals, lesson plan, common mistakes</summary>
         <h4>Learning goals</h4><ul>${(tu.goals || []).map(g => `<li>${f(g)}</li>`).join('')}</ul>
         ${tu.plan ? `<h4>Lesson plan · ${total} min</h4><div class="plan">${tu.plan.map(([m, a]) => `<div class="prow"><span class="pm">${m} min</span><div class="pbar"><i style="width:${m / total * 100}%"></i></div><span>${f(a)}</span></div>`).join('')}</div>` : ''}

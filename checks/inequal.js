@@ -5,7 +5,8 @@ require('../tools/inequal.js');
 const Q = globalThis.TT.iq, H = Q.hardQ;
 const bad = /NaN|undefined|Infinity/;
 
-for (const mode of ['one', 'double']) for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+// 'two' is the page's button name for double inequalities; 'double' is the worksheet maker's name. Both must work at every level.
+for (const mode of ['one', 'two', 'double']) for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) {
   const q = Q.makeQ(mode, lv), s = JSON.stringify(q);
   assert.ok(!bad.test(q.t + q.key + (q.why || '')), s);
   assert.ok(Q.checkQ(q, q.key).ok, 'key rejected: ' + s);
