@@ -9,7 +9,9 @@
     { name: 'Monsoon', rain: [5, 5, 10, 25, 90, 420, 560, 480, 260, 80, 20, 5], temp: [24, 26, 28, 30, 31, 29, 28, 28, 28, 28, 26, 24],
       reasons: ['June to September bring over 250 mm a month', 'the other months are all under 100 mm'] },
     { name: 'Hot desert', rain: [2, 2, 3, 2, 1, 0, 0, 0, 0, 1, 2, 2], temp: [14, 16, 20, 25, 30, 33, 34, 34, 31, 27, 20, 15],
-      reasons: ['rain is under 5 mm in every month', 'May to September are 30 °C or more'] }
+      reasons: ['rain is under 5 mm in every month', 'May to September are 30 °C or more'] },
+    { name: 'Cool temperate', rain: [55, 40, 42, 44, 50, 45, 45, 50, 49, 68, 59, 55], temp: [5, 5, 7, 10, 13, 16, 18, 18, 15, 12, 8, 6],
+      reasons: ['four seasons: winter months are about 5 °C and summer months about 18 °C', 'rain falls in every month, all under 70 mm'] }
   ];
   const sum = a => a.reduce((x, y) => x + y, 0);
   const mean = t => Math.round(sum(t) / 12 * 10) / 10;

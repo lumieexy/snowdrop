@@ -88,6 +88,7 @@
             <p class="note">The plate itself does not simply melt. Water released from the sinking plate lowers the melting point of the mantle above it. The mantle is mostly solid rock that flows very slowly, not a liquid sea.</p></div>
           <div class="card"><b>Challenge</b><p id="pl-q">Press New question.</p><div class="row" id="pl-o"></div><div class="row"><button class="pri" id="pl-new">New question</button>${TT.levelSel('pl')}</div><p id="pl-r" aria-live="polite"></p></div></div></div>`;
       const $ = id => el.querySelector('#' + id);
+      if (TT.seafloor) TT.seafloor.attach(el); // Seafloor evidence view (tools/seafloor.js)
       const tr = () => b.id === 'tr';
       const N = () => (tr() ? 2 : plan(b).N);
       const caps = () => (tr() ? ['Step 1: the plates move.', 'Step 2: what is found here forms.'] : plan(b).caps);

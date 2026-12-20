@@ -71,6 +71,38 @@
     // Grow upwards from a point (for example folds from their base).
     scale: (part, ox, oy) => (svg, p) => svg.querySelector(`[data-part="${part}"]`).setAttribute('transform', `translate(${ox} ${oy}) scale(1 ${p.toFixed(3)}) translate(${-ox} ${-oy})`),
     // Reveal along a line through (x0, y0) at angle deg: the part shows up to a moving line, so nothing is left behind.
-    reveal: (part, x0, y0, deg, s0, s1) => (svg, p, uid) => clipRect(svg, uid, part, { x: -1000, y: -1000, width: 1000, height: 2000, transform: `translate(${x0} ${y0}) rotate(${deg})` }).setAttribute('width', (1000 + s0 + (s1 - s0) * p).toFixed(1))
+    reveal: (part, x0, y0, deg, s0, s1) => (svg, p, uid) => clipRect(svg, uid, part, { x: -1000, y: -1000, width: 1000, height: 2000, transform: `translate(${x0} ${y0}) rotate(${deg})` }).setAttribute('width', (1000 + s0 + (s1 - s0) * p).toFixed(1)),
+    // Windowed helpers: the part moves only during p from a to b (0..1 of its stage), so several parts can take turns.
+    win: (p, a = 0, b = 1) => Math.min(1, Math.max(0, (p - a) / (b - a))),
+    // Slide from (dx, dy) to rest during its window, fading in.
+    drift: (part, dx, dy, a = 0, b = 1) => (svg, p) => { const q = TT.geoFx.win(p, a, b), el = svg.querySelector(`[data-part="${part}"]`); el.setAttribute('transform', `translate(${(dx * (1 - q)).toFixed(1)} ${(dy * (1 - q)).toFixed(1)})`); el.setAttribute('opacity', q.toFixed(3)); },
+    // Grow outwards from the centre of origin (for example the ridge): new rock forms there and spreads sideways.
+    growFrom: (part, origin, a = 0, b = 1) => (svg, p) => { const q = TT.geoFx.win(p, a, b), o = svg.querySelector(`[data-part="${origin}"]`).getBBox(), ox = o.x + o.width / 2, oy = o.y + o.height / 2, el = svg.querySelector(`[data-part="${part}"]`); el.setAttribute('transform', q >= 1 ? '' : `translate(${ox} ${oy}) scale(${Math.max(q, 0.001).toFixed(3)} 1) translate(${-ox} ${-oy})`); el.setAttribute('opacity', q > 0 ? 1 : 0); },
+    // A ring or ripple: grows from the centre of origin and fades as it grows.
+    spread: (part, origin, a = 0, b = 1) => (svg, p) => { const q = TT.geoFx.win(p, a, b), o = svg.querySelector(`[data-part="${origin}"]`).getBBox(), ox = o.x + o.width / 2, oy = o.y + o.height / 2, el = svg.querySelector(`[data-part="${part}"]`); el.setAttribute('transform', q >= 1 ? '' : `translate(${ox} ${oy}) scale(${Math.max(q, 0.001).toFixed(3)}) translate(${-ox} ${-oy})`); el.setAttribute('opacity', q > 0 ? 1 : 0); },
+    // Curves draw themselves along their length.
+    // A part shows only from its stage start. A part whose paths have their own dashes (such as a dashed forecast) fades in instead,
+    // so its dashes are kept; any other path draws itself along its length and loses no attributes it had.
+    draws: (part, a = 0, b = 1) => (svg, p) => { const q = TT.geoFx.win(p, a, b), g = svg.querySelector(`[data-part="${part}"]`), els = [...g.querySelectorAll("path, line")];
+      // Record once, before any write, whether the drawing gave a path its own dashes; later frames use the record, not the attribute we write.
+      for (const el of els) if (el.dataset.dashed == null) el.dataset.dashed = el.getAttribute("stroke-dasharray") ? "1" : "0";
+      if (els.some(e => e.dataset.dashed === "1")) { g.setAttribute("opacity", q.toFixed(3)); return; }
+      g.setAttribute("opacity", q > 0 ? 1 : 0); for (const el of els) { if (q >= 1) { el.removeAttribute("stroke-dasharray"); el.removeAttribute("stroke-dashoffset"); } else { const L = el.getTotalLength(); el.setAttribute("stroke-dasharray", `${L} ${L}`); el.setAttribute("stroke-dashoffset", (L * (1 - q)).toFixed(2)); } } },
+  };
+  // Question block shared by the Sec 3-4 tools. Ids: <id>-new, <id>-q, <id>-o, <id>-r. Options stay in the order given.
+  TT.geoQuiz = (el, id, tool) => {
+    const $ = k => el.querySelector(`#${id}-${k}`);
+    const show = () => {
+      const Q = TT.geoBank.make(tool, TT.level(id));
+      $('q').textContent = Q.q; $('r').textContent = '';
+      $('o').innerHTML = Q.opts.map((o, i) => `<button data-i="${i}" aria-pressed="false">${TT.esc(o)}</button>`).join('');
+      el.querySelectorAll(`#${id}-o [data-i]`).forEach(b => b.onclick = () => {
+        const i = +b.dataset.i;
+        el.querySelectorAll(`#${id}-o [data-i]`).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        $('r').textContent = (i === Q.ans ? 'Right. ' : `Not quite. The answer is ${Q.opts[Q.ans]}. `) + Q.why;
+      });
+    };
+    $('new').onclick = show;
+    return show;
   };
 })(globalThis.TT = globalThis.TT || {});
