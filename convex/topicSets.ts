@@ -15,13 +15,15 @@ export async function grantedKeys(ctx: MutationCtx | import("./_generated/server
 }
 
 // A lesson question as a set question. Topic and difficulty are kept so weak topics can be found later.
+// Its drawing (if any) is kept too, so "the graph above" can be answered; questions without one have no svg field.
 export function lessonToSetQuestion(q: Doc<"questions">) {
   const d = q.data as any;
   const steps: unknown[] = Array.isArray(d.steps) ? d.steps : [];
+  const svg = typeof d.svg === "string" && d.svg.startsWith("<svg") ? { svg: d.svg } : {};
   return {
     q: String(d.q ?? ""), answer: String(d.answer ?? ""), marks: Math.max(1, Number(d.marks) || 1),
     working: steps.map((s) => (Array.isArray(s) ? String(s[0]) : String(s))).join(" "),
-    courseKey: q.courseKey, topicId: q.topicId, diff: q.diff,
+    courseKey: q.courseKey, topicId: q.topicId, diff: q.diff, ...svg,
   };
 }
 

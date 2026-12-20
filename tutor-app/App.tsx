@@ -7,7 +7,7 @@ import { useQuery, useMutation, useAction, useConvex } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { OwnerFeedback } from "./Feedback";
 import OwnerVisits from "./OwnerVisits";
-import { SlideButtons } from "./Slides";
+import { Fmt, SlideButtons } from "./Slides";
 import { pwLevel, pwWhy } from "./pwLevel";
 import { cleanSvg, planSlides, topicSlides, PlanLike } from "./slideDeck";
 
@@ -250,13 +250,16 @@ type Topic = { id: string; title: string; data: any };
 const toolName = (id: string) => (window as unknown as { TT?: { tools?: Record<string, { name?: string }> } }).TT?.tools?.[id]?.name ?? id;
 // Slides and PowerPoint buttons for one lesson plan.
 const PlanSlides = ({ p }: { p: PlanLike }) => <SlideButtons name={p.title} make={() => planSlides(p)} />;
+// Lesson and question text: site markup through Fmt, with "\n" kept as line breaks. Typed answers never go through this.
+const PRE = { whiteSpace: "pre-line" } as const;
+const Txt = ({ s }: { s?: unknown }) => <span style={PRE}><Fmt s={s === undefined || s === null ? "" : String(s)} /></span>;
 
 function Pic({ svg, cap }: { svg?: unknown; cap?: unknown }) {
   if (typeof svg !== "string" || !svg.trim().startsWith("<svg")) return null;
   return (
     <figure className="lesson-pic">
       <div dangerouslySetInnerHTML={{ __html: cleanSvg(svg) }} />
-      {cap ? <figcaption>{String(cap)}</figcaption> : null}
+      {cap ? <figcaption><Txt s={cap} /></figcaption> : null}
     </figure>
   );
 }
@@ -300,18 +303,18 @@ function TopicView({ t, course = "" }: { t: Topic; course?: string }) {
     <details>
       <summary>{t.title}</summary>
       <p><SlideButtons name={t.title} make={() => topicSlides(t, course, toolName)} /></p>
-      {d.hook ? <p><em>{String(d.hook)}</em></p> : null}
-      {list(d.bigIdea).length ? <><h4>Big ideas</h4><ul>{list(d.bigIdea).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
+      {d.hook ? <p><em><Txt s={d.hook} /></em></p> : null}
+      {list(d.bigIdea).length ? <><h4>Big ideas</h4><ul>{list(d.bigIdea).map((x, i) => <li key={i}><Txt s={x} /></li>)}</ul></> : null}
       {list(d.learn).map((c: any, i: number) => (
-        <div key={i}><b>{String(c?.h ?? "")}</b><p>{String(c?.p ?? "")}</p><Pic svg={c?.svg} cap={c?.cap} /></div>
+        <div key={i}><b><Txt s={c?.h} /></b><p><Txt s={c?.p} /></p><Pic svg={c?.svg} cap={c?.cap} /></div>
       ))}
       {list(d.examples).length ? <><h4>Worked examples</h4>{list(d.examples).map((e: any, i: number) => (
-        <div key={i}><p>{String(e?.q ?? "")}</p><Pic svg={e?.svg} /><ol>{list(e?.steps).map((st, j) => <li key={j}>{String(st)}</li>)}</ol><p><b>Answer:</b> {String(e?.answer ?? "")}</p></div>
+        <div key={i}><p><Txt s={e?.q} /></p><Pic svg={e?.svg} /><ol>{list(e?.steps).map((st, j) => <li key={j}><Txt s={st} /></li>)}</ol><p><b>Answer:</b> <Txt s={e?.answer} /></p></div>
       ))}</> : null}
       {list(d.tools).length ? <><h4>Try it</h4>{list(d.tools).map((id) => <LessonTool key={String(id)} id={String(id)} />)}</> : null}
-      {list(d.words).length ? <p><b>Key words:</b> {list(d.words).map(String).join(", ")}</p> : null}
-      {list(d.remember).length ? <><h4>Remember</h4><ul>{list(d.remember).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
-      {d.tutor?.goals ? <><h4>Tutor notes: goals</h4><ul>{list(d.tutor.goals).map((x, i) => <li key={i}>{String(x)}</li>)}</ul></> : null}
+      {list(d.words).length ? <><h4>Key words</h4><ul>{list(d.words).map((w: any, i) => <li key={i}><b><Txt s={Array.isArray(w) ? w[0] : w} /></b>{Array.isArray(w) && w.length > 1 ? <>: <Txt s={w[1]} /></> : null}</li>)}</ul></> : null}
+      {list(d.remember).length ? <><h4>Remember</h4><ul>{list(d.remember).map((x, i) => <li key={i}><Txt s={x} /></li>)}</ul></> : null}
+      {d.tutor?.goals ? <><h4>Tutor notes: goals</h4><ul>{list(d.tutor.goals).map((x, i) => <li key={i}><Txt s={x} /></li>)}</ul></> : null}
     </details>
   );
 }
@@ -418,8 +421,8 @@ function QuestionBank() {
       <ul>
         {(questions ?? []).map((item) => (
           <li key={item._id}>
-            <b>{String(item.diff)}</b> · {String((item.data as { q?: string }).q ?? "")}{" "}
-            <em>Answer: {String((item.data as { answer?: string }).answer ?? "")}</em>{" "}
+            <b>{String(item.diff)}</b> · <Txt s={(item.data as { q?: string }).q} />{" "}
+            <em>Answer: <Txt s={(item.data as { answer?: string }).answer} /></em>{" "}
             <button type="button" onClick={() => void deleteQuestion({ id: item._id })}>Delete</button>
           </li>
         ))}
@@ -692,7 +695,7 @@ function SetsPanel() {
           {(bank ?? []).map((item) => (
             <label key={item._id} style={{ display: "block" }}>
               <input type="checkbox" checked={picked.includes(item._id)} onChange={(e) => setPicked(e.target.checked ? [...picked, item._id] : picked.filter((x) => x !== item._id))} />{" "}
-              {String((item.data as { q?: string }).q ?? "")}
+              <Txt s={(item.data as { q?: string }).q} />
             </label>
           ))}
         </fieldset>
@@ -833,7 +836,7 @@ function SetResults({ quizId }: { quizId: any }) {
   );
 }
 
-function ReviewRow({ row, questions }: { row: any; questions: { q: string; answer: string; marks: number }[]; }) {
+function ReviewRow({ row, questions }: { row: any; questions: { q: string; answer: string; marks: number; svg?: string }[]; }) {
   const review = useMutation(api.assignments.review);
   const sub = row.submission;
   const [scores, setScores] = useState<number[]>(() => questions.map((q, i) => (sub ? (sub.answers[i] && sub.answers[i].trim().toLowerCase() === q.answer.trim().toLowerCase() ? q.marks : 0) : 0)));
@@ -845,8 +848,9 @@ function ReviewRow({ row, questions }: { row: any; questions: { q: string; answe
         <div>
           {questions.map((q, i) => (
             <div key={i}>
-              <p>{i + 1}. {q.q}</p>
-              <p>Their answer: <b>{sub.answers[i] || "(blank)"}</b> · Correct answer: {q.answer}</p>
+              <Pic svg={q.svg} />
+              <p>{i + 1}. <Txt s={q.q} /></p>
+              <p>Their answer: <b>{sub.answers[i] || "(blank)"}</b> · Correct answer: <Txt s={q.answer} /></p>
               <label>Marks <input type="number" min={0} max={q.marks} value={scores[i]} onChange={(e) => setScores(scores.map((x, j) => (j === i ? Number(e.target.value) : x)))} /> / {q.marks}</label>
             </div>
           ))}
@@ -980,11 +984,12 @@ function StudentSet({ a, token }: { a: any; token: string }) {
       <ol>
         {a.questions.map((q: any, i: number) => (
           <li key={i}>
-            <p>{q.q} <small>({q.marks} {q.marks === 1 ? "mark" : "marks"})</small></p>
+            <Pic svg={q.svg} />
+            <p><Txt s={q.q} /> <small>({q.marks} {q.marks === 1 ? "mark" : "marks"})</small></p>
             {a.status === "todo" ? (
               <input value={answers[i]} onChange={(e) => setAnswers(answers.map((x, j) => (j === i ? e.target.value : x)))} aria-label={`Answer ${i + 1}`} />
             ) : (
-              <p>Your answer: {q.yourAnswer || "(blank)"}{q.correct !== null ? ` · Correct answer: ${q.correct}` : ""}</p>
+              <p>Your answer: {q.yourAnswer || "(blank)"}{q.correct !== null ? <>{" · Correct answer: "}<Txt s={q.correct} /></> : null}</p>
             )}
           </li>
         ))}

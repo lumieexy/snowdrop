@@ -56,3 +56,37 @@ assert.ok(!planSlides({ title: 'x' }).some(isEmpty));
 
 // Markup becomes runs, never HTML.
 assert.deepStrictEqual(runs('**H**_{2}O x^{2} *i* <b>'), [{ text: 'H', b: true }, { text: '2', sub: true }, { text: 'O x' }, { text: '2', sup: true }, { text: ' ' }, { text: 'i', i: true }, { text: ' <b>' }]);
+
+// Site markup on lesson text: bold, powers, subscripts, italics, and the complex-conjugate stars that must stay as they are.
+assert.deepStrictEqual(runs('**Key** idea'), [{ text: 'Key', b: true }, { text: ' idea' }]);
+assert.deepStrictEqual(runs('x^{2} + 1'), [{ text: 'x' }, { text: '2', sup: true }, { text: ' + 1' }]);
+assert.deepStrictEqual(runs('H_{2}O'), [{ text: 'H' }, { text: '2', sub: true }, { text: 'O' }]);
+assert.deepStrictEqual(runs('Write *seventy-three* in numerals'), [{ text: 'Write ' }, { text: 'seventy-three', i: true }, { text: ' in numerals' }]);
+assert.deepStrictEqual(runs('Find z* and zz*'), [{ text: 'Find z* and zz*' }], 'conjugate stars stay');
+assert.deepStrictEqual(runs('z* = 2 + 5i; zz* = 29'), [{ text: 'z* = 2 + 5i; zz* = 29' }], 'conjugate stars stay');
+// Line breaks are kept as "\n" in the text (the page shows them with white-space: pre-line).
+assert.deepStrictEqual(runs('A) 1\nB) 2'), [{ text: 'A) 1\nB) 2' }]);
+
+// Stars after a letter, digit, _ or ")" are not italics, and bold keeps sub and superscripts inside it.
+const plain = s => runs(s).every(r => !r.i);
+assert.ok(plain('z* = x − iy is the reflection of z in the real axis, so |z*| = |z| and arg z* = −arg z'), 'conjugate sentence stays plain');
+assert.ok(plain('“Low fat*” in big letters. In small print: “*'), 'footnote stars stay plain');
+assert.deepStrictEqual(runs('**activation energy (E_{a})**'), [{ text: 'activation energy (E', b: true }, { text: 'a', sub: true, b: true }, { text: ')', b: true }]);
+
+// app.js TT.fmt (the public toolkit) must match runs() on the same sentences. Only its italics line is run.
+const fs = require('fs');
+const path = require('path');
+const appSrc = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const fmtLine = appSrc.split('\n').find(l => l.includes('TT.fmt = '));
+assert.ok(fmtLine, 'TT.fmt is in app.js');
+const TT = { esc: s => s };
+new Function('TT', fmtLine + ';')(TT);
+assert.ok(!/<i>/.test(TT.fmt('z* = x − iy, so |z*| = |z| and arg z* = −arg z')), 'TT.fmt keeps conjugate stars');
+assert.ok(!/<i>/.test(TT.fmt('“Low fat*” in big letters. In small print: “*')), 'TT.fmt keeps footnote stars');
+assert.strictEqual(TT.fmt('Write *seventy-three* in numerals'), 'Write <i>seventy-three</i> in numerals');
+
+// Safari before 16.4 cannot parse a lookbehind, which would stop all of app.js from loading.
+for (const f of ['app.js', 'tutor-app/slideDeck.ts']) {
+  const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  assert.ok(!t.includes('(?<=') && !t.includes('(?<!'), f + ' must not use a lookbehind');
+}

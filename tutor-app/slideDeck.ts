@@ -20,12 +20,14 @@ export type Run = { text: string; b?: boolean; i?: boolean; sup?: boolean; sub?:
 // Same four marks as TT.fmt in app.js, in the same order (bold before italic).
 export function runs(s: string): Run[] {
   const out: Run[] = [];
-  const re = /\*\*(.+?)\*\*|\*(.+?)\*|\^\{(.+?)\}|_\{(.+?)\}/g;
+  // Stars are italics only when the text inside has no space just inside them, and no letter, digit, _ or ) just before the opening star ("z* = ..." keeps its star).
+  const re = /\*\*(.+?)\*\*|\*(\S(?:.*?\S)?)\*|\^\{(.+?)\}|_\{(.+?)\}/g;
   let last = 0, m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
+    if (m[2] !== undefined && /[\w)]/.test(s[m.index - 1] || "")) { re.lastIndex = m.index + 1; continue; }
     if (m.index > last) out.push({ text: s.slice(last, m.index) });
-    if (m[1] !== undefined) out.push({ text: m[1], b: true });
-    else if (m[2] !== undefined) out.push({ text: m[2], i: true });
+    if (m[1] !== undefined) out.push(...runs(m[1]).map((r) => ({ ...r, b: true })));
+    else if (m[2] !== undefined) out.push(...runs(m[2]).map((r) => ({ ...r, i: true })));
     else if (m[3] !== undefined) out.push({ text: m[3], sup: true });
     else out.push({ text: m[4], sub: true });
     last = re.lastIndex;

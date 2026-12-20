@@ -24,7 +24,7 @@
   TT.courses = TT.courses || {};
   TT.course = c => { TT.courses[c.key] = c; };
   // Text markup in content: **bold**, *italic*, ^{sup}, _{sub}. Escapes first, so content can never inject HTML.
-  TT.fmt = s => TT.esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/\^\{(.+?)\}/g, '<sup>$1</sup>').replace(/_\{(.+?)\}/g, '<sub>$1</sub>');
+  TT.fmt = s => TT.esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^\w)])\*(\S(?:.*?\S)?)\*/g, '$1<i>$2</i>').replace(/\^\{(.+?)\}/g, '<sup>$1</sup>').replace(/_\{(.+?)\}/g, '<sub>$1</sub>');
   // Shared difficulty for every tool's challenge: put TT.levelSel('xx') next to the New challenge button,
   // then read TT.level('xx') (1 Easy, 2 Medium, 3 Hard) when making a question. The last choice is remembered.
   TT.levelSel = p => `<select id="${p}-lvl" aria-label="Difficulty" class="tt-lvl" style="width:auto;flex:none">` +

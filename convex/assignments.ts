@@ -17,7 +17,7 @@ async function studentFromToken(ctx: QueryCtx | MutationCtx, token: string): Pro
 const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
 // Sets built from lessons also carry the question's course, topic and difficulty (older sets do not).
-type SetQuestion = { q: string; answer: string; marks: number; working: string; courseKey?: string; topicId?: string; diff?: string };
+type SetQuestion = { q: string; answer: string; marks: number; working: string; courseKey?: string; topicId?: string; diff?: string; svg?: string };
 
 // Tutor: a set built from their own question bank. Questions are copied in, so later bank edits do not change it.
 export const createSet = mutation({
@@ -145,6 +145,7 @@ export const myAssignments = query({
         questions: qs.map((q, i) => ({
           q: q.q,
           marks: q.marks,
+          ...(typeof q.svg === "string" && q.svg.startsWith("<svg") ? { svg: q.svg } : {}),
           yourAnswer: sub ? String((sub.answers as string[])[i] ?? "") : null,
           correct: shown ? q.answer : null,
         })),
