@@ -14,10 +14,10 @@
   addEventListener('pointerleave', () => { pointer.x = pointer.y = -9999; });
 
   // A six-arm flake, drawn once and reused.
-  const sprite = (size, arm) => {
+  const sprite = (size, arm, col) => {
     const c = document.createElement('canvas'); c.width = c.height = size;
     const g = c.getContext('2d'); const m = size / 2;
-    g.strokeStyle = '#ECE8E3'; g.lineCap = 'round'; g.lineWidth = Math.max(1, size / 36);
+    g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = Math.max(1, size / 36);
     for (let a = 0; a < 6; a++) {
       g.save(); g.translate(m, m); g.rotate(a * Math.PI / 3);
       g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -arm); g.stroke();
@@ -27,7 +27,14 @@
     g.fillStyle = '#ECE8E3'; g.beginPath(); g.arc(m, m, size / 22, 0, 6.283); g.fill();
     return c;
   };
-  const sprites = [sprite(64, 28), sprite(64, 26), sprite(64, 30)];
+  // Flakes are blue on the light theme and pale on the dark one. They repaint when the theme changes (button or device setting).
+  const lightNow = () => { const t = document.documentElement.dataset.theme; return t ? t === 'light' : matchMedia('(prefers-color-scheme: light)').matches; };
+  let sprites = [];
+  const paintSprites = () => { const col = lightNow() ? '#6FAEDB' : '#ECE8E3'; sprites = [sprite(64, 28, col), sprite(64, 26, col), sprite(64, 30, col)]; };
+  paintSprites();
+  const repaint = () => { paintSprites(); if (still) drawSnow(performance.now()); }; // still: the frame is drawn once, so draw it again
+  new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', repaint);
 
   // Snowfall
   const snow = document.createElement('canvas');
@@ -39,7 +46,7 @@
     return {
       x: Math.random(), y: Math.random(), depth,
       size: 4 + depth * 22, v: 7 + depth * 16, a: 0.18 + depth * 0.6,
-      rot: Math.random() * 6.28, spin: rnd(-0.25, 0.25), sway: Math.random() * 6.28, sprite: sprites[Math.floor(Math.random() * 3)],
+      rot: Math.random() * 6.28, spin: rnd(-0.25, 0.25), sway: Math.random() * 6.28, k: Math.floor(Math.random() * 3),
       vx: 0, vy: 0,
     };
   });
@@ -83,7 +90,7 @@
         sc.fillStyle = '#ECE8E3'; sc.beginPath(); sc.arc(x, y, 1 + f.depth * 2, 0, 6.283); sc.fill();
       } else {
         sc.save(); sc.translate(x, y); sc.rotate(f.rot);
-        sc.drawImage(f.sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+        sc.drawImage(sprites[f.k], -f.size / 2, -f.size / 2, f.size, f.size);
         sc.restore();
       }
     }

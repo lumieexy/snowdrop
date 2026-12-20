@@ -35,11 +35,16 @@
     return SUBJ[f.s][1](t.subject, k) && (!f.u || SUBJ[f.s][2][f.u](t.subject, k)) && a <= hi && b >= lo && (f.l !== 'Secondary' || !f.g || T.streamsOf(k).includes(f.g)) &&
       fq.split(/\s+/).every(w => `${t.name} ${t.subject} ${t.level} ${t.blurb} ${t.words || ''}`.toLowerCase().includes(w));
   };
+  // Each icon plays for 4 seconds when its card comes on screen, then rests. Hover and focus still play it (icons.css).
+  const cardIO = new IntersectionObserver(es => es.forEach(e => { const c = e.target; clearTimeout(c._t); c.classList.toggle('play', e.isIntersecting); if (e.isIntersecting) c._t = setTimeout(() => c.classList.remove('play'), 4000); }), { threshold: .6 });
+  // Subject for the card colour (site.css data-sj rules).
+  const sj = s => /English/.test(s) ? 'English' : /Chinese/.test(s) ? 'Chinese' : /Maths/.test(s) ? 'Maths' : /Physics|Chemistry|Biology|Science/.test(s) ? 'Science' : /Geography/.test(s) ? 'Geography' : /Computing/.test(s) ? 'Computing' : 'Other';
   const cards = () => {
     if (!$('grid')) return;
     const rank = k => pinned.includes(k) ? pinned.indexOf(k) : 99, ks = Object.keys(T.tools).sort((a, b) => rank(a) - rank(b) || T.tools[a].name.localeCompare(T.tools[b].name));
     const shown = ks.filter(k => fits(k, F)), n = f => ks.filter(k => fits(k, { ...F, ...f })).length;
-    $('grid').innerHTML = shown.map(k => { const t = T.tools[k]; return `<a class="toolcard" href="#t/${k}"><span class="ic"><svg viewBox="0 0 36 36" aria-hidden="true">${icon(k, t)}</svg></span><b>${T.esc(t.name)}</b><span class="meta">${T.esc(t.subject)} · ${T.esc(t.level)}</span><span>${T.esc(t.blurb)}</span></a>`; }).join('') || '<p class="note">No tools match. Try another level or subject, or clear the filters.</p>';
+    $('grid').innerHTML = shown.map(k => { const t = T.tools[k]; return `<a class="toolcard" data-sj="${sj(t.subject)}" href="#t/${k}"><span class="ic"><svg viewBox="0 0 36 36" aria-hidden="true">${icon(k, t)}</svg></span><b>${T.esc(t.name)}</b><span class="meta">${T.esc(t.subject)} · ${T.esc(t.level)}</span><span>${T.esc(t.blurb)}</span></a>`; }).join('') || '<p class="note">No tools match. Try another level or subject, or clear the filters.</p>';
+    cardIO.disconnect(); $('grid').querySelectorAll('.toolcard').forEach(c => cardIO.observe(c));
     const chip = (k, v, label, f) => { const c = n(f), on = F[k] === v; return `<button aria-pressed="${on}" data-k="${k}" data-v="${v}"${c || on ? '' : ' disabled'}>${label} <small>${c}</small></button>`; };
     const group = (label, html, sub) => `<div class="filters${sub ? ' sub' : ''}" role="group" aria-label="${label}"><b>${label}</b>${html}</div>`;
     const Y = YEARS[F.l], subs = SUBJ[F.s][2], at = document.activeElement?.closest?.('#flt') && document.activeElement.dataset;

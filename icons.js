@@ -4,7 +4,7 @@
   TT.icons = TT.icons || {};
   const P = { ice: ['#DDF3FC', '#6FB6D8'], violet: ['#DCD1FB', '#8A70E0'], pink: ['#F6D3DD', '#C9708A'], mint: ['#D3F6E6', '#4FB48A'],
     amber: ['#FBE3AE', '#D9952F'], ink: ['#FFFFFF', '#BDB7B0'], navy: ['#363C54', '#1B1F2C'] };
-  const ICE = '#A9DDF3', VIO = '#B7A1F2', PNK = '#E3A1B4', MNT = '#9FE3C4', AMB = '#F2C46D', INK = '#ECE8E3', DK = '#14161f';
+  const ICE = '#A9DDF3', VIO = '#B7A1F2', PNK = '#E3A1B4', MNT = '#9FE3C4', AMB = '#F2C46D', INK = 'var(--ic-ink,#ECE8E3)', DK = '#14161f';
   const o = 'stroke="#0F1117" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"';
   const G = (n, k) => `<linearGradient id="$${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[k][0]}"/><stop offset="1" stop-color="${P[k][1]}"/></linearGradient>`;
   const R = (n, k) => `<radialGradient id="$${n}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${P[k][0]}"/><stop offset="1" stop-color="${P[k][1]}"/></radialGradient>`;
@@ -573,20 +573,153 @@
   add('wordorder', G('a', 'ice') + G('b', 'amber') + G('c', 'pink'), sh(13) + tile(3, 5, 9, 'a', '2', 9) + tile(13.500, 5, 9, 'b', '3', 9) + tile(24, 5, 9, 'c', '1', 9) + draw('M28 21q-9 9-20 3M8 24l4.500-1.500M8 24l2 4', MNT, 1.8));
   add('editing', G('p', 'ice') + G('b', 'amber'), sh() + page(0, ln('M11 13h8M11 18h13M11 23h6', '#0F1117', 1.4)) + draw('M11 25.500q1.500-2 3 0t3 0', '#e4002b', 1.6) + `<path d="M20 27l9-9 3 3-9 9-4 1z" ${F('b')} ${o}/>`);
   add('spelling', G('a', 'mint') + G('b', 'violet'), sh(12) + `<path d="M4 14h5l7-6v19l-7-6H4z" ${F('a')} ${o}/>` + draw('M20 13q3 4.500 0 9M24 10q5 7.500 0 15', ICE, 2, 'ic-pulse') + `<circle cx="28" cy="28" r="5" ${F('b')} ${o}/>` + T(28, 31, 8, 'a'));
-  add('compo', G('p', 'amber') + G('b', 'violet'), sh() + page(0, `<rect x="10" y="12" width="12" height="4" rx="1" ${F('b')}/><rect x="10" y="18" width="15" height="4" rx="1" ${F('b')} opacity=".75"/><rect x="10" y="24" width="9" height="4" rx="1" ${F('b')} opacity=".5"/>`));
   add('summary', G('p', 'ice') + G('b', 'amber'), sh() + `<path d="M4 4h14v17H4z" ${F('p')} ${o}/>` + ln('M7 8h8M7 11h8M7 14h8M7 17h5', '#0F1117', 1.200) + draw('M20 13h5v6M22.500 17l2.500 3 2.500-3', MNT, 1.8) + `<rect x="17" y="22" width="15" height="9" rx="2" ${F('b')} ${o}/>` + ln('M20 26.500h9', DK));
   add('oral', G('a', 'pink') + G('b', 'ice'), sh(9) + `<rect x="13" y="3.500" width="10" height="17" rx="5" ${F('a')} ${o}/>` + ln('M9 15q0 9 9 9t9-9M18 24v6M13 30.500h10', INK, 2) + draw('M4 10q-2 4 0 8M32 10q2 4 0 8', ICE, 1.8, 'ic-pulse'));
   add('pinyin', G('p', 'ice'), sh() + `<rect x="4" y="5" width="28" height="26" rx="5" ${F('p')} ${o}/>` + draw('M8 11h5M16 13l4-4', '#e4002b', 1.8) + ln('M23 9l2.500 3.500L28 9', '#2f54eb', 1.8) + T(18, 27, 17, 'a'));
-  add('hanzi', G('p', 'ice') + G('b', 'amber'), sh() + grid('#14161f', '永') + `<path d="M24 30l7-9 3 2-7 9-3.500 1z" ${F('b')} ${o}/>`);
-  add('radicals', G('p', 'mint') + G('b', 'violet'), sh(13) + `<rect x="3" y="6" width="13" height="24" rx="3" ${F('p')} ${o}/><rect x="19" y="6" width="14" height="24" rx="3" ${F('b')} ${o}/>` + Z(9.500, 24, 15, '氵') + Z(26, 23, 13, '可') + ln('M17.500 15v6M14.700 18h5.600', AMB, 1.8));
-  add('liangci', G('a', 'amber') + G('b', 'pink') + G('c', 'ice'), sh(13) + `<path d="M5 27h22v4H5z" ${F('a')} ${o}/><path d="M7 22h22v4.500H7z" ${F('b')} ${o}/><path d="M5 17h22v4.500H5z" ${F('c')} ${o}/>` + Z(17, 14.500, 12, '三本', INK));
   add('duanju', G('a', 'ice') + G('b', 'pink') + G('c', 'mint'), sh(13) + [['a', 2.500, '我'], ['b', 13, '喜'], ['c', 23.500, '欢']].map(([c, x, t]) => `<rect x="${x}" y="12" width="10" height="13" rx="2.500" ${F(c)} ${o}/>` + Z(x + 5, 22, 8.500, t)).join('') + draw('M5 8h25M27 5l3.500 3-3.500 3', AMB, 1.8));
-  add('cihui', G('p', 'violet') + G('b', 'amber'), sh() + `<path d="M6 6q6-2 12 1 6-3 12-1v22q-6-2-12 1-6-3-12-1z" ${F('p')} ${o}/>` + ln('M18 7v22', '#0F1117', 1.2) + Z(12, 21, 10, '词') + Z(24, 21, 10, '语'));
-  add('tingxie', G('a', 'amber') + G('p', 'ice'), sh(12) + `<path d="M6 22v-5a12 12 0 0 1 24 0v5" fill="none" stroke="${INK}" stroke-width="2.4"/><rect x="3" y="18" width="7" height="11" rx="3" ${F('a')} ${o}/><rect x="26" y="18" width="7" height="11" rx="3" ${F('a')} ${o}/><rect x="12" y="16" width="12" height="13" rx="2" ${F('p')} ${o}/>` + Z(18, 26, 10, '听'));
-  add('zuowen', G('p', 'pink') + G('b', 'amber'), sh() + page(0, ln('M11 22h13M11 26h9', '#0F1117', 1.4)) + Z(15.500, 17.500, 11, '文') + `<path d="M22 29l8-10 3 2.500-8 10-3.500.800z" ${F('b')} ${o}/>`);
-  add('kouyu', G('a', 'mint') + G('b', 'violet'), sh(12) + `<path d="M4 5h18q3 0 3 3v8q0 3-3 3H12l-5 5v-5H4q-2 0-2-3V8q0-3 2-3z" ${F('a')} ${o}/><path d="M17 21h14q2 0 2 2v5q0 2-2 2v3.500L27 30H17q-2 0-2-2v-5q0-2 2-2z" ${F('b')} ${o}/>` + Z(13, 16, 11, '说'));
   add('planner', G('p', 'ice') + G('b', 'violet'), sh() + `<rect x="5" y="7" width="26" height="24" rx="3" ${F('p')} ${o}/><path d="M5 13V10q0-3 3-3h20q3 0 3 3v3z" ${F('b')} ${o}/>` + ln('M11 4.500v5M25 4.500v5', INK, 2) + draw('M9.500 18l1.500 1.700 2.800-3M9.500 25l1.500 1.700 2.800-3', '#0a8754', 1.8) + ln('M18 18.500h9M18 25.500h6', '#0F1117', 1.4));
-  add('calculator', G('p', 'violet') + G('b', 'mint'), sh() + `<rect x="6" y="3" width="24" height="30" rx="4" ${F('p')} ${o}/><rect x="9" y="6" width="18" height="13" rx="1.500" fill="#fff" ${o}/><path d="M9 14h18M15 6v13" stroke="#9aa3b5" stroke-width=".9"/>` + ln('M10.500 17.500c3-13 6-7 8-4s4.500 1 7-5.500', '#b8235a', 1.8) + [22, 27].map(y => [10, 15.800, 21.600].map(x => `<rect x="${x}" y="${y}" width="4.200" height="3" rx="1" ${F('b')} stroke="#0F1117" stroke-width=".8"/>`).join('')).join(''));
-  add('alscore', G('a', 'amber') + G('b', 'pink'), sh(9) + `<path d="M11 20l-3 12 5-2 3 3 2-8 2 8 3-3 5 2-3-12z" ${F('b')} ${o}/><circle cx="18" cy="14" r="10.500" ${F('a')} ${o}/>` + T(18, 17.500, 9.500, 'AL1') + hl('M11 10q2-4 6-4.500'));
+
+  // ---------- 38 tools that only showed a letter ----------
+  const lens = (x, y, c = '') => `<g class="ic-slide ${c}"><path d="M${x + 3.6} ${y + 3.6}l4.6 4.6" stroke="#0F1117" stroke-width="3.6" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="5" fill="#fff" fill-opacity=".75" stroke="#0F1117" stroke-width="1.8"/>${hl(`M${x - 2.6} ${y - .6}q.6-2 2.4-2.4`)}</g>`;
+  const axes = ln('M5 4v27h27', INK, 1.6);
+
+  add('adaptations', G('s', 'amber') + G('c', 'mint') + R('u', 'amber'),
+    `<circle cx="28" cy="8.5" r="4.5" ${F('u')} ${o} class="ic-pulse"/><path d="M2.5 31q15.500-6 31 0v2h-31z" ${F('s')} ${o}/>` +
+    `<g class="ic-tilt" style="--o:16px 30px">${ln('M16 23h-5q-2.500 0-2.500-2.500V16M16 20h5q2.500 0 2.500-2.500V13', '#0F1117', 5.4) + ln('M16 23h-5q-2.500 0-2.500-2.500V16M16 20h5q2.500 0 2.500-2.500V13', '#6FCBA3', 3)}<path d="M12.500 30V9.500a3.500 3.500 0 0 1 7 0V30z" ${F('c')} ${o}/>${ln('M14.500 12l1.500 1 1.500-1M14.500 17l1.500 1 1.500-1M14.500 25l1.500 1 1.500-1', '#0F1117', 1)}</g>`);
+
+  add('airquality', G('b', 'violet') + G('c', 'pink') + G('s', 'ice'),
+    sh(14) + `<circle cx="10" cy="9" r="3" ${F('s')} ${o} class="ic-rise"/><circle cx="18" cy="11" r="2.500" ${F('s')} ${o} class="ic-rise d2"/><circle cx="14" cy="6.500" r="2.200" ${F('s')} ${o} class="ic-rise d3"/>` +
+    `<path d="M8 32l1-19h4.500l1 19z" ${F('c')} ${o}/><path d="M16 32l.8-16H21l1 16z" ${F('c')} ${o}/><path d="M4 32V22l7 4v-4l7 4v-4l7 4v-4l7 4v6z" ${F('b')} ${o}/><g fill="#FFE39A" stroke="#0F1117" stroke-width=".8"><rect x="8" y="28" width="3.500" height="2.600"/><rect x="16" y="28" width="3.500" height="2.600"/><rect x="24" y="28" width="3.500" height="2.600"/></g>`);
+
+  add('arcsectors', G('c', 'ice') + G('s', 'violet'),
+    `<circle cx="17" cy="19" r="13" ${F('c')} ${o}/><g class="ic-pop" style="--dx:2px;--dy:-1.500px"><path d="M17 19V6a13 13 0 0 1 11.260 19.500z" ${F('s')} ${o}/>${draw('M17 12a7 7 0 0 1 6.060 10.500', AMB, 2)}</g><circle cx="17" cy="19" r="1.600" fill="${PNK}" ${o}/>`);
+
+  add('average', G('a', 'amber') + G('b', 'ice') + G('c', 'violet'),
+    sh(13) + `<rect x="5" y="22" width="7" height="10" rx="1.500" ${F('a')} ${o} class="ic-grow"/><rect x="14.500" y="15" width="7" height="17" rx="1.500" ${F('b')} ${o} class="ic-grow d1"/><rect x="24" y="8" width="7" height="24" rx="1.500" ${F('c')} ${o} class="ic-grow d2"/>` + draw('M3 16.500h30', '#D2335C', 2.2, 'd3'));
+
+  add('binexp', R('a', 'amber') + R('b', 'ice') + R('c', 'violet'),
+    [[18, 7, 'a', '1', ''], [12.5, 17.5, 'b', '1', 'd1'], [23.5, 17.5, 'b', '1', 'd1'], [7, 28, 'c', '1', 'd2'], [18, 28, 'c', '2', 'd2'], [29, 28, 'c', '1', 'd2']].map(([x, y, c, t, d]) => `<g class="ic-pulse ${d}"><circle cx="${x}" cy="${y}" r="5" ${F(c)} ${o}/>${T(x, y + 2.8, 8, t)}</g>`).join(''));
+
+  add('circles', G('c', 'ice') + G('t', 'violet'),
+    `<circle cx="18" cy="18" r="14" ${F('c')} ${o}/><path d="M18 4L6.500 26h23z" ${F('t')} opacity=".55"/>` + draw('M18 4L6.500 26h23z', '#0F1117', 1.6) + draw('M15.600 8.600q2.400 1.600 4.800 0', '#D2335C', 1.8, 'd2') +
+    `<g fill="${AMB}" stroke="#0F1117" stroke-width="1.200"><circle cx="18" cy="4" r="2.200" class="ic-pulse"/><circle cx="6.500" cy="26" r="2.200" class="ic-pulse d1"/><circle cx="29.500" cy="26" r="2.200" class="ic-pulse d2"/></g>`);
+
+  add('climategraph', G('b', 'ice'),
+    axes + [[7.5, 10], [13.5, 15], [19.5, 18], [25.5, 8]].map(([x, h], i) => `<rect x="${x}" y="${30.2 - h}" width="4.600" height="${h}" rx="1" ${F('b')} ${o} class="ic-grow d${i}"/>`).join('') + draw('M8 13q5-7 11-6t12 5', '#D2335C', 2.2, 'd2') + `<circle cx="19" cy="7" r="1.800" fill="#D2335C" class="ic-pulse"/>`);
+
+  add('cloze', G('p', 'ice') + G('w', 'amber'),
+    sh() + page(0, ln('M10.500 13h10M10.500 18h4M24 18h2M10.500 28h14', '#0F1117', 1.5) + `<rect x="10.500" y="21" width="12" height="4.500" rx="1" fill="#fff" stroke="#0F1117" stroke-width="1" stroke-dasharray="1.800 1.400"/>`) + `<g class="ic-bob"><rect x="14.500" y="14" width="19" height="9" rx="2.500" ${F('w')} ${o}/>${T(24, 20.4, 6, 'word')}</g>`);
+
+  add('comprehension', G('p', 'violet') + G('h', 'amber'),
+    sh() + page(0, `<rect x="10" y="15.800" width="13" height="4.200" rx="1" ${F('h')} class="ic-growx"/>` + ln('M10.500 13h9M10.500 18h12M10.500 23h7M10.500 27.500h9', '#0F1117', 1.3)) + lens(24, 22));
+
+  add('validation', G('p', 'ice') + G('g', 'mint') + G('r', 'pink'),
+    sh(12) + `<rect x="4" y="5" width="28" height="26" rx="3" ${F('p')} ${o}/><rect x="7" y="9" width="15" height="7" rx="1.500" fill="#fff" ${o}/><rect x="7" y="20" width="15" height="7" rx="1.500" fill="#fff" ${o}/>` + T(13.5, 14.8, 6.5, '15') + T(14.5, 25.8, 6.5, 'abc') +
+    `<circle cx="27" cy="12.500" r="3.600" ${F('g')} ${o}/><g class="ic-shake"><circle cx="27" cy="23.500" r="3.600" ${F('r')} ${o}/>${ln('M25.700 22.200l2.600 2.600M28.300 22.200l-2.600 2.600', '#0F1117', 1.4)}</g>` + draw('M25.200 12.600l1.300 1.300 2.400-2.800', '#0F1117', 1.5));
+
+  add('tectonics', G('m', 'violet') + G('l', 'pink') + G('g', 'mint'),
+    `<circle cx="14" cy="8" r="2" ${F('l')} ${o} class="ic-rise"/><circle cx="18.500" cy="6" r="2.400" ${F('l')} ${o} class="ic-rise d2"/><circle cx="22" cy="8.500" r="1.700" ${F('l')} ${o} class="ic-rise d3"/>` +
+    `<path d="M4 30L14 11.500h8L32 30z" ${F('m')} ${o}/><path d="M14 11.500h8l2.600 5-2.800 1-1.600 5-2.400-4.500-2.600 2-1.500-4.500z" ${F('l')} ${o}/><g class="ic-jitter"><path d="M2.500 29h31v4h-31z" ${F('g')} ${o}/>${ln('M17 29l1.800 1.400-1.600 1 1.400 1.600', '#0F1117', 1.2)}</g>`);
+
+  add('emailreport', G('e', 'ice') + G('p', 'ink') + G('f', 'violet'),
+    sh(14) + `<g class="ic-bob"><rect x="8" y="5" width="20" height="18" rx="2" ${F('p')} ${o}/>${ln('M11.500 9.500h9M11.500 13h13', '#5B3FC4', 1.5)}</g><path d="M3.500 14.500L18 24l14.500-9.500V30q0 1.500-1.500 1.500H5q-1.500 0-1.500-1.500z" ${F('e')} ${o}/>` + ln('M4.200 30.800L14.500 22M31.800 30.800L21.500 22', '#0F1117', 1.2));
+
+  add('fairtest', G('p', 'amber') + G('l', 'mint'),
+    sh(14) + `<g class="ic-grow">${ln('M10 23v-7', '#1F7A52', 2)}<path d="M10 18q-5 0-5-4.500 5 0 5 4.500zM10 16q0-4 4.500-4 0 4-4.500 4z" ${F('l')} ${o}/></g><g class="ic-grow d2">${ln('M26 23V9', '#1F7A52', 2)}<path d="M26 18q-6 0-6-5 6 0 6 5zM26 14q0-5 6-5 0 5-6 5zM26 9q-4 0-4-5 4 1 4 5z" ${F('l')} ${o}/></g>` +
+    `<path d="M4.500 22.500h11L14 32H6z" ${F('p')} ${o}/><path d="M20.500 22.500h11L30 32h-8z" ${F('p')} ${o}/>` + ln('M16.800 26h2.400M16.800 28.500h2.400', INK, 1.4));
+
+  add('forces6', G('w', 'violet') + G('b', 'ice'),
+    `<g class="ic-bob">${ln('M14 4.600v1.400l-4.500 1.800 9 3-9 3 9 3-4.500 1.800V22', '#2458C5', 2)}<path d="M8.500 21.500h11l2 10h-15z" ${F('w')} ${o}/>${T(14, 29.4, 6.5, '5 N')}</g><rect x="4" y="2.500" width="20" height="3.600" rx="1.200" ${F('b')} ${o}/><g class="ic-fall">${ln('M29 12v12M25.800 21l3.200 3.500 3.200-3.500', '#D2335C', 2.4)}</g>`);
+
+  add('greenhouse', R('e', 'ice') + R('s', 'amber') + G('l', 'mint'),
+    `<circle cx="7" cy="7" r="4.200" ${F('s')} ${o} class="ic-pulse"/><g class="ic-orbit" style="--o:20px 21px"><circle cx="20" cy="21" r="13" fill="none" stroke="#D2335C" stroke-width="2" stroke-dasharray="5 3.200" stroke-linecap="round"/></g><circle cx="20" cy="21" r="8.500" ${F('e')} ${o}/><path d="M14 16.500q4-3 6-.5t-2 4-5 1.500zM21 24q4-3 6.500-1-1.500 5-5 5.500z" ${F('l')} ${o}/>` + draw('M10 10l5 5', AMB, 2));
+
+  add('hintladder', G('l', 'amber') + R('b', 'amber'),
+    sh(9) + `<circle cx="18" cy="8" r="8" fill="${AMB}" opacity=".35" class="ic-glow"/>` + ln('M11 32V17M25 32V17', '#0F1117', 4) + ln('M11 32V17M25 32V17', '#D9952F', 2) + [20, 24.5, 29].map((y, i) => `<rect x="10" y="${y}" width="16" height="2.600" rx="1" ${F('l')} ${o} class="ic-blink d${3 - i}"/>`).join('') +
+    `<path d="M13 8a5 5 0 1 1 8 4v2.500h-6V12a5 5 0 0 1-2-4z" ${F('b')} ${o}/>` + ln('M15.800 16.200h4.400', '#0F1117', 1.6));
+
+  add('infection', R('v', 'pink') + G('s', 'mint'),
+    `<g class="ic-spin"><g stroke="#0F1117" stroke-width="1.400" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<g transform="rotate(${a} 14 14)"><path d="M14 8V3.500"/><circle cx="14" cy="3" r="1.700" fill="${PNK}"/></g>`).join('')}</g><circle cx="14" cy="14" r="7.500" ${F('v')} ${o}/><circle cx="11.500" cy="12.500" r="1.500" fill="#8E2F4D"/><circle cx="16" cy="16.500" r="1.800" fill="#8E2F4D"/><circle cx="16.500" cy="11" r="1" fill="#8E2F4D"/></g>` +
+    `<g class="ic-pulse d1"><path d="M25 15.500l7.500 2.500v5q0 7-7.500 10-7.500-3-7.500-10v-5z" ${F('s')} ${o}/>${ln('M21.500 24l2.500 2.600 4.800-5.200', '#0F1117', 2)}</g>`);
+
+  add('insidepc', G('c', 'mint') + G('k', 'violet'),
+    [10, 15.3, 20.7, 26].map((p, i) => `<g class="ic-blink d${i}" stroke="${AMB}" stroke-width="2.200" stroke-linecap="round"><path d="M${p} 3v5M${p} 28v5M3 ${p}h5M28 ${p}h5"/></g>`).join('') + `<rect x="6.500" y="6.500" width="23" height="23" rx="3" ${F('c')} ${o}/><g class="ic-pulse"><rect x="11.500" y="11.500" width="13" height="13" rx="2" ${F('k')} ${o}/>${T(18, 20.2, 6, 'CPU')}</g>`);
+
+  add('linearlaw', R('p', 'amber'),
+    axes + draw('M7 28L30 7', '#5B3FC4', 2.2) + [[10, 25.2], [15.5, 20.3], [21, 15.2], [26.5, 10.2]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2.600" ${F('p')} ${o} class="ic-pulse d${i}"/>`).join(''));
+
+  add('logs', '',
+    axes + ln('M6 30L31 5', '#8C93A6', 1.2, 'stroke-dasharray="2 2.400"') + draw('M5 24q11-2 13-19', '#D2335C', 2.4) + draw('M12 31q2-11 20-13', '#2458C5', 2.4, 'd2') + T(26, 30, 7, 'ln', INK) + T(11.5, 11, 7, 'eˣ', INK));
+
+  add('mapskills', G('a', 'mint') + G('b', 'ice') + G('p', 'pink'),
+    sh(14) + `<path d="M3.500 12l9.500-3v20l-9.500 3zM23 9l9.500 3v20L23 29z" ${F('a')} ${o}/><path d="M13 9l10 0v20H13z" ${F('b')} ${o}/>` + ln('M6 26q4-6 9-4t8-3 7 3', '#2458C5', 1.4) + ln('M6.500 18q3-2 5 0', '#1F7A52', 1.2) +
+    `<g class="ic-bob"><path d="M18 22q-6.500-7.500-6.500-12a6.500 6.500 0 0 1 13 0q0 4.500-6.500 12z" ${F('p')} ${o}/><circle cx="18" cy="10" r="2.400" fill="#fff" ${o}/></g>`);
+
+  add('matrices', G('a', 'ice') + G('b', 'violet'),
+    ln('M9 4H5v28h4M27 4h4v28h-4', INK, 2.2) + [[8.5, 7, 'a', '1'], [19, 7, 'b', '0'], [8.5, 19.5, 'b', '0'], [19, 19.5, 'a', '1']].map(([x, y, c, t], i) => `<g class="ic-pulse d${i}"><rect x="${x}" y="${y}" width="8.500" height="9.500" rx="1.800" ${F(c)} ${o}/>${T(x + 4.25, y + 7.6, 8, t)}</g>`).join(''));
+
+  add('bodycontrol', R('c', 'violet') + R('n', 'pink'),
+    ln('M9 18L4 9M9 18L3 25M9 18l2 11M9 18l2-12M26 18l6-7M26 18l7 1M26 18l5 8', '#0F1117', 3.6) + ln('M9 18L4 9M9 18L3 25M9 18l2 11M9 18l2-12M26 18l6-7M26 18l7 1M26 18l5 8', '#A78CF0', 1.8) + ln('M10 18h17', '#0F1117', 6) + ln('M15 18h2.500M20 18h2.500M25 18h1', AMB, 3.6) +
+    `<circle cx="10" cy="18" r="6" ${F('c')} ${o}/><circle cx="10" cy="18" r="2.300" ${F('n')} ${o}/><circle cx="2" cy="18" r="2.200" fill="#FFE14D" ${o} class="ic-sweep"/>`);
+
+  add('netsafety', G('s', 'ice') + G('l', 'amber') + R('n', 'violet'),
+    ln('M18 18L6 8M18 18L30 8M18 18L6 29M18 18l12 11', INK, 1.6) + [[6, 8], [30, 8], [6, 29], [30, 29]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.600" ${F('n')} ${o} class="ic-pulse d${i}"/>`).join('') +
+    `<path d="M18 7l8.500 3v7q0 8-8.500 12-8.500-4-8.500-12v-7z" ${F('s')} ${o}/><g class="ic-bob">${ln('M15.500 17v-2.500a2.500 2.500 0 0 1 5 0V17', '#0F1117', 1.8)}</g><rect x="13.500" y="16.500" width="9" height="7" rx="1.500" ${F('l')} ${o}/><circle cx="18" cy="20" r="1.200" fill="#0F1117"/>`);
+
+  add('phonics', G('b', 'mint'),
+    `<path d="M5 6h16q3 0 3 3v12q0 3-3 3h-8l-5.500 6v-6H5q-3 0-3-3V9q0-3 3-3z" ${F('b')} ${o}/>` + T(13, 19, 12, 'sh') + draw('M27 11.500q2.500 3.500 0 7', '#5B3FC4', 2, 'd1') + draw('M30.500 8.500q4.500 6.500 0 13', '#5B3FC4', 2, 'd3') + `<circle cx="27" cy="27" r="3" fill="${AMB}" ${o} class="ic-bob"/>`);
+
+  add('plates', G('a', 'mint') + G('b', 'amber') + G('m', 'pink'),
+    `<path d="M3 26h30v6.500H3z" ${F('m')} ${o}/><path d="M16 29l2-14 2 14z" ${F('m')} ${o} class="ic-flicker"/><g class="ic-pop" style="--dx:-2px;--dy:0px"><path d="M3 15h12l-1.500 5 1.500 6H3z" ${F('a')} ${o}/>${ln('M5.500 21h5', '#0F1117', 1.2)}</g><g class="ic-pop" style="--dx:2px;--dy:0px"><path d="M33 15H21l1.500 5-1.500 6h12z" ${F('b')} ${o}/>${ln('M25.500 21h5', '#0F1117', 1.2)}</g>` +
+    ln('M12 8H5M7.500 5.500L5 8l2.500 2.500M24 8h7M28.500 5.500L31 8l-2.500 2.500', '#D2335C', 2));
+
+  add('polymers', R('a', 'violet') + R('b', 'ice'),
+    ln('M2 22L8 13l7 9 7-9 7 9 5-6', INK, 2.2) + [[8, 13, 'a', ''], [15, 22, 'b', 'd1'], [22, 13, 'a', 'd2'], [29, 22, 'b', 'd3']].map(([x, y, c, d]) => `<circle cx="${x}" cy="${y}" r="4.800" ${F(c)} ${o} class="ic-bob ${d}"/>`).join('') + ln('M4 30h28M6.500 27.800L4 30l2.500 2.200M29.500 27.800L32 30l-2.500 2.200', AMB, 1.6));
+
+  add('polydiv', G('p', 'ice'),
+    sh(13) + `<rect x="2.500" y="4" width="31" height="27" rx="3" ${F('p')} ${o}/>` + T(9.2, 20.8, 6, 'x+1') + draw('M14.500 24q2-5 0-10h16.500', '#0F1117', 1.8) + T(24, 21, 6.6, 'x²−1') + `<g class="ic-bob">${T(24, 11.6, 6.6, 'x−1', '#B0234F')}</g>` + ln('M16 26.500h14', '#8C93A6', 1.2));
+
+  add('adverts', G('m', 'pink') + G('h', 'violet'),
+    `<g class="ic-tilt" style="--o:9px 19px"><path d="M10 22l2 9h4l-1.500-8z" ${F('h')} ${o}/><path d="M9 13.500L24 6v24L9 23.500z" ${F('m')} ${o}/><rect x="3.500" y="13" width="7" height="11" rx="2.500" ${F('h')} ${o}/><ellipse cx="24" cy="18" rx="2.600" ry="12" fill="#fff" fill-opacity=".7" ${o}/></g>` + draw('M29 11l3.500-2.500', AMB, 2.4) + draw('M30 18h4', AMB, 2.4, 'd1') + draw('M29 25l3.500 2.500', AMB, 2.4, 'd2'));
+
+  add('rformula', G('c', 'ice'),
+    `<circle cx="11" cy="18" r="8.500" ${F('c')} ${o}/><g class="ic-orbit" style="--o:11px 18px">${ln('M11 18V9.500', '#D2335C', 2)}<circle cx="11" cy="9.500" r="2" fill="#D2335C" ${o}/></g><circle cx="11" cy="18" r="1.400" fill="#0F1117"/>` + ln('M20 18h14', INK, 1, 'opacity=".6"') + draw('M20 18q3.500-15 7 0t7 0', '#5B3FC4', 2.4) + T(26, 32.5, 6, 'R sin', INK));
+
+  add('spotmistake', G('p', 'amber') + G('x', 'pink'),
+    sh() + page(0, ln('M10.500 13.500h8M10.500 24.500h11M10.500 28h7', '#0F1117', 1.4) + `<rect x="9.500" y="16.500" width="14" height="5" rx="1.500" ${F('x')}/>` + ln('M11 19h9', '#0F1117', 1.4)) + draw('M24.500 13l7 7', '#C4103F', 2.8) + draw('M31.500 13l-7 7', '#C4103F', 2.8, 'd2'));
+
+  add('electrostatics', R('a', 'pink') + R('b', 'violet'),
+    [[11, 'a', '-1.8px', 'M11 22q3 5 7 11'], [25, 'b', '1.8px', 'M25 22q-3 5-7 11']].map(([x, c, dx, s]) => `<g class="ic-pop" style="--dx:${dx};--dy:0px">${ln(s, INK, 1.2)}<path d="M${x - 1.8} 23.500l1.800-2.500 1.800 2.500z" ${F(c)} ${o}/><ellipse cx="${x}" cy="13" rx="7" ry="8.800" ${F(c)} ${o}/>${ln(`M${x - 4} 10h3M${x + 1} 14h3M${x - 2.5} 17.500h3`, '#0F1117', 1.7) + hl(`M${x - 4.6} 8q1-2 2.800-2.700`)}</g>`).join(''));
+
+  add('stepbystep', G('a', 'ice') + G('b', 'violet') + G('c', 'pink'),
+    sh(14) + [[3, 23, 'a', '1', ''], [13, 17, 'b', '2', 'd1'], [23, 11, 'c', '3', 'd2']].map(([x, y, c, t, d]) => `<rect x="${x}" y="${y}" width="10" height="${32 - y}" rx="1.500" ${F(c)} ${o} class="ic-grow ${d}"/>${T(x + 5, 30, 7.5, t)}`).join('') + `<g class="ic-bob">${ln('M28 10V2', INK, 1.6)}<path d="M28 2l6 2.200-6 2.200z" fill="${AMB}" ${o}/></g>`);
+
+  add('surds', G('p', 'violet'),
+    `<rect x="3" y="4" width="30" height="28" rx="5" ${F('p')} ${o}/>` + draw('M7 19l3-1.500 4 9 4.500-18H29', '#0F1117', 2.4) + `<g class="ic-pulse">${T(23.5, 26, 15, '2')}</g>`);
+
+  add('tourismcycle', G('i', 'amber') + G('l', 'mint') + G('w', 'ice'),
+    `<path d="M6 28q11-9 24 0z" ${F('i')} ${o}/><g class="ic-tilt" style="--o:17px 26px">${ln('M17 25q-.5-8 2.500-13', '#0F1117', 4) + ln('M17 25q-.5-8 2.500-13', '#B87A2A', 2)}<path d="M19.500 12q-6-7-12 0 6-2 12 0zM19.500 12q6-7 12 0-6-2-12 0zM19.500 12q-8-1-9 7.500 4-5 9-7.500zM19.500 12q8-1 9 7.500-4-5-9-7.500zM19.500 12q-3-6 1.500-9 1 4-1.500 9z" ${F('l')} stroke="#0F1117" stroke-width=".7"/></g>` +
+    `<g class="ic-slide"><path d="M2 28q4-2.500 8 0t8 0 8 0 8 0v5H2z" ${F('w')} ${o}/></g>` + `<circle cx="6" cy="7" r="3" fill="${AMB}" ${o} class="ic-pulse"/>`);
+
+  add('venn', '',
+    `<g class="ic-pop" style="--dx:-1.800px;--dy:0px"><circle cx="13" cy="18" r="10" fill="#6FB6D8" fill-opacity=".75" ${o}/></g><g class="ic-pop" style="--dx:1.800px;--dy:0px"><circle cx="23" cy="18" r="10" fill="#C9708A" fill-opacity=".65" ${o}/></g>` + T(8, 21, 8, 'A') + T(28, 21, 8, 'B') + `<circle cx="18" cy="18" r="2" fill="#FFE14D" ${o} class="ic-pulse"/>`);
+
+  add('windrain', G('c', 'ice') + G('r', 'violet'),
+    [[10, ''], [17, 'd2'], [24, 'd1']].map(([x, d]) => `<path d="M${x} 23q3 4 0 6-3-2 0-6z" ${F('r')} ${o} class="ic-fall ${d}"/>`).join('') + `<g class="ic-slide"><path d="M9 21a5.500 5.500 0 0 1-.5-11 8 8 0 0 1 15-1.500A6.300 6.300 0 0 1 25 21z" ${F('c')} ${o}/>${hl('M10.500 9.500q2-4 6-4')}</g>` + draw('M24 25.500h7q2.500 0 2.500-2t-2-2', '#1F6F97', 1.8) + draw('M27 29h5', '#1F6F97', 1.8, 'd2'));
+
+  add('zhcomp', G('p', 'pink') + G('h', 'amber'),
+    sh() + page(0, `<rect x="10" y="20.500" width="14" height="4.200" rx="1" ${F('h')} class="ic-growx"/>` + ln('M10.500 22.600h12M10.500 27.500h8', '#0F1117', 1.3)) + Z(15, 17.5, 11, '读') + lens(25, 22));
+
+  // ---------- 10 older icons that never moved: the same drawings, with motion added. These replace the old lines. ----------
+  add('hanzi', G('p', 'ice') + G('b', 'amber'), sh() + grid('#14161f', '永') + `<path d="M24 30l7-9 3 2-7 9-3.500 1z" ${F('b')} ${o} class="ic-bob"/>`);
+  add('compo', G('p', 'amber') + G('b', 'violet'), sh() + page(0, `<rect x="10" y="12" width="12" height="4" rx="1" ${F('b')} class="ic-growx"/><rect x="10" y="18" width="15" height="4" rx="1" ${F('b')} opacity=".75" class="ic-growx d1"/><rect x="10" y="24" width="9" height="4" rx="1" ${F('b')} opacity=".5" class="ic-growx d2"/>`));
+  add('radicals', G('p', 'mint') + G('b', 'violet'), sh(13) + `<g class="ic-pop" style="--dx:1.200px;--dy:0px"><rect x="3" y="6" width="13" height="24" rx="3" ${F('p')} ${o}/>${Z(13, 23.5, 15, '氵')}</g><g class="ic-pop" style="--dx:-1.200px;--dy:0px"><rect x="19" y="6" width="14" height="24" rx="3" ${F('b')} ${o}/>${Z(26, 22.5, 11, '可')}</g>` + ln('M17.500 15v6M14.700 18h5.600', AMB, 1.8));
+  add('liangci', G('a', 'amber') + G('b', 'pink') + G('c', 'ice'), sh(13) + `<path d="M5 27h22v4H5z" ${F('a')} ${o}/><path d="M7 22h22v4.500H7z" ${F('b')} ${o} class="ic-slide"/><path d="M5 17h22v4.500H5z" ${F('c')} ${o} class="ic-bob d1"/><g class="ic-bob d1">${Z(17, 14.5, 12, '三本', INK)}</g>`);
+  add('cihui', G('p', 'violet') + G('b', 'amber'), sh() + `<path d="M6 6q6-2 12 1 6-3 12-1v22q-6-2-12 1-6-3-12-1z" ${F('p')} ${o}/>` + ln('M18 7v22', '#0F1117', 1.2) + `<g class="ic-bob">${Z(12, 21, 10, '词')}</g><g class="ic-bob d2">${Z(24, 21, 10, '语')}</g>`);
+  add('tingxie', G('a', 'amber') + G('p', 'ice'), sh(12) + `<path d="M6 22v-5a12 12 0 0 1 24 0v5" fill="none" stroke="${INK}" stroke-width="2.4"/><rect x="3" y="18" width="7" height="11" rx="3" ${F('a')} ${o} class="ic-pulse"/><rect x="26" y="18" width="7" height="11" rx="3" ${F('a')} ${o} class="ic-pulse"/><g class="ic-bob"><rect x="12" y="16" width="12" height="13" rx="2" ${F('p')} ${o}/>${Z(18, 26, 10, '听')}</g>`);
+  add('zuowen', G('p', 'pink') + G('b', 'amber'), sh() + page(0, draw('M11 22h13', '#0F1117', 1.4) + draw('M11 26h9', '#0F1117', 1.4, 'd2')) + Z(15.5, 17.5, 11, '文') + `<path d="M22 29l8-10 3 2.500-8 10-3.500.800z" ${F('b')} ${o} class="ic-bob"/>`);
+  add('kouyu', G('a', 'mint') + G('b', 'violet'), sh(12) + `<g class="ic-bob"><path d="M4 5h18q3 0 3 3v8q0 3-3 3H12l-5 5v-5H4q-2 0-2-3V8q0-3 2-3z" ${F('a')} ${o}/>${Z(13, 16, 11, '说')}</g><path d="M17 21h14q2 0 2 2v5q0 2-2 2v3.500L27 30H17q-2 0-2-2v-5q0-2 2-2z" ${F('b')} ${o} class="ic-bob d2"/>`);
+  add('calculator', G('p', 'violet') + G('b', 'mint'), sh() + `<rect x="6" y="3" width="24" height="30" rx="4" ${F('p')} ${o}/><rect x="9" y="6" width="18" height="13" rx="1.500" fill="#fff" ${o}/><path d="M9 14h18M15 6v13" stroke="#9aa3b5" stroke-width=".9"/>` + draw('M10.500 17.500c3-13 6-7 8-4s4.500 1 7-5.500', '#b8235a', 1.8) + [22, 27].map(y => [10, 15.8, 21.6].map((x, i) => `<rect x="${x}" y="${y}" width="4.200" height="3" rx="1" ${F('b')} stroke="#0F1117" stroke-width=".8" class="ic-blink d${i}"/>`).join('')).join(''));
+  add('alscore', G('a', 'amber') + G('b', 'pink'), sh(9) + `<path d="M11 20l-3 12 5-2 3 3 2-8 2 8 3-3 5 2-3-12z" ${F('b')} ${o} class="ic-sway" style="--o:18px 20px"/><g class="ic-pulse"><circle cx="18" cy="14" r="10.500" ${F('a')} ${o}/>${T(18, 17.5, 9.5, 'AL1') + hl('M11 10q2-4 6-4.500')}</g>`);
 
 })(globalThis.TT = globalThis.TT || {});

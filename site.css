@@ -204,8 +204,8 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:800;min-height:44px;d
 
 /* ===== Snowdrop theme: matches the portfolio (dark navy, pink and violet, Fraunces, Hanken Grotesk, JetBrains Mono) ===== */
 /* Light or dark: the teacher's choice in the header; otherwise follows the device. */
-:root{color-scheme:light dark;--bg:light-dark(#FBFAF7,#0F1117);--card:light-dark(#FFFFFF,#161921);--ink:light-dark(#1E2029,#ECE8E3);--soft:light-dark(#F3F0EA,#161921);--line:light-dark(#DCD7CC,#262A35);--muted:light-dark(#5E6372,#9A9FAE);--pink:light-dark(#B0456E,#E3A1B4);--violet:light-dark(#6B4FC9,#B7A1F2);--ice:light-dark(#2B7CA0,#A9DDF3);--sun:light-dark(#8A6A00,#A9DDF3);--blue:light-dark(#6B4FC9,#B7A1F2);--red:light-dark(#B0456E,#E3A1B4);--ok:light-dark(#17724F,#9FE3C4);--bad:light-dark(#B42E2E,#F4A6A6);--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--display:"Fraunces",Georgia,serif;--body:"Hanken Grotesk",system-ui,sans-serif}
-body{font-family:var(--body);background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;background-image:radial-gradient(rgba(183,161,242,.07) 1px,transparent 1px);background-size:22px 22px}
+:root{color-scheme:light dark;--bg:light-dark(#F3F9FE,#0F1117);--card:light-dark(#FFFFFF,#161921);--ink:light-dark(#1E2029,#ECE8E3);--soft:light-dark(#E6F2FB,#161921);--line:light-dark(#CFE0EE,#262A35);--muted:light-dark(#4F5F75,#9A9FAE);--pink:light-dark(#B0456E,#E3A1B4);--violet:light-dark(#5B3FC4,#B7A1F2);--ice:light-dark(#1F6F97,#A9DDF3);--sun:light-dark(#8A6A00,#A9DDF3);--blue:light-dark(#6B4FC9,#B7A1F2);--red:light-dark(#B0456E,#E3A1B4);--ok:light-dark(#17724F,#9FE3C4);--bad:light-dark(#B42E2E,#F4A6A6);--ic-ink:light-dark(#3A4154,#ECE8E3);--sky1:light-dark(#CFE8FA,transparent);--sky2:light-dark(#E6F1FC,transparent);--sky3:light-dark(#F1ECFC,transparent);--dot:light-dark(transparent,rgba(183,161,242,.07));--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--display:"Fraunces",Georgia,serif;--body:"Hanken Grotesk",system-ui,sans-serif}
+body{font-family:var(--body);background-color:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;background-image:linear-gradient(180deg,var(--sky1) 0,var(--sky2) 420px,var(--sky3) 900px,transparent 1500px),radial-gradient(var(--dot) 1px,transparent 1px);background-size:auto,22px 22px;background-repeat:no-repeat,repeat}
 h1,h2,h3,.logo,.big,.toolcard b,.hero h1{font-family:var(--display);font-weight:500;letter-spacing:-.01em}
 h1{font-size:clamp(36px,5.6vw,64px);line-height:1.02}
 h2{font-size:clamp(28px,3.6vw,42px)}
@@ -221,7 +221,7 @@ button[aria-pressed=true]{background:var(--ice);color:var(--bg);border-color:var
 input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--violet)}
 input[type=checkbox],input[type=radio]{accent-color:var(--violet)}
-header{background:light-dark(rgba(251,250,247,.92),rgba(15,17,23,.82));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);border-bottom:1px solid var(--line)}
+header{background:light-dark(rgba(232,244,253,.92),rgba(15,17,23,.82));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);border-bottom:1px solid var(--line)}
 header .wrap{padding-block:14px}
 .logo{font-size:22px;color:var(--ink);text-decoration:none}
 .logo svg rect{fill:#161921;stroke:var(--ice)}
@@ -237,10 +237,10 @@ header nav a:hover{background:var(--card);color:var(--pink)}
 .hero .hint{color:var(--muted);font-size:13px;margin:0;border-left:2px solid var(--violet);padding-left:10px}
 /* Toolbox */
 .band h2{margin-bottom:.2em}
-.filters button{border-radius:999px;font-size:14px;min-height:38px;padding:6px 14px}
+.filters button{border-radius:999px;font-size:14px;min-height:38px;padding:6px 14px}.filters button:not([aria-pressed=true]){border-color:light-dark(#B5CDE0,var(--ink))}
 .grid{gap:14px}
-.toolcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;color:var(--ink);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
-.toolcard:hover{transform:translateY(-3px);border-color:var(--violet);box-shadow:0 14px 34px rgba(183,161,242,.12)}
+.toolcard{--c:var(--violet);--t:#EBE5FD;--tint:light-dark(color-mix(in srgb,var(--t) 70%,#fff),transparent);--tile:light-dark(#fff,transparent);background:linear-gradient(180deg,var(--tint) 0,var(--card) 120px);border:1px solid light-dark(color-mix(in srgb,var(--c) 28%,#fff),var(--line));border-radius:18px;padding:20px;color:var(--ink);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}.toolcard[data-sj=English]{--c:#B0346B;--t:#FCE1EC}.toolcard[data-sj=Chinese]{--c:#B8362B;--t:#FDE3DC}.toolcard[data-sj=Maths]{--c:#2458C5;--t:#DDE9FF}.toolcard[data-sj=Science]{--c:#17724F;--t:#D8F3E4}.toolcard[data-sj=Geography]{--c:#8A5A00;--t:#FFEDC2}.toolcard[data-sj=Computing],.toolcard[data-sj=Other]{--c:#1F6F97;--t:#D6EEF9}.toolcard .meta{color:light-dark(var(--c),var(--violet))}
+.toolcard:hover{transform:translateY(-3px);border-color:light-dark(var(--c),var(--violet));box-shadow:0 14px 34px light-dark(rgba(40,90,130,.18),rgba(183,161,242,.12))}
 .toolcard .ic{background:rgba(169,221,243,.1);border:1px solid var(--line);border-radius:14px}
 .toolcard b{font-size:21px;font-weight:500}
 .syl div{border-top:2px solid var(--violet)}.syl div:nth-child(2){border-color:var(--pink)}.syl div:nth-child(3){border-color:var(--ice)}
@@ -253,15 +253,15 @@ header,main,#view,footer{position:relative;z-index:1}
 
 .snowdrops{display:block;width:min(320px,70%);height:auto;margin-top:8px}
 /* Snowdrop overrides for older rules that used the yellow palette */
-header{position:relative;z-index:5;background:light-dark(rgba(251,250,247,.92),rgba(15,17,23,.82));color:var(--ink);border-bottom:1px solid var(--line)}
+header{position:relative;z-index:5;background:light-dark(rgba(232,244,253,.92),rgba(15,17,23,.82));color:var(--ink);border-bottom:1px solid var(--line)}
 header nav a:hover{background:var(--card);color:var(--pink)}
 .hero{background:transparent;color:var(--ink);border-bottom:1px solid var(--line)}
-.hero .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hero .btn.pri{background:light-dark(#5B3FC4,var(--ink));color:light-dark(#fff,var(--bg));border-color:light-dark(#5B3FC4,var(--ink))}
 .hero .btn{border-color:var(--ink);background:transparent}
 .hero .btn:hover{background:var(--card)}
 .tags li{border:1px solid var(--line);color:var(--ink);background:var(--card)}
 .toolcard .ic{background:rgba(169,221,243,.1);border:1px solid var(--line)}
-.toolcard:hover{box-shadow:0 14px 34px rgba(183,161,242,.12)}
+.toolcard:hover{box-shadow:0 14px 34px light-dark(rgba(40,90,130,.18),rgba(183,161,242,.12))}
 .filters button[aria-pressed=true],button[aria-pressed=true]{background:var(--ice);color:var(--bg);border-color:var(--ice)}
 .contact{background:var(--card);color:var(--ink);border-top:1px solid var(--line)}
 .contact a.pri{background:var(--ice);color:var(--bg);border-color:var(--ice)}
@@ -335,7 +335,7 @@ a.btn.pri,.hero .btn.pri{color:var(--bg)}
 .toolcard span:last-child{color:light-dark(#4A4F5E,#C9CDD8)}
 
 /* Bigger card icons so the detail in icons.js reads. */
-.toolcard .ic{width:76px;height:76px;border-radius:20px;background:radial-gradient(120% 120% at 30% 20%,rgba(183,161,242,.18),rgba(169,221,243,.06) 60%,rgba(15,17,23,.4));border:1px solid #2c3140;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 16px rgba(0,0,0,.25)}
+.toolcard .ic{width:76px;height:76px;border-radius:20px;background:linear-gradient(var(--tile),var(--tile)),radial-gradient(120% 120% at 30% 20%,rgba(183,161,242,.18),rgba(169,221,243,.06) 60%,rgba(15,17,23,.4));border:1px solid light-dark(color-mix(in srgb,var(--c) 45%,#fff),#2c3140);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 16px light-dark(rgba(40,90,130,.08),rgba(0,0,0,.25))}
 .toolcard .ic svg{width:60px;height:60px;overflow:visible}
 
 /* Presenting: parts a tool marks .tt-teacher (answers, the deck editor) hide in Classroom mode, the mini player and the pop-out. */
@@ -381,3 +381,5 @@ a.btn.pri,.hero .btn.pri{color:var(--bg)}
 .msdlg{max-width:min(960px,calc(100vw - 24px));width:100%}.msdlg label{display:block}.msdlg textarea{width:100%;font:inherit}.mslist{list-style:none;padding:0;display:grid;gap:12px}.mslist svg{max-width:280px}.msq{font-size:clamp(22px,3vw,36px);line-height:1.5;margin:20px 0;white-space:pre-line}.msq svg{max-width:min(100%,560px);display:block}
 .theme-btn{font:inherit;font-weight:600;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;margin-left:auto}
 .theme-btn:hover{background:var(--card)}
+
+@media print{body{background:#fff!important;color:#000}#snow{display:none!important}}

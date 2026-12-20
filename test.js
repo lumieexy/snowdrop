@@ -2,7 +2,7 @@
 const assert = require('assert');
 assert.deepStrictEqual(['', 'abc', 'aaaaaaaaaaaaaa', 'password1234!A', 'sunflower', 'Snowy7drops!', 'purple otter sings'].map(p => require('./tutor-app/pwLevel.ts').pwLevel(p, 8)), [0, 1, 1, 1, 2, 3, 3]); // sign-up flower
 assert.match(require('./tutor-app/pwLevel.ts').pwWhy('abc', 8), /3 of 8/);
-['app', 'langkit', 'clock', 'equation', 'balance', 'atom', 'circuit', 'graph', 'board', 'quiz'].forEach(f => require('./' + f + '.js'));
+['app', 'langkit', 'clock', 'equation', 'balance', 'atom', 'circuit', 'graph', 'board', 'quiz', 'icons'].forEach(f => require('./' + f + '.js'));
 const T = globalThis.TT;
 
 assert.equal(T.timeWords(3, 0), "three o'clock");
@@ -106,6 +106,8 @@ for (const f of fs.readdirSync(cdir).filter(f => f.endsWith('.js') && want(f))) 
     for (const [d, min] of Object.entries(DIFFS)) if ((n[d] || 0) < min) bad(w, `only ${n[d] || 0} ${d} questions (need ${min})`);
   });
 }
+// Every tool has a moving icon: icons.js gives it one, with at least one motion class (icons.css plays it).
+TOOL_IDS.forEach(id => { const ic = T.icons?.[id]; if (!ic) problems.push(`tool ${id} has no icon in icons.js`); else if (!/class="[^"]*\bic-/.test(ic)) problems.push(`tool ${id} icon has no moving part (ic- class)`); });
 const missing = TOOL_IDS.filter(id => !T.tools[id]);
 if (missing.length) console.log('tools not built yet: ' + missing.join(' ') + (process.argv.includes('--strict') ? '' : ' (warning)'));
 if (missing.length && process.argv.includes('--strict')) process.exit(1);
