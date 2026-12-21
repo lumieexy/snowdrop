@@ -296,9 +296,24 @@ function LessonTool({ id }: { id: string }) {
   );
 }
 
+// Summaries of the student's "Show answer" and the teacher notes: at least 44 px tall to tap.
+const TAP = { minHeight: 44, display: "flex", alignItems: "center", cursor: "pointer" } as const;
+
 function TopicView({ t, course = "" }: { t: Topic; course?: string }) {
   const d = t.data ?? {};
   const list = (xs: unknown) => (Array.isArray(xs) ? xs : []);
+  // Questions with a usable question text only, so an odd entry does not show an empty number.
+  const questions = list(d.questions).filter((x: any) => x && String(x.q ?? "").trim() !== "");
+  // Teacher fields may be a list, a single string or missing; a plan row is [minutes, text] or plain text.
+  const asList = (x: unknown): unknown[] => (Array.isArray(x) ? x : x === undefined || x === null || x === "" ? [] : [x]);
+  const planText = (row: unknown) => (Array.isArray(row) ? (row[0] !== undefined && row[0] !== "" ? `${String(row[0])} min: ${String(row[1] ?? "")}` : String(row[1] ?? "")) : String(row ?? ""));
+  const tutor: any = d.tutor ?? {};
+  const teacher = {
+    goals: asList(tutor.goals).map(String),
+    plan: asList(tutor.plan).map(planText).filter((s) => s.trim() !== ""),
+    notes: asList(tutor.notes).map(String),
+    mistakes: asList(tutor.mistakes).map(String),
+  };
   return (
     <details>
       <summary>{t.title}</summary>
@@ -314,7 +329,17 @@ function TopicView({ t, course = "" }: { t: Topic; course?: string }) {
       {list(d.tools).length ? <><h4>Try it</h4>{list(d.tools).map((id) => <LessonTool key={String(id)} id={String(id)} />)}</> : null}
       {list(d.words).length ? <><h4>Key words</h4><ul>{list(d.words).map((w: any, i) => <li key={i}><b><Txt s={Array.isArray(w) ? w[0] : w} /></b>{Array.isArray(w) && w.length > 1 ? <>: <Txt s={w[1]} /></> : null}</li>)}</ul></> : null}
       {list(d.remember).length ? <><h4>Remember</h4><ul>{list(d.remember).map((x, i) => <li key={i}><Txt s={x} /></li>)}</ul></> : null}
-      {d.tutor?.goals ? <><h4>Tutor notes: goals</h4><ul>{list(d.tutor.goals).map((x, i) => <li key={i}><Txt s={x} /></li>)}</ul></> : null}
+      {questions.length ? <><h4>Questions</h4><ol>{questions.map((x: any, i: number) => (
+        <li key={i}><Txt s={x?.q} /><Pic svg={x?.svg} /><details><summary style={TAP}>Show answer</summary><div><Txt s={x?.answer} /></div></details></li>
+      ))}</ol></> : null}
+      {teacher.goals.length || teacher.plan.length || teacher.notes.length || teacher.mistakes.length ? (
+        <details><summary style={TAP}>Teacher notes</summary>
+          {teacher.goals.length ? <><h4>Goals</h4><ul>{teacher.goals.map((x, i) => <li key={i}><Txt s={x} /></li>)}</ul></> : null}
+          {teacher.plan.length ? <><h4>Plan</h4><ul>{teacher.plan.map((x, i) => <li key={i}><Txt s={x} /></li>)}</ul></> : null}
+          {teacher.notes.length ? <><h4>Notes</h4><ul>{teacher.notes.map((x, i) => <li key={i}><Txt s={x} /></li>)}</ul></> : null}
+          {teacher.mistakes.length ? <><h4>Common mistakes</h4><ul>{teacher.mistakes.map((x, i) => <li key={i}><Txt s={x} /></li>)}</ul></> : null}
+        </details>
+      ) : null}
     </details>
   );
 }
