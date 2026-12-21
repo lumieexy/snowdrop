@@ -733,4 +733,10 @@
   add('pcrgel', G('g', 'ice') + G('b', 'violet'),
     `<rect x="4" y="4" width="28" height="29" rx="3" ${F('g')} ${o}/>` + [7, 15, 23].map(x => `<rect x="${x}" y="7" width="6" height="2.400" rx=".8" fill="#0F1117"/>`).join('') + [[7, 14, ''], [7, 20, 'd1'], [7, 27, 'd2'], [15, 17, ''], [15, 25, 'd1'], [23, 14, ''], [23, 27, 'd2']].map(([x, y, d]) => `<rect x="${x}" y="${y}" width="6" height="2.800" rx="1.400" ${F('b')} ${o} class="ic-fall ${d}"/>`).join(''));
 
+  // ---------- Two Geography tools. Goes inside icons.js, just before its last line. ----------
+  add('fieldwork', G('b', 'amber') + G('p', 'ice'),
+    sh(11) + `<rect x="6" y="5" width="21" height="27" rx="2.500" ${F('b')} ${o}/><rect x="9" y="9" width="15" height="20" rx="1" fill="#fff" ${o}/><rect x="12" y="3" width="9" height="5" rx="1.500" ${F('p')} ${o}/>` + [13, 19, 25].map((y, i) => draw(`M11 ${y}l1.500 1.700 2.700-3.200`, '#1F7A4D', 1.8, ['', 'd1', 'd2'][i]) + ln(`M17.500 ${y}h4`, '#0F1117', 1.4)).join('') + `<g class="ic-tilt" style="--o:24px 30px"><path d="M23 30l1-4.500 7.500-11 3.200 2.200-7.500 11z" ${F('p')} ${o}/></g>`);
+  add('townbuilder', G('a', 'ice') + G('b', 'violet') + G('t', 'mint'),
+    `<path d="M2 31.500h32v2.500H2z" ${F('t')} ${o}/><g class="ic-grow"><rect x="4" y="15" width="8" height="16.500" ${F('a')} ${o}/><path d="M6.500 19h3M6.500 23h3M6.500 27h3" stroke="#0F1117" stroke-width="1.300"/></g><g class="ic-grow d1"><rect x="13.500" y="7" width="9" height="24.500" ${F('b')} ${o}/><path d="M16 11h4M16 15h4M16 19h4M16 23h4M16 27h4" stroke="#0F1117" stroke-width="1.300"/></g><g class="ic-sway" style="--o:28.500px 31px"><rect x="27.500" y="23" width="2" height="8.500" fill="#8a5a00" ${o}/><circle cx="28.500" cy="19.500" r="5.200" ${F('t')} ${o}/></g>`);
+
 })(globalThis.TT = globalThis.TT || {});
