@@ -21,9 +21,57 @@ export function Fmt({ s }: { s?: string }) {
 let toolOpening = false;
 const openTool = (id: string) => { toolOpening = true; window.open("/#t/" + encodeURIComponent(id), "_blank", "noopener"); setTimeout(() => { toolOpening = false; }, 1500); };
 
+const LETTERS = ["A", "B", "C", "D"];
+type ToolGlobal = { tools?: Record<string, { name: string; mount: (el: HTMLElement) => void }>; motion?: (el: HTMLElement) => void };
+const toolGlobal = () => (window as unknown as { TT?: ToolGlobal }).TT;
+
+// A tool running inside a tool slide. Removing it on leaving the slide stops the tool (tools stop when they are off the page).
+function ToolHost({ id }: { id: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = host.current;
+    const TT = toolGlobal();
+    const tool = TT?.tools?.[id];
+    if (!el || !tool) return;
+    const box = document.createElement("div");
+    box.className = "sd-toolbox";
+    el.append(box);
+    tool.mount(box);
+    TT?.motion?.(box);
+    return () => { el.replaceChildren(); };
+  }, [id]);
+  return <div className="sd-keep sd-toolhost" ref={host} />;
+}
+
+// Four answer buttons. Once one is tapped the answers lock; right and wrong are shown by words and a mark, not colour alone.
+function Choices({ s, chosen, onChoose }: { s: Slide; chosen?: number; onChoose: (i: number) => void }) {
+  const done = chosen !== undefined;
+  const right = s.correct ?? -1;
+  return (
+    <div className="sd-keep sd-choices-wrap">
+      <div className="sd-choices">
+        {(s.choices ?? []).map((c, i) => {
+          const state = !done ? "" : i === right ? " sd-right" : chosen === i ? " sd-wrong" : " sd-other";
+          const mark = !done ? "" : i === right ? "✓ Right answer" : chosen === i ? "✗ Your answer" : "";
+          return (
+            <button key={i} type="button" className={"sd-choice" + state} disabled={done} onClick={() => onChoose(i)}>
+              <b>{LETTERS[i]}</b> <span><Fmt s={c} /></span>{mark ? <em>{mark}</em> : null}
+            </button>
+          );
+        })}
+      </div>
+      <p className="sd-status" role="status">{done ? (chosen === right ? "Right." : "Not quite. The right answer is " + LETTERS[right] + ".") : ""}</p>
+    </div>
+  );
+}
+
+// True when the event came from inside a tool or an answer. Uses the event's path, because a tool may already have replaced the element that was pressed.
+const inKeep = (e: Event) => e.composedPath().some((n) => n instanceof Element && n.classList.contains("sd-keep"));
+
 // One slide, drawn at any size: every length is in container units of the 16:9 box.
-function SlideFace({ s, n, total, revealed, thumb }: { s: Slide; n: number; total: number; revealed: boolean; thumb?: boolean }) {
+function SlideFace({ s, n, total, revealed, thumb, chosen, onChoose, score }: { s: Slide; n: number; total: number; revealed: boolean; thumb?: boolean; chosen?: number; onChoose?: (i: number) => void; score?: { correct: number; total: number; again: () => void } }) {
   const big = s.kind === "title" || s.kind === "hook";
+  const hasTool = !!(s.tool && toolGlobal()?.tools?.[s.tool]);
   return (
     <div className={"sd-slide sd-" + s.kind}>
       {big ? null : <header className="sd-band"><h2><Fmt s={s.title} /></h2>{s.sub ? <span className="sd-sub"><Fmt s={s.sub} /></span> : null}</header>}
@@ -38,8 +86,11 @@ function SlideFace({ s, n, total, revealed, thumb }: { s: Slide; n: number; tota
           {s.kind === "answer" && s.answers?.length ? <ul className="sd-marks">{s.answers.map((b, i) => <li key={i}><Fmt s={b} /></li>)}</ul> : null}
           {s.kind === "question" && s.answer ? (revealed ? <p className="sd-ans"><b>Answer:</b> <Fmt s={s.answer} /></p> : <p className="sd-hidden">Answer hidden</p>) : null}
           {s.tool && !thumb ? <button type="button" className="sd-open" onClick={(e) => { e.stopPropagation(); openTool(s.tool!); }}>Open tool ↗</button> : null}
+          {s.choices && thumb ? <ol className="sd-thumb-choices">{s.choices.map((c, i) => <li key={i}><Fmt s={c} /></li>)}</ol> : null}
+          {s.choices && !thumb && onChoose ? <Choices s={s} chosen={chosen} onChoose={onChoose} /> : null}
+          {s.kind === "score" && score && !thumb ? <div className="sd-keep sd-score"><p className="sd-bigscore">{score.correct} correct out of {score.total}</p><button type="button" className="sd-open" onClick={score.again}>Try again</button></div> : null}
         </div>
-        {s.svg ? <div className="sd-pic" dangerouslySetInnerHTML={{ __html: cleanSvg(s.svg) }} /> : null}
+        {s.kind === "tool" && hasTool && !thumb ? <ToolHost id={s.tool!} /> : s.svg ? <div className="sd-pic" dangerouslySetInnerHTML={{ __html: cleanSvg(s.svg) }} /> : null}
       </div>
       <img className="sd-logo" src="/favicon.svg" alt="" />
       <span className="sd-num">{n} / {total}</span>
@@ -65,6 +116,11 @@ export function Presenter({ slides, onClose }: { slides: Slide[]; onClose: () =>
   const go = (n: number) => { setI(Math.max(0, Math.min(slides.length - 1, n))); setRevealed(false); };
   const next = () => (canReveal ? setRevealed(true) : go(i + 1));
   const prev = () => go(i - 1);
+  // Multiple choice: the first tap on an answer counts; answers stay when going back; Try again clears them.
+  const [picked, setPicked] = useState<Record<number, number>>({});
+  const choose = (n: number, c: number) => setPicked((p) => (p[n] === undefined ? { ...p, [n]: c } : p));
+  const mcqIdx = slides.flatMap((x, n) => (x.choices ? [n] : []));
+  const score = { correct: mcqIdx.filter((n) => picked[n] !== undefined && picked[n] === slides[n].correct).length, total: mcqIdx.length, again: () => { setPicked({}); go(mcqIdx[0] ?? 0); } };
 
   // Full screen when the browser allows it; otherwise the fixed overlay already fills the window (iPad).
   useEffect(() => {
@@ -91,6 +147,7 @@ export function Presenter({ slides, onClose }: { slides: Slide[]; onClose: () =>
       const k = e.key;
       if (k === "Escape") { e.preventDefault(); if (grid) setGrid(false); else onClose(); return; }
       if (grid) return;
+      if (inKeep(e)) return; // keys in a tool or an answer do not turn the slide
       if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "ArrowDown") { e.preventDefault(); next(); }
       else if (k === "ArrowLeft" || k === "PageUp" || k === "ArrowUp") { e.preventDefault(); prev(); }
       else if (k === "Home") { e.preventDefault(); go(0); }
@@ -102,7 +159,7 @@ export function Presenter({ slides, onClose }: { slides: Slide[]; onClose: () =>
 
   return createPortal(
     <div className="sd-pres" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Slides"
-      onTouchStart={(e) => { touch.current = e.touches[0]?.clientX ?? null; }}
+      onTouchStart={(e) => { touch.current = inKeep(e.nativeEvent) ? null : (e.touches[0]?.clientX ?? null); }}
       onTouchEnd={(e) => {
         const x = touch.current; touch.current = null;
         const dx = x === null ? 0 : (e.changedTouches[0]?.clientX ?? x) - x;
@@ -117,8 +174,8 @@ export function Presenter({ slides, onClose }: { slides: Slide[]; onClose: () =>
           ))}
         </div>
       ) : (
-        <div className="sd-stage" onClick={next}>
-          <SlideFace s={s} n={i + 1} total={slides.length} revealed={revealed} />
+        <div className="sd-stage" onClick={(e) => { if (!inKeep(e.nativeEvent)) next(); }}>
+          <SlideFace s={s} n={i + 1} total={slides.length} revealed={revealed} chosen={picked[i]} onChoose={(c) => choose(i, c)} score={s.kind === "score" ? score : undefined} />
         </div>
       )}
       {notes && !grid ? <div className="sd-notes" aria-live="polite">{s.notes ? s.notes.split("\n").map((l, n) => <p key={n}><Fmt s={l} /></p>) : <p>No notes for this slide.</p>}</div> : null}
@@ -202,6 +259,8 @@ export async function downloadPptx(slides: Slide[], name: string) {
       const tw = pic ? 5.2 : 9;
       const body: TextRun[] = [];
       if (s.question) body.push(...para(s.question, { fontSize: 22 }, { paraSpaceAfter: 10 }));
+      (s.choices ?? []).forEach((c, k) => body.push(...para(LETTERS[k] + ". " + c, { fontSize: 20 }, { paraSpaceAfter: 4 })));
+      if (s.kind === "score") body.push(...para("Score: ____ out of " + slides.filter((x) => x.choices).length, { fontSize: 24 }));
       if (s.body) body.push(...para(s.body, { fontSize: 20 }, { paraSpaceAfter: 10 }));
       for (const b of s.bullets ?? []) body.push(...para(b, { fontSize: 20 }, { bullet: s.kind === "solution" ? { type: "number" } : true, paraSpaceAfter: 6 }));
       if (s.answer && s.kind !== "question") body.push(...para("**Answer:** " + s.answer, { fontSize: 22, color: OK }, { paraSpaceBefore: 10 }));

@@ -2,7 +2,7 @@
 // Text keeps the site's light markup (**bold**, *italic*, ^{sup}, _{sub}); renderers turn it into runs, never raw HTML.
 
 export type Slide = {
-  kind: "title" | "hook" | "list" | "learn" | "words" | "example" | "solution" | "question" | "answer" | "tool" | "summary";
+  kind: "title" | "hook" | "list" | "learn" | "words" | "example" | "solution" | "question" | "answer" | "tool" | "summary" | "score";
   title: string;
   sub?: string;
   bullets?: string[];
@@ -10,6 +10,8 @@ export type Slide = {
   question?: string;
   answer?: string;
   answers?: string[];
+  choices?: string[]; // multiple choice: four options, A to D
+  correct?: number; // multiple choice: index of the right option
   tool?: string;
   svg?: string;
   notes?: string;
@@ -54,6 +56,44 @@ function listSlides(kind: Slide["kind"], title: string, items: string[], notes?:
   return chunk(items).map((b, i) => ({ kind, title: cont(title, i), bullets: b, ...(notes && !i ? { notes } : {}) }));
 }
 
+export type Mcq = { question: string; choices: string[]; correct: number };
+const LETTERS = ["A", "B", "C", "D"];
+
+// Multiple choice: the text ends with four lines "A. ...", "B. ...", "C. ...", "D. ..." and the answer starts "B. ...". Anything else is not.
+export function mcqOf(q: any): Mcq | null {
+  const lines = str(q?.q).split("\n").map((l) => l.trim());
+  if (lines.length < 5) return null;
+  const choices: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const m = lines[lines.length - 4 + i].match(new RegExp("^" + LETTERS[i] + "\\. (.+)$"));
+    if (!m) return null;
+    choices.push(m[1].trim());
+  }
+  const question = lines.slice(0, -4).join("\n").trim();
+  const a = str(q?.answer).match(/^([ABCD])\. \S/);
+  if (!question || !a) return null;
+  return { question, choices, correct: LETTERS.indexOf(a[1]) };
+}
+
+// A card whose text is only lines starting "• " is a bullet list. Returns null for any other text.
+export function bulletsOf(p: unknown): string[] | null {
+  const lines = str(p).split("\n").map((l) => l.trim()).filter(Boolean);
+  if (!lines.length || !lines.every((l) => l.startsWith("• "))) return null;
+  return lines.map((l) => l.slice(2).trim()).filter(Boolean);
+}
+
+// Bullets in slides of at most 4 bullets and about 330 characters.
+function bulletGroups(items: string[]): string[][] {
+  const out: string[][] = [];
+  let cur: string[] = [], len = 0;
+  for (const b of items) {
+    if (cur.length && (cur.length >= 4 || len + b.length > 330)) { out.push(cur); cur = []; len = 0; }
+    cur.push(b); len += b.length;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
 // Questions for "your turn": one of each difficulty first, then more in order, up to `n`.
 function pickQuestions(qs: any[], n = 6): any[] {
   const ok = qs.filter((q) => str(q?.q));
@@ -76,7 +116,20 @@ export function topicSlides(t: TopicLike, course = "", toolName: (id: string) =>
   if (goals.length) s.push(...listSlides("list", "Today we will learn", goals));
   if (strs(d.bigIdea).length) s.push(...listSlides("list", "Big ideas", strs(d.bigIdea)));
   for (const c of arr(d.learn) as any[]) {
-    if (str(c?.h) || str(c?.p)) s.push({ kind: "learn", title: str(c?.h) || "Learn", body: str(c?.p) || undefined, svg: svgOf(c?.svg) });
+    if (!(str(c?.h) || str(c?.p))) continue;
+    const title = str(c?.h) || "Learn";
+    const items = bulletsOf(c?.p);
+    if (items?.length) {
+      // Bullets on their own slides, the picture on a slide of its own after them.
+      bulletGroups(items).forEach((b, i) => s.push({ kind: "learn", title: cont(title, i), bullets: b }));
+      if (svgOf(c?.svg)) s.push({ kind: "learn", title, svg: svgOf(c?.svg) });
+    } else s.push({ kind: "learn", title, body: str(c?.p) || undefined, svg: svgOf(c?.svg) });
+  }
+  // Tools come straight after the learn cards, before the worked examples.
+  const toolHow = d.toolHow && typeof d.toolHow === "object" ? d.toolHow : {};
+  for (const id of strs(d.tools)) {
+    const how = typeof toolHow[id] === "string" ? str(toolHow[id]) : "";
+    s.push({ kind: "tool", title: "Try it: " + toolName(id), tool: id, body: how || "Open the interactive tool and explore it together." });
   }
   const words = arr(d.words).filter((w) => Array.isArray(w) && str(w[0])).map((w: any) => str(w[0]) + (str(w[1]) ? " — " + str(w[1]) : ""));
   s.push(...listSlides("words", "Key words", words));
@@ -92,18 +145,26 @@ export function topicSlides(t: TopicLike, course = "", toolName: (id: string) =>
       s.push({ kind: "solution", title: cont(title + ": solution", j), bullets: b.length ? b : undefined, answer: last && str(e.answer) ? str(e.answer) : undefined, body: !b.length && !(last && str(e.answer)) ? "Work it through together." : undefined });
     });
   });
-  const qs = pickQuestions(arr(d.questions));
+  const mcqs: Mcq[] = [];
+  for (const q of arr(d.questions)) { const m = mcqOf(q); if (m) mcqs.push(m); }
+  // A topic with multiple choice: every one (up to 20), then a score, as the very last slides (after the exit ticket).
+  const tail: Slide[] = [];
+  if (mcqs.length) {
+    const shown = mcqs.slice(0, 20);
+    shown.forEach((m, i) => tail.push({ kind: "question", title: "Question " + (i + 1) + " of " + shown.length, question: m.question, choices: m.choices, correct: m.correct, notes: "Answer: " + LETTERS[m.correct] }));
+    tail.push({ kind: "score", title: "Score" });
+  }
+  const qs = mcqs.length ? [] : pickQuestions(arr(d.questions));
   qs.forEach((q, i) => {
     const marking = arr(q.steps).map((x) => (Array.isArray(x) ? str(x[0]) + (x[1] ? " [" + str(x[1]) + "]" : "") : str(x))).filter(Boolean);
     const title = "Your turn " + (i + 1) + (q.diff ? " · " + str(q.diff) : "");
     s.push({ kind: "question", title, question: str(q.q), sub: q.marks ? str(q.marks) + (Number(q.marks) === 1 ? " mark" : " marks") : undefined, svg: svgOf(q.svg), answer: str(q.answer) || undefined, notes: ["Answer: " + (str(q.answer) || "—"), marking.length ? "Marks: " + marking.join("; ") : ""].filter(Boolean).join("\n") });
     s.push({ kind: "answer", title: title + ": answer", answer: str(q.answer) || "Discuss the answer together.", answers: marking.length ? marking.slice(0, MAX) : undefined });
   });
-  for (const id of strs(d.tools)) s.push({ kind: "tool", title: "Try it: " + toolName(id), tool: id, body: "Open the interactive tool and explore it together." });
   const remember = strs(d.remember);
   s.push(...listSlides("summary", "Remember", remember.length ? remember : strs(d.bigIdea).length ? strs(d.bigIdea) : ["What did we learn today?"]));
   s.push({ kind: "summary", title: "Exit ticket", bullets: ["One thing I learned today…", "One thing I am still unsure about…", ...(words.length ? ["Explain one key word in your own words."] : [])], notes: strs(tutor.notes).join("\n") || undefined });
-  return s;
+  return [...s, ...tail];
 }
 
 export type PlanLike = {
@@ -126,7 +187,7 @@ export function planSlides(p: PlanLike): Slide[] {
 }
 
 // A slide with nothing to show (checked by checks/slides.js).
-export const isEmpty = (x: Slide) => !x.title || !(x.sub || x.body || x.question || x.answer || x.tool || x.svg || (x.bullets && x.bullets.length) || (x.answers && x.answers.length) || x.kind === "title");
+export const isEmpty = (x: Slide) => !x.title || !(x.sub || x.body || x.question || x.answer || x.tool || x.svg || (x.bullets && x.bullets.length) || (x.answers && x.answers.length) || x.kind === "title" || x.kind === "score");
 
 // Lesson pictures are inline SVG from the imported lessons; strip anything that could run.
 export const cleanSvg = (svg: unknown) =>

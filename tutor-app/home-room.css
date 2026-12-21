@@ -108,3 +108,33 @@
 .sd-grid .sd-slide{width:100%;pointer-events:none}
 .sd-btns{display:inline}
 .sd-pres:focus{outline:none}
+.sd-tool .sd-body{flex-direction:column;gap:1.4cqw;padding:2.4cqw 4cqw 3.6cqw}
+.sd-tool .sd-text{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:2cqw;font-size:2.2cqw}
+.sd-tool .sd-text p{margin:0}
+.sd-toolhost{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;border:.2cqw solid #d5d9e3;border-radius:1cqw;background:#fff;color:#16181f;color-scheme:light;padding:1cqw;touch-action:auto}
+/* On a phone held upright the slide would be a thin strip; let a tool slide use the whole stage instead. */
+.sd-stage .sd-slide.sd-tool{width:100cqw;height:100cqh;aspect-ratio:auto}
+.sd-stage .sd-tool .sd-band{padding:10px 18px}.sd-stage .sd-tool .sd-band h2{font-size:24px}
+.sd-stage .sd-tool .sd-body{padding:10px 12px 30px;gap:8px}.sd-stage .sd-tool .sd-text{flex-wrap:nowrap;gap:12px;font-size:17px;line-height:1.35}.sd-stage .sd-tool .sd-text p{flex:1}
+.sd-stage .sd-tool .sd-open{flex:none;font-size:16px;padding:8px 16px}.sd-stage .sd-tool .sd-logo{display:none}
+.sd-stage .sd-slide:has(.sd-choice){width:100cqw;height:100cqh;aspect-ratio:auto}
+.sd-stage .sd-slide:has(.sd-choice) .sd-body{overflow:auto;padding-block:18px 36px}.sd-stage .sd-slide:has(.sd-choice) .sd-band{padding-block:12px}.sd-stage .sd-slide:has(.sd-choice) .sd-band h2{font-size:22px}
+.sd-stage .sd-slide:has(.sd-choice) .sd-q{font-size:clamp(20px,3cqw,34px)!important}.sd-stage .sd-choices{max-width:none;gap:12px}.sd-stage .sd-choice{font-size:clamp(17px,2.3cqw,26px)}.sd-stage .sd-choice em,.sd-stage .sd-status{font-size:clamp(16px,1.9cqw,22px)}
+@media (orientation:landscape){.sd-stage .sd-choices{grid-template-columns:1fr 1fr}}
+.sd-toolbox{min-height:100%}
+.sd-choices{display:grid;grid-template-columns:1fr;gap:1.2cqw;margin-top:1.4cqw;max-width:70cqw}
+.sd-choice{font:inherit;font-size:2.8cqw;text-align:left;display:flex;align-items:center;flex-wrap:wrap;gap:.6cqw 1.2cqw;min-height:44px;padding:1.2cqw 2cqw;border:.25cqw solid #b9bfcc;border-radius:1.2cqw;background:#fff;color:#16181f;cursor:pointer}
+.sd-choice b{color:#5f3dc4}
+.sd-choice span{flex:1}
+.sd-choice em{flex-basis:100%;font-style:normal;font-weight:700;font-size:2cqw}
+.sd-choice:focus-visible{outline:3px solid #1971c2;outline-offset:2px}
+.sd-choice:disabled{cursor:default}
+.sd-choice.sd-right{border-color:#0b7a4b;background:#e6f6ee;color:#0b5a38}
+.sd-choice.sd-right em{color:#0b7a4b}
+.sd-choice.sd-wrong{border-color:#b42318;background:#fdecea;color:#7a1a12}
+.sd-choice.sd-wrong em{color:#b42318}
+.sd-choice.sd-other{opacity:.55}
+.sd-status{min-height:1.6em;font-size:2.4cqw;font-weight:600;margin:1.2cqw 0 0!important}
+.sd-thumb-choices{font-size:2cqw}
+.sd-score{display:flex;flex-direction:column;gap:2cqw;align-items:flex-start}
+.sd-bigscore{font-family:"Fraunces",Georgia,serif;font-size:5cqw!important;margin:0!important}

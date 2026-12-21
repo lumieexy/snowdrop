@@ -13,3 +13,9 @@ assert.equal(text.answers[text.correct], 'sixty-eight');
 assert.equal(makeChoices('Paris', ['Rome', 'Oslo'], rng(0.1)), null, 'too few wrong answers gives null');
 assert.equal(makeChoices('0.5', [], rng(0.3)).answers[0] === '-1', false, 'no negative choices for non-negative answers');
 console.log('choices ok');
+// A question that carries its own A to D lines uses those, not answers from other questions.
+const { ownChoices } = require('../convex/choices.ts');
+const own = 'Which tool measures voltage?\nA. Ammeter\nB. Voltmeter\nC. Ruler\nD. Thermometer';
+assert.deepEqual(ownChoices(own, 'B. Voltmeter'), { q: 'Which tool measures voltage?', answers: ['Ammeter', 'Voltmeter', 'Ruler', 'Thermometer'], correct: 1 });
+assert.equal(ownChoices(own, 'Voltmeter'), null, 'answer without its letter is an ordinary question');
+assert.equal(ownChoices(own.replace('\nD. Thermometer', ''), 'B. Voltmeter'), null, 'three options is an ordinary question');

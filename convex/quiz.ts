@@ -1,7 +1,7 @@
 // Public quiz battle: lesson questions with four tap choices. Tutor-written questions never appear here.
 import { query } from "./_generated/server";
 import { v } from "convex/values";
-import { makeChoices, rng } from "./choices";
+import { makeChoices, ownChoices, rng } from "./choices";
 
 // The lesson courses that quiz battle can draw from.
 export const courses = query({
@@ -26,8 +26,9 @@ export const lessonQuiz = query({
       .collect();
     const usable = rows.filter((r) => r.source === "lesson" && typeof r.data?.q === "string" && typeof r.data?.answer === "string" && r.data.answer.trim().length > 0 && r.data.answer.trim().length <= 60);
     // Wrong word answers come from the same topic first, then the rest of the course.
-    const coursePool = usable.map((r) => String(r.data.answer).trim());
-    const topicPool = (t: string | undefined) => usable.filter((r) => r.topicId === t).map((r) => String(r.data.answer).trim());
+    const written = usable.filter((r) => !ownChoices(String(r.data.q), String(r.data.answer)));
+    const coursePool = written.map((r) => String(r.data.answer).trim());
+    const topicPool = (t: string | undefined) => written.filter((r) => r.topicId === t).map((r) => String(r.data.answer).trim());
     const qs: { q: string; answers: string[]; correct: number; time: number }[] = [];
     const want = Math.max(1, Math.min(20, Math.floor(args.count)));
     const order = usable.map((_, i) => i);
@@ -35,6 +36,8 @@ export const lessonQuiz = query({
     for (const i of order) {
       if (qs.length >= want) break;
       const r = usable[i];
+      const own = ownChoices(String(r.data.q), String(r.data.answer));
+      if (own) { qs.push({ ...own, time: 20 }); continue; }
       const made = makeChoices(String(r.data.answer), topicPool(r.topicId), rand) ?? makeChoices(String(r.data.answer), coursePool, rand);
       if (made) qs.push({ q: String(r.data.q), answers: made.answers, correct: made.correct, time: 20 });
     }

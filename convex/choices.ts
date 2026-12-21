@@ -56,3 +56,11 @@ export function makeChoices(answer: string, pool: string[], rand: () => number):
   const answers = shuffle([a, ...wrong], rand);
   return { answers, correct: answers.indexOf(a) };
 }
+
+// A question written as multiple choice: four lines "A. ..." to "D. ..." at the end, and an answer such as "B. Voltmeter". Null for any other question.
+export function ownChoices(q: string, answer: string): { q: string; answers: string[]; correct: number } | null {
+  const m = q.match(/^([\s\S]+)\nA\. (.+)\nB\. (.+)\nC\. (.+)\nD\. (.+)$/);
+  if (!m) return null;
+  const answers = m.slice(2, 6), correct = answers.findIndex((x, i) => `${"ABCD"[i]}. ${x}` === answer.trim());
+  return correct < 0 ? null : { q: m[1], answers, correct };
+}

@@ -90,3 +90,53 @@ for (const f of ['app.js', 'tutor-app/slideDeck.ts']) {
   const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   assert.ok(!t.includes('(?<=') && !t.includes('(?<!'), f + ' must not use a lookbehind');
 }
+
+// Multiple choice: a matching question, and near misses that must not match.
+const { mcqOf, bulletsOf } = require('../tutor-app/slideDeck.ts');
+const mq = (extra = {}) => ({ q: 'What measures current?\nA. Voltmeter\nB. Ammeter\nC. Thermometer\nD. Balance', answer: 'B. Ammeter', ...extra });
+assert.deepStrictEqual(mcqOf(mq()), { question: 'What measures current?', choices: ['Voltmeter', 'Ammeter', 'Thermometer', 'Balance'], correct: 1 });
+assert.strictEqual(mcqOf({ q: 'Three options?\nA. x\nB. y\nC. z', answer: 'A. x' }), null, 'three options do not match');
+assert.strictEqual(mcqOf(mq({ answer: 'Ammeter' })), null, 'answer with no letter does not match');
+assert.strictEqual(mcqOf(mq({ answer: 'E. Ammeter' })), null, 'letter E is not an answer');
+assert.strictEqual(mcqOf(mq({ q: 'A. Voltmeter\nB. Ammeter\nC. Thermometer\nD. Balance' })), null, 'no question text before the options');
+assert.strictEqual(mcqOf({ q: 'Plain question?', answer: 'x' }), null);
+
+// Bullets: "• " lines only; split at 4 bullets or about 330 characters.
+assert.strictEqual(bulletsOf('Plain text'), null);
+assert.strictEqual(bulletsOf('• one\nplain'), null, 'mixed text is not bullets');
+const long = Array.from({ length: 9 }, (_, i) => '• ' + String(i).repeat(100));
+const bl = topicSlides({ title: 'B', data: { learn: [{ h: 'Parts', p: long.join('\n'), svg: '<svg viewBox="0 0 10 10"></svg>' }, { h: 'Plain', p: 'Text here', svg: '<svg viewBox="0 0 10 10"></svg>' }] } });
+const bulletSlides = bl.filter(x => x.kind === 'learn' && x.bullets);
+assert.ok(bulletSlides.length >= 3, 'bullets split over slides');
+assert.ok(bulletSlides.every(x => x.bullets.length <= 4 && (x.bullets.length === 1 || x.bullets.join('').length <= 330)), 'max 4 bullets and about 330 characters');
+assert.equal(bulletSlides.reduce((n, x) => n + x.bullets.length, 0), 9, 'every bullet kept');
+const picSlide = bl.findIndex(x => x.kind === 'learn' && x.title === 'Parts' && x.svg);
+assert.ok(picSlide > 0 && !bl[picSlide].bullets, 'picture on its own slide after the bullets');
+const plainCard = bl.find(x => x.title === 'Plain');
+assert.ok(plainCard.body === 'Text here' && plainCard.svg, 'other learn cards unchanged');
+
+// A topic with multiple choice: tools straight after learn, before examples; all the MCQs last, then Score; no answer slides.
+const mcqTopic = { id: 'm', title: 'Circuits', data: {
+  learn: [{ h: 'Parts', p: 'Cells and wires.' }],
+  toolHow: { circuit: 'Build a circuit and watch the current.' },
+  tools: ['circuit'], examples: [ex(1)],
+  questions: [{ q: 'Plain?', answer: 'x', diff: 'easy' }, mq(), mq({ answer: 'D. Balance' }), mq({ answer: 'A. Voltmeter' })],
+} };
+const ms = topicSlides(mcqTopic, '', id => id.toUpperCase());
+const idx = k => ms.findIndex(x => x.kind === k);
+const tIdx = ms.findIndex(x => x.kind === 'tool'), eIdx = ms.findIndex(x => x.kind === 'example'), lIdx = ms.findIndex(x => x.kind === 'learn');
+assert.ok(lIdx < tIdx && tIdx < eIdx, 'tools after learn, before examples');
+assert.equal(ms[tIdx].body, 'Build a circuit and watch the current.', 'tool text from toolHow');
+assert.deepStrictEqual(ms.slice(-4).map(x => x.kind), ['question', 'question', 'question', 'score']);
+assert.ok(ms.slice(-4, -1).every(x => x.choices && x.choices.length === 4 && typeof x.correct === 'number'));
+assert.equal(ms[ms.length - 4].notes, 'Answer: B');
+assert.equal(ms.filter(x => x.kind === 'answer').length, 0, 'no answer slides when there is multiple choice');
+assert.ok(!ms.some(x => x.kind === 'question' && !x.choices), 'the plain question is dropped in an MCQ topic');
+assert.ok(!ms.some(isEmpty));
+
+// A topic with no multiple choice keeps the same question slides as before.
+const plainQs = s.filter(x => x.kind === 'question' || x.kind === 'answer');
+assert.ok(plainQs.length === 12 && !s.some(x => x.choices || x.kind === 'score'), 'no MCQ slides without MCQs');
+
+// Tools come before the examples in the existing topic too.
+assert.ok(s.findIndex(x => x.kind === 'learn') < s.findIndex(x => x.kind === 'tool') && s.findIndex(x => x.kind === 'tool') < s.findIndex(x => x.kind === 'example'));
