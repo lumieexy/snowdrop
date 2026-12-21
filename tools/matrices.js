@@ -62,11 +62,11 @@
     blurb: 'Read data from a matrix, multiply by a scalar, add and subtract, and multiply matrices of any order. Click a cell of a product to see its row and column.',
     mount(el) {
       let lvl = 'easy', q, wrong = 0, hi = null;
-      el.innerHTML = `<style>.mx-row{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:4px}.mx-chip{min-height:40px;margin:2px}.mx-ok{color:var(--ok);font-weight:700}.mx-no{color:var(--bad);font-weight:700}
+      el.innerHTML = `<style>.mx-scroll{max-width:100%;overflow-x:auto;padding-bottom:4px}.mx-row{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:4px}.mx-chip{min-height:40px;margin:2px}.mx-ok{color:var(--ok);font-weight:700}.mx-no{color:var(--bad);font-weight:700}
         .mx{width:max-content !important;display:inline-table !important;border-left:3px solid currentColor;border-right:3px solid currentColor;border-radius:6px;padding:4px 8px;display:inline-table;margin:4px 6px;vertical-align:middle;border-collapse:separate;border-spacing:0}
         .mx td{padding:4px 10px;text-align:center;min-width:36px;font-variant-numeric:tabular-nums;border:0 !important;background:transparent}
         .mx td.rh{background:var(--ok);color:#fff;border-radius:4px}.mx td.ch{background:var(--ok);color:#fff;border-radius:4px}
-        .mx-in{width:64px;min-height:40px;text-align:center;margin:2px;font:600 16px Nunito,sans-serif}
+        .mx-in{width:64px!important;min-height:40px;text-align:center;margin:2px;font:600 16px Nunito,sans-serif}
         .mx-grid{width:max-content;display:inline-grid;gap:4px;border-left:3px solid currentColor;border-right:3px solid currentColor;padding:4px 8px;border-radius:6px}</style>
         <div role="group" aria-label="Level" id="mx-lvl"></div>
         <section style="margin-top:10px;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--card)">
@@ -105,17 +105,17 @@
       const draw = () => {
         $('mx-q').textContent = q.q;
         const mats = $('mx-mats'); mats.innerHTML = '';
-        if (q.kind === 'interpret') mats.innerHTML = `<table class="mx">${q.tab.map((r, i) => `<tr><th style="padding:4px 8px">${NAMES[i]}</th>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>`
+        if (q.kind === 'interpret') mats.innerHTML = `<div class="mx-scroll"><table class="mx">${q.tab.map((r, i) => `<tr><th style="padding:4px 8px">${NAMES[i]}</th>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table></div>`
           + `<p class="note">Columns: ${ITEMS.join(', ')}.</p>`;
         else if (q.kind === 'add') mats.innerHTML = `<div class="mx-row">${grid(q.A)}<span>${q.sg > 0 ? '+' : '−'}</span>${grid(q.B)}</div>`;
-        else if (q.kind === 'scalar') mats.innerHTML = grid(q.A);
+        else if (q.kind === 'scalar') mats.innerHTML = `<div class="mx-scroll">${grid(q.A)}</div>`;
         else if (q.kind === 'mult') mats.innerHTML = `<div class="mx-row">${grid(q.A)}<span>×</span>${grid(q.B)}</div>`;
         else if (q.kind === 'nomul') mats.innerHTML = `<div class="mx-row">${grid(q.A)}<span>×</span>${grid(q.B)}</div>`;
         // answer area: a grid of boxes for a matrix, one box for a number or yes/no
         const ans = $('mx-ans');
         if (Array.isArray(q.answer[0])) {
           const R = q.answer.length, C = q.answer[0].length;
-          ans.innerHTML = `<div class="mx-grid" style="grid-template-columns:repeat(${C},auto)">${Array.from({ length: R * C }, (_, k) => `<input class="mx-in" data-k="${k}" aria-label="row ${Math.floor(k / C) + 1}, column ${k % C + 1}" inputmode="numeric" autocomplete="off">`).join('')}</div>`;
+          ans.innerHTML = `<div class="mx-scroll"><div class="mx-grid" style="grid-template-columns:repeat(${C},auto)">${Array.from({ length: R * C }, (_, k) => `<input class="mx-in" data-k="${k}" aria-label="row ${Math.floor(k / C) + 1}, column ${k % C + 1}" inputmode="numeric" autocomplete="off">`).join('')}</div></div>`;
           ans.querySelectorAll('input').forEach(inp => inp.onfocus = () => {
             if (q.kind !== 'mult') return;
             const k = +inp.dataset.k, i = Math.floor(k / C), j = k % C;

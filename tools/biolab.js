@@ -844,7 +844,7 @@
     const paint = () => {
       let s = BENCH + `<rect x="196" y="102" width="110" height="5" rx="2" fill="#c8d2dc" stroke="#748191"/><path d="M250 107 v16" stroke="#6b5a3e" stroke-width="2"/>`;
       const bag = `<path d="M233 123 Q226 120 228 140 L228 262 Q229 280 250 280 Q271 280 272 262 L272 140 Q274 120 267 123 Z" fill="#f4f1e6" fill-opacity=".85" stroke="#b7ad8a" stroke-width="2"/>`
-        + big.map((b, j) => { const k = B.err.leak && j < 3 ? ease(st.u) : 0; return `<circle cx="${lerp(b.x, [170, 312, 338][j], k)}" cy="${lerp(b.y, 250, k)}" r="4.6" fill="#8a7ab8" opacity=".85"/>`; }).join('')
+        + big.map((b, j) => { const k = B.err.leak && j < 3 ? ease(st.u) : 0; return `<circle cx="${lerp(b.x, [170, 312, 338][j] ?? b.x, k)}" cy="${lerp(b.y, 250, k)}" r="4.6" fill="#8a7ab8" opacity=".85"/>`; }).join('')
         // Not rinsed: mixture from the outside of the tubing is already in the water.
         + (B.err.notRinsed ? [[176, 210, 4.6, '#8a7ab8'], [330, 236, 4.6, '#8a7ab8'], [196, 180, 2, '#e0861f'], [318, 200, 2, '#e0861f']].map(([x, y, r, c]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".85"/>`).join('') : '')
         + small.map(p => { const k = p.go ? ease(st.u) : 0; return `<circle cx="${lerp(p.x, p.ox, k)}" cy="${lerp(p.y, p.oy, k)}" r="2" fill="#e0861f"/>`; }).join('');
