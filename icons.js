@@ -722,4 +722,15 @@
   add('calculator', G('p', 'violet') + G('b', 'mint'), sh() + `<rect x="6" y="3" width="24" height="30" rx="4" ${F('p')} ${o}/><rect x="9" y="6" width="18" height="13" rx="1.500" fill="#fff" ${o}/><path d="M9 14h18M15 6v13" stroke="#9aa3b5" stroke-width=".9"/>` + draw('M10.500 17.500c3-13 6-7 8-4s4.500 1 7-5.500', '#b8235a', 1.8) + [22, 27].map(y => [10, 15.8, 21.6].map((x, i) => `<rect x="${x}" y="${y}" width="4.200" height="3" rx="1" ${F('b')} stroke="#0F1117" stroke-width=".8" class="ic-blink d${i}"/>`).join('')).join(''));
   add('alscore', G('a', 'amber') + G('b', 'pink'), sh(9) + `<path d="M11 20l-3 12 5-2 3 3 2-8 2 8 3-3 5 2-3-12z" ${F('b')} ${o} class="ic-sway" style="--o:18px 20px"/><g class="ic-pulse"><circle cx="18" cy="14" r="10.500" ${F('a')} ${o}/>${T(18, 17.5, 9.5, 'AL1') + hl('M11 10q2-4 6-4.500')}</g>`);
 
+  add('arrangements', G('a', 'ice') + G('b', 'pink') + G('c', 'amber'),
+    sh(14) + [[3, 'a', 'A', ''], [13.5, 'b', 'B', 'd1'], [24, 'c', 'C', 'd2']].map(([x, c, t, d]) => `<g class="ic-pop ${d}"><rect x="${x}" y="17" width="9" height="13" rx="2.200" ${F(c)} ${o}/>${T(x + 4.5, 26.4, 8, t)}</g>`).join('') + draw('M8 13.500q10-11 20 0', '#D2335C', 2) + draw('M24.500 12.800l3.700.900.700-3.700', '#D2335C', 2, 'd2'));
+  add('projectile', R('b', 'pink') + G('g', 'mint'),
+    `<path d="M2 30h32v3H2z" ${F('g')} ${o}/>` + draw('M5 28Q18-9 31 28', '#6B3FA0', 1.8, '', 'stroke-opacity=".9"') + `<g class="ic-bob"><circle cx="18" cy="9.500" r="4.200" ${F('b')} ${o}/>${hl('M15.800 8.600q.600-1.700 2.200-2')}</g>` + ln('M23.500 9.500h7M28 7l2.700 2.500-2.700 2.500', '#2456C7', 1.8, 'class="ic-slide"'));
+  add('superposition', R('n', 'amber'),
+    ln('M3 18Q10.500 4 18 18T33 18', '#2F6FE0', 2.6, 'class="ic-flip"') + ln('M3 18Q10.500 32 18 18T33 18', '#D2335C', 2.6, 'class="ic-flip d1"') + [3.6, 18, 32.4].map((x, i) => `<circle cx="${x}" cy="18" r="2.600" ${F('n')} ${o} class="ic-pulse ${['', 'd1', 'd2'][i]}"/>`).join(''));
+  add('naturalselection', G('r', 'ice') + G('y', 'amber'),
+    [[4, 6, 'y', 'ic-blink'], [20, 6, 'r', 'ic-pop'], [4, 15, 'r', 'ic-pop d1'], [20, 15, 'y', 'ic-blink d1'], [4, 24, 'y', 'ic-blink d2'], [20, 24, 'r', 'ic-pop d2']].map(([x, y, c, k]) => `<g class="${k}"><rect x="${x}" y="${y}" width="12" height="7" rx="3.500" ${F(c)} ${o}/>${c === 'r' ? T(x + 6, y + 5.6, 5.6, 'R') : ''}</g>`).join(''));
+  add('pcrgel', G('g', 'ice') + G('b', 'violet'),
+    `<rect x="4" y="4" width="28" height="29" rx="3" ${F('g')} ${o}/>` + [7, 15, 23].map(x => `<rect x="${x}" y="7" width="6" height="2.400" rx=".8" fill="#0F1117"/>`).join('') + [[7, 14, ''], [7, 20, 'd1'], [7, 27, 'd2'], [15, 17, ''], [15, 25, 'd1'], [23, 14, ''], [23, 27, 'd2']].map(([x, y, d]) => `<rect x="${x}" y="${y}" width="6" height="2.800" rx="1.400" ${F('b')} ${o} class="ic-fall ${d}"/>`).join(''));
+
 })(globalThis.TT = globalThis.TT || {});
