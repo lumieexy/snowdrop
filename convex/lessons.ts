@@ -26,6 +26,7 @@ export const listCoursesForOwner = query({
       key: c.key,
       level: c.level,
       subject: c.subject,
+      group: c.group,
       topicCount: c.topicCount,
       tutorIds: access.filter((a) => a.courseKey === c.key).map((a) => a.tutorId),
     }));
@@ -70,6 +71,7 @@ export const listMyCourses = query({
         key: course.key,
         level: course.level,
         subject: course.subject,
+        group: course.group,
         topics: topics.map((t) => ({ id: t.topicId, title: t.title, data: t.data })),
       });
     }

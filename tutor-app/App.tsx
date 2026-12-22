@@ -1,4 +1,5 @@
-import { Component, ReactNode, useEffect, useRef, useState } from "react";
+import { Component, Fragment, ReactNode, useEffect, useRef, useState } from "react";
+import { groupCourses } from "./courseOrder";
 import { Authenticated, Unauthenticated, useConvexAuth } from "convex/react";
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/username-password";
@@ -352,10 +353,15 @@ function SharedLessons() {
   return (
     <section>
       <h2>Lessons shared with you</h2>
-      {courses.map((c) => (
-        <div key={c.key}>
-          <h3>{c.subject} · {c.level}</h3>
-          {c.topics.map((t) => <TopicView key={t.id} t={t} course={c.subject + " · " + c.level} />)}
+      {groupCourses(courses).map(({ family, courses: list }) => (
+        <div key={family}>
+          <h3>{family}</h3>
+          {list.map((c) => (
+            <div key={c.key}>
+              <h4>{c.subject} · {c.level}</h4>
+              <TopicList topics={c.topics} course={c.subject + " · " + c.level} />
+            </div>
+          ))}
         </div>
       ))}
     </section>
@@ -376,13 +382,35 @@ function OwnerCourses() {
         Course
         <select value={key} onChange={(e) => setKey(e.target.value)}>
           <option value="">Choose a course</option>
-          {courses.map((c) => <option key={c.key} value={c.key}>{c.subject} · {c.level} ({c.topicCount} topics)</option>)}
+          {groupCourses(courses).map(({ family, courses: list }) => (
+            <optgroup key={family} label={family}>
+              {list.map((x) => <option key={x.key} value={x.key}>{x.group.replace(/^Lumi’s class [\d/]+: /, "")} · {x.level} ({x.topicCount} topics)</option>)}
+            </optgroup>
+          ))}
         </select>
       </label>
       {key && topics === undefined ? <p>Loading lessons…</p> : null}
-      {topics?.map((t) => <TopicView key={t.id} t={t} course={c ? c.subject + " · " + c.level : ""} />)}
+      {topics ? <TopicList topics={topics} course={c ? c.subject + " · " + c.level : ""} /> : null}
     </section>
   );
+}
+
+// The part heading of a topic (data.part), if it has one.
+const partOf = (data: any): string => (typeof data?.part === "string" ? data.part.trim() : "");
+
+// Topics in their order, with an h3 whenever data.part changes from the topic before. Topics with no part show none.
+function TopicList({ topics, course }: { topics: Topic[]; course: string }) {
+  // data.part (a subject) gets an h3 and data.sub (a year, such as "Sec 1") an h4 under it, each when it changes.
+  let prev = "", prevSub = "";
+  return <>{topics.map((t) => {
+    const part = partOf(t.data);
+    const sub = typeof t.data?.sub === "string" ? t.data.sub.trim() : "";
+    const newPart = !!part && part !== prev;
+    const head = newPart ? <h3>{part}</h3> : null;
+    const subHead = sub && (newPart || sub !== prevSub) ? <h4>{sub}</h4> : null;
+    prev = part; prevSub = sub;
+    return <Fragment key={t.id}>{head}{subHead}<TopicView t={t} course={course} /></Fragment>;
+  })}</>;
 }
 
 // Tutor: their own question bank. Questions are typed in by hand and only this tutor sees them.
