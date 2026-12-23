@@ -350,6 +350,9 @@
     [[10, 10, PNK, ''], [26, 18, AMB, 'd1'], [18, 26, VIO, 'd2'], [19.5, 11, PNK, 'd3']].map(([x, y, c, d]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="${c}" ${o} class="ic-pulse ${d}"/>`).join('') +
     ln('M14 6v24M22 6v24M6 14h24M6 22h24', AMB, .8, 'opacity=".7"') + `<rect x="6" y="6" width="24" height="24" rx="1" fill="none" stroke="${AMB}" stroke-width="2"/>`);
 
+  add('heatflow', R('f', 'amber'),
+    ln('M5 14h22', INK, 1.3, 'opacity=".75"') + draw('M5 21c4-5 7 5 11 0s6-4 7-1', PNK, 1.8) +
+    `<path d="M16 4c-2.5 0-4 1.6-4 3.6 0 2.4 2.2 3.4 2.5 6 1.6-1 2.2-2.4 2-3.8.6.4 1 1.1 1.1 2 1.3-1.2 2.4-2.6 2.4-4.3 0-2-1.6-3.5-4-3.5z" ${F('f')} ${o} class="ic-flicker"/>`);
   add('heating', R('f', 'amber'),
     ln('M5 4v27h27', INK, 1.3, 'opacity=".75"') + draw('M6 28L11 21h6l4-8h5l4-7', PNK, 1.8) + ln('M11 21h6M21 13h5', MNT, 2.2) +
     `<path d="M27 30.5c-2.5 0-4-1.6-4-3.6 0-2.4 2.2-3.4 2.5-6 1.6 1 2.2 2.4 2 3.8.6-.4 1-1.1 1.1-2 1.3 1.2 2.4 2.6 2.4 4.3 0 2-1.6 3.5-4 3.5z" ${F('f')} ${o} class="ic-flicker"/>`);
@@ -631,6 +634,8 @@
   add('forces6', G('w', 'violet') + G('b', 'ice'),
     `<g class="ic-bob">${ln('M14 4.600v1.400l-4.500 1.800 9 3-9 3 9 3-4.500 1.800V22', '#2458C5', 2)}<path d="M8.500 21.500h11l2 10h-15z" ${F('w')} ${o}/>${T(14, 29.4, 6.5, '5 N')}</g><rect x="4" y="2.500" width="20" height="3.600" rx="1.200" ${F('b')} ${o}/><g class="ic-fall">${ln('M29 12v12M25.800 21l3.200 3.500 3.200-3.500', '#D2335C', 2.4)}</g>`);
 
+  add('reproduction', G('e', 'pink') + G('b', 'mint'),
+    `<circle cx="14" cy="18" r="7.500" ${F('e')} ${o} class="ic-bob"/><g class="ic-fall">${ln('M24 6q-3 4-1 8', '#2458C5', 2)}</g>${draw('M6 30q3-6 8-6', AMB, 1.6)}<rect x="4" y="2.500" width="20" height="3.600" rx="1.200" ${F('b')} ${o}/>`);
   add('greenhouse', R('e', 'ice') + R('s', 'amber') + G('l', 'mint'),
     `<circle cx="7" cy="7" r="4.200" ${F('s')} ${o} class="ic-pulse"/><g class="ic-orbit" style="--o:20px 21px"><circle cx="20" cy="21" r="13" fill="none" stroke="#D2335C" stroke-width="2" stroke-dasharray="5 3.200" stroke-linecap="round"/></g><circle cx="20" cy="21" r="8.500" ${F('e')} ${o}/><path d="M14 16.500q4-3 6-.5t-2 4-5 1.500zM21 24q4-3 6.500-1-1.500 5-5 5.500z" ${F('l')} ${o}/>` + draw('M10 10l5 5', AMB, 2));
 

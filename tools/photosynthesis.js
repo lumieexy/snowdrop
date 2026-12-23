@@ -1,7 +1,8 @@
 (TT => {
   // Light intensity is inversely proportional to distance squared. 100 units at 10 cm.
   TT.lightAt = d => 100 * (10 / d) ** 2;
-  const tf = T => T <= 30 ? Math.pow(2, (T - 30) / 10) : Math.exp(-(((T - 30) / 10) ** 2)); // photosynthesis enzymes: optimum about 30 °C
+  // One optimum at 30 °C: the rate rises to it and falls on both sides, so warmer than 30 °C is never faster than 30 °C (checked in checks/photosynthesis.js).
+  const tf = T => T <= 30 ? Math.pow(2, (T - 30) / 10) : Math.exp(-(((T - 30) / 6) ** 2)); // photosynthesis enzymes: optimum about 30 °C
   // Pondweed bubbles per minute: the factor in shortest supply sets the rate (limiting factors).
   // d = lamp distance (cm), c = sodium hydrogencarbonate added (%, supplies CO₂), T = water temperature (°C).
   TT.photoRate = (d, c, T) => {
@@ -148,9 +149,9 @@
       const draw = () => {
         ['d', 'c', 'T'].forEach(k => { $('pz-' + k + 'v').textContent = s[k]; });
         const r = TT.photoRate(s.d, s.c, s.T), I = TT.lightAt(s.d);
-        $('pz-rate').textContent = `${Math.round(r.rate)} bubbles per minute`;
+        $('pz-rate').innerHTML = `<span data-num>${Math.round(r.rate)}</span> bubbles per minute`;
         const why = { light: 'Light is the limiting factor: move the lamp closer and the rate goes up. On the graph you are on the rising slope.', 'carbon dioxide': 'Carbon dioxide is the limiting factor: more light makes no difference (the graph is flat), but adding more sodium hydrogencarbonate raises the rate.', temperature: s.T > 30 ? 'Temperature is the limiting factor: above about 30 °C the enzymes for photosynthesis start to denature, so the rate falls.' : 'Temperature is the limiting factor: the enzymes for photosynthesis work slowly in cold water. Warm it up.' }[r.limit];
-        $('pz-f').innerHTML = `<li>Light intensity ∝ 1 / distance². At ${s.d} cm: ${r1(I)} units (100 at 10 cm). Halving the distance makes the light 4 times as bright.</li><li>Rate allowed by light: ${r1(r.lim.light)}, by CO₂: ${r1(r.lim['carbon dioxide'])}, by temperature: ${r1(r.lim.temperature)} bubbles/min. The SMALLEST one sets the rate.</li><li><b>${why}</b></li>`;
+        $('pz-f').innerHTML = `<li>Light intensity ∝ 1 / distance². At ${s.d} cm: <span data-num>${r1(I)}</span> units (100 at 10 cm). Halving the distance makes the light 4 times as bright.</li><li>Rate allowed by light: <span data-num>${r1(r.lim.light)}</span>, by CO₂: <span data-num>${r1(r.lim['carbon dioxide'])}</span>, by temperature: <span data-num>${r1(r.lim.temperature)}</span> bubbles/min. The SMALLEST one sets the rate.</li><li><b>${why}</b></li>`;
         graph();
       };
       ['d', 'c', 'T'].forEach(k => $('pz-' + k).oninput = e => { s[k] = +e.target.value; draw(); });

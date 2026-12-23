@@ -10,7 +10,7 @@
     return ints.map(x => x / g);
   };
   TT.shareRatio = (total, parts) => { const s = parts.reduce((a, b) => a + b, 0); return parts.map(p => total * p / s); };
-  TT.speed = (d, t) => d / t;
+  TT.ratioSpeed = (d, t) => d / t;
   TT.distanceFrom = (s, t) => s * t;
   TT.timeFrom = (d, s) => d / s;
   TT.unitRate = (amount, units) => amount / units;
@@ -187,7 +187,7 @@
           }
         }
         if (S.mode === 'speed') {
-          const sp = TT.speed(S.d, S.t), e = Math.min(S.e, S.t), s = TT.distanceFrom(sp, e), p = e / S.t;
+          const sp = TT.ratioSpeed(S.d, S.t), e = Math.min(S.e, S.t), s = TT.distanceFrom(sp, e), p = e / S.t;
           set('d', S.d + ' km'); set('t', S.t + ' h'); set('e', n(e) + ' h');
           const cx = 20 + 340 * p, gx = x => 50 + x / S.t * 330, gy = y => 240 - y / S.d * 140;
           pic = `<rect x="0" y="30" width="400" height="36" fill="#555"/><path d="M0 48H400" stroke="#fff" stroke-dasharray="14 10" stroke-width="2"/>` +

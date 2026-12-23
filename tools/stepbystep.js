@@ -77,7 +77,7 @@
       };
       const rowFor = (n) => {
         const r = q.lines[n][1];
-        const guess = last && last.n === n ? `<div class="${last.ok ? 'sb-ok' : 'sb-no'}">Your guess: ${last.guess} — ${last.ok ? 'matches the worked line.' : 'not the same as the worked line.'}</div>` : '';
+        const guess = last && last.n === n ? `<div class="${last.ok ? 'sb-ok' : 'sb-no'}">Your guess: ${TT.esc(last.guess)} — ${last.ok ? 'matches the worked line.' : 'not the same as the worked line.'}</div>` : '';
         return `<div class="sb-row">${guess}<div class="sb-line">Worked line ${n + 1}: ${q.lines[n][0]}</div>${r ? `<div class="sb-why">Why: ${r}</div>` : ''}</div>`;
       };
       const draw = () => {

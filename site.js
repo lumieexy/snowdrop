@@ -77,15 +77,15 @@
 
   const base = document.title.split(' | ').pop(); // tool pages have "<tool> – … | Snowdrop Learning" as their title
   const route = () => {
-    const m = location.hash.match(/^#t\/([\w-]+)/), t = m && T.tools[m[1]];
+    const m = location.hash.match(/^#t\/([\w-]+)/), t = m && T.own(T.tools, m[1]);
     $('home').hidden = !!t; $('view').hidden = !t;
     if (!t) { document.title = base; if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView(); return; }
-    vws.hidden = !(T.worksheet && T.qmakers && T.qmakers[m[1]]); vmy.hidden = !T.myset || pinned.includes(m[1]);
+    vws.hidden = !(T.worksheet && T.own(T.qmakers, m[1])); vmy.hidden = !T.myset || pinned.includes(m[1]);
     $('vt').textContent = t.name; $('vm').textContent = `${t.subject} · ${t.level}`; document.title = t.name + ' · ' + base;
     // A fresh host per opening, so a closed tool's el.isConnected turns false and its timers stop.
     // A tool coming back from the mini player or pop-out keeps its state instead.
     if (parked && parked.id === m[1]) { $('vb').replaceChildren(parked.node); parked = null; }
-    else { const host = document.createElement('div'); $('vb').replaceChildren(host); t.mount(host); T.motion?.(host); }
+    else { const host = document.createElement('div'); $('vb').replaceChildren(host); t.mount(host); T.expertMode?.(host, m[1]); T.expertCard?.(host, m[1]); T.motion?.(host); T.ink?.(host); T.numbers?.(host); }
     $('vb').classList.toggle('tt-present', inClass()); teach();
     if (!/^#t\/[\w-]+\/.+\/./.test(location.hash)) scrollTo(0, 0);
   };
@@ -170,7 +170,7 @@
     away?.back();
     // n is the tool coming back, or null when the mini player or window was closed (the tool then reopens fresh).
     const onBack = n => { away = null; parked = n ? { id, node: n } : null; if (curId() === id) route(); else if (n) location.hash = '#t/' + id; };
-    try { away = how === 'pop' ? await T.popout(node, T.tools[id].name, onBack) : T.float(node, T.tools[id].name, onBack); }
+    try { away = how === 'pop' ? await T.popout(node, T.own(T.tools, id).name, onBack) : T.float(node, T.own(T.tools, id).name, onBack); }
     catch { return; } // the browser refused the pop-out window
     const note = document.createElement('div');
     note.className = 'tt-away note';

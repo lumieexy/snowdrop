@@ -43,6 +43,83 @@
   };
   TT.motionQ.check = (q, s) => Math.abs(parseFloat(s) - q.a) < q.tol;
 
+  // Force and acceleration. g = 10 N/kg. Flat road: resultant = driving force − friction; if the driving force is not above friction the car stays still
+  // and friction matches the driving force. Lift: resultant = cable pull − weight; the lift opens at rest. Figures rounded; sums use the rounded figures.
+  const moR2 = x => Math.round(x * 100) / 100, moR1 = x => Math.round(x * 10) / 10;
+  TT.roadNums = (m, F, r) => {
+    const still = F <= r, fr = still ? F : r, res = F - fr, a = moR2(res / m), v10 = moR1(a * 10), dist = moR1(5 * v10);
+    return { still, fr, res, a, v10, dist };
+  };
+  TT.liftNums = (m, pull) => {
+    const W = m * 10, res = pull - W, a = moR2(res / m), v10 = moR1(Math.abs(a) * 10);
+    return { W, res, a, v10, dir: res > 0 ? 'up' : res < 0 ? 'down' : 'none' };
+  };
+  const MO_HTML = `
+    <div class="seg" role="group" aria-label="Situation" id="mo-fa-sit"><button data-sit="road" aria-pressed="true">Flat road</button><button data-sit="lift" aria-pressed="false">Lift</button></div>
+    ${TT.slide('mo-fa-m', 'Mass of the car or lift, m (kg)', 100, 2000, 50, 800)}
+    <div id="mo-fa-road"><div class="split"><div>
+      ${TT.slide('mo-fa-f', 'Driving force, F (N)', 0, 5000, 100, 2000)}
+      ${TT.slide('mo-fa-r', 'Friction (N)', 0, 3000, 100, 1000)}
+    </div><div>
+      <svg id="mo-fa-rsvg" viewBox="0 0 320 150" role="img" aria-label="Car on a flat road" style="width:100%;max-width:340px"></svg>
+      <svg id="mo-fa-graph" viewBox="0 0 320 200" role="img" aria-label="Speed against time for 10 seconds" style="width:100%;max-width:340px;margin-top:8px"></svg>
+      <ul class="facts" id="mo-fa-rfacts"></ul>
+    </div></div></div>
+    <div id="mo-fa-lift" hidden><div class="split"><div>
+      ${TT.slide('mo-fa-t', 'Cable pull (N)', 0, 30000, 500, 12000)}
+    </div><div>
+      <svg id="mo-fa-lsvg" viewBox="0 0 320 170" role="img" aria-label="Lift with cable pull and weight" style="width:100%;max-width:340px"></svg>
+      <ul class="facts" id="mo-fa-lfacts"></ul>
+    </div></div></div>`;
+  const moMount = sec => {
+    const $ = id => sec.querySelector('#' + id), v = id => +$(id).value, out = (id, s) => TT.setOut(sec, id, s);
+    let sit = 'road';
+    const draw = () => {
+      const m = v('mo-fa-m'); out('mo-fa-m', m + ' kg');
+      if (sit === 'road') {
+        const F = v('mo-fa-f'), r = v('mo-fa-r'); out('mo-fa-f', F + ' N'); out('mo-fa-r', r + ' N');
+        const R = TT.roadNums(m, F, r), sc = 150 / Math.max(F, 1);
+        $('mo-fa-rsvg').innerHTML = `<rect x="20" y="70" width="170" height="40" rx="8" fill="#3653d4"/><circle cx="60" cy="112" r="12" fill="#14161f"/><circle cx="150" cy="112" r="12" fill="#14161f"/>
+          <line x1="10" y1="122" x2="310" y2="122" stroke="#14161f" stroke-width="3"/>
+          ${TT.arrow(195, 90, 195 + F * sc * 0.5 / 1, 90, '#0b7a4b')}
+          ${TT.arrow(190, 60, 190 - R.fr * sc * 0.5, 60, '#d6336c')}
+          <text x="200" y="82" font-size="13" font-weight="700" fill="#0b7a4b">F ${F} N</text>
+          <text x="194" y="52" font-size="13" font-weight="700" fill="#d6336c">friction ${R.fr} N</text>`;
+        const vmax = Math.max(R.v10, 10), pt = t => [30 + t / 10 * 270, 170 - (R.v10 * t / 10) / vmax * 150];
+        $('mo-fa-graph').innerHTML = `<line x1="30" y1="170" x2="300" y2="170" stroke="#14161f"/><line x1="30" y1="20" x2="30" y2="170" stroke="#14161f"/>
+          <polyline points="${pt(0)} ${pt(10)}" fill="none" stroke="#3653d4" stroke-width="3"/>
+          <text x="165" y="195" text-anchor="middle" font-size="12" font-weight="700">time (s)</text><text x="8" y="22" font-size="12" font-weight="700">m/s</text>
+          <text x="${pt(10)[0] - 6}" y="${pt(10)[1] - 8}" text-anchor="end" font-size="12" font-weight="700">${R.v10} m/s</text>
+          <text x="40" y="44" font-size="12" font-weight="700">area under the graph = distance ${R.dist} m</text>`;
+        $('mo-fa-rfacts').innerHTML = [
+          R.still ? `The driving force is not above friction, so the car <b>stays still</b> and friction matches the driving force (${F} N).`
+            : `Resultant = F − friction = <span data-num>${F} − ${R.fr} = <b>${R.res} N</b></span>`,
+          `Acceleration a = resultant ÷ m = <span data-num>${R.res} N ÷ ${m} kg = <b>${R.a} m/s²</b></span>`,
+          `Speed after 10 s = a × 10 = <span data-num>${R.v10} m/s</span>`,
+          `Distance in 10 s = area under the graph = ½ × 10 s × ${R.v10} m/s = <span data-num><b>${R.dist} m</b></span>`
+        ].map(x => `<li>${x}</li>`).join('');
+      } else {
+        const P = v('mo-fa-t'); out('mo-fa-t', P + ' N');
+        const L = TT.liftNums(m, P), mid = 85, sc = 110 / Math.max(P, L.W, 1);
+        $('mo-fa-lsvg').innerHTML = `<rect x="110" y="40" width="100" height="60" rx="6" fill="#3653d4"/><line x1="160" y1="0" x2="160" y2="40" stroke="#14161f" stroke-width="3"/>
+          ${TT.arrow(230, 70, 230, 70 - P * sc, '#0b7a4b')}${TT.arrow(90, 70, 90, 70 + L.W * sc, '#d6336c')}
+          <text x="240" y="50" font-size="13" font-weight="700" fill="#0b7a4b">pull ${P} N</text><text x="100" y="152" font-size="13" font-weight="700" fill="#d6336c">weight ${L.W} N</text>`;
+        $('mo-fa-lfacts').innerHTML = [
+          `Weight = m × g = <span data-num>${m} kg × 10 N/kg = <b>${L.W} N</b></span>`,
+          `Resultant (up is positive) = pull − weight = <span data-num>${P} − ${L.W} = <b>${L.res} N</b></span>`,
+          `Acceleration a = resultant ÷ m = <span data-num>${L.res} N ÷ ${m} kg = <b>${L.a} m/s²</b></span>`,
+          L.dir === 'up' ? '<b>Speeds up upwards</b>' : L.dir === 'down' ? '<b>Speeds up downwards</b>' : '<b>Steady speed or still</b> (the lift opens at rest, so it stays still)'
+        ].map(x => `<li>${x}</li>`).join('');
+      }
+    };
+    sec.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => {
+      sit = b.dataset.sit; sec.querySelectorAll('[data-sit]').forEach(q => q.setAttribute('aria-pressed', String(q === b)));
+      $('mo-fa-road').hidden = sit !== 'road'; $('mo-fa-lift').hidden = sit !== 'lift'; draw();
+    });
+    sec.addEventListener('input', draw); sec.addEventListener('change', draw);
+    draw();
+  };
+
   TT.tools.motion = {
     name: 'Motion & forces', subject: 'Physics', level: 'Sec 1–4',
     blurb: 'Drive a car and watch its distance-time, speed-time and acceleration-time graphs grow; F = ma, terminal velocity and moments on a see-saw.',
@@ -65,7 +142,12 @@
         const N = 120, pts = []; for (let i = 0; i <= N; i++) { const t = T * i / N; pts.push([t, fn(t)]); }
         let lo = Math.min(0, ...pts.map(p => p[1])), hi = Math.max(0.1, ...pts.map(p => p[1])); hi += (hi - lo) * 0.08;
         const X = t => x + t / T * w, Y = v => y + h - (v - lo) / (hi - lo) * h;
-        let g = `<line x1="${x}" y1="${Y(0)}" x2="${x + w}" y2="${Y(0)}" class="ax"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y + h}" class="ax"/><text x="${x + 4}" y="${y + 12}" class="t">${name} (${unit})</text><text x="${x + w}" y="${Y(0) + 14}" class="t" style="text-anchor:end">t (s)</text><text x="${x - 4}" y="${Y(hi / 1.08) + 4}" class="t" style="text-anchor:end">${f1(hi / 1.08)}</text>`;
+        // Labels for 0, the most negative value and the largest value; a label is dropped if it would sit on top of 0.
+        const mx = Math.max(...pts.map(p => p[1])), ticks = [[0, '0']];
+        if (lo < 0) ticks.push([lo, String(f1(lo)).replace('-', '−')]);
+        if (mx > 0) ticks.push([mx, f1(mx)]);
+        const shown = ticks.filter(([v], i) => i === 0 || Math.abs(Y(v) - Y(0)) >= 12);
+        let g = `<line x1="${x}" y1="${Y(0)}" x2="${x + w}" y2="${Y(0)}" class="ax"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y + h}" class="ax"/><text x="${x + 4}" y="${y - 4}" class="t">${name} (${unit})</text><text x="${x + w}" y="${Y(0) + 14}" class="t" style="text-anchor:end">t (s)</text>${shown.map(([v, s]) => `<text x="${x - 4}" y="${Y(v) + 4}" class="t" style="text-anchor:end">${s}</text>`).join('')}`;
         const upto = pts.filter(p => p[0] <= tNow + 1e-9);
         if (shade && upto.length > 1) g += `<path d="M${X(0)} ${Y(0)}${upto.map(p => `L${X(p[0])} ${Y(p[1])}`).join('')}L${X(upto.at(-1)[0])} ${Y(0)}Z" class="sh"/>`;
         g += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}" class="${cls}" style="opacity:.25"/>`;
@@ -76,7 +158,7 @@
 
       const car = tok => {
         const s = { u: 4, a: 1.5, m: 1000, fr: 500 }, T = 10; let t = still ? 5 : 0, play = !still;
-        body.innerHTML = `<div class="split"><div><svg id="mo-tr" class="mo-svg" viewBox="0 0 520 120" role="img" aria-label="Car on a track with force arrows"></svg><svg id="mo-g" class="mo-svg" viewBox="0 0 520 420" style="margin-top:8px" role="img" aria-label="Distance-time, speed-time and acceleration-time graphs"></svg></div>
+        body.innerHTML = `<div class="split"><div><svg id="mo-tr" class="mo-svg" viewBox="0 0 520 120" role="img" aria-label="Car on a track with force arrows"></svg><svg id="mo-g" class="mo-svg" viewBox="0 0 520 432" style="margin-top:8px" role="img" aria-label="Distance-time, speed-time and acceleration-time graphs"></svg></div>
           <div class="panel">${sl(s, 'u', 'Initial speed u', 0, 20, 1, 'm/s')}${sl(s, 'a', 'Acceleration a', -4, 4, 0.5, 'm/s²')}${sl(s, 'm', 'Mass m', 200, 2000, 100, 'kg')}${sl(s, 'fr', 'Friction', 0, 2000, 100, 'N')}
           <div class="row"><button id="mo-p" class="pri"></button><button id="mo-r">Restart</button></div>
           <div class="big" id="mo-big"></div><ul class="facts" id="mo-w" aria-live="polite"></ul></div></div>`;
@@ -88,7 +170,7 @@
           $('mo-tr').innerHTML = `<line x1="20" y1="90" x2="500" y2="90" class="ax"/>${[0, .25, .5, .75, 1].map(p => `<text x="${30 + p * 440}" y="110" class="t" style="text-anchor:middle">${f1(p * L)} m</text>`).join('')}
             <g transform="translate(${cx},0)"><rect x="-26" y="58" width="52" height="22" rx="6" style="fill:var(--blue)"/><rect x="-14" y="46" width="28" height="14" rx="4" style="fill:var(--blue);opacity:.7"/><circle cx="-14" cy="82" r="7" style="fill:currentColor"/><circle cx="14" cy="82" r="7" style="fill:currentColor"/>
             ${fd > 0 ? arrow(26, 66, 26 + fd * sc, 66, 'var(--ok)') : fd < 0 ? arrow(-26, 60, -26 + fd * sc, 60, 'var(--red)') : ''}${arrow(-26, 72, -26 - fr * sc, 72, 'var(--red)')}</g>`;
-          $('mo-g').innerHTML = plot(50, 10, 450, 110, T, x => TT.kin(s.u, s.a, x).s, 'distance', 'm', 'bl', t) + plot(50, 150, 450, 110, T, x => TT.kin(s.u, s.a, x).v, 'speed', 'm/s', 'rd', t, true) + plot(50, 290, 450, 110, T, x => TT.kin(s.u, s.a, x).a, 'acceleration', 'm/s²', 'gr', t);
+          $('mo-g').innerHTML = plot(50, 18, 450, 110, T, x => TT.kin(s.u, s.a, x).s, 'distance', 'm', 'bl', t) + plot(50, 158, 450, 110, T, x => TT.kin(s.u, s.a, x).v, 'speed', 'm/s', 'rd', t, true) + plot(50, 298, 450, 110, T, x => TT.kin(s.u, s.a, x).a, 'acceleration', 'm/s²', 'gr', t);
           $('mo-big').textContent = `t = ${f1(t)} s   v = ${f1(k.v)} m/s`;
           $('mo-p').textContent = play ? '❚❚ Pause' : '▶ Play';
           $('mo-w').innerHTML = [
@@ -108,10 +190,11 @@
 
       const fall = tok => {
         const s = { m: 80 }, K = { closed: 0.25, open: 30 };
-        let t = 0, v = 0, h = 2000, chute = false, play = !still, hist = [[0, 0]];
+        let t = 0, v = 0, h = 2000, chute = false, play = !still, hist = [[0, 0]], rec = [{ t: 0, v: 0, h: 2000, chute: false }];
         body.innerHTML = `<div class="split"><svg id="mo-f" class="mo-svg" viewBox="0 0 520 300" role="img" aria-label="Skydiver with weight and air resistance arrows, and a speed-time graph"></svg>
           <div class="panel">${sl(s, 'm', 'Mass of skydiver', 50, 120, 5, 'kg')}
-          <div class="row"><button id="mo-p" class="pri"></button><button id="mo-c">Open parachute</button><button id="mo-r">Restart</button></div>
+          <div class="row"><button id="mo-p" class="pri"></button><button id="mo-c">Open parachute</button><button id="mo-r">Restart</button>${TT.speedRow()}</div>
+          <label for="mo-scrub">Drag to any moment (time <span id="mo-tv">0</span> s)</label><input type="range" id="mo-scrub" min="0" max="0.01" step="0.01" value="0" style="width:100%;min-height:32px">
           <div class="big" id="mo-big"></div><ul class="facts" id="mo-w" aria-live="polite"></ul></div></div>`;
         const draw = () => {
           const k = chute ? K.open : K.closed, W = s.m * G, D = k * v * v, vt = TT.terminalV(s.m, k), sc = 70 / (s.m * G);
@@ -119,28 +202,32 @@
           $('mo-f').innerHTML = `<g transform="translate(90,140)">${chute ? '<path d="M-50 -70 Q0 -130 50 -70 Z" style="fill:var(--red)"/><path d="M-50 -70 L0 -10 M50 -70 L0 -10" class="ax" style="stroke-width:1"/>' : ''}
             <circle cy="-22" r="10" style="fill:currentColor"/><rect x="-8" y="-12" width="16" height="30" rx="5" style="fill:currentColor"/>
             ${arrow(0, 20, 0, 20 + W * sc, 'var(--red)')}<text x="12" y="${30 + W * sc / 2}" class="t" style="fill:var(--red)">W = ${W} N</text>
-            ${arrow(0, -34, 0, -34 - Math.min(D, 1.5 * W) * sc, 'var(--blue)')}<text x="12" y="${-40 - Math.min(D, 1.5 * W) * sc / 2}" class="t" style="fill:var(--blue)">air ${Math.round(D)} N</text></g>
+            ${arrow(0, -34, 0, -34 - Math.min(D, 1.5 * W) * sc, 'var(--blue)')}<text x="54" y="${-40 - Math.min(D, 1.5 * W) * sc / 2}" class="t" style="fill:var(--blue);text-anchor:start">air ${Math.round(D)} N</text></g>
             <line x1="210" y1="270" x2="500" y2="270" class="ax"/><line x1="210" y1="20" x2="210" y2="270" class="ax"/><text x="214" y="32" class="t">speed (m/s)</text><text x="500" y="288" class="t" style="text-anchor:end">time (s) → ${Math.round(T)}</text><text x="206" y="${Y(vmax) + 4}" class="t" style="text-anchor:end">${Math.round(vmax)}</text>
             <line x1="210" x2="500" y1="${Y(vt)}" y2="${Y(vt)}" class="gd" style="opacity:.6;stroke-dasharray:6 4"/><text x="496" y="${Y(vt) - 4}" class="t" style="text-anchor:end">terminal ${f1(vt)} m/s</text>
             <path d="${hist.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}" class="rd"/>`;
           $('mo-big').textContent = h > 0 ? `v = ${f1(v)} m/s  height ${Math.round(h)} m` : `Landed at ${f1(v)} m/s`;
           $('mo-p').textContent = play ? '❚❚ Pause' : '▶ Play'; $('mo-c').disabled = chute;
+          $('mo-scrub').max = Math.max(0.01, t); $('mo-scrub').value = t; $('mo-tv').textContent = t.toFixed(1);
           const a = G - D / s.m;
           $('mo-w').innerHTML = [`Weight W = mg = ${s.m} × 10 = ${W} N, always downwards.`, `Air resistance grows with speed (here ${chute ? K.open : K.closed} × v²).`,
             `Resultant force = ${W} − ${Math.round(D)} = ${Math.round(W - D)} N, so a = F/m = ${f1(a)} m/s².`,
             Math.abs(a) < 0.1 ? `<b>Terminal velocity:</b> air resistance = weight, the forces are balanced, so the speed stays at ${f1(vt)} m/s.` : a > 0 ? 'Weight > air resistance: still speeding up, but less and less.' : 'Parachute open: air resistance > weight, so the skydiver slows down until the forces balance again.',
             `Terminal velocity = √(mg ÷ k) = ${f1(vt)} m/s. A heavier skydiver falls faster before balance is reached.`].map(x => `<li>${x}</li>`).join('');
         };
-        const reset = () => { t = 0; v = 0; h = 2000; chute = false; hist = [[0, 0]]; };
+        const reset = () => { t = 0; v = 0; h = 2000; chute = false; hist = [[0, 0]]; rec = [{ t: 0, v: 0, h: 2000, chute: false }]; };
         bind(s, ['m'], () => { reset(); draw(); });
         $('mo-p').onclick = () => { if (h <= 0) reset(); play = !play; draw(); };
         $('mo-c').onclick = () => { chute = true; draw(); };
         $('mo-r').onclick = () => { reset(); play = true; draw(); };
+        // Dragging the bar pauses and goes back to the recorded moment; Play then carries on from there.
+        $('mo-scrub').oninput = e => { play = false; const target = +e.target.value; let i = rec.length - 1; while (i > 0 && rec[i].t > target) i--; ({ t, v, h, chute } = rec[i]); rec.length = i + 1; hist = hist.filter(p => p[0] <= t + 1e-9); if (!hist.length) hist = [[0, 0]]; draw(); };
         let acc = 0;
         loop(tok, dt => {
           if (!play || h <= 0) return;
           // 1 real second = 2 s of fall (10 s under the parachute), stepped finely so the drag force stays stable.
-          const sp = chute ? 10 : 2; for (let i = 0; i < 50; i++) { const d = dt * sp / 50; v = Math.max(0, TT.fallStep(v, s.m, chute ? K.open : K.closed, d)); h -= v * d; t += d; }
+          const sp = (chute ? 3 : 2) * (TT.speed || 1); for (let i = 0; i < 50; i++) { const d = dt * sp / 50; v = Math.max(0, TT.fallStep(v, s.m, chute ? K.open : K.closed, d)); h -= v * d; t += d; }
+          rec.push({ t, v, h, chute });
           if ((acc += dt) > 0.1) { hist.push([t, v]); acc = 0; }
           if (h <= 0) { h = 0; play = false; }
           draw();
@@ -176,6 +263,7 @@
       const show = k => { run++; tabs.forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); M[k](run); };
       tabs.forEach(b => b.onclick = () => show(b.dataset.k));
       show('car');
+      TT.parts(el, [{ key: 'old', label: 'Motion & forces' }, { key: 'fa', label: 'Force and acceleration', html: MO_HTML, mount: moMount }]);
     }
   };
 

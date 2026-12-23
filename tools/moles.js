@@ -126,7 +126,9 @@
           if (tab === 'amt') {
             const { Mr, text } = TT.moMr($('mo-f').value), k = $('mo-k').value, v = num('mo-v');
             if (!(v > 0)) throw new Error('Type a positive amount.');
-            const a = TT.moAmount(k, v, Mr), n = f3(a.n);
+            const a = TT.moAmount(k, v, Mr);
+            if (![a.n, a.mass, a.particles, a.gas].every(Number.isFinite)) throw new Error('Type a smaller number.');
+            const n = f3(a.n);
             const first = { mass: ['Moles = mass ÷ Mr', `n = ${v} ÷ ${Mr} = ${n} mol`], mol: ['You already have the moles', `n = ${n} mol`], particles: ['Moles = particles ÷ 6.02 × 10²³', `n = ${TT.moSci(v)} ÷ 6.02 × 10²³ = ${n} mol`], gas: ['Moles = volume ÷ 24 dm³', `n = ${v} ÷ 24 = ${n} mol`] }[k];
             show(`${n} mol of ${$('mo-f').value.trim()}`, [['Add up the Ar of every atom to get Mr', 'Mr = ' + text], first,
               ['Mass = moles × Mr', `m = ${n} × ${Mr} = ${f3(a.mass)} g`], ['Particles = moles × 6.02 × 10²³', `N = ${n} × 6.02 × 10²³ = ${TT.moSci(a.particles)}`],
@@ -135,6 +137,7 @@
             const { Mr, text } = TT.moMr($('mo-f').value), m = num('mo-m'), V = num('mo-vol');
             if (!(m > 0 && V > 0)) throw new Error('Type a positive mass and volume.');
             const n = m / Mr, c = TT.moConc(n, V, Mr);
+            if (![n, c.mol].every(Number.isFinite)) throw new Error('Type a smaller number.');
             show(`${f3(c.mol)} mol/dm³`, [['Mr', 'Mr = ' + text], ['Moles of solute = mass ÷ Mr', `n = ${m} ÷ ${Mr} = ${f3(n)} mol`],
               ['Change cm³ to dm³: divide by 1000', `${V} cm³ = ${V / 1000} dm³`], ['Concentration = moles ÷ volume in dm³', `c = ${f3(n)} ÷ ${V / 1000} = ${f3(c.mol)} mol/dm³`],
               ['In g/dm³: multiply by Mr (or mass ÷ volume)', `${f3(c.mol)} × ${Mr} = ${f3(c.g)} g/dm³`]]);
@@ -160,6 +163,7 @@
           } else {
             const th = num('mo-th'), ac = num('mo-ac'), im = num('mo-imp'), pu = num('mo-pure');
             if (!(th > 0 && im > 0)) throw new Error('Type positive masses.');
+            if (![ac, pu].every(Number.isFinite)) throw new Error('Type a number in every box.');
             const y = TT.moPercent(ac, th), pr = TT.moPercent(pu, im);
             show(`Yield ${f3(y)}%, purity ${f3(pr)}%`, [['Percentage yield = actual ÷ theoretical × 100', `${ac} ÷ ${th} × 100 = ${f3(y)}%`],
               ['The yield is below 100% because some product is lost (filtering, transferring) or the reaction is incomplete', ''],

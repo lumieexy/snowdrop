@@ -28,6 +28,63 @@
     const endA = rev ? a : b;
     return { p, L, rev, end: [endA.x, endA.y] };
   };
+  // Reaction time and stopping distance. Simple model: thinking distance = speed × reaction time; braking distance = v² ÷ 16 dry, v² ÷ 8 wet.
+  // Figures are rounded to 1 d.p., and the sums use the rounded figures so they add up as printed.
+  const bcR1 = x => Math.round(x * 10) / 10;
+  TT.brake = (v, t, road) => {
+    const td = bcR1(v * t), db = bcR1(v * v / (road === 'wet' ? 8 : 16)), sd = bcR1(td + db);
+    return { td, db, sd, tb: bcR1(2 * db / v * 100) / 100 };
+  };
+  const RT_HTML = `
+    <div class="seg" role="group" aria-label="Road" id="bc-rt-road"><button data-road="dry" aria-pressed="true">Dry road</button><button data-road="wet" aria-pressed="false">Wet road</button></div>
+    <div class="split"><div>
+      ${TT.slide('bc-rt-v', 'Speed, v (m/s)', 5, 30, 1, 15)}
+      ${TT.slide('bc-rt-t', 'Reaction time, t (s)', 0.2, 1.5, 0.05, 0.7)}
+      ${TT.slide('bc-rt-gap', 'Ball in the road, distance ahead (m)', 10, 100, 5, 60)}
+    </div><div>
+      <svg id="bc-rt-road-svg" viewBox="0 0 320 110" role="img" aria-label="Car and ball in the road" style="width:100%;max-width:340px"></svg>
+      <svg id="bc-rt-graph" viewBox="0 0 320 200" role="img" aria-label="Speed against time" style="width:100%;max-width:340px;margin-top:8px"></svg>
+      <ul class="facts" id="bc-rt-facts"></ul>
+      <p class="note">Simple model: the braking rule above, not a measured one.</p>
+    </div></div>`;
+  const rtMount = sec => {
+    const $ = id => sec.querySelector('#' + id), v = id => +$(id).value;
+    let road = 'dry';
+    const draw = () => {
+      const V = v('bc-rt-v'), t = v('bc-rt-t'), gap = v('bc-rt-gap'), B = TT.brake(V, t, road);
+      TT.setOut(sec, 'bc-rt-v', V + ' m/s'); TT.setOut(sec, 'bc-rt-t', t.toFixed(2) + ' s'); TT.setOut(sec, 'bc-rt-gap', gap + ' m');
+      const ok = B.sd <= gap, s = 280 / Math.max(gap, B.sd, 1), x0 = 20;
+      $('bc-rt-road-svg').innerHTML = `<line x1="10" y1="80" x2="310" y2="80" stroke="#14161f" stroke-width="3"/>
+        <rect x="${x0}" y="52" width="40" height="20" rx="4" fill="#3653d4"/><circle cx="${x0 + 10}" cy="76" r="5" fill="#14161f"/><circle cx="${x0 + 30}" cy="76" r="5" fill="#14161f"/>
+        <line x1="${(x0 + B.td * s).toFixed(1)}" y1="30" x2="${(x0 + B.td * s).toFixed(1)}" y2="80" stroke="#8a93a6" stroke-dasharray="4 4"/>
+        <line x1="${(x0 + B.sd * s).toFixed(1)}" y1="30" x2="${(x0 + B.sd * s).toFixed(1)}" y2="80" stroke="#d6336c" stroke-width="3"/>
+        <circle cx="${(x0 + gap * s).toFixed(1)}" cy="66" r="12" fill="${ok ? '#0b7a4b' : '#d6336c'}"/>
+        <text x="${Math.min(250, Math.max(44, x0 + gap * s)).toFixed(1)}" y="28" text-anchor="middle" font-size="12" font-weight="700">ball ${gap} m</text>
+        <text x="${Math.min(250, Math.max(44, x0 + B.sd * s)).toFixed(1)}" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#d6336c">stops ${B.sd} m</text>`;
+      // Speed-time graph: thinking part at constant speed, braking part a straight line down to 0.
+      const tmax = t + B.tb, X = x => 30 + x / (tmax * 1.05) * 270, Y = y => 170 - y / 30 * 150;
+      $('bc-rt-graph').innerHTML = `<rect x="${X(0).toFixed(1)}" y="${Y(V).toFixed(1)}" width="${(X(t) - X(0)).toFixed(1)}" height="${(Y(0) - Y(V)).toFixed(1)}" fill="#8a93a6" opacity=".45"/>
+        <polygon points="${X(t).toFixed(1)},${Y(V).toFixed(1)} ${X(tmax).toFixed(1)},${Y(0)} ${X(t).toFixed(1)},${Y(0)}" fill="#d6336c" opacity=".35"/>
+        <polyline points="${X(0)},${Y(V)} ${X(t).toFixed(1)},${Y(V).toFixed(1)} ${X(tmax).toFixed(1)},${Y(0)}" fill="none" stroke="#14161f" stroke-width="3"/>
+        <line x1="30" y1="170" x2="300" y2="170" stroke="#14161f"/><line x1="30" y1="20" x2="30" y2="170" stroke="#14161f"/>
+        <text x="165" y="195" text-anchor="middle" font-size="12" font-weight="700">time (s)</text><text x="8" y="22" font-size="12" font-weight="700">m/s</text>
+        <text x="${Math.max(84, (X(0) + X(t)) / 2).toFixed(1)}" y="${(Y(V) < 40 ? Y(V) + 18 : Y(V) - 6).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700">thinking ${B.td} m</text>
+        <text x="${Math.min(236, (X(t) + X(tmax)) / 2 + 4).toFixed(1)}" y="${(Y(0) - 8).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#d6336c">braking ${B.db} m</text>`;
+      $('bc-rt-facts').innerHTML = [
+        `Thinking distance = v × t = <span data-num>${V} m/s × ${t.toFixed(2)} s = <b>${B.td} m</b></span>`,
+        `Braking distance (${road}) = v² ÷ ${road === 'wet' ? 8 : 16} = <span data-num>${V}² ÷ ${road === 'wet' ? 8 : 16} = <b>${B.db} m</b></span>`,
+        `Stopping distance = thinking + braking = <span data-num>${B.td} + ${B.db} = <b>${B.sd} m</b></span>`,
+        ok ? `The ball is ${gap} m ahead: the car <b>stops in time</b>, with ${(gap - B.sd).toFixed(1)} m to spare.`
+          : `The ball is ${gap} m ahead, less than the ${B.sd} m needed: the car <b>does not stop in time</b>.`
+      ].map(x => `<li>${x}</li>`).join('');
+    };
+    sec.querySelectorAll('[data-road]').forEach(b => b.onclick = () => {
+      road = b.dataset.road; sec.querySelectorAll('[data-road]').forEach(q => q.setAttribute('aria-pressed', String(q === b))); draw();
+    });
+    sec.addEventListener('input', draw); sec.addEventListener('change', draw);
+    draw();
+  };
+
   TT.tools.bodycontrol = {
     name: 'Nerves, hormones and kidneys', subject: 'Biology', level: 'Sec 3–4', blurb: 'How a reflex works, how blood glucose is controlled, how the kidney filters blood, and how dialysis copies it.',
     mount(el) {
@@ -104,6 +161,7 @@
       });
       setMode('reflex');
       TT.geoQuiz(el, 'bc', 'bodycontrol', TT.kitBank);
+      TT.parts(el, [{ key: 'old', label: 'Nerves, hormones and kidneys' }, { key: 'rt', label: 'Reaction time', html: RT_HTML, mount: rtMount }]);
     },
   };
 })(globalThis.TT = globalThis.TT || {});

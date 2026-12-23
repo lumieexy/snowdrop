@@ -79,7 +79,7 @@ assert.deepEqual(T.cumFreq(h), [3, 5, 6]);
 assert.equal(T.gcd(12, 18), 6);
 assert.deepEqual(T.simplifyRatio([12, 18, 30]), [2, 3, 5]); assert.deepEqual(T.simplifyRatio([1.5, 2]), [3, 4]); assert.deepEqual(T.simplifyRatio([0.2, 0.25]), [4, 5]);
 assert.deepEqual(T.shareRatio(60, [2, 3, 5]), [12, 18, 30]);
-assert.equal(T.speed(150, 2.5), 60); assert.equal(T.distanceFrom(60, 1.5), 90); assert.equal(T.timeFrom(90, 60), 1.5); assert.equal(T.unitRate(12, 4), 3);
+assert.equal(T.ratioSpeed(150, 2.5), 60); assert.equal(T.distanceFrom(60, 1.5), 90); assert.equal(T.timeFrom(90, 60), 1.5); assert.equal(T.unitRate(12, 4), 3);
 
 // probability
 assert.equal(T.frac(6, 36), '1/6'); assert.equal(T.frac(0, 5), '0'); assert.equal(T.frac(4, 4), '1');

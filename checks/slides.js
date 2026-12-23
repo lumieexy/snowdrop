@@ -1,6 +1,6 @@
 // Checks for tutor-app/slideDeck.ts (teacher slides): node runs the TypeScript file directly. Synthetic data only.
 const assert = require('assert');
-const { topicSlides, planSlides, runs, isEmpty, MAX } = require('../tutor-app/slideDeck.ts');
+const { topicSlides, planSlides, runs, isEmpty, MAX, cleanSvg } = require('../tutor-app/slideDeck.ts');
 
 const ex = n => ({ q: 'Example ' + n, steps: Array.from({ length: n === 2 ? 7 : 2 }, (_, i) => 'step ' + (i + 1)), answer: 'A' + n });
 const q = (diff, i) => ({ diff, q: diff + ' question ' + i, marks: 2, answer: 'ans ' + diff + i, steps: [['Method', 1], ['Answer', 1]] });
@@ -140,3 +140,41 @@ assert.ok(plainQs.length === 12 && !s.some(x => x.choices || x.kind === 'score')
 
 // Tools come before the examples in the existing topic too.
 assert.ok(s.findIndex(x => x.kind === 'learn') < s.findIndex(x => x.kind === 'tool') && s.findIndex(x => x.kind === 'tool') < s.findIndex(x => x.kind === 'example'));
+
+// toolLevel: a topic with toolLevel 3 passes 3 to its tool slide; one without passes nothing; junk values pass nothing.
+const lv3 = topicSlides({ title: 'Levels', data: { tools: ['circuit'], toolLevel: 3 } }).find(x => x.kind === 'tool');
+assert.strictEqual(lv3.toolLevel, 3, 'toolLevel 3 passes through');
+const lvNone = topicSlides({ title: 'Levels', data: { tools: ['circuit'] } }).find(x => x.kind === 'tool');
+assert.ok(!('toolLevel' in lvNone), 'no toolLevel passes nothing');
+const lvJunk = topicSlides({ title: 'Levels', data: { tools: ['circuit'], toolLevel: 9 } }).find(x => x.kind === 'tool');
+assert.ok(!('toolLevel' in lvJunk), 'toolLevel 9 passes nothing');
+const lv4 = topicSlides({ title: 'Expert', data: { tools: ['moments'], toolLevel: 4 } }).find(x => x.kind === 'tool');
+assert.strictEqual(lv4.toolLevel, 4, 'toolLevel 4 (Expert) passes through');
+
+// toolQs: the topic's questions for a tool reach its tool slide; none means none. lessonQs gives back the box when there are no questions.
+const qsData = [{ q: 'Which is right?', opts: ['A', 'B', 'C', 'D'], why: 'Because.' }];
+const withQs = topicSlides({ title: 'Qs', data: { tools: ['circuit'], toolQs: { circuit: qsData } } }).find(x => x.kind === 'tool');
+assert.strictEqual(withQs.toolQs, qsData, 'toolQs reaches the tool slide');
+assert.ok(!('toolQs' in lvNone), 'no toolQs passes nothing');
+require('../tools/geo-shared.js');
+const qbox = {};
+assert.strictEqual(globalThis.TT.lessonQs(qbox, 'circuit', undefined), qbox, 'no questions: box unchanged');
+assert.strictEqual(globalThis.TT.lessonQs(qbox, 'circuit', []), qbox, 'empty questions: box unchanged');
+// toolMissions: a lesson's Expert missions pass through in its order; a tool without them passes none.
+const tm = topicSlides({ title: 'Missions', data: { tools: ['motion', 'circuit'], toolMissions: { motion: ['Lift', 'Stop'] } } }).filter(x => x.kind === 'tool');
+assert.deepStrictEqual(tm[0].toolMissions, ['Lift', 'Stop'], 'the lesson order is kept');
+assert.ok(!('toolMissions' in tm[1]), 'a tool with no missions passes none');
+// SVG from a lesson is only drawn after it is parsed and cleaned; with no DOM (here) nothing is drawn.
+assert.strictEqual(cleanSvg('<svg onload="alert(1)"></svg>'), '', 'no DOM: nothing is drawn');
+
+// A multiple-choice question with a picture keeps the picture on its slide (the presenter and the PowerPoint export read it there).
+{
+  const svg = '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>';
+  const topic = { id: 'angles', title: 'Angles', data: { questions: [{ q: 'Which is acute?\nA. 90\nB. 45\nC. 180\nD. 270', answer: 'B. 45', svg }] } };
+  const mcq = topicSlides(topic, 'Maths', (id) => id).filter((s) => s.kind === 'question' && s.choices);
+  assert.strictEqual(mcq.length, 1, 'one multiple-choice slide');
+  assert.strictEqual(mcq[0].svg, svg, 'the multiple-choice slide keeps its picture');
+  assert.strictEqual(mcq[0].choices.length, 4, 'four choices');
+  assert.strictEqual(mcq[0].correct, 1, 'the answer is kept on the presenter slide, not the shared copy');
+}
+console.log('slide picture checks ok');

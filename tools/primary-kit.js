@@ -10,6 +10,7 @@ const pa = (d, f = 'none', w = 2, c = K) => `<path d="${d}" fill="${f}" stroke="
 const ci = (x, y, r, f, w = 2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${K}" stroke-width="${w}"/>`;
 const el = (x, y, a, b, f, rot = 0) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" stroke="${K}" stroke-width="2"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''}/>`;
 const gr = (id, s) => `<g id="${id}">${s}</g>`;
+const grc = (cls, s) => `<g class="${cls}">${s}</g>`; // a class, not an id: the same picture can be drawn twice
 const sv = s => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300">${s}</svg>`;
 const arr = (x1, y1, x2, y2, c = RED, w = 4) => { const a = Math.atan2(y2 - y1, x2 - x1), q = s => `${(x2 - 12 * Math.cos(a + s)).toFixed(1)} ${(y2 - 12 * Math.sin(a + s)).toFixed(1)}`; return pa(`M${x1} ${y1}L${x2} ${y2}M${q(0.5)}L${x2} ${y2}L${q(-0.5)}`, 'none', w, c); };
 
@@ -50,7 +51,7 @@ const gravity = (key, n) => { const y = 92 + n * 1.2, moon = key === 'moon'; ret
 // Spring: 10 cm long with no load, and 2 cm longer for every 100 g (up to 500 g). One cm is 10 units in the picture.
 const springLen = g => 10 + g / 50;
 const spring = g => { const L = springLen(g), top = 30, bot = top + L * 10, n = 10, d = Array.from({ length: n }, (_, i) => `L${i % 2 ? 136 : 164} ${(top + 8 + (i + 0.5) * (bot - top - 16) / n).toFixed(1)}`).join(''); return sv(pa('M90 30H210', 'none', 6) + gr('spring', pa(`M150 ${top}V${top + 8}${d}L150 ${(bot - 8).toFixed(1)}V${bot.toFixed(1)}`, 'none', 4, BLUE))
-  + gr('load', g ? rc(150 - 22, +bot.toFixed(1), 44, +(14 + g / 20).toFixed(1), GREY, 4) + tx(178, bot + 18, Math.round(g) + ' g', 16, 'start') : '') + gr('ruler', rc(26, 16, 38, 248, '#fff3c4') + Array.from({ length: 12 }, (_, i) => pa(`M52 ${30 + i * 20}h12`, 'none', 1.5) + tx(48, 35 + i * 20, i * 2, 14, 'end')).join('')) + `<path d="M64 ${bot.toFixed(1)}H146" stroke="${RED}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>`
+  + gr('load', g ? rc(150 - 22, +bot.toFixed(1), 44, +(14 + g / 20).toFixed(1), GREY, 4) + tx(178, bot + 18, Math.round(g) + ' g', 16, 'start') : '') + grc('ruler', rc(26, 16, 38, 248, '#fff3c4') + Array.from({ length: 12 }, (_, i) => pa(`M52 ${30 + i * 20}h12`, 'none', 1.5) + tx(48, 35 + i * 20, i * 2, 14, 'end')).join('')) + `<path d="M64 ${bot.toFixed(1)}H146" stroke="${RED}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>`
   + gr('labels', tx(270, 90, 'Length with no load: 10 cm', 16, 'start') + tx(270, 122, `Length now: ${+L.toFixed(1)} cm`, 16, 'start') + tx(270, 154, `Extension: ${+(L - 10).toFixed(1)} cm`, 18, 'start', RED) + tx(270, 196, 'Extension = length now', 14, 'start') + tx(270, 216, '− length with no load', 14, 'start'))); };
 const FORCE_SAY = { friction: 'Rough surfaces give more friction, so the car stops sooner. Friction acts against the motion and makes some heat.', fair: 'Fair test: change only the surface. Keep the car and the push the same.', spring: 'Every extra 100 g stretches this spring by 2 cm more. The spring pulls back up.', springWarn: 'Too heavy a load overstretches a spring. Then it does not go back to its first length.' };
 

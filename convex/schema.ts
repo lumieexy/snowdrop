@@ -22,6 +22,7 @@ export default defineSchema({
     exitCheck: v.string(),
     notes: v.string(),
     keyWords: v.optional(v.array(v.object({ term: v.string(), meaning: v.string() }))),
+    updatedAt: v.optional(v.number()), // when the plan was last saved; a kept draft older than this is not used
   }).index("by_tutor", ["tutorId"]),
 
   // Students have their own login (username + password set by their tutor), separate from tutor accounts.
@@ -144,4 +145,24 @@ export default defineSchema({
     reviewed: v.boolean(),
     submittedAt: v.number(),
   }).index("by_assignment", ["assignmentId"]),
+  // A tutor's drawings on one lesson plan or topic. Written only when the tutor presses Save. slides: [{ n, strokes }] (shareRules.ts).
+  slideDrawings: defineTable({
+    tutorId: v.id("users"),
+    lessonKey: v.string(),
+    slides: v.any(),
+    updatedAt: v.number(),
+  }).index("by_tutor_key", ["tutorId", "lessonKey"]),
+  // A read-only copy of a topic's slides and drawings, made when the tutor sends a link. Only the random token opens it.
+  sharedLinks: defineTable({
+    tutorId: v.id("users"),
+    token: v.string(),
+    title: v.string(),
+    slides: v.any(),
+    drawings: v.any(),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    endedAt: v.optional(v.number()),
+  })
+    .index("by_token", ["token"])
+    .index("by_tutor", ["tutorId"]),
 });

@@ -130,7 +130,7 @@
           <h3 id="pl-name"></h3><p id="pl-fn"></p>
         </div>
         <div>
-          <div class="row"><button id="pl-play" class="pri"></button></div>
+          <div class="row"><button id="pl-play" class="pri"></button>${TT.speedRow()}</div>
           <b>Transpiration</b>
           <div class="pl-sl">${SL.map(([k, t, a, b]) => `<label for="pl-${k}">${t}: <span id="pl-${k}v"></span></label><input type="range" id="pl-${k}" min="${a}" max="${b}" step="1">`).join('')}</div>
           <p class="big" id="pl-rate" style="font-size:clamp(20px,2.6vw,28px);margin-bottom:4px"></p>
@@ -148,7 +148,7 @@
       const WHY = {
         light: v => v > 60 ? `Bright light (${v}%): the stomata open wide for photosynthesis, so more water vapour escapes.` : v > 20 ? `Dim light (${v}%): the stomata are only partly open.` : `Dark (${v}%): the stomata close, so transpiration almost stops.`,
         wind: v => v > 50 ? `Windy (${v}%): moving air blows away the water vapour round the leaf, keeping the concentration gradient steep.` : v > 10 ? `Light breeze (${v}%): some humid air is carried away from the leaf.` : `Still air (${v}%): water vapour builds up round the leaf, so it diffuses out more slowly.`,
-        humidity: v => v > 60 ? `Humid air (${v}%): the air already holds a lot of water vapour, so the gradient between leaf and air is small and the rate falls.` : `Dry air (${v}%): a steep water vapour gradient between the leaf and the air, so vapour diffuses out quickly.`,
+        humidity: v => v > 70 ? `Humid air (${v}%): the air already holds a lot of water vapour, so the gradient between leaf and air is small and the rate falls.` : v >= 40 ? `Fairly humid air (${v}%): some water vapour is already in the air, so the gradient is moderate and the rate is middling.` : `Dry air (${v}%): a steep water vapour gradient between the leaf and the air, so vapour diffuses out quickly.`,
         temp: v => v >= 28 ? `Warm (${v} °C): water evaporates faster inside the leaf and the molecules diffuse faster.` : `Cool (${v} °C): slower evaporation and diffusion.`
       };
       const update = () => {
@@ -189,7 +189,7 @@
       SL.forEach(([k]) => { $('pl-' + k).oninput = e => { s[k] = +e.target.value; update(); }; });
 
       let running = false, last = 0;
-      const tick = now => { if (!el.isConnected || !s.playing) { running = false; return; } s.t += Math.min(0.05, (now - last) / 1000); last = now; frame(); requestAnimationFrame(tick); };
+      const tick = now => { if (!el.isConnected || !s.playing) { running = false; return; } s.t += Math.min(0.05, (now - last) / 1000) * (TT.speed || 1); last = now; frame(); requestAnimationFrame(tick); };
       const play = () => { $('pl-play').textContent = s.playing ? 'Pause' : 'Play'; if (s.playing && !running) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
       $('pl-play').onclick = () => { s.playing = !s.playing; play(); };
 

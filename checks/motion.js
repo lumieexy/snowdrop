@@ -50,3 +50,18 @@ console.log('motion ok');
     assert.ok(n >= 160, 'motion level ' + lv + ': only ' + n + ' of 200 printable');
   }
 }
+
+// ---- Speed & graphs with a negative acceleration: the axis must draw (this used to throw) and show 0 and the negative value
+{
+  const store = {};
+  const stub = id => (store[id] ??= { id, innerHTML: '', textContent: '', value: '', disabled: false, dataset: {}, setAttribute() {}, oninput: null, onclick: null });
+  const el = { isConnected: true, innerHTML: '', querySelector: sel => stub(sel.replace(/^#/, '')), querySelectorAll: () => [] };
+  globalThis.requestAnimationFrame ??= () => 0;
+  T.tools.motion.mount(el);
+  store['mo-a'].oninput({ target: { value: '-2' } });
+  const svg = store['mo-g'].innerHTML;
+  assert.ok(svg.includes('>−2</text>'), 'acceleration axis does not show −2');
+  assert.ok(svg.includes('>0</text>'), 'acceleration axis does not show 0');
+  assert.ok(/<path d="M[^"]*" class="gr"/.test(svg), 'acceleration line not drawn');
+}
+console.log('motion speed graph ok');

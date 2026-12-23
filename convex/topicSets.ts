@@ -2,7 +2,7 @@
 import { query, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { requireRole } from "./lib";
 
 const DIFFS = ["easy", "medium", "hard", "real"] as const;
@@ -27,17 +27,17 @@ export function lessonToSetQuestion(q: Doc<"questions">) {
   };
 }
 
-// Tutor: each shared topic, with how many lesson questions exist for it in each difficulty.
-// `only` limits it to one course; the owner must pick one, as every course at once is too many questions to count.
+// Tutor: each topic of one shared course, with how many lesson questions exist for it in each difficulty.
+// One course at a time: every course at once reads too many questions for one query.
 export const topicBank = query({
   args: { only: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, ["tutor", "owner"]);
+    if (!args.only) return []; // an old page without a course gets an empty list, not an error
     const keys = await grantedKeys(ctx, me);
-    if (me.role === "owner" && !args.only) return [];
     const out = [];
     for (const courseKey of keys) {
-      if (args.only && courseKey !== args.only) continue;
+      if (courseKey !== args.only) continue;
       const course = await ctx.db.query("courses").withIndex("by_key", (q) => q.eq("key", courseKey)).unique();
       if (!course) continue;
       const topics = await ctx.db.query("topics").withIndex("by_course", (q) => q.eq("courseKey", courseKey)).collect();
@@ -69,31 +69,35 @@ export const buildTopicSet = mutation({
   },
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, ["tutor", "owner"]);
-    if (!args.rows.length) throw new Error("Pick at least one topic");
+    if (!args.rows.length) throw new ConvexError("Pick at least one topic");
     const keys = await grantedKeys(ctx, me);
     const rows = args.rows.map((r, i) => {
-      if (!keys.has(r.courseKey)) throw new Error("That topic was not shared with you");
-      if (r.diff !== "any" && !DIFFS.includes(r.diff as (typeof DIFFS)[number])) throw new Error("Unknown difficulty");
+      if (!keys.has(r.courseKey)) throw new ConvexError("That topic was not shared with you");
+      if (r.diff !== "any" && !DIFFS.includes(r.diff as (typeof DIFFS)[number])) throw new ConvexError("Unknown difficulty");
       const even = Math.floor(args.total / args.rows.length) + (i < args.total % args.rows.length ? 1 : 0);
       const count = args.advanced ? Math.round(r.count) : even;
-      if (!Number.isFinite(count) || count < 0 || count > 40) throw new Error("Each topic needs 0 to 40 questions");
+      if (!Number.isFinite(count) || count < 0 || count > 40) throw new ConvexError("Each topic needs 0 to 40 questions");
       return { ...r, count };
     });
     const total = rows.reduce((n, r) => n + r.count, 0);
-    if (total < 1 || total > 100) throw new Error("A set needs 1 to 100 questions");
+    if (total < 1 || total > 100) throw new ConvexError("A set needs 1 to 100 questions");
 
     const picked: ReturnType<typeof lessonToSetQuestion>[] = [];
     const shortfall: string[] = [];
+    const courseKeys = new Set(rows.filter((r) => r.count > 0).map((r) => r.courseKey));
+    if (courseKeys.size > 8) throw new ConvexError("A set can use up to 8 courses. Pick topics from fewer courses.");
+    const pools = new Map<string, Doc<"questions">[]>(); // each course is read once, however many topics come from it
     for (const r of rows) {
       if (r.count === 0) continue;
-      const pool = await ctx.db.query("questions").withIndex("by_course", (q) => q.eq("courseKey", r.courseKey)).collect();
+      if (!pools.has(r.courseKey)) pools.set(r.courseKey, await ctx.db.query("questions").withIndex("by_course", (q) => q.eq("courseKey", r.courseKey)).collect());
+      const pool = pools.get(r.courseKey)!;
       const usable = pool.filter((q) => q.source === "lesson" && q.topicId === r.topicId && (r.diff === "any" || q.diff === r.diff) && typeof (q.data as any)?.answer === "string");
       for (let i = usable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [usable[i], usable[j]] = [usable[j], usable[i]]; }
       const chosen = usable.slice(0, r.count);
       if (chosen.length < r.count) shortfall.push(`${r.topicId}: asked for ${r.count}, only ${chosen.length} ${r.diff === "any" ? "" : r.diff + " "}questions exist`);
       for (const q of chosen) picked.push(lessonToSetQuestion(q));
     }
-    if (!picked.length) throw new Error("No questions match those settings");
+    if (!picked.length) throw new ConvexError("No questions match those settings");
     for (let i = picked.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [picked[i], picked[j]] = [picked[j], picked[i]]; }
     const id = await ctx.db.insert("quizzes", {
       tutorId: me._id,

@@ -1361,7 +1361,7 @@ ${T(...mid(o), 'A', 15, 'font-weight="700"')}${T(...mid(im), 'B', 15, 'font-weig
             } catch (e) { fail(e); }
           };
         } else {
-          f.innerHTML = `<p>${s.bankCount} question${s.bankCount === 1 ? '' : 's'} in your bank. Each card shows the question; flip for the answer.</p>
+          f.innerHTML = `<p>${s.bankCount >= 1000 ? '1000 or more' : s.bankCount} question${s.bankCount === 1 ? '' : 's'} in your bank. Each card shows the question; flip for the answer.</p>
             <div class="row"><button type="button" class="pri" id="fc-make">Make deck</button></div>`;
           $('fc-make').onclick = async () => {
             try {

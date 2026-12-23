@@ -112,6 +112,119 @@
     ['rectum', 'M226 386 Q204 388 200 396 L200 402', 1.4, 'Rectum and anus: faeces are stored in the rectum, then pass out through the anus (egestion).']
   ];
 
+  // Heart pressures (its own tab in body). One beat, a simple model, pressures in kPa. Each curve is joined through the points
+  // below (phase 0 to 1 of the beat), with eased joins. Valve states come only from the pressures, never from a separate rule.
+  const HP = {
+    Left: { atr: [[0, 0.9], [0.10, 1.5], [0.20, 0.9], [0.35, 0.7], [0.60, 0.5], [0.80, 0.6], [1, 0.9]],
+      ven: [[0, 0.4], [0.12, 0.3], [0.144, 1.26], [0.22, 7.0], [0.29, 10.62], [0.33, 16], [0.38, 12.2], [0.46, 3.2], [0.52, 1.04], [0.55, 0.46], [0.62, 0.4], [1, 0.4]],
+      art: [[0, 11.2], [0.29, 10.6], [0.33, 15.77], [0.40, 14], [0.60, 12], [0.90, 10.8], [1, 11.2]],
+      av: 'bicuspid', sv: 'semilunar', vessel: 'aorta', max: 18 },
+    Right: { atr: [[0, 0.4], [0.10, 0.6], [0.20, 0.4], [0.35, 0.35], [0.60, 0.3], [0.80, 0.35], [1, 0.4]],
+      ven: [[0, 0.1], [0.12, 0.1], [0.141, 0.52], [0.2, 1.56], [0.26, 2.4], [0.33, 3.3], [0.40, 1.71], [0.46, 0.7], [0.52, 0.308], [0.62, 0.1], [1, 0.1]],
+      art: [[0, 1.4], [0.183, 1.28], [0.26, 2.0], [0.33, 2.9], [0.38, 2.3], [0.60, 1.7], [0.90, 1.4], [1, 1.4]],
+      av: 'tricuspid', sv: 'semilunar', vessel: 'pulmonary artery', max: 4 },
+  };
+  const hpEase = (pts, p) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [t0, v0] = pts[i], [t1, v1] = pts[i + 1];
+      if (p <= t1) { const k = Math.min(1, Math.max(0, (p - t0) / (t1 - t0))); return v0 + (v1 - v0) * (1 - Math.cos(Math.PI * k)) / 2; }
+    }
+    return pts[pts.length - 1][1];
+  };
+  // Monotone cubic (Fritsch-Carlson): passes through the knots with no overshoot, a rounded top at each peak and no flat shoulders.
+  const hpSmooth = (pts, p) => {
+    const n = pts.length, h = [], d = [], m = [];
+    for (let i = 0; i < n - 1; i++) { h.push(pts[i + 1][0] - pts[i][0]); d.push((pts[i + 1][1] - pts[i][1]) / h[i]); }
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] <= 0) m[i] = 0;
+      else { const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); }
+    }
+    if (p <= pts[0][0]) return pts[0][1];
+    for (let i = 0; i < n - 1; i++) {
+      const [t0, y0] = pts[i], [t1, y1] = pts[i + 1];
+      if (p <= t1) {
+        const s = (p - t0) / h[i], s2 = s * s, s3 = s2 * s;
+        return (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h[i] * m[i] + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h[i] * m[i + 1];
+      }
+    }
+    return pts[n - 1][1];
+  };
+  // Pressures (kPa) at phase p of one beat. The atrium keeps its easing; the ventricle and aorta use the smooth curve.
+  TT.hpAt = (side, p) => { const H = HP[side]; return { atr: hpEase(H.atr, p), ven: hpSmooth(H.ven, p), art: hpSmooth(H.art, p) }; };
+  // AV = atrium valve, open when the atrium is higher than the ventricle. SV = artery valve, open when the ventricle is higher than the artery.
+  TT.hpValves = (side, p) => { const v = TT.hpAt(side, p); return { av: v.atr > v.ven, sv: v.ven > v.art }; };
+  // The valve changes in one beat, found from the curves in steps of 0.1 %.
+  TT.hpEvents = side => {
+    const out = []; let prev = TT.hpValves(side, 0);
+    for (let i = 1; i <= 1000; i++) {
+      const p = i / 1000, cur = TT.hpValves(side, p);
+      if (cur.av !== prev.av) out.push({ p, what: cur.av ? 'AV opens' : 'AV shuts' });
+      if (cur.sv !== prev.sv) out.push({ p, what: cur.sv ? 'SV opens' : 'SV shuts' });
+      prev = cur;
+    }
+    return out;
+  };
+  const HP_HTML = `<div class="split">
+        <div style="order:2"><svg id="hp-g" style="width:100%;max-width:620px;height:auto;display:block" viewBox="0 -16 560 346" role="img" aria-label="Pressure against time for one heartbeat, with three lines: atrium, ventricle and artery"></svg>
+          <svg id="hp-h" style="width:100%;max-width:300px;height:auto;display:block;margin-top:8px" viewBox="0 0 410 200" role="img" aria-label="A simple heart: the atrium, the ventricle and the artery, with each valve open or shut"></svg>
+          <p class="note">Simple model. Pressures are in kPa. Each valve opens only when the pressure behind it is higher.</p></div>
+        <div class="panel">
+          <div class="chips" role="group" aria-label="Moments in one beat">${['Atrium contracts', 'First valve shuts', 'Artery valve opens', 'Highest pressure', 'Artery valve shuts', 'Ventricle refills'].map(t => `<button type="button" class="chip" data-hp="${t}">${t}</button>`).join('')}</div>
+          <label for="by-hp-side">Side of the heart</label><select id="by-hp-side"><option value="Left">Left</option><option value="Right">Right</option></select>
+          <label for="by-hp-t">Time in the beat (% of one beat)</label><div class="row"><input type="range" id="by-hp-t" min="0" max="100" step="1" value="0"><span data-num id="by-hp-tv"></span></div>
+          <label for="by-hp-rate">Heart rate (beats a minute)</label><div class="row"><input type="range" id="by-hp-rate" min="40" max="180" step="5" value="75"><span data-num id="by-hp-rv"></span></div>
+          <label for="by-hp-sv">Blood pumped at each beat (cm³)</label><div class="row"><input type="range" id="by-hp-sv" min="40" max="140" step="1" value="70"><span data-num id="by-hp-sv2"></span></div>
+          <p class="big" id="by-hp-now" aria-live="polite" style="font-size:clamp(18px,2.2vw,24px);line-height:1.25"></p>
+          <ul class="facts" id="by-hp-f"></ul>
+        </div>
+      </div>`;
+  TT.hpMount = root => {
+    const q = id => root.querySelector('#' + id);
+    const side = q('by-hp-side'), tt = q('by-hp-t'), rate = q('by-hp-rate'), sv = q('by-hp-sv'), G = q('hp-g'), H = q('hp-h');
+    const X = p => 50 + p * 490, Yv = (v, m) => 260 - v / m * 240;
+    const tBtn = name => {
+      const S = side.value, ev = TT.hpEvents(S), top = key => { let b = 0; for (let i = 0; i <= 100; i++) if (TT.hpAt(S, i / 100)[key] > TT.hpAt(S, b / 100)[key]) b = i; return b; };
+      const f = w => ceilPct(ev.find(e => e.what === w).p);
+      return { 'Atrium contracts': top('atr'), 'First valve shuts': f('AV shuts'), 'Artery valve opens': f('SV opens'), 'Highest pressure': top('ven'), 'Artery valve shuts': f('SV shuts'), 'Ventricle refills': f('AV opens') }[name];
+    };
+    const ceilPct = p => Math.ceil(p * 100 - 1e-9);
+    const draw = () => {
+      const S = side.value, M = HP[S], t = +tt.value, p = t / 100, rt = +rate.value, vol = +sv.value, now = TT.hpAt(S, p), vs = TT.hpValves(S, p);
+      q('by-hp-tv').textContent = t + ' %'; q('by-hp-rv').textContent = rt; q('by-hp-sv2').textContent = vol + ' cm³';
+      // graph
+      const line = (k, col, name) => { let d = ''; for (let i = 0; i <= 100; i++) { const pp = i / 100; d += (i ? 'L' : 'M') + X(pp).toFixed(1) + ' ' + Yv((k === 'atr' ? hpEase : hpSmooth)(M[k], pp), M.max).toFixed(1); } return `<path d="${d}" fill="none" stroke="${col}" stroke-width="3"/>`; };
+      let g = `<rect x="50" y="20" width="490" height="240" fill="none" stroke="#8c96ad"/>`;
+      g += `<text x="46" y="24" text-anchor="end">${M.max}</text><text x="46" y="264" text-anchor="end">0</text><text x="50" y="312">Start of beat</text><text x="540" y="312" text-anchor="end">End of beat</text><text x="295" y="282" text-anchor="middle">Time in one beat (% of the beat)</text>`;
+      g += line('atr', '#3653d4') + line('ven', '#d6336c') + line('art', '#5f3dc4');
+      g += `<text x="56" y="6" fill="#3653d4">Atrium</text><text x="128" y="6" fill="#d6336c">Ventricle</text><text x="250" y="6" fill="#5f3dc4">${M.vessel[0].toUpperCase() + M.vessel.slice(1)}</text>`;
+      g += `<line x1="${X(p)}" y1="20" x2="${X(p)}" y2="260" stroke="#16181f" stroke-dasharray="4 4"/>`;
+      [['atr', '#3653d4'], ['ven', '#d6336c'], ['art', '#5f3dc4']].forEach(([k, c]) => g += `<circle cx="${X(p)}" cy="${Yv(now[k], M.max)}" r="5" fill="${c}"/>`);
+      G.innerHTML = g;
+      // heart
+      const bar = (y, open, label) => `<rect x="62" y="${y}" width="96" height="10" rx="4" fill="${open ? '#0b7a4b' : '#16181f'}"/><text x="170" y="${y + 9}" font-size="12">${label}: ${open ? 'open' : 'shut'}</text>`;
+      const av = vs.av ? 'open' : 'shut', sv2 = vs.sv ? 'open' : 'shut';
+      H.innerHTML = `<rect x="70" y="12" width="110" height="44" rx="10" fill="#f6d7d9" stroke="#8c2d3c"/><text x="125" y="38" text-anchor="middle">Atrium</text>`
+        + `<text x="125" y="68" text-anchor="middle" font-size="12">${M.av} valve: ${av}</text><rect x="70" y="74" width="110" height="8" rx="3" fill="${vs.av ? '#0b7a4b' : '#16181f'}"/>`
+        + `<rect x="70" y="92" width="110" height="60" rx="10" fill="#f0b8c0" stroke="#8c2d3c"/><text x="125" y="128" text-anchor="middle">Ventricle</text>`
+        + `<text x="240" y="70" font-size="11">${M.sv} valve:</text><text x="240" y="100" font-size="11">${sv2}</text><rect x="180" y="106" width="70" height="8" rx="3" fill="${vs.sv ? '#0b7a4b' : '#16181f'}"/>`
+        + `<rect x="182" y="120" width="68" height="10" rx="4" fill="#5f3dc4"/><text x="250" y="145" text-anchor="end" font-size="11">${M.vessel}</text>`;
+      // readouts
+      const sec = 60 / rt;
+      q('by-hp-now').textContent = `Atrium ${now.atr.toFixed(1)} kPa · Ventricle ${now.ven.toFixed(1)} kPa · ${M.vessel[0].toUpperCase() + M.vessel.slice(1)} ${now.art.toFixed(1)} kPa`;
+      const facts = [];
+      facts.push(`${M.av[0].toUpperCase() + M.av.slice(1)} valve (atrium to ventricle): ${vs.av ? 'open' : 'shut'}. ${M.sv[0].toUpperCase() + M.sv.slice(1)} valve (ventricle to ${M.vessel}): ${vs.sv ? 'open' : 'shut'}.`);
+      if (!vs.av && !vs.sv) facts.push('Both valves are shut: the muscle squeezes and the pressure changes, but no blood moves.');
+      facts.push(`One beat takes 60 ÷ <span data-num>${rt}</span> = <span data-num>${sec.toFixed(2)}</span> s.`);
+      facts.push(`Blood each minute = <span data-num>${rt} × ${vol} = ${rt * vol}</span> cm³ = <span data-num>${String(+(rt * vol / 1000).toFixed(3))}</span> dm³ (1000 cm³ = 1 dm³).`);
+      q('by-hp-f').innerHTML = facts.map(x => `<li>${x}</li>`).join('');
+    };
+    side.onchange = draw;
+    [tt, rate, sv].forEach(s => s.addEventListener('input', draw));
+    root.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { tt.value = String(tBtn(b.dataset.hp)); draw(); });
+    draw();
+  };
+
   TT.tools.body = {
     name: 'Human body systems', subject: 'Biology', level: 'P5–Sec 4',
     blurb: 'Switch between the digestive, circulatory and respiratory systems: watch food move, blood flow through the heart and the lungs breathe, click any organ, and label organs in a challenge.',
@@ -153,7 +266,8 @@
         .by-key{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
         .by-root .steps li.by-now{font-weight:800;color:var(--blue)}
       </style>
-      <div class="seg" role="group" aria-label="Body system">${[['dig', 'Digestive'], ['circ', 'Circulatory'], ['resp', 'Respiratory']].map(([k, t]) => `<button data-l="${k}">${t}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Section"><button type="button" data-tab="body" aria-pressed="true">Body systems</button><button type="button" data-tab="heart" aria-pressed="false">Heart pressures</button></div>
+      <div id="by-sec-body"><div class="seg" role="group" aria-label="Body system">${[['dig', 'Digestive'], ['circ', 'Circulatory'], ['resp', 'Respiratory']].map(([k, t]) => `<button data-l="${k}">${t}</button>`).join('')}</div>
       <div class="split" style="margin-top:12px">
         <div>
           <svg id="by-svg" class="by-svg" viewBox="-60 0 520 612" role="img" aria-label="Human body. Click an organ.">
@@ -230,14 +344,17 @@
           <div class="chips row" id="by-parts" aria-label="Organs in this system" style="margin-top:8px"></div>
         </div>
         <div>
-          <div class="row"><button id="by-play" class="pri"></button><label class="chk" style="margin-top:0"><input type="checkbox" id="by-lb" checked> Show labels</label></div>
+          <div class="row"><button id="by-play" class="pri"></button>${TT.speedRow()}<label class="chk" style="margin-top:0"><input type="checkbox" id="by-lb" checked> Show labels</label></div>
           <h3 id="by-name"></h3><p id="by-fn"></p>
           <div id="by-live" aria-live="polite"></div>
           <div class="card"><b>Challenge: label the organ</b><p id="by-q"></p>
             <div class="row"><label for="by-a" style="margin-top:0;flex:1">Name of the glowing organ<input id="by-a" autocomplete="off"></label><button class="pri" id="by-chk">Check</button></div>
             <div class="row"><button id="by-new">New organ</button><button id="by-show">Show answer</button>${TT.levelSel('by')}</div><p id="by-r" aria-live="polite"></p></div>
         </div>
-      </div>`;
+      </div></div>
+      <div id="by-sec-heart" hidden>${HP_HTML}</div>`;
+      el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-tab]').forEach(o => o.setAttribute('aria-pressed', String(o === b))); el.querySelector('#by-sec-body').hidden = b.dataset.tab !== 'body'; el.querySelector('#by-sec-heart').hidden = b.dataset.tab !== 'heart'; });
+      TT.hpMount(el.querySelector('#by-sec-heart'));
       const $ = id => el.querySelector('#' + id), svg = $('by-svg'), ins = $('by-in');
       const INSET = {
         circ: `<defs><linearGradient id="by-musc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d36b62"/><stop offset="1" stop-color="#9c3a35"/></linearGradient></defs>
@@ -263,7 +380,7 @@
           <g class="by-lab"><text class="by-t" x="152" y="122">right atrium</text><text class="by-t" x="160" y="196">right</text><text class="by-t" x="160" y="209">ventricle</text>
           <text class="by-t" x="248" y="122">left atrium</text><text class="by-t" x="236" y="190">left</text><text class="by-t" x="236" y="203">ventricle</text></g>
           <g class="by-lab"><text x="24" y="28" class="by-d" style="font-weight:800">to lungs</text><text x="372" y="22" class="by-d" text-anchor="end" style="font-weight:800">to lungs</text>
-          <text x="140" y="16" class="by-d">vena cava (from head and arms)</text><text x="22" y="292" class="by-d">vena cava</text><text x="22" y="276" class="by-d">from body</text><text x="40" y="66" class="by-d" style="fill:#3a55a8">pulmonary artery</text>
+          <text x="100" y="14" class="by-d" style="text-anchor:start">vena cava (from head and arms)</text><text x="22" y="292" class="by-d">vena cava</text><text x="22" y="276" class="by-d">from body</text><text x="40" y="66" class="by-d" style="fill:#3a55a8">pulmonary artery</text>
           <text x="396" y="146" class="by-d" text-anchor="end" style="fill:#b33a3a">pulmonary veins</text><text x="396" y="160" class="by-d" text-anchor="end">from lungs</text>
           <text x="340" y="250" class="by-d" style="fill:#b33a3a">aorta</text><text x="340" y="264" class="by-d">to body</text></g>
           <text x="200" y="296" class="by-d" text-anchor="middle" style="font-style:italic">Seen from the front: the heart's right side is on your left</text>`,
@@ -365,7 +482,7 @@
         }
       };
       let running = false, last = 0;
-      const tick = now => { if (!el.isConnected || !s.playing) { running = false; return; } s.t += Math.min(0.05, (now - last) / 1000); last = now; frame(); requestAnimationFrame(tick); };
+      const tick = now => { if (!el.isConnected || !s.playing) { running = false; return; } s.t += Math.min(0.05, (now - last) / 1000) * (TT.speed || 1); last = now; frame(); requestAnimationFrame(tick); };
       const play = () => {
         $('by-play').textContent = s.playing ? 'Pause' : 'Play'; el.classList.toggle('by-paused', !s.playing);
         if (s.playing && !running) { running = true; last = performance.now(); requestAnimationFrame(tick); }

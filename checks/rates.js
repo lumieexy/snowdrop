@@ -43,3 +43,12 @@ console.log('rates ok');
     assert.ok(n >= 160, 'rates level ' + lv + ': only ' + n + ' of 200 printable');
   }
 }
+
+// Halving the concentration (same volume, same temperature, same size) halves the initial rate, for every reaction and with or without the catalyst
+{
+  for (const rx of Object.keys(TT.rtRx)) for (const cat of [true, false]) for (const size of [0, 1, 2]) {
+    const full = TT.rtRun({ rx, T: 25, c: 1, size, cat }).rate0, half = TT.rtRun({ rx, T: 25, c: 0.5, size, cat }).rate0;
+    assert.ok(Math.abs(half / full - 0.5) < 0.02, rx + ' cat=' + cat + ' size=' + size + ': half the concentration gave ' + (half / full).toFixed(3) + ' of the rate');
+  }
+}
+console.log('rates concentration ok');

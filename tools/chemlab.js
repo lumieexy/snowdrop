@@ -1081,7 +1081,7 @@
         live: f => { live = f; kick(); },
       };
       const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
-      const loop = ts => {
+      const loop0 = ts => {
         raf = 0; if (!el.isConnected) return;
         const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
         const fin = [];
@@ -1094,6 +1094,7 @@
         fin.forEach(a => a.res());
         if (tw.length || em.length || bub.length || live) kick(); else last = 0;
       };
+      const loop = TT.frame(loop0);
       // Teacher panel: a toggle (and size) per error, then what each does. Any change restarts the practical.
       const errPanel = k => {
         const T = cl.errorTypes[k], on = errs[k] || {}, box = $('cl-err');

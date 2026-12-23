@@ -105,20 +105,20 @@
           <div class="row"><button class="pri" id="cx-cnew">New challenge</button>${TT.levelSel('cx')}<button id="cx-cchk">Check</button></div><p id="cx-cr" aria-live="polite"></p><p class="note tt-teacher" id="cx-ct"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id);
-      const num = v => { const x = parseFloat(String(v).replace(/[−–]/g, '-')); return isFinite(x) ? x : 0; };
+      const num = v => { const x = parseFloat(String(v).replace(/[−–]/g, '-')); return isFinite(x) ? Math.max(-1e6, Math.min(1e6, x)) : 0; };
       const pair = (k, label) => `<div class="cx-in"><b>${label} =</b><input id="cx-${k}0" inputmode="decimal" value="${n3(s[k][0])}" aria-label="Real part of ${label}"><b>+</b><input id="cx-${k}1" inputmode="decimal" value="${n3(s[k][1])}" aria-label="Imaginary part of ${label}"><b>i</b></div>`;
       const ctl = () => {
         el.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === s.mode));
         $('cx-ctl').innerHTML = s.mode === 'ops'
           ? pair('z', 'z') + pair('w', 'w') + `<div class="seg" role="group" aria-label="Operation">${OPS.map(([k, t]) => `<button data-o="${k}" aria-pressed="${k === s.op}">${t}</button>`).join('')}</div>`
           : pair('a', 'a') + `<label for="cx-n">n = <b id="cx-nv">${s.n}</b></label><input type="range" id="cx-n" min="2" max="8" step="1" value="${s.n}">`;
-        ['z', 'w', 'a'].forEach(k => [0, 1].forEach(j => { const i = $(`cx-${k}${j}`); if (i) i.oninput = () => { s[k][j] = num(i.value); info(); }; }));
+        ['z', 'w', 'a'].forEach(k => [0, 1].forEach(j => { const i = $(`cx-${k}${j}`); if (i) i.oninput = () => { const raw = parseFloat(i.value); if (Math.abs(raw) > 1e6) i.value = String(Math.sign(raw) * 1e6); s[k][j] = num(i.value); info(); }; }));
         el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { s.op = b.dataset.o; ctl(); info(); });
         const n = $('cx-n'); if (n) n.oninput = () => { s.n = +n.value; $('cx-nv').textContent = s.n; info(); };
       };
       // Draw: pts = [{z, c, label, dash}] as vectors from O; extra = more SVG drawn under them.
       const draw = (pts, extra = () => '', circle = 0) => {
-        const m = Math.max(1, circle, ...pts.map(p => Math.max(Math.abs(p.z[0]), Math.abs(p.z[1])))), step = m > 20 ? 10 : m > 8 ? 5 : m > 4 ? 2 : m > 2 ? 1 : 0.5, L = Math.ceil(m * 1.15 / step) * step;
+        const m = Math.max(1, circle, ...pts.map(p => Math.max(Math.abs(p.z[0]), Math.abs(p.z[1])))), step = m > 20 ? 10 * Math.max(1, Math.ceil(m / 200)) : m > 8 ? 5 : m > 4 ? 2 : m > 2 ? 1 : 0.5, L = Math.ceil(m * 1.15 / step) * step;
         const X = x => 200 + x / L * 180, Y = y => 200 - y / L * 180;
         let g = `<defs><marker id="cx-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`;
         for (let v = -L; v <= L + 1e-9; v += step) g += `<line class="gr" x1="${X(v)}" x2="${X(v)}" y1="20" y2="380"/><line class="gr" y1="${Y(v)}" y2="${Y(v)}" x1="20" x2="380"/>`;

@@ -95,8 +95,12 @@
         const sl = (k, l, mn, mx, st, u) => `<label for="sh-${k}">${l} = <b id="sh-${k}v">${s[k]}</b> ${u}</label><input type="range" id="sh-${k}" min="${mn}" max="${mx}" step="${st}" value="${s[k]}">`;
         $('sh-ctl').innerHTML = sl('A', 'Amplitude A', 0.02, 0.2, 0.01, 'm') + sl('m', 'Mass m', 0.1, 2, 0.1, 'kg') + (s.sys === 'spring' ? sl('k', 'Spring constant k', 5, 100, 1, 'N m⁻¹') : sl('L', 'Length L', 0.2, 2.5, 0.05, 'm')) +
           (s.view === 'damping' ? `<div class="seg" role="group" aria-label="Damping">${DAMP.map(([k, t]) => `<button data-d="${k}" aria-pressed="${k === s.damp}">${t}</button>`).join('')}</div>` : '') +
-          (s.view === 'resonance' ? sl('fd', 'Driving frequency ÷ natural frequency', 0.2, 2, 0.01, '') : '');
+          (s.view === 'resonance' ? sl('fd', 'Driving frequency ÷ natural frequency', 0.2, 2, 0.01, '') : '') +
+          `<div class="row"><button id="sh-hold">${s.hold ? '▶ Play' : '❚❚ Pause'}</button>${TT.speedRow()}</div><label for="sh-scrub">Drag to any moment (time, s) = <b id="sh-scrubv">${(s.t % period()).toFixed(2)}</b></label><input type="range" id="sh-scrub" min="0" max="${period().toFixed(3)}" step="0.001" value="${(s.t % period()).toFixed(3)}" style="min-height:44px;width:100%">`;
         ['A', 'm', 'k', 'L', 'fd'].forEach(k => { const i = $('sh-' + k); if (i) i.oninput = e => { s[k] = +e.target.value; $('sh-' + k + 'v').textContent = s[k]; info(); }; });
+        $('sh-hold').onclick = () => { s.hold = !s.hold; ctl(); };
+        // Dragging the bar holds the time there: the mass, graphs and readings show that moment, and it stays until Play.
+        $('sh-scrub').oninput = e => { s.hold = true; s.t = +e.target.value; $('sh-scrubv').textContent = s.t.toFixed(2); $('sh-hold').textContent = '▶ Play'; info(); };
         el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { s.damp = b.dataset.d; s.t = 0; ctl(); info(); });
       };
       const info = () => {
@@ -127,12 +131,12 @@
             key([['var(--blue)', 'light'], ['var(--ok)', 'critical'], ['var(--red)', 'heavy']]);
         } else {
           const F = f => (z) => shm.driven(1, m, w, w * z, f * w) * m * w * w;   // amplitude ÷ (F₀/k): 1 at very low frequency
-          st.push(['A driving force at frequency f_d makes it oscillate at f_d (forced oscillation)', ''], ['Resonance: the amplitude is largest when f_d is (about) the natural frequency', `f₀ = ${n3(1 / T)} Hz`]);
-          st.push(['More damping: a lower and broader peak, slightly below f₀', `peak at ${n3(shm.peak(w, w * 0.05) / w)} f₀ (very light), ${n3(shm.peak(w, w * 0.25) / w)} f₀ (more)`], ['Here', `f_d = ${n3(s.fd / T)} Hz, amplitude = ${n3(F(s.fd)(0.1))} × (static stretch)`]);
+          st.push(['A driving force at frequency f_d makes it oscillate at f_d (forced oscillation)', ''], ['Resonance: the amplitude is largest when f_d is (about) the natural frequency', `f₀ = ${n3(1 / T)} Hz`, true]);
+          st.push(['More damping: a lower and broader peak, slightly below f₀', `peak at ${n3(shm.peak(w, w * 0.05) / w)} f₀ (very light), ${n3(shm.peak(w, w * 0.25) / w)} f₀ (more)`, true], ['Here', `f_d = ${n3(s.fd / T)} Hz, amplitude = ${n3(F(s.fd)(0.1))} × (static stretch)`, true]);
           gr = plot('Amplitude against f_d / f₀', 0.2, 2, [0.05, 0.1, 0.25, 0.6].map((z, i) => ({ f: f => F(f)(z), c: ['var(--red)', 'var(--blue)', 'var(--ok)', 'currentColor'][i], w: z === 0.1 ? 3.5 : 2 })), 'f_d / f₀', 'A', () => [s.fd, F(s.fd)(0.1)]) +
             key([['var(--red)', 'very light'], ['var(--blue)', 'light (shown moving)'], ['var(--ok)', 'more'], ['currentColor', 'heavy']]);
         }
-        $('sh-w').innerHTML = st.map(([t, x]) => `<li>${TT.esc(t)}${x ? `<code>${TT.esc(x)}</code>` : ''}</li>`).join('');
+        $('sh-w').innerHTML = st.map(([t, x, num]) => `<li>${TT.esc(t)}${x ? `<code${num === true ? ' data-num' : ''}>${num === 'html' ? x : TT.esc(x)}</code>` : ''}</li>`).join('');
         $('sh-g').innerHTML = gr; frame();
       };
       const frame = () => {
@@ -149,12 +153,13 @@
           g += `<rect x="140" y="18" width="120" height="12" rx="3" style="fill:currentColor;opacity:.5"/><line x1="200" y1="30" x2="200" y2="${30 + L + 20}" style="stroke:var(--ok);stroke-dasharray:6 5"/>`;
           g += `<line x1="200" y1="30" x2="${bx}" y2="${by}" style="stroke:currentColor;stroke-width:2.5"/><circle cx="${bx}" cy="${by}" r="${14 + s.m * 5}" style="fill:var(--sun);stroke:#14161f;stroke-width:2"/>`;
         }
-        g += `<text class="lbl" x="350" y="40" style="font-size:15px">x = ${n3(x * 100)} cm</text>`;
+        g += `<text data-num class="lbl" x="350" y="40" style="font-size:15px">x = ${n3(x * 100)} cm</text>`;
         svg.innerHTML = g;
         mk.forEach((f, i) => { const c = el.querySelector(`[data-mk="${i}"]`), p = f(t); if (c && p.every(isFinite)) { c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); } });
       };
       let last = 0;
-      const tick = now => { if (!el.isConnected) return; s.t += Math.min(0.05, (now - (last || now)) / 1000); last = now; frame(); requestAnimationFrame(tick); };
+      const period = () => s.view === 'damping' ? 5 * 2 * Math.PI / w0() : 2 * Math.PI / w0();
+      const tick = now => { if (!el.isConnected) return; if (!s.hold) s.t += Math.min(0.05, (now - (last || now)) / 1000) * (TT.speed || 1); last = now; frame(); requestAnimationFrame(tick); };
       el.querySelectorAll('.chips .chip').forEach(b => b.onclick = () => { s.sys = b.dataset.s; s.t = 0; ctl(); info(); });
       el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { s.view = b.dataset.v; s.t = 0; ctl(); info(); });
       let ch = null;

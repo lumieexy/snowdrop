@@ -28,7 +28,7 @@
         const draw = t => {
           const secs = t * F().T;
           pic(drawBox(), K.dropThrow(u, h, secs));
-          el.querySelector('#pj-time').textContent = `Time ${secs.toFixed(2)} s.`;
+          el.querySelector('#pj-time').innerHTML = `Time <span data-num>${secs.toFixed(2)}</span> s.`;
           setSay(el.querySelector('#pj-cap'), t >= 1 ? K.PROJ_SAY.drop : '');
         };
         player = TT.geoPlayer(el, 'pj', 4, draw, 4000);

@@ -166,6 +166,7 @@
       // n/d as bars (one bar per whole) or circles; fixed colours on a white base so both themes read.
       const pic = (n, d, ci = 0, label = '') => {
         const wholes = Math.max(1, Math.ceil(n / d)), c = COL[ci];
+        if (wholes > 12 || d > 24) return `<div><b>${label}</b><p>Too many parts to draw. Pictures show up to 12 wholes and 24 parts; the numbers still work.</p></div>`;
         let h = '';
         for (let w = 0; w < wholes; w++) {
           const sh = Math.min(d, n - w * d);

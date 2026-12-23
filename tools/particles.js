@@ -1,11 +1,11 @@
 (TT => {
   TT.paState = (T, mp = 0, bp = 100) => T < mp ? 'solid' : T < bp ? 'liquid' : 'gas';
-  // Heating ice at a steady rate. The boiling plateau is longer than melting: boiling needs more energy.
-  const HEAT = [[10, -20, 0, 'solid', 'Ice warms up'], [30, 0, 0, 'melting', 'Melting at 0 °C: solid and liquid together'], [100, 0, 100, 'liquid', 'Water warms up'],
-    [70, 100, 100, 'boiling', 'Boiling at 100 °C: liquid and gas together'], [10, 100, 120, 'gas', 'Steam warms up']];
+  // Heating ice at a steady rate. Boiling takes 6.8 times as long as melting: 2260 J/g to boil against 334 J/g to melt.
+  const HEAT = [[10, -20, 0, 'solid', 'Ice warms up'], [20, 0, 0, 'melting', 'Melting at 0 °C: solid and liquid together'], [100, 0, 100, 'liquid', 'Water warms up'],
+    [136, 100, 100, 'boiling', 'Boiling at 100 °C: liquid and gas together'], [10, 100, 120, 'gas', 'Steam warms up']];
   const COOL = HEAT.slice().reverse().map(([d, a, b, s, l]) => [d, b, a, { melting: 'freezing', boiling: 'condensing' }[s] || s,
     { melting: 'Freezing at 0 °C: liquid and solid together', boiling: 'Condensing at 100 °C: gas and liquid together' }[s] || l.replace('warms up', 'cools down')]);
-  TT.paCurveLen = 220;
+  TT.paCurveLen = HEAT.reduce((sum, r) => sum + r[0], 0);
   TT.paCurve = (t, cool = false) => {
     let s = 0;
     for (const [d, a, b, phase, label] of cool ? COOL : HEAT) { if (t <= s + d) { const f = (t - s) / d; return { T: +(a + (b - a) * f).toFixed(1), phase, label, f }; } s += d; }
@@ -58,7 +58,7 @@
     if (k === 'ring') {
       const [n, M] = TT.pick([['hydrogen chloride', 36.5], ['hydrogen bromide', 81]]);
       return { q: `Cotton wool with ammonia (Mr 17) is put at one end of a long tube and cotton wool with ${n} (Mr ${M}) at the other. Where does the white solid ring form?`, a: `nearer the ${n} end`, o: [`nearer the ammonia end`, `exactly in the middle`, `nearer the ${n} end`],
-        why: `Ammonia is lighter, so it diffuses faster and travels further before meeting the ${n} (about ${Math.round(TT.paRing(17, M) * 100)}% of the way along).` };
+        why: `Ammonia is lighter, so it diffuses faster and travels further before meeting the ${n} (about <span data-num>${Math.round(TT.paRing(17, M) * 100)}%</span> of the way along).` };
     }
     const [q, a, o, why] = TT.pick([['Why does the temperature stay the same while water boils, even though heating continues?', 'the energy is used to overcome the forces of attraction between particles', ['the energy is used to overcome the forces of attraction between particles', 'the thermometer cannot read above 100 °C', 'the particles stop moving', 'heat escapes as fast as it is supplied'], 'Latent heat separates the particles instead of speeding them up.'],
       ['Why is the boiling plateau on a heating curve longer than the melting plateau?', 'boiling must separate the particles completely, which needs more energy', ['boiling must separate the particles completely, which needs more energy', 'water is heated more slowly when boiling', 'melting happens at a lower temperature', 'gases have more particles than solids'], 'Melting only loosens the arrangement; boiling pulls the particles far apart.'],
@@ -87,7 +87,7 @@
       const ctl = {
         states: `<label for="pa-T">Temperature of water <b id="pa-Tv"></b> °C</label><input type="range" id="pa-T" min="-40" max="140" step="5" value="${T}">`,
         curve: `<div class="seg" role="group" aria-label="Direction"><button data-c="0">Heating</button><button data-c="1">Cooling</button></div>
-          <label for="pa-t">Time <b id="pa-tv"></b> s</label><input type="range" id="pa-t" min="0" max="${TT.paCurveLen}" value="${time}"><div class="row"><button class="pri" id="pa-play">Play</button></div>`,
+          <label for="pa-t">Time <b id="pa-tv"></b> s</label><input type="range" id="pa-t" min="0" max="${TT.paCurveLen}" value="${time}"><div class="row"><button class="pri" id="pa-play">Play</button>${TT.speedRow()}</div>`,
         diff: `<label for="pa-Td">Temperature <b id="pa-Tdv"></b> °C</label><input type="range" id="pa-Td" min="5" max="60" step="5" value="${Td}"><div class="row"><button class="pri" id="pa-rs">Start again</button></div>`,
         press: `<label for="pa-V">Volume of gas <b id="pa-Vv"></b> cm³ (push the plunger in)</label><input type="range" id="pa-V" min="20" max="100" step="5" value="${V}">
           <label for="pa-Tg">Temperature <b id="pa-Tgv"></b> °C</label><input type="range" id="pa-Tg" min="0" max="100" step="5" value="${Tg}">`,
@@ -104,7 +104,7 @@
         g += `<text x="170" y="190">time (heat ${cool ? 'taken away' : 'supplied'} at a steady rate)</text><text x="${X(cool ? 165 : 25)}" y="${Y(0) - 6}">${cool ? 'freezing' : 'melting'}</text><text x="${X(cool ? 45 : 175)}" y="${Y(100) - 6}">${cool ? 'condensing' : 'boiling'}</text><text x="12" y="10" style="text-anchor:start">°C</text>`;
         $('pa-g').innerHTML = g;
       };
-      const facts = (big, list) => { $('pa-big').textContent = big; $('pa-facts').innerHTML = list.map(s => `<li>${s}</li>`).join(''); };
+      const facts = (big, list) => { $('pa-big').innerHTML = big; $('pa-facts').innerHTML = list.map(s => `<li>${s}</li>`).join(''); };
       const update = () => {
         el.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
         $('pa-g').style.display = mode === 'curve' ? '' : 'none';
@@ -115,15 +115,15 @@
           const c = TT.paCurve(time, cool); $('pa-tv').textContent = Math.round(time); graph();
           el.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === (cool ? '1' : '0')));
           const flat = c.phase !== curveState(c) || ['melting', 'boiling', 'freezing', 'condensing'].includes(c.phase);
-          facts(`${c.T} °C — ${c.label}`, flat ? [cool ? 'The temperature stays constant: energy is given out as the particles are pulled closer by forces of attraction.' : 'The temperature stays constant even though heat is still supplied: the energy is used to overcome the forces of attraction between particles, not to speed them up.', 'This flat part of the graph is a plateau. A pure substance melts and boils at fixed temperatures.']
+          facts(`<span data-num>${c.T}</span> °C — ${c.label}`, flat ? [cool ? 'The temperature stays constant: energy is given out as the particles are pulled closer by forces of attraction.' : 'The temperature stays constant even though heat is still supplied: the energy is used to overcome the forces of attraction between particles, not to speed them up.', 'This flat part of the graph is a plateau. A pure substance melts and boils at fixed temperatures.']
             : [`Only one state is present (${c.phase}). The temperature ${cool ? 'falls' : 'rises'} because the particles' kinetic energy ${cool ? 'falls' : 'rises'}.`]);
         } else if (mode === 'diff') {
           $('pa-Tdv').textContent = Td; const f = TT.paRing();
           facts('Ammonia meets hydrogen chloride', ['Cotton wool soaked in ammonia is at the left end, hydrochloric acid at the right. Both give off gases whose particles spread out by diffusion: they move randomly from high to low concentration.',
-            `Where they meet they react: NH₃ + HCl → NH₄Cl, a white solid ring. It forms about ${Math.round(f * 100)}% of the way from the ammonia end.`, 'Ammonia (Mr 17) is lighter than hydrogen chloride (Mr 36.5), so its particles move faster and travel further. A higher temperature speeds both up.']);
+            `Where they meet they react: NH₃ + HCl → NH₄Cl, a white solid ring. It forms about <span data-num>${Math.round(f * 100)}%</span> of the way from the ammonia end.`, 'Ammonia (Mr 17) is lighter than hydrogen chloride (Mr 36.5), so its particles move faster and travel further. A higher temperature speeds both up. This is a model: the hot particles are drawn much faster than real ones, so the difference shows.']);
         } else if (mode === 'press') {
           $('pa-Vv').textContent = V; $('pa-Tgv').textContent = Tg;
-          facts(`Pressure ≈ ${TT.paPressure(V, Tg)} kPa`, [`Gas pressure comes from particles hitting the walls. Hits on the plunger: <b id="pa-hits">…</b> per second.`, 'Smaller volume: the particles are closer together and hit the walls more often, so the pressure rises.', 'Higher temperature: the particles move faster and hit the walls harder and more often, so the pressure rises.']);
+          facts(`Pressure ≈ <span data-num>${TT.paPressure(V, Tg)}</span> kPa`, [`Gas pressure comes from particles hitting the walls. Hits on the plunger: <b id="pa-hits" data-num>…</b> per second.`, 'Smaller volume: the particles are closer together and hit the walls more often, so the pressure rises.', 'Higher temperature: the particles move faster and hit the walls harder and more often, so the pressure rises.']);
         } else {
           const w = WATER[proc]; el.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === proc));
           facts(`${proc[0].toUpperCase() + proc.slice(1)}: ${w[0]} → ${w[1]}`, [w[3], `The water ${w[2]}.`, 'Everyday examples: ' + w[4].join('; ') + '.']);
@@ -147,6 +147,8 @@
         el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cool = b.dataset.c === '1'; time = 0; $('pa-t').value = 0; update(); });
         el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { proc = b.dataset.p; update(); });
         if ($('pa-play')) $('pa-play').onclick = () => { playing = !playing; if (time >= TT.paCurveLen) time = 0; $('pa-play').textContent = playing ? 'Pause' : 'Play'; };
+        // Drag the time bar to any moment; a drag stops playback so the picture stays where the bar is.
+        if ($('pa-t')) $('pa-t').oninput = e => { time = +e.target.value; playing = false; if ($('pa-play')) $('pa-play').textContent = 'Play'; update(); };
         if ($('pa-rs')) $('pa-rs').onclick = resetDiff;
         if (m === 'diff') resetDiff();
         if (m === 'press') P.forEach(p => { p.x = 40 + Math.random() * 100; p.vx = Math.random() - .5; p.vy = Math.random() - .5; });
@@ -175,15 +177,16 @@
         const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts; clock += dt;
         if (mode === 'states') move(TT.paState(T), T, dt);
         else if (mode === 'curve') {
-          if (playing) { time = Math.min(TT.paCurveLen, time + dt * 12); $('pa-t').value = time; if (time >= TT.paCurveLen) { playing = false; $('pa-play').textContent = 'Play'; } update(); }
+          if (playing) { time = Math.min(TT.paCurveLen, time + dt * 12 * (TT.speed || 1)); $('pa-t').value = time; if (time >= TT.paCurveLen) { playing = false; $('pa-play').textContent = 'Play'; } update(); }
           const c = TT.paCurve(time, cool); move(curveState(c), c.T, dt);
         } else if (mode === 'diff') {
-          const v = [1 / Math.sqrt(17), 1 / Math.sqrt(36.5)].map(x => x * 110 * Math.sqrt((Td + 273) / 298));
+          // Exaggerated on purpose: the real speed change with temperature is much smaller, so the difference shows (a model).
+          const v = [1 / Math.sqrt(17), 1 / Math.sqrt(36.5)].map(x => x * 110 * Math.pow((Td + 273) / 298, 4));
           D.forEach(p => { p.x += (p.k ? -1 : 1) * v[p.k] * dt * (0.4 + Math.random() * 1.2); p.y += (Math.random() - .5) * 120 * dt; p.y = Math.max(86, Math.min(134, p.y)); });
           for (const a of D) if (!a.k && !a.gone) for (const b of D) if (b.k && !b.gone && Math.abs(a.x - b.x) < 6) { a.gone = b.gone = true; ring.push({ x: (a.x + b.x) / 2, y: Math.random() < .5 ? 88 : 132 }); break; }
           D = D.filter(p => !p.gone);
           box.innerHTML = `<rect x="10" y="80" width="300" height="60" rx="8" fill="#f3f6fa" stroke="#8a8f9c" stroke-width="3"/><rect x="10" y="84" width="16" height="52" fill="#cfe0ff"/><rect x="294" y="84" width="16" height="52" fill="#ffd6d6"/>
-            <line x1="${10 + 300 * TT.paRing()}" x2="${10 + 300 * TT.paRing()}" y1="70" y2="150" stroke="#8a8f9c" stroke-dasharray="4 4"/><text x="40" y="66">ammonia, NH₃</text><text x="270" y="66">hydrogen chloride, HCl</text><text x="${10 + 300 * TT.paRing()}" y="166">white ring forms here</text>`
+            <line x1="${10 + 300 * TT.paRing()}" x2="${10 + 300 * TT.paRing()}" y1="70" y2="150" stroke="#8a8f9c" stroke-dasharray="4 4"/><text x="40" y="66">ammonia, NH₃</text><text x="312" y="66" style="text-anchor:end">hydrogen chloride, HCl</text><text x="${10 + 300 * TT.paRing()}" y="166">white ring forms here</text>`
             + D.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${p.k ? '#e4002b' : '#2f54eb'}"/>`).join('') + ring.map(r => `<rect x="${r.x - 3}" y="${r.y - 3}" width="6" height="6" fill="#fff" stroke="#14161f"/>`).join('');
         } else if (mode === 'press') {
           const W = 20 + V * 2.6, sp = 90 * Math.sqrt((Tg + 273) / 298);
@@ -192,8 +195,9 @@
             if (p.x < 26) { p.x = 26; p.vx = Math.abs(p.vx); } if (p.x > W - 6) { p.x = W - 6; p.vx = -Math.abs(p.vx); hits.push(clock); }
             if (p.y < 66) { p.y = 66; p.vy = Math.abs(p.vy); } if (p.y > 174) { p.y = 174; p.vy = -Math.abs(p.vy); }
           });
-          hits = hits.filter(h => h > clock - 2);
-          if ($('pa-hits')) $('pa-hits').textContent = Math.round(hits.length / Math.min(2, clock));
+          // Averaged over 6 seconds, so a gas never shows 0 hits per second.
+          hits = hits.filter(h => h > clock - 6);
+          if ($('pa-hits')) $('pa-hits').textContent = Math.max(1, Math.round(hits.length / Math.min(6, Math.max(clock, 1))));
           box.innerHTML = `<path d="M20 60 H300 M20 180 H300 M20 60 V180" stroke="#14161f" stroke-width="3" fill="none"/><rect x="${W}" y="62" width="10" height="116" fill="#8a8f9c"/><rect x="${W + 10}" y="114" width="${300 - W}" height="12" fill="#8a8f9c"/>`
             + P.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="#2f54eb"/>`).join('') + `<text x="160" y="40">gas syringe, end sealed</text>`;
         }
@@ -203,7 +207,7 @@
       $('pa-new').onclick = () => {
         quiz = TT.paQ(TT.level('pa'), mode); $('pa-q').textContent = quiz.q; $('pa-r').textContent = '';
         $('pa-o').innerHTML = quiz.o.map(x => `<button data-o="${TT.esc(x)}">${TT.esc(x)}</button>`).join('');
-        $('pa-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz.a; $('pa-r').textContent = (ok ? 'Correct!' : `No: ${quiz.a}.`) + (quiz.why ? ' ' + quiz.why : ''); $('pa-r').className = ok ? 'ok' : 'bad'; });
+        $('pa-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = b.dataset.o === quiz.a; $('pa-r').innerHTML = (ok ? 'Correct!' : `No: ${TT.esc(quiz.a)}.`) + (quiz.why ? ' ' + quiz.why : ''); $('pa-r').className = ok ? 'ok' : 'bad'; });
       };
       setMode('states'); requestAnimationFrame(frame);
     }

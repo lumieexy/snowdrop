@@ -1,6 +1,15 @@
 // Pure slide logic: lesson topic or lesson plan -> a short teaching deck. No imports, so node can run it (checks/slides.js).
 // Text keeps the site's light markup (**bold**, *italic*, ^{sup}, _{sub}); renderers turn it into runs, never raw HTML.
 
+export type ToolLevel = 1 | 2 | 3 | 4; // 4 is Expert (tools with missions)
+// Topic data toolQs[toolId]: opts[0] is the right answer; the viewer shuffles the order.
+export type ToolQ = { q: string; opts: string[]; why?: string };
+// Topic data may carry toolLevel (1, 2 or 3); anything else means the tool keeps its own default.
+export function toolLevelOf(d: any): ToolLevel | undefined {
+  const n = Number(d?.toolLevel);
+  return n === 1 || n === 2 || n === 3 || n === 4 ? n : undefined;
+}
+
 export type Slide = {
   kind: "title" | "hook" | "list" | "learn" | "words" | "example" | "solution" | "question" | "answer" | "tool" | "summary" | "score";
   title: string;
@@ -13,6 +22,9 @@ export type Slide = {
   choices?: string[]; // multiple choice: four options, A to D
   correct?: number; // multiple choice: index of the right option
   tool?: string;
+  toolLevel?: ToolLevel; // tool slides: the Level the tool opens at (1 Easy, 2 Medium, 3 Hard)
+  toolQs?: ToolQ[]; // tool slides: this lesson's own questions for the tool, shown above it
+  toolMissions?: string[]; // tool slides: the Expert missions this lesson shows, in this order (titles)
   svg?: string;
   notes?: string;
 };
@@ -56,7 +68,7 @@ function listSlides(kind: Slide["kind"], title: string, items: string[], notes?:
   return chunk(items).map((b, i) => ({ kind, title: cont(title, i), bullets: b, ...(notes && !i ? { notes } : {}) }));
 }
 
-export type Mcq = { question: string; choices: string[]; correct: number };
+export type Mcq = { question: string; choices: string[]; correct: number; svg?: string };
 const LETTERS = ["A", "B", "C", "D"];
 
 // Multiple choice: the text ends with four lines "A. ...", "B. ...", "C. ...", "D. ..." and the answer starts "B. ...". Anything else is not.
@@ -72,7 +84,8 @@ export function mcqOf(q: any): Mcq | null {
   const question = lines.slice(0, -4).join("\n").trim();
   const a = str(q?.answer).match(/^([ABCD])\. \S/);
   if (!question || !a) return null;
-  return { question, choices, correct: LETTERS.indexOf(a[1]) };
+  const svg = svgOf(q?.svg);
+  return { question, choices, correct: LETTERS.indexOf(a[1]), ...(svg ? { svg } : {}) };
 }
 
 // A card whose text is only lines starting "• " is a bullet list. Returns null for any other text.
@@ -127,9 +140,14 @@ export function topicSlides(t: TopicLike, course = "", toolName: (id: string) =>
   }
   // Tools come straight after the learn cards, before the worked examples.
   const toolHow = d.toolHow && typeof d.toolHow === "object" ? d.toolHow : {};
+  const toolLevel = toolLevelOf(d);
+  const toolQs = d.toolQs && typeof d.toolQs === "object" ? d.toolQs : {};
+  const toolMissions = d.toolMissions && typeof d.toolMissions === "object" ? d.toolMissions : {};
   for (const id of strs(d.tools)) {
     const how = typeof toolHow[id] === "string" ? str(toolHow[id]) : "";
-    s.push({ kind: "tool", title: "Try it: " + toolName(id), tool: id, body: how || "Open the interactive tool and explore it together." });
+    const qs = Array.isArray(toolQs[id]) ? toolQs[id] : undefined;
+    const missions = Array.isArray(toolMissions[id]) ? toolMissions[id].map(String) : undefined;
+    s.push({ kind: "tool", title: "Try it: " + toolName(id), tool: id, body: how || "Open the interactive tool and explore it together.", ...(toolLevel ? { toolLevel } : {}), ...(qs ? { toolQs: qs } : {}), ...(missions?.length ? { toolMissions: missions } : {}) });
   }
   const words = arr(d.words).filter((w) => Array.isArray(w) && str(w[0])).map((w: any) => str(w[0]) + (str(w[1]) ? " — " + str(w[1]) : ""));
   s.push(...listSlides("words", "Key words", words));
@@ -151,7 +169,7 @@ export function topicSlides(t: TopicLike, course = "", toolName: (id: string) =>
   const tail: Slide[] = [];
   if (mcqs.length) {
     const shown = mcqs.slice(0, 20);
-    shown.forEach((m, i) => tail.push({ kind: "question", title: "Question " + (i + 1) + " of " + shown.length, question: m.question, choices: m.choices, correct: m.correct, notes: "Answer: " + LETTERS[m.correct] }));
+    shown.forEach((m, i) => tail.push({ kind: "question", title: "Question " + (i + 1) + " of " + shown.length, question: m.question, choices: m.choices, correct: m.correct, svg: m.svg, notes: "Answer: " + LETTERS[m.correct] }));
     tail.push({ kind: "score", title: "Score" });
   }
   const qs = mcqs.length ? [] : pickQuestions(arr(d.questions));
@@ -189,10 +207,25 @@ export function planSlides(p: PlanLike): Slide[] {
 // A slide with nothing to show (checked by checks/slides.js).
 export const isEmpty = (x: Slide) => !x.title || !(x.sub || x.body || x.question || x.answer || x.tool || x.svg || (x.bullets && x.bullets.length) || (x.answers && x.answers.length) || x.kind === "title" || x.kind === "score");
 
-// Lesson pictures are inline SVG from the imported lessons; strip anything that could run.
-export const cleanSvg = (svg: unknown) =>
-  String(svg ?? "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/(href|xlink:href)\s*=\s*("|')\s*javascript:[^"']*\2/gi, "");
+// Lesson pictures are inline SVG from the imported lessons. Parsed as XML, then anything that could run is removed:
+// scripts, foreignObject, every on* attribute, and script-like links. With no DOM (tests, the server) nothing is drawn.
+export const cleanSvg = (svg: unknown): string => {
+  if (typeof DOMParser === "undefined" || typeof XMLSerializer === "undefined") return "";
+  // text/html, not image/svg+xml: the page itself reads drawings this way, and a bare "<" (as in "P(Z < 1)") breaks the strict XML parser.
+  const doc = new DOMParser().parseFromString(String(svg ?? ""), "text/html");
+  const root = doc.querySelector("svg");
+  if (!root) return "";
+  for (const bad of Array.from(root.querySelectorAll("script, foreignObject, iframe, object, embed"))) bad.remove();
+  // Animations that set a link target are removed; the rest of the drawing is kept as it is.
+  for (const bad of Array.from(root.querySelectorAll("set, animate"))) {
+    if ((bad.getAttribute("attributeName") ?? "").trim().toLowerCase().endsWith("href")) bad.remove();
+  }
+  for (const el of [root, ...Array.from(root.querySelectorAll("*"))]) {
+    for (const a of Array.from(el.attributes)) {
+      const name = a.name.toLowerCase();
+      if (name.startsWith("on")) el.removeAttribute(a.name);
+      else if ((name === "href" || name.endsWith(":href")) && /^\s*(javascript|vbscript|data):/i.test(a.value)) el.removeAttribute(a.name);
+    }
+  }
+  return new XMLSerializer().serializeToString(root);
+};

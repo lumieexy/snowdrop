@@ -132,7 +132,7 @@
           const n = TT.hlCount(t, T), whole = Math.floor(n + 1e-9);
           $('hl-ch').innerHTML = Array.from({ length: Math.min(whole, 8) + 1 }, (_, k) => `${k ? '<i>→ ½ →</i>' : ''}<span>${n2(N0 / 2 ** k)}</span>`).join('') + (whole > 8 ? '<i>…</i>' : '');
           $('hl-w').innerHTML = [`Number of half-lives n = t ÷ T½ = ${t} ÷ ${T} = ${n2(n)}`, `Remaining = N₀ × (½)ⁿ = ${N0} × (½)^${n2(n)}`, `<b>= ${n2(TT.hlRemaining(N0, t, T))}</b>`,
-            `Decayed = ${N0} − ${n2(TT.hlRemaining(N0, t, T))} = ${n2(N0 - TT.hlRemaining(N0, t, T))}`, `Fraction left = 1/${n2(2 ** n)}`].map(x => `<li>${x}</li>`).join('');
+            `Decayed = ${N0} − ${n2(TT.hlRemaining(N0, t, T))} = ${n2(N0 - TT.hlRemaining(N0, t, T))}`, `Fraction left = ${Number.isFinite(2 ** n) ? '1/' + n2(2 ** n) : 'too small to show'}`].map(x => `<li>${x}</li>`).join('');
         };
         ['hl-cN', 'hl-cT', 'hl-ct'].forEach(i => $(i).oninput = show);
         let ans = null, hint = '';

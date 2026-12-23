@@ -134,7 +134,7 @@
           <ul class="facts" id="ec-facts" style="margin-top:8px"></ul></div>
         <div class="panel">
           <label for="ec-cell">Electrolyte</label><select id="ec-cell">${Object.entries(TT.ecCells).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}</select>
-          <div class="row"><button class="pri" id="ec-play">Pause</button><button id="ec-re">Restart</button></div>
+          <div class="row"><button class="pri" id="ec-play">Pause</button><button id="ec-re">Restart</button>${TT.speedRow()}</div>
           <div class="ec-side" style="border-color:#d6336c"><b>Cathode (−): <span id="ec-cp"></span></b><div class="ec-eq" id="ec-ce"></div><p class="note" id="ec-co"></p><p id="ec-cw"></p></div>
           <div class="ec-side" style="border-color:#1c7ed6"><b>Anode (+): <span id="ec-ap"></span></b><div class="ec-eq" id="ec-ae"></div><p class="note" id="ec-ao"></p><p id="ec-aw"></p></div>
           <p class="note"><b>Left behind:</b> <span id="ec-rem"></span></p>
@@ -260,7 +260,7 @@
       const frame = ts => {
         if (!el.isConnected) return;
         const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
-        if (playing) { tick(dt); draw(); }
+        if (playing) { tick(dt * (TT.speed || 1)); draw(); }
         requestAnimationFrame(frame);
       };
       // ---- Challenge ----

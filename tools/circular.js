@@ -52,7 +52,7 @@
     blurb: 'Animated circular motion with v, ω and centripetal force, tension round a vertical circle, and satellite orbits with g and φ graphs and the geostationary orbit.',
     mount(el) {
       const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const s = { mode: 'circ', m: 0.5, r: 1.2, v: 4, vb: 9, rE: 4, ang: 0, dir: 1, slack: '' };
+      const s = { mode: 'circ', m: 0.5, r: 1.2, v: 4, vb: 9, rE: 4, ang: 0, dir: 1, slack: '', hold: false };
       el.innerHTML = `<style>
         .cm-svg{width:100%;display:block;border:2px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink)}
         .cm-svg .ax{stroke:currentColor;stroke-width:1.5;opacity:.6}.cm-svg .gd{stroke:currentColor;opacity:.08}
@@ -86,6 +86,11 @@
         $('cm-ctl').innerHTML = s.mode === 'circ' ? sl('m', 'Mass m', 0.1, 2, 0.1, 'kg') + sl('r', 'Radius r', 0.5, 2, 0.1, 'm') + sl('v', 'Speed v', 0.5, 8, 0.5, 'm s⁻¹')
           : s.mode === 'vert' ? sl('m', 'Mass m', 0.1, 2, 0.1, 'kg') + sl('r', 'Radius r', 0.5, 2, 0.1, 'm') + sl('vb', 'Speed at the bottom', 1, 12, 0.1, 'm s⁻¹') + '<p class="note">A string can pull but not push: if the tension would go below 0, the string goes slack.</p>'
           : sl('rE', 'Orbit radius r', 1.1, 10, 0.01, '× Earth radius') + '<div class="row"><button id="cm-geo">Geostationary orbit</button><button id="cm-low">Low orbit (ISS)</button></div>';
+        // Drag the angle to hold the ball there (the motion stops); Play starts it again.
+        const deg = Math.round(((s.ang * 180 / Math.PI) % 360 + 360) % 360);
+        $('cm-ctl').insertAdjacentHTML('beforeend', `<div class="row">${still ? '' : `<button type="button" id="cm-hold">${s.hold ? 'Play' : 'Pause'}</button>`}${TT.speedRow()}</div><label for="cm-scrub">Drag to any angle (°) = <b id="cm-scrubv">${deg}</b></label><input type="range" id="cm-scrub" min="0" max="360" step="1" value="${deg}">`);
+        if ($('cm-hold')) $('cm-hold').onclick = () => { s.hold = !s.hold; $('cm-hold').textContent = s.hold ? 'Play' : 'Pause'; };
+        $('cm-scrub').oninput = e => { s.hold = true; if ($('cm-hold')) $('cm-hold').textContent = 'Play'; s.ang = +e.target.value * Math.PI / 180; $('cm-scrubv').textContent = e.target.value; frame(); };
         ['m', 'r', 'v', 'vb', 'rE'].forEach(k => { const i = $('cm-' + k); if (i) i.oninput = e => { s[k] = +e.target.value; $('cm-' + k + 'v').textContent = s[k]; s.ang = 0; s.dir = 1; s.slack = ''; info(); }; });
         if ($('cm-geo')) { $('cm-geo').onclick = () => setRE(circ.orbitRadius(circ.ME, circ.DAY) / circ.RE); $('cm-low').onclick = () => setRE((circ.RE + 4.2e5) / circ.RE); }
       };
@@ -96,26 +101,26 @@
         const st = [], { m, r, v, vb } = s; let gr = '';
         if (s.mode === 'circ') {
           const w = v / r, T = 2 * Math.PI / w, a = circ.accel(v, r);
-          st.push(['Angular speed', `ω = v / r = ${v} / ${r} = ${sci(w)} rad s⁻¹`], ['Period', `T = 2π / ω = ${sci(T)} s`]);
-          st.push(['Centripetal acceleration, towards the centre', `a = v² / r = ω²r = ${sci(a)} m s⁻²`], ['Centripetal force (the resultant force, not an extra force)', `F = mv² / r = ${m} × ${v}² / ${r} = ${sci(m * a)} N`]);
+          st.push(['Angular speed', `ω = v / r = ${v} / ${r} = <span data-num>${sci(w)}</span> rad s⁻¹`, 'html'], ['Period', `T = 2π / ω = <span data-num>${sci(T)}</span> s`, 'html']);
+          st.push(['Centripetal acceleration, towards the centre', `a = v² / r = ω²r = <span data-num>${sci(a)}</span> m s⁻²`, 'html'], ['Centripetal force (the resultant force, not an extra force)', `F = mv² / r = ${m} × ${v}² / ${r} = <span data-num>${sci(m * a)}</span> N`, 'html']);
           st.push(['Double v and F goes up 4 times; double r (same v) and F halves.', '']);
         } else if (s.mode === 'vert') {
           const top = circ.vertical(m, vb, r, Math.PI), bot = circ.vertical(m, vb, r, 0), vmin = circ.minBottom(r);
-          st.push(['At the bottom, tension − weight gives the centripetal force', `T = mv²/r + mg = ${sci(bot.T)} N`]);
+          st.push(['At the bottom, tension − weight gives the centripetal force', `T = mv²/r + mg = <span data-num>${sci(bot.T)}</span> N`, 'html']);
           st.push(['Energy: speed at the top', `v² = vᵦ² − 4gr = ${sci(top.v2)} m² s⁻²`]);
-          st.push(['At the top, tension + weight gives the centripetal force', top.v2 > 0 ? `T = mv²/r − mg = ${sci(top.T)} N` : 'The ball cannot reach the top.']);
-          st.push([`Least speed at the top is √(gr) (T = 0), so at the bottom √(5gr)`, `√(5 × 9.81 × ${r}) = ${sci(vmin)} m s⁻¹: ${vb >= vmin ? 'this ball goes all the way round' : 'too slow, the string goes slack'}`]);
+          st.push(['At the top, tension + weight gives the centripetal force', top.v2 > 0 ? `T = mv²/r − mg = <span data-num>${sci(top.T)}</span> N` : 'The ball cannot reach the top.', 'html']);
+          st.push([`Least speed at the top is √(gr) (T = 0), so at the bottom √(5gr)`, `√(5 × 9.81 × ${r}) = <span data-num>${sci(vmin)}</span> m s⁻¹: ${vb >= vmin ? 'this ball goes all the way round' : 'too slow, the string goes slack'}`, 'html']);
           gr = chart('Tension T against angle from the bottom θ', th => circ.vertical(m, vb, r, th * Math.PI / 180).T, 0, 360, null, 'θ / °', 'T / N');
         } else {
           const R = s.rE * circ.RE, M = circ.ME, gF = circ.field(M, R), ph = circ.potential(M, R), vo = circ.orbitSpeed(M, R), T = circ.orbitPeriod(M, R);
-          st.push(['Gravity provides the centripetal force', `GMm/r² = mv²/r  ⇒  v = √(GM/r) = ${sci(vo)} m s⁻¹`]);
-          st.push(['Period', `T = 2πr / v = 2π√(r³/GM) = ${sci(T)} s = ${sci(T / 3600)} h`]);
+          st.push(['Gravity provides the centripetal force', `GMm/r² = mv²/r  ⇒  v = √(GM/r) = <span data-num>${sci(vo)}</span> m s⁻¹`, 'html']);
+          st.push(['Period', `T = 2πr / v = 2π√(r³/GM) = <span data-num>${sci(T)}</span> s = <span data-num>${sci(T / 3600)}</span> h`, 'html']);
           st.push(['Field strength here', `g = GM/r² = ${sci(gF)} N kg⁻¹  (at the surface ${sci(circ.field(M, circ.RE))})`]);
           st.push(['Potential here (zero at infinity, so always negative)', `φ = −GM/r = ${sci(ph)} J kg⁻¹`]);
           st.push(['T² ∝ r³ (Kepler\'s third law). A geostationary orbit has T = 24 h, above the equator, moving west to east', `r = ∛(GMT²/4π²) = ${sci(circ.orbitRadius(M, circ.DAY))} m ≈ ${sci(circ.orbitRadius(M, circ.DAY) / circ.RE)} Earth radii`]);
           gr = chart('g against r (g ∝ 1/r²)', x => circ.field(M, x * circ.RE), 1, 10, s.rE, 'r / R', 'g') + chart('φ against r (φ ∝ −1/r)', x => circ.potential(M, x * circ.RE), 1, 10, s.rE, 'r / R', 'φ');
         }
-        $('cm-w').innerHTML = st.map(([w, x]) => `<li>${TT.esc(w)}${x ? `<code>${TT.esc(x)}</code>` : ''}</li>`).join('');
+        $('cm-w').innerHTML = st.map(([w, x, num]) => `<li>${TT.esc(w)}${x ? `<code${num === true ? ' data-num' : ''}>${num === 'html' ? x : TT.esc(x)}</code>` : ''}</li>`).join('');
         $('cm-g').innerHTML = gr; frame();
       };
       // One animation frame of the scene.
@@ -126,27 +131,27 @@
           g += `<circle cx="${C}" cy="${C}" r="${R}" style="fill:none;stroke:currentColor;stroke-dasharray:5 6;opacity:.4"/><line x1="${C}" y1="${C}" x2="${x}" y2="${y}" style="stroke:currentColor;opacity:.5"/><circle cx="${C}" cy="${C}" r="4" style="fill:currentColor"/>`;
           g += arrow(x, y, x - vl * Math.sin(a), y - vl * Math.cos(a), 'var(--red)', 'v') + arrow(x, y, x - al * Math.cos(a), y + al * Math.sin(a), 'var(--blue)', 'F');
           g += `<circle cx="${x}" cy="${y}" r="${9 + s.m * 5}" style="fill:var(--sun);stroke:#14161f;stroke-width:2"/><text class="lbl" x="200" y="390">Seen from above</text>`;
-          $('cm-l').textContent = `ω = ${sci(s.v / s.r)} rad s⁻¹   F = ${sci(circ.force(s.m, s.v, s.r))} N`;
+          $('cm-l').innerHTML = `ω = <span data-num>${sci(s.v / s.r)}</span> rad s⁻¹   F = <span data-num>${sci(circ.force(s.m, s.v, s.r))}</span> N`;
         } else if (s.mode === 'vert') {
           const R = 70 + s.r * 50, x = C + R * Math.sin(a), y = C + R * Math.cos(a), q = circ.vertical(s.m, s.vb, s.r, a), tl = Math.max(0, Math.min(140, q.T * 4 / Math.max(.5, s.m)));
           g += `<circle cx="${C}" cy="${C}" r="${R}" style="fill:none;stroke:currentColor;stroke-dasharray:5 6;opacity:.4"/><circle cx="${C}" cy="${C}" r="4" style="fill:currentColor"/>`;
           if (!s.slack) g += `<line x1="${C}" y1="${C}" x2="${x}" y2="${y}" style="stroke:currentColor;stroke-width:2"/>` + arrow(x, y, x + (C - x) * tl / R, y + (C - y) * tl / R, 'var(--blue)', 'T');
           g += arrow(x, y, x, y + 36, 'var(--ok)', 'mg') + `<circle cx="${x}" cy="${y}" r="${9 + s.m * 5}" style="fill:var(--sun);stroke:#14161f;stroke-width:2"/>`;
           if (s.slack) g += `<text class="lbl" x="200" y="30" style="fill:var(--bad);font-size:16px">${s.slack}</text>`;
-          $('cm-l').textContent = `θ = ${Math.round(((a * 180 / Math.PI) % 360 + 360) % 360)}°   v = ${sci(q.v)} m s⁻¹   T = ${sci(q.T)} N`;
+          $('cm-l').innerHTML = `θ = <span data-num>${Math.round(((a * 180 / Math.PI) % 360 + 360) % 360)}</span>°   v = <span data-num>${sci(q.v)}</span> m s⁻¹   T = <span data-num>${sci(q.T)}</span> N`;
         } else {
           const K = 185 / 10, Rp = s.rE * K, x = C + Rp * Math.cos(a), y = C - Rp * Math.sin(a), geo = circ.orbitRadius(circ.ME, circ.DAY) / circ.RE;
           g += `<circle cx="${C}" cy="${C}" r="${geo * K}" style="fill:none;stroke:var(--ok);stroke-dasharray:3 6;opacity:.7"/><circle cx="${C}" cy="${C}" r="${Rp}" style="fill:none;stroke:currentColor;stroke-dasharray:5 6;opacity:.45"/>`;
           g += `<circle cx="${C}" cy="${C}" r="${K}" style="fill:var(--blue);stroke:#14161f;stroke-width:1.5"/>` + arrow(x, y, x + (C - x) * 30 / Rp, y + (C - y) * 30 / Rp, 'var(--blue)', 'F');
           g += `<rect x="${x - 7}" y="${y - 5}" width="14" height="10" rx="2" style="fill:var(--sun);stroke:#14161f;stroke-width:1.5"/><text class="lbl" x="200" y="390" style="fill:var(--ok)">green ring: geostationary orbit</text>`;
-          $('cm-l').textContent = `r = ${sci(s.rE * circ.RE)} m   T = ${sci(circ.orbitPeriod(circ.ME, s.rE * circ.RE) / 3600)} h`;
+          $('cm-l').innerHTML = `r = <span data-num>${sci(s.rE * circ.RE)}</span> m   T = <span data-num>${sci(circ.orbitPeriod(circ.ME, s.rE * circ.RE) / 3600)}</span> h`;
         }
         svg.innerHTML = g;
       };
       let last = 0;
       const tick = t => {
         if (!el.isConnected) return;
-        const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+        const dt = Math.min(0.05, (t - (last || t)) / 1000) * (TT.speed || 1) * (s.hold ? 0 : 1); last = t;
         if (s.mode === 'circ') s.ang += Math.min(6, s.v / s.r) * dt;
         else if (s.mode === 'orbit') s.ang += 2 * Math.PI / (circ.orbitPeriod(circ.ME, s.rE * circ.RE) / 3600) * dt;   // one hour of orbit per second
         else if (!s.slack) {

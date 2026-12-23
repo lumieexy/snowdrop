@@ -18,7 +18,8 @@ themeBtn.type = "button";
 themeBtn.style.cssText = "position:fixed;top:10px;right:10px;z-index:100;font:600 13px system-ui,sans-serif;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer";
 const paintTheme = () => { themeBtn.textContent = themeNow() === "dark" ? "Light mode" : "Dark mode"; };
 themeBtn.onclick = () => { const next = themeNow() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; try { localStorage.setItem(themeKey, next); } catch { /* ignore */ } paintTheme(); };
-paintTheme(); document.body.appendChild(themeBtn);
+// Not on the shared copy (#share/...): the button would sit on the slides.
+if (!location.hash.startsWith("#share/")) { paintTheme(); document.body.appendChild(themeBtn); }
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ConvexAuthProvider

@@ -11,7 +11,9 @@
   // V(t) = Vmax(1 − e^(−kt)). Temperature (×2 per 10 °C), particle size and catalyst change k only; Vmax comes from the limiting reactant.
   TT.rtRun = ({ rx, T, c, size, cat }) => {
     const R = TT.rtRx[rx], Vmax = +R.V(c).toFixed(2);
-    const k = R.k0 * (R.cat ? (cat ? R.sf[size] : 0.004) : R.sf[size]) * c * 2 ** ((T - 25) / 10);
+    // Concentration is counted once. If it already sets the total volume (Vmax), it is not put into k again; otherwise it only changes k.
+    const kc = R.V(c) === R.V(1) ? c : 1;
+    const k = R.k0 * (R.cat ? (cat ? R.sf[size] : 0.004) : R.sf[size]) * kc * 2 ** ((T - 25) / 10);
     return { Vmax, k, V: t => Vmax * (1 - Math.exp(-k * t)), rate0: Vmax * k };
   };
 
@@ -74,7 +76,7 @@
           <label for="rt-c">Concentration <b id="rt-cv"></b> mol/dm³</label><input type="range" id="rt-c" min="0.2" max="2" step="0.1" value="1">
           <label for="rt-s">Particle size: <b id="rt-sv"></b></label><input type="range" id="rt-s" min="0" max="2" step="1" value="1">
           <label><input type="checkbox" id="rt-cat" checked> Add the catalyst</label>
-          <div class="row"><button class="pri" id="rt-go">Run again</button></div>
+          <div class="row"><button class="pri" id="rt-go">Run again</button><button id="rt-hold">Pause</button>${TT.speedRow()}</div>
           <p class="note" id="rt-eq"></p><ul class="facts" id="rt-why"></ul>
           <div class="card"><b>Challenge</b><p id="rt-q">Press New question.</p><div class="row" id="rt-o"></div><div class="row"><button class="pri" id="rt-new">New question</button>${TT.levelSel('rt')}</div><p id="rt-r" aria-live="polite"></p></div>
         </div>
@@ -94,9 +96,12 @@
         $('rt-g').innerHTML = g;
       };
       const explain = () => {
-        const now = TT.rtRun(s), old = TT.rtRun(prev), r = now.rate0 / old.rate0, out = [];
-        out.push(`Initial rate: ${now.rate0.toFixed(1)} cm³/s (${r > 1.05 ? r.toFixed(1) + '× faster than' : r < 0.95 ? (1 / r).toFixed(1) + '× slower than' : 'the same as'} the previous run). The steeper the start of the graph, the faster the reaction.`);
+        const now = TT.rtRun(s), old = TT.rtRun(prev), base = TT.rtRun({ rx: s.rx, T: 25, c: 1, size: 1, cat: true }), r = now.rate0 / base.rate0, out = [];
+        // Compared with a fixed standard set-up (25 °C, concentration 1, medium size, catalyst on where it is used), not the last slider step.
+        out.push(`Initial rate: ${now.rate0.toFixed(1)} cm³/s (${r > 1.05 ? r.toFixed(1) + '× faster than' : r < 0.95 ? (1 / r).toFixed(1) + '× slower than' : 'the same as'} the standard set-up: 25 °C, concentration 1, ${R().sizes[1]}${R().cat ? ', catalyst on' : ''}). The steeper the start of the graph, the faster the reaction.`);
         out.push(Math.abs(now.Vmax - old.Vmax) < 0.01 ? `Final volume ${now.Vmax} cm³ is the same as before: the ${R().cat ? 'hydrogen peroxide' : R().solid} runs out (it is the limiting reactant) and its amount did not change.` : `Final volume ${now.Vmax} cm³ (was ${old.Vmax}): more hydrogen peroxide reacting gives more oxygen.`);
+        // The graph stops at 300 s; with a very slow run most of the gas is still to come, so say how much there is at the end and when the full amount is reached.
+        if (now.V(300) < 0.95 * now.Vmax) { const hrs = Math.log(100) / now.k / 3600; out.push(`By 300 s (the end of the graph) only ${now.V(300).toFixed(0)} cm³ of ${R().gas} has formed. The same ${now.Vmax} cm³ would be reached in the end, but only after about ${hrs.toFixed(hrs < 10 ? 1 : 0)} hours.`); }
         if (s.T !== prev.T) out.push(`Hotter particles move faster and collide more often, and more collisions have at least the activation energy, so more are successful. Roughly every 10 °C rise doubles the rate.`);
         if (s.c !== prev.c) out.push(`Higher concentration means more reacting particles in the same volume, so collisions happen more often.`);
         if (s.size !== prev.size) out.push(`Smaller pieces have a larger total surface area, so more particles are exposed and collisions happen more often.`);
@@ -117,7 +122,8 @@
       $('rt-c').oninput = e => change('c', +e.target.value);
       $('rt-s').oninput = e => change('size', +e.target.value);
       $('rt-cat').onchange = e => change('cat', e.target.checked);
-      $('rt-go').onclick = () => { t = 0; };
+      $('rt-go').onclick = () => { t = 0; rtHold = false; $('rt-hold').textContent = 'Pause'; };
+      $('rt-hold').onclick = () => { rtHold = !rtHold; $('rt-hold').textContent = rtHold ? 'Play' : 'Pause'; };
       // Particle picture: plain objects updated each frame.
       let P = [], flashes = [];
       const solidRects = () => {
@@ -126,9 +132,10 @@
         for (let i = 0; i < n; i++) out.push({ x: 20 + (i % 4) * (w + 8) * (s.size === 2 ? 1 : 1.3), y: 150 - w - Math.floor(i / 4) * (w + 8), w });
         return out;
       };
+      let rtHold = false; // Pause holds the run and the particles
       const frame = ts => {
         if (!el.isConnected) return;
-        const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
+        const dt = Math.min(0.05, (ts - (last || ts)) / 1000) * (TT.speed || 1) * (rtHold ? 0 : 1); last = ts;
         if (t < 300) { t = Math.min(300, t + dt * 25); graph(); }
         const want = Math.round(10 * s.c) + 4, sp = 60 * (1 + (s.T - 25) / 40);
         while (P.length < want) P.push({ x: 200 + Math.random() * 240, y: 10 + Math.random() * 140, a: Math.random() * 6.28 });

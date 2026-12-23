@@ -30,7 +30,7 @@ export const lessonQuiz = query({
     const coursePool = written.map((r) => String(r.data.answer).trim());
     const topicPool = (t: string | undefined) => written.filter((r) => r.topicId === t).map((r) => String(r.data.answer).trim());
     const qs: { q: string; answers: string[]; correct: number; time: number }[] = [];
-    const want = Math.max(1, Math.min(20, Math.floor(args.count)));
+    const want = Number.isFinite(args.count) ? Math.max(1, Math.min(20, Math.floor(args.count))) : 10;
     const order = usable.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const i of order) {

@@ -22,7 +22,9 @@
   TT.stemLeaf = d => {
     const s = [...d].sort((a, b) => a - b); if (!s.length) return [];
     const out = [];
-    for (let k = Math.floor(s[0] / 10); k <= Math.floor(s[s.length - 1] / 10); k++) out.push({ stem: k, leaves: s.filter(x => Math.floor(x / 10) === k).map(x => x - k * 10) });
+    // Counted by index: at huge values k + 1 equals k, so a loop on k would never end.
+    const lo = Math.floor(s[0] / 10), span = Math.min(Math.floor(s[s.length - 1] / 10) - lo, 59);
+    for (let i = 0; i <= span; i++) { const k = lo + i; out.push({ stem: k, leaves: s.filter(x => Math.floor(x / 10) === k).map(x => x - k * 10) }); }
     return out;
   };
   // Classes lo ≤ x < hi of equal width, starting at or below `start` so every value is covered.
@@ -146,12 +148,13 @@
         if (hi === lo) { lo -= 1; hi += 1; }
         const sp = nice(hi - lo), a = Math.floor(lo / sp) * sp, b = Math.ceil(hi / sp) * sp, X = x => 50 + (x - a) / (b - a) * 440;
         let t = `<line class="st-ax" x1="50" x2="490" y1="270" y2="270"/>`;
-        for (let k = 0; a + k * sp <= b + 1e-9; k++) { const x = X(a + k * sp); t += `<line class="st-ax" x1="${x}" x2="${x}" y1="270" y2="277"/><text x="${x}" y="294" text-anchor="middle">${fx(a + k * sp)}</text>`; }
+        const ticks = Math.min(Math.round((b - a) / sp), 60); // capped: at huge values the steps stop changing
+        for (let k = 0; k <= ticks; k++) { const x = X(a + k * sp); t += `<line class="st-ax" x1="${x}" x2="${x}" y1="270" y2="277"/><text x="${x}" y="294" text-anchor="middle">${fx(a + k * sp)}</text>`; }
         return { X, t };
       };
       const classes = s => TT.histogram(s, +(Math.floor(s[0] / w) * w).toFixed(9), w);
       const ftable = (C, F) => `<div class="scroll"><table><tr><th>Class</th><th>Frequency</th><th>Cumulative frequency</th></tr>${C.map((c, i) => `<tr><td>${fx(c.lo)} ≤ x &lt; ${fx(c.hi)}</td><td>${c.f}</td><td>${F[i]}</td></tr>`).join('')}</table></div>`;
-      const yAxis = (top, step, Y) => { let t = ''; for (let k = 0; k * step <= top + 1e-9; k++) t += `<line class="st-g" x1="50" x2="490" y1="${Y(k * step)}" y2="${Y(k * step)}"/><text x="44" y="${Y(k * step) + 4}" text-anchor="end">${fx(k * step)}</text>`; return t + `<line class="st-ax" x1="50" x2="50" y1="30" y2="270"/>`; };
+      const yAxis = (top, step, Y) => { let t = ''; for (let k = 0; k * step <= top + 1e-9 && k < 60; k++) t += `<line class="st-g" x1="50" x2="490" y1="${Y(k * step)}" y2="${Y(k * step)}"/><text x="44" y="${Y(k * step) + 4}" text-anchor="end">${fx(k * step)}</text>`; return t + `<line class="st-ax" x1="50" x2="50" y1="30" y2="270"/>`; };
       const draw = {
         dot(s) {
           const { X, t } = axis(s[0], s[s.length - 1]), c = new Map(); s.forEach(x => c.set(x, (c.get(x) || 0) + 1));
@@ -162,11 +165,13 @@
         },
         stem(s) {
           if (!s.every(x => Number.isInteger(x) && x >= 0)) return [msg('Stem-and-leaf needs whole numbers that are 0 or more.'), ''];
-          const L = TT.stemLeaf(s), h = Math.min(28, 240 / L.length), most = Math.max(...L.map(r => r.leaves.length)), fs = Math.min(17, 380 / most / 1.3);
+          // At most 60 stems are drawn: a huge value would otherwise make a stem for every ten in between.
+          const kLo = Math.floor(s[0] / 10), capped = Math.floor(s[s.length - 1] / 10) - kLo >= 60, shown = capped ? s.filter(x => Math.floor(x / 10) < kLo + 60) : s;
+          const L = TT.stemLeaf(shown), h = Math.min(28, 240 / L.length), most = Math.max(...L.map(r => r.leaves.length)), fs = Math.min(17, 380 / most / 1.3);
           let o = `<line class="st-ax" x1="92" x2="92" y1="26" y2="${32 + h * L.length}"/>`;
           L.forEach((r, i) => o += `<text x="80" y="${48 + i * h}" text-anchor="end" class="st-m">${r.stem}</text><text x="104" y="${48 + i * h}" class="st-m" style="font-size:${fs}px">${r.leaves.join(' ')}</text>`);
           const e = L.find(r => r.leaves.length);
-          return [o + `<text x="104" y="300">Key: ${e.stem} | ${e.leaves[0]} means ${e.stem * 10 + e.leaves[0]}</text>`, 'The stem is the tens, the leaf is the ones. Leaves are in order, so you can count along to find the median.'];
+          return [o + `<text x="104" y="300">Key: ${e.stem} | ${e.leaves[0]} means ${e.stem * 10 + e.leaves[0]}</text>`, 'The stem is the tens, the leaf is the ones. Leaves are in order, so you can count along to find the median.' + (capped ? ' Only the first 60 stems are drawn, because the numbers are too far apart for the rest to fit. The statistics above use every number.' : '')];
         },
         hist(s) {
           const C = classes(s), F = TT.cumFreq(C), mf = Math.max(...C.map(c => c.f)), step = Math.max(1, nice(mf)), top = Math.ceil(mf / step) * step, Y = f => 270 - f / top * 240;
@@ -192,7 +197,9 @@
           pts.forEach(([b], i) => { if (i % every === 0 || i === C.length) o += `<text x="${X(b)}" y="294" text-anchor="middle">${fx(b)}</text>`; });
           o += `<polyline points="${pts.map(([x, f]) => X(x) + ',' + Y(f)).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="3"/>` + pts.map(([x, f]) => `<circle cx="${X(x)}" cy="${Y(f)}" r="4" class="st-dot"/>`).join('');
           [[n / 4, 'Q1'], [n / 2, 'Median'], [3 * n / 4, 'Q3']].forEach(([f, nm]) => {
-            const i = pts.findIndex(p => p[1] >= f), [ax, ay] = pts[i - 1], [bx, by] = pts[i], x = ax + (f - ay) / (by - ay) * (bx - ax);
+            const i = pts.findIndex(p => p[1] >= f);
+            if (i < 1) return; // no class reaches this count, so there is nothing to read across
+            const [ax, ay] = pts[i - 1], [bx, by] = pts[i], x = ax + (f - ay) / (by - ay) * (bx - ax);
             est.push(`${nm}: read across from ${fx(f)} → about ${+x.toFixed(1)}`);
             o += `<polyline class="st-rd" points="50,${Y(f)} ${X(x)},${Y(f)} ${X(x)},270"/><text class="st-rt" x="${X(x) - 4}" y="${Y(f) - 6}" text-anchor="end">${nm} ≈ ${+x.toFixed(1)}</text>`;
           });

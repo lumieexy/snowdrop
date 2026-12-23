@@ -86,7 +86,7 @@
           return `<g class="ph-t" data-i="${i}" role="button" aria-label="${n}"><rect x="${x - w / 2 + 2}" y="4" width="${w - 4}" height="322" rx="10" fill="${i === sel ? '#ffcc2955' : 'transparent'}"/>
             <path d="M${x - 16} 40 V230 a16 16 0 0 0 32 0 V40" fill="#fff" stroke="#14161f" stroke-width="2.5"/><path d="M${x - 14} 120 V230 a14 14 0 0 0 28 0 V120 Z" fill="${c}"/>
             ${ind === 'lit' ? `<rect x="${x - 12}" y="60" width="9" height="110" fill="${lit.red === 'red' ? '#e8505a' : '#3b6fe0'}" stroke="#14161f"/><rect x="${x + 3}" y="60" width="9" height="110" fill="${lit.blue === 'red' ? '#e8505a' : '#3b6fe0'}" stroke="#14161f"/>` : ''}
-            ${n.split(' ').map((t, j) => `<text x="${x}" y="${276 + j * 14}">${t}</text>`).join('')}<text x="${x}" y="${316}" style="font-size:13px">${ind === 'ui' || i === sel ? 'pH ' + p : ''}</text></g>`;
+            ${n.split(' ').map((t, j) => `<text x="${x}" y="${276 + j * 14}">${t}</text>`).join('')}<text data-num x="${x}" y="${316}" style="font-size:13px">${ind === 'ui' || i === sel ? 'pH ' + p : ''}</text></g>`;
         }).join('');
         $('ph-svg').querySelectorAll('.ph-t').forEach(g => g.onclick = () => { sel = +g.dataset.i; draw(); });
       };
@@ -101,7 +101,7 @@
         const p = TT.phTitrate(vB, h);
         s += `<path d="${d}" fill="none" stroke="#2f54eb" stroke-width="3"/><circle cx="${X(vB)}" cy="${Y(p)}" r="7" fill="${TT.phColour(p).hex}" stroke="#14161f" stroke-width="2"/>`;
         // Beaker in the corner shows the indicator colour now.
-        s += `<g transform="translate(400 40)"><path d="M0 0 V70 q0 10 10 10 H70 q10 0 10 -10 V0" fill="#fff" stroke="#14161f" stroke-width="2.5"/><path d="M2 ${70 - Math.min(60, 25 + vB * 0.6)} H78 V70 q0 8 -8 8 H10 q-8 0 -8 -8 Z" fill="${TT.phColour(p).hex}"/><text x="40" y="98">pH ${p.toFixed(1)}</text></g>`;
+        s += `<g transform="translate(400 40)"><path d="M0 0 V70 q0 10 10 10 H70 q10 0 10 -10 V0" fill="#fff" stroke="#14161f" stroke-width="2.5"/><path d="M2 ${70 - Math.min(60, 25 + vB * 0.6)} H78 V70 q0 8 -8 8 H10 q-8 0 -8 -8 Z" fill="${TT.phColour(p).hex}"/><text data-num x="40" y="98">pH ${p.toFixed(1)}</text></g>`;
         $('ph-svg').innerHTML = s; scale(p);
         return p;
       };
@@ -109,19 +109,19 @@
         el.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
         if (mode === 'tubes') {
           tubes(); const [n, p] = SUBS[sel], c = TT.phColour(p), l = TT.phLitmus(p); scale(p);
-          $('ph-res').innerHTML = `<b>${n}</b>: pH ${p}, ${TT.phClass(p)}`;
+          $('ph-res').innerHTML = `<b>${n}</b>: pH <span data-num>${p}</span>, ${TT.phClass(p)}`;
           $('ph-exp').innerHTML = [`Universal indicator turns <b>${c.name}</b>.`, `Blue litmus paper ${l.blue === 'red' ? '<b>turns red</b>' : 'stays blue'}; red litmus paper ${l.red === 'blue' ? '<b>turns blue</b>' : 'stays red'}.`,
-            p < 7 ? 'It is an acid: it contains H⁺ ions. The lower the pH, the stronger the acid.' : p > 7 ? 'It is alkaline: it contains OH⁻ ions. The higher the pH, the stronger the alkali.' : 'Neutral: neither acidic nor alkaline, so litmus does not change colour.',
+            p < 7 ? 'It is an acid: it contains H⁺ ions. The lower the pH, the more acidic the solution. Strong and weak describe how fully an acid ionises, not its pH.' : p > 7 ? 'It is alkaline: it contains OH⁻ ions. The higher the pH, the more alkaline the solution. Strong and weak describe how fully an alkali ionises, not its pH.' : 'Neutral: neither acidic nor alkaline, so litmus does not change colour.',
             n === 'Bleach' ? 'Real bleach removes the colour from indicator paper, so a pH meter is used. The colour shows its pH.' : n === 'Stomach acid' ? 'Stomach acid is hydrochloric acid. Antacids (weak alkalis) neutralise extra acid to relieve indigestion.' : n === 'Toothpaste' ? 'Toothpaste is weakly alkaline, so it neutralises acid made by bacteria on your teeth.' : ''].filter(Boolean).map(s => `<li>${s}</li>`).join('');
           el.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === ind));
         } else {
           const p = neutPic(), A = ACIDS[acid], end = TT.phEndpoint(A.h), salt = `${ALK[M]} ${A.salt}`;
           const eq = A.h === 2 ? `H2SO4 + 2${M}OH → ${M}2SO4 + 2H2O` : `${acid} + ${M}OH → ${M}${A.an} + H₂O`;
-          $('ph-res').textContent = `${vB} cm³ added: pH ${p.toFixed(1)} (${TT.phClass(p)})`;
+          $('ph-res').innerHTML = `${vB} cm³ added: pH <span data-num>${p.toFixed(1)}</span> (${TT.phClass(p)})`;
           $('ph-exp').innerHTML = [`25 cm³ of 0.1 mol/dm³ ${A.name} in the flask; 0.1 mol/dm³ ${ALK[M]} hydroxide from the burette.`,
             `Equation: <b>${eq.replace(/([A-Za-z)])(\d+)/g, '$1<sub>$2</sub>')}</b>. Ionic equation: H⁺ + OH⁻ → H₂O.`,
-            vB < end ? `The acid is in excess, so the solution is still acidic. ${+(end - vB).toFixed(2)} cm³ more is needed.` : vB === end ? `Exactly neutralised at ${end} cm³: pH 7. The flask holds only ${salt} solution and water.` : `The alkali is now in excess, so the pH is above 7.`,
-            `The salt formed is <b>${salt}</b>. Near ${end} cm³ the pH jumps sharply: one drop changes it a lot.`].map(s => `<li>${s}</li>`).join('');
+            vB < end ? `The acid is in excess, so the solution is still acidic. <span data-num>${+(end - vB).toFixed(2)}</span> cm³ more is needed.` : vB === end ? `Exactly neutralised at <span data-num>${end}</span> cm³: pH 7. The flask holds only ${salt} solution and water.` : `The alkali is now in excess, so the pH is above 7.`,
+            `The salt formed is <b>${salt}</b>. Near <span data-num>${end}</span> cm³ the pH jumps sharply: one drop changes it a lot.`].map(s => `<li>${s}</li>`).join('');
           el.querySelectorAll('[data-a]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === acid));
           el.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === M));
         }

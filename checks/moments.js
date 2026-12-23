@@ -32,6 +32,14 @@ for (const lv of [1, 2, 3]) for (let i = 0; i < 300; i++) { const q = T.mmQ(lv);
 near((2 * 30 + 1 * 50) / 40, 2.75, 1e-12); near((2 + 1 + 2.75) * 10, 57.5, 1e-12);
 console.log('moments ok');
 
+// The "Unbalanced" preset (PRE[0]) and the opening view are really unbalanced. Both lists are read from the tool's source.
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'tools', 'moments.js'), 'utf8');
+  const pre = new Function('return ' + src.match(/const PRE = (\[\[.*\]\]);/)[1])();
+  const open = new Function('return ' + src.match(/let ws = (\[\{.*?\}\]), quiz/)[1])();
+  for (const ws of [pre[0], open]) assert.ok(Math.abs(T.mmMoments(ws).net) > 0.01, 'unbalanced preset is balanced: ' + JSON.stringify(ws));
+}
+
 // ---- Printable worksheet maker (TT.qmakers.moments): mostly printable, plain text, choices hold the answer, safe svg
 {
   const tag = /<\/?[a-z][^>]*>/i, bad = /\bNaN\b|undefined|Infinity|\de[+-]?\d/, screen = /\b(tap|drag) (the|on|it|a|an|X)\b|\bslider|\bclick/i;

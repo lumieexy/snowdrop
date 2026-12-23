@@ -69,7 +69,7 @@
   const OBJ = { 4: { len: 40, band: '#e53935', ang: -38 }, 10: { len: 54, band: '#fdd835', ang: 0 }, 40: { len: 72, band: '#1e88e5', ang: 38 } };
   const FOCUS = { 4: 12, 10: 12.2, 40: 12.4 }; // nearly parfocal: after changing lens only a touch of fine focus is needed
   const SPEC = {
-    onion: { name: 'Onion epidermis (iodine stain)', cell: 'An onion epidermis cell is about 260 µm long and 70 µm wide.', size: 260, note: 'Iodine stains the nuclei and cell walls yellow-brown. No chloroplasts: the onion bulb grows underground.' },
+    onion: { name: 'Onion epidermis (iodine stain)', cell: 'An onion epidermis cell is about 250 µm long and 70 µm wide.', size: 250, note: 'Iodine stains the nuclei and cell walls yellow-brown. No chloroplasts: the onion bulb grows underground.' },
     cheek: { name: 'Cheek cells (methylene blue)', cell: 'A cheek cell is about 60 µm across.', size: 60, note: 'Methylene blue stains the nucleus dark blue. No cell wall: the cells are rounded and irregular.' }
   };
   const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

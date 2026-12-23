@@ -19,6 +19,51 @@
     }
   };
 
+  // Isotopes: the same protons, different neutrons. Ar = weighted average of the two mass numbers, shown to 1 d.p.
+  const ISO = { Boron: { z: 5, l: 10, h: 11, open: 80 }, Chlorine: { z: 17, l: 35, h: 37, open: 25 }, Copper: { z: 29, l: 63, h: 65, open: 31 }, Bromine: { z: 35, l: 79, h: 81, open: 50 } };
+  TT.isoAr = (el, p) => { const d = ISO[el]; return Math.round((d.l * (100 - p) + d.h * p) / 10) / 10; };
+  // Nucleons spread inside radius 48 (the picture is 120 wide); smaller dots when there are many, so they do not touch.
+  const nucleus = (z, n) => { const N = z + n, R = 48, rc = Math.min(5.2, 0.4 * R * Math.sqrt(Math.PI / N)); return Array.from({ length: N }, (_, k) => {
+    const r = R * Math.sqrt((k + 0.5) / N), a = k * 2.4;
+    return `<circle cx="${(Math.cos(a) * r).toFixed(1)}" cy="${(Math.sin(a) * r).toFixed(1)}" r="${rc.toFixed(2)}" fill="${k < z ? '#d6336c' : '#9aa3b5'}"/>`;
+  }).join(''); };
+  const isoHTML = () => `
+    <div class="split"><div>
+      <label for="at-is-el">Element</label>
+      <select id="at-is-el">${Object.keys(ISO).map(k => `<option value="${k}">${k} (${ISO[k].l} and ${ISO[k].h})</option>`).join('')}</select>
+      ${TT.slide('at-is-p', 'Percent of the heavier isotope (%)', 0, 100, 1, 80)}
+      <div class="row"><button type="button" id="at-is-nat">In nature</button></div>
+    </div><div>
+      <svg id="at-is-box" viewBox="0 0 264 284" role="img" aria-label="100 atoms in two isotopes" style="width:100%;max-width:300px"></svg>
+      <div style="display:flex;gap:8px;align-items:flex-start"><svg id="at-is-nl" viewBox="-60 -60 120 120" role="img" aria-label="Lighter isotope nucleus" style="width:45%;max-width:160px"></svg>
+      <svg id="at-is-nh" viewBox="-60 -60 120 120" role="img" aria-label="Heavier isotope nucleus" style="width:45%;max-width:160px"></svg></div>
+      <ul class="facts" id="at-is-facts"></ul>
+      <p class="note">Red = proton, grey = neutron. Purple atoms are the heavier isotope. Simple model: one percentage for each element.</p>
+    </div></div>`;
+  const isoMount = sec => {
+    const $ = id => sec.querySelector('#' + id);
+    const draw = () => {
+      const el = $('at-is-el').value, d = ISO[el], p = +$('at-is-p').value, ar = TT.isoAr(el, p);
+      TT.setOut(sec, 'at-is-p', p + '%');
+      let box = '';
+      for (let i = 0; i < 100; i++) box += `<rect x="${4 + (i % 10) * 24}" y="${4 + Math.floor(i / 10) * 24}" width="20" height="20" rx="3" fill="${i < p ? '#5f3dc4' : '#9ad0ec'}"/>`;
+      $('at-is-box').innerHTML = box + `<text x="132" y="258" text-anchor="middle" font-size="13" font-weight="700">100 atoms: ${p} heavier (${d.h}),</text><text x="132" y="275" text-anchor="middle" font-size="13" font-weight="700">${100 - p} lighter (${d.l})</text>`;
+      $('at-is-nl').innerHTML = nucleus(d.z, d.l - d.z);
+      $('at-is-nh').innerHTML = nucleus(d.z, d.h - d.z);
+      $('at-is-facts').innerHTML = [
+        `Ar = (${d.l} × ${100 - p} + ${d.h} × ${p}) ÷ 100 = <span data-num><b>${ar}</b></span>`,
+        `Lighter, ${d.l}: <span data-num>${100 - p}%</span> of atoms, with <span data-num>${d.l - d.z}</span> neutrons`,
+        `Heavier, ${d.h}: <span data-num>${p}%</span> of atoms, with <span data-num>${d.h - d.z}</span> neutrons`,
+        `Both have <span data-num>${d.z}</span> protons, so both are ${el.toLowerCase()}.`
+      ].map(x => `<li>${x}</li>`).join('');
+    };
+    sec.addEventListener('input', e => { if (e.target.id === 'at-is-el') return; draw(); });
+    sec.addEventListener('change', e => { if (e.target.id === 'at-is-el') $('at-is-p').value = ISO[e.target.value].open; draw(); });
+    $('at-is-nat').onclick = () => { $('at-is-p').value = ISO[$('at-is-el').value].open; draw(); };
+    $('at-is-el').value = 'Boron'; $('at-is-p').value = ISO.Boron.open;
+    draw();
+  };
+
   TT.tools.atom = {
     name: 'Atom builder', subject: 'Chemistry', level: 'Sec 3', blurb: 'Add protons, neutrons and electrons. See the element, its shells and its charge.',
     mount(el) {
@@ -43,10 +88,10 @@
         $('at-z').textContent = `Atomic number ${p}`; $('at-sym').textContent = i.el.sym; $('at-name').textContent = i.el.name;
         $('at-pick').value = p;
         $('at-facts').innerHTML = [
-          `Mass number = protons + neutrons = ${p} + ${n} = <b>${i.A}</b>`,
-          `Charge = protons − electrons = ${p} − ${e} = <b>${i.charge > 0 ? '+' : ''}${i.charge}</b>, a ${i.ion}`,
-          `Electron arrangement: <b>${i.shells.join('.') || '—'}</b>`,
-          i.usual ? 'This is the most common isotope.' : `Most common ${i.el.name} atom has ${i.el.A - p} neutrons. This one is an isotope.`
+          `Mass number = protons + neutrons = <span data-num>${p} + ${n} = <b>${i.A}</b></span>`,
+          `Charge = protons − electrons = <span data-num>${p} − ${e} = <b>${i.charge > 0 ? '+' : ''}${i.charge}</b></span>, a ${i.ion}`,
+          `Electron arrangement: <b data-num>${i.shells.join('.') || '—'}</b>`,
+          i.usual ? 'This is the most common isotope.' : `Most common ${i.el.name} atom has <span data-num>${i.el.A - p}</span> neutrons. This one is an isotope.`
         ].map(x => `<li>${x}</li>`).join('');
         // Nucleus: packed protons and neutrons in a spiral.
         const nuc = [...Array(p).fill('pr'), ...Array(n).fill('ne')];
@@ -66,6 +111,7 @@
       });
       $('at-pick').onchange = ev => { p = e = +ev.target.value; n = EL[p - 1].A - p; draw(); };
       draw();
+      TT.parts(el, [{ key: 'old', label: 'Build an atom' }, { key: 'iso', label: 'Isotopes and Ar', html: isoHTML(), mount: isoMount }]);
     }
   };
 })(globalThis.TT = globalThis.TT || {});

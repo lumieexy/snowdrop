@@ -179,7 +179,7 @@
       const motor = tok => {
         const s = { I: 2, flip: false }; let a = 0.3, play = !still;
         body.innerHTML = `<div class="split"><svg id="mg-s" class="mg-svg" viewBox="0 0 520 300" role="img" aria-label="Simple d.c. motor seen end-on"></svg>
-          <div class="panel">${sl(s, 'I', 'Current', 0, 5, 0.5, 'A')}<div class="row"><button id="mg-fl">Reverse current</button><button id="mg-p" class="pri"></button></div><ul class="facts" id="mg-w"></ul></div></div>`;
+          <div class="panel">${sl(s, 'I', 'Current', 0, 5, 0.5, 'A')}<div class="row"><button id="mg-fl">Reverse current</button><button id="mg-p" class="pri"></button>${TT.speedRow()}</div><label for="mg-scrub">Drag to any angle (°) = <b id="mg-scrubv">${Math.round(((a * 180 / Math.PI) % 360 + 360) % 360)}</b></label><input type="range" id="mg-scrub" min="0" max="360" step="1" value="${Math.round(((a * 180 / Math.PI) % 360 + 360) % 360)}"><ul class="facts" id="mg-w"></ul></div></div>`;
         const draw = () => {
           const r = 90, c = Math.cos(a), sn = Math.sin(a), x1 = 260 - r * c, y1 = 150 + r * sn, x2 = 260 + r * c, y2 = 150 - r * sn, sgn = s.flip ? -1 : 1;
           // Side 1 (current into page when sgn = 1) is pushed down, side 2 up: a turning effect. The commutator swaps the current every half turn.
@@ -189,12 +189,15 @@
           [[x1, y1, side1Into], [x2, y2, !side1Into]].forEach(([x, y, into]) => { g += `<circle cx="${x}" cy="${y}" r="16" style="fill:var(--bg);stroke:currentColor;stroke-width:3"/>` + (into ? `<path d="M${x - 9} ${y - 9}L${x + 9} ${y + 9}M${x + 9} ${y - 9}L${x - 9} ${y + 9}" style="stroke:currentColor;stroke-width:3"/>` : `<circle cx="${x}" cy="${y}" r="4" style="fill:currentColor"/>`); if (s.I) g += arrow(x, y + (into ? 20 : -20), x, y + (into ? 20 + L : -20 - L), 'var(--ok)'); });
           $('mg-s').innerHTML = g;
           $('mg-p').textContent = play ? '❚❚ Pause' : '▶ Play';
+          $('mg-scrub').value = Math.round(((a * 180 / Math.PI) % 360 + 360) % 360);
           $('mg-w').innerHTML = ['Current flows in opposite directions along the two sides of the coil, so one side is pushed up and the other down: the coil turns.', 'The split-ring commutator reverses the current every half turn, so the coil keeps turning the same way.',
             'Faster motor: more current, more turns on the coil, a stronger magnet. Reverse the current or the magnet to spin it the other way.', s.I ? `Spinning ${(s.flip ? 'clockwise' : 'anticlockwise')}.` : 'No current, no force: the coil stops.'].map(x => `<li>${x}</li>`).join('');
         };
         bind(s, ['I'], draw);
         $('mg-fl').onclick = () => { s.flip = !s.flip; draw(); }; $('mg-p').onclick = () => { play = !play; draw(); };
-        const go = () => { if (!el.isConnected || tok !== run) return; if (play && s.I) { a += (s.flip ? -1 : 1) * s.I * 0.012; draw(); } requestAnimationFrame(go); };
+        // Drag to hold the coil at any angle (this pauses it); Play starts it again.
+        $('mg-scrub').oninput = e => { play = false; a = +e.target.value * Math.PI / 180; $('mg-scrubv').textContent = e.target.value; draw(); };
+        const go = () => { if (!el.isConnected || tok !== run) return; if (play && s.I) { a += (s.flip ? -1 : 1) * s.I * 0.012 * (TT.speed || 1); draw(); } requestAnimationFrame(go); };
         requestAnimationFrame(go);
         draw();
       };

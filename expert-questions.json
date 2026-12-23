@@ -1,0 +1,4182 @@
+{
+ "cells": [
+  {
+   "topic": "Cells",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Red blood cell and tap No nucleus. Then choose Animal cell and tap Nucleus. What does a red blood cell gain and lose?",
+   "right": "It gains room for haemoglobin, but it cannot divide",
+   "wrong": [
+    "It gains energy, but it cannot carry oxygen",
+    "It gains a fixed shape, but it cannot bend",
+    "It gains DNA, but it cannot make a membrane"
+   ],
+   "why": "The space is filled with haemoglobin, which carries oxygen. But the nucleus is needed for cell division, so the cell cannot make copies of itself."
+  },
+  {
+   "topic": "Cells",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Root hair cell and tap Mitochondrion. The soil is flooded, so the roots get very little oxygen. What can this cell not do well now?",
+   "right": "Take in mineral ions, because it releases less energy",
+   "wrong": [
+    "Make food, because it gets less light under the water",
+    "Let water in, because its cell wall has closed",
+    "Hold its long shape, because its nucleus has no air"
+   ],
+   "why": "Mitochondria need oxygen for aerobic respiration. Less oxygen means less energy is released, and the cell needs this energy to take in mineral ions."
+  },
+  {
+   "topic": "Cells",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Motor neurone and tap Axon. A message loses a little time each time it passes from one cell to the next. Why is one long axon better than a row of short cells?",
+   "right": "The message passes between fewer cells, so it arrives sooner",
+   "wrong": [
+    "A long cell can shorten more, so it pulls the bone harder",
+    "Short cells have no nucleus, so they cannot carry a message",
+    "A long cell stores more messages, so none of them is lost"
+   ],
+   "why": "One axon can be about 1 m long. It carries the message from the spine almost to the foot without a stop."
+  },
+  {
+   "topic": "Cells",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Animal cell. Tap Nucleus, then Ribosomes. A mistake in the DNA gives a protein with the wrong shape. Which part holds the mistake, and which part builds the protein?",
+   "right": "The nucleus holds it and the ribosomes build it",
+   "wrong": [
+    "The ribosomes hold it and the nucleus builds it",
+    "The membrane holds it and the cytoplasm builds it",
+    "The ribosomes hold it and also build it"
+   ],
+   "why": "DNA is in the nucleus. The ribosomes only follow the instructions they get. Good builders with a wrong plan still build the wrong thing."
+  },
+  {
+   "topic": "Cells",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Plant cell. Tap Cell wall, then Cell membrane. A scientist removes the wall but leaves the membrane whole. What is true about the cell now?",
+   "right": "It still controls what enters, but it can burst in water",
+   "wrong": [
+    "It keeps its fixed shape, but anything can enter",
+    "It cannot control what enters, and it can burst in water",
+    "It is now an animal cell, so it cannot make food"
+   ],
+   "why": "The membrane is partially permeable and controls what enters. The wall gives a fixed shape and stops the cell from bursting. The chloroplasts are still there."
+  },
+  {
+   "topic": "Cells",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Animal cell. Tap Rough endoplasmic reticulum, then Golgi body. Cell P sends out a lot of enzymes. Cell Q makes just as much protein, but keeps it all inside. What does P need more of?",
+   "right": "Golgi bodies, to pack proteins into vesicles",
+   "wrong": [
+    "Ribosomes, because Q does not need any",
+    "Nuclei, one for each kind of enzyme",
+    "Smooth ER, to join the amino acids together"
+   ],
+   "why": "Both cells make the same amount of protein, so both need ribosomes. Only P must pack a lot of protein into vesicles and send it out."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Osmosis, Potato strips. The strip changes by +10.5% in 0.0 mol/dm³ and by −10.5% in 0.6 mol/dm³. Why are the two sizes equal?",
+   "right": "0.0 and 0.6 are equally far from 0.3, the value for the potato cells",
+   "wrong": [
+    "0.0 and 0.6 have the same water potential as each other",
+    "The potato can only ever change by 10.5%",
+    "The sucrose enters at 0.6 as fast as the water enters at 0.0"
+   ],
+   "why": "The cells match a 0.3 mol/dm³ solution. Both solutions are 0.3 away from it, one below and one above. So the differences in water potential are about equal."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Osmosis and set the slider to 0.4 mol/dm³. Compare Potato strips with Visking tubing. The potato loses mass but the tubing gains mass. Why?",
+   "right": "The tubing holds a stronger solution than the potato cells",
+   "wrong": [
+    "The tubing has a cell wall and the potato does not",
+    "The tubing lets sucrose in, which makes it heavier",
+    "The tubing is dead, so water can only move in"
+   ],
+   "why": "The tubing holds 0.5 mol/dm³ and the potato cells are like 0.3. So 0.4 outside is weaker than the tubing but stronger than the potato."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Osmosis, choose Potato strips and set 1.0 mol/dm³. The strip becomes soft and bendy. What has happened in its cells?",
+   "right": "Water left, so the cells no longer press on their walls",
+   "wrong": [
+    "Sucrose entered, so the cell walls became soft",
+    "Water entered, so the cells burst and became soft",
+    "The cell walls dissolved in the strong solution"
+   ],
+   "why": "Firm cells need full vacuoles that push on the walls. When water leaves by osmosis, this push is lost."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Osmosis, choose Potato strips and set 0.3 mol/dm³. The change is 0%. What are the water molecules doing?",
+   "right": "Moving in and out at the same rate",
+   "wrong": [
+    "Staying still on both sides",
+    "Moving in, but sucrose moves out",
+    "Moving out, but too slowly to measure"
+   ],
+   "why": "The water potential is the same on both sides, so there is no <b>net</b> movement. The molecules never stop moving."
+  }
+ ],
+ "microscope": [
+  {
+   "topic": "Cells",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Onion epidermis and press ×40. The field of view is 450 µm across and one cell is 260 µm long. How many whole cells can fit end to end across the view?",
+   "right": "1",
+   "wrong": [
+    "6",
+    "17",
+    "190"
+   ],
+   "why": "450 ÷ 260 = 1.7, so only one whole cell fits end to end, with part of another. About six cells fit the other way, because each is only 70 µm wide."
+  },
+  {
+   "topic": "Cells",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Cheek cells. Press ×4, then ×40. The image of one cell grows from 2.4 mm to 24 mm. What happens to the actual cell?",
+   "right": "It stays about 60 µm across",
+   "wrong": [
+    "It grows from 60 µm to 600 µm",
+    "It shrinks from 60 µm to 6 µm",
+    "It grows from 2.4 mm to 24 mm"
+   ],
+   "why": "Only the image changes. 24 mm ÷ 400 = 0.06 mm = 60 µm, and 2.4 mm ÷ 40 = 0.06 mm = 60 µm."
+  },
+  {
+   "topic": "Cells",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press ×40. The tool tells you to use only the fine focus knob. Why?",
+   "right": "The lens is very close to the slide and could hit it",
+   "wrong": [
+    "The coarse knob makes the image too dark",
+    "The fine knob makes the cells bigger",
+    "The coarse knob changes the magnification"
+   ],
+   "why": "The ×40 lens is long, so its end is almost touching the slide. The coarse knob moves the stage a long way, so the lens could crack the slide."
+  },
+  {
+   "topic": "Cells",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "In the Magnification calculator, find the actual size for an image of 24 mm at ×400. Then change ×400 to ×800. What happens, and why?",
+   "right": "It halves, because the same image now comes from a smaller cell",
+   "wrong": [
+    "It doubles, because the lens is twice as strong",
+    "It stays the same, because the image is still 24 mm",
+    "It halves, because the cell has moved away from the lens"
+   ],
+   "why": "24 000 ÷ 400 = 60 µm and 24 000 ÷ 800 = 30 µm. If the magnification is higher but the image is the same size, the real cell must be smaller."
+  },
+  {
+   "topic": "Cells",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Compare ×4 and ×40. The field of view changes from 4.5 mm to 0.45 mm. How does the <b>area</b> that you see change?",
+   "right": "It becomes 100 times smaller",
+   "wrong": [
+    "It becomes 10 times smaller",
+    "It becomes 20 times smaller",
+    "It becomes 4 times smaller"
+   ],
+   "why": "The view is 10 times narrower in both directions. So the area is 10 × 10 = 100 times smaller."
+  }
+ ],
+ "biolab": [
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Tap Food tests, then Potato strips, to see the finished run. One strip gains 0.12 g in 0.2 mol/dm³ and one loses 0.12 g in 0.4 mol/dm³. Why are the percentages 4.9 and 4.7, not equal?",
+   "right": "The two strips had different starting masses",
+   "wrong": [
+    "One strip was left for a longer time",
+    "Water moves in faster than it moves out",
+    "The balance was wrong for one strip"
+   ],
+   "why": "0.12 ÷ 2.47 × 100 = 4.9 and 0.12 ÷ 2.55 × 100 = 4.7. The same change is a bigger part of a lighter strip."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Potato strips. A student forgets to blot the strips dry after 30 min. What happens to the results?",
+   "right": "Every final mass is too high",
+   "wrong": [
+    "Every final mass is too low",
+    "Only the strips that lost water are wrong",
+    "Nothing, because water has no mass"
+   ],
+   "why": "Drops of solution on the outside add mass. This water did not enter the cells by osmosis."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Visking tubing, press Leave for 30 min, then Test the water outside. Iodine stays brown but Benedict’s gives an orange solid. What does this show?",
+   "right": "Glucose passed through the tubing but starch did not",
+   "wrong": [
+    "Starch passed through the tubing but glucose did not",
+    "Starch turned into glucose outside the tubing",
+    "Both passed through, but iodine works slowly"
+   ],
+   "why": "Iodine tests for starch and Benedict’s tests for sugars such as glucose. Glucose molecules are small enough for the tiny holes in the tubing. Starch molecules are too large."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Visking tubing, press Leave for 30 min, then test the water outside and the liquid inside. Benedict’s gives orange outside and brick-red inside. What does the difference tell you?",
+   "right": "There is still more glucose inside than outside",
+   "wrong": [
+    "There is now more glucose outside than inside",
+    "The glucose is now spread evenly",
+    "There is no glucose left inside the tubing"
+   ],
+   "why": "Brick-red means more reducing sugar than orange. So glucose will keep diffusing out until the two sides are equal."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Potometer and time the bubble. Press Bright light so that it becomes Dim light, and time it again. By about how much does the rate fall?",
+   "right": "73 %",
+   "wrong": [
+    "27 %",
+    "22 %",
+    "375 %"
+   ],
+   "why": "The bubble moves 30 mm, then 8 mm. The fall is 22 mm, and 22 ÷ 30 × 100 = 73 %. 27 % is what is left."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Potometer. The bubble moves 30 mm in 5 min in a tube of radius 0.5 mm. The same shoot is put on a tube of radius 1.0 mm. How far would the bubble move in 5 min?",
+   "right": "7.5 mm",
+   "wrong": [
+    "15 mm",
+    "60 mm",
+    "120 mm"
+   ],
+   "why": "The volume is the same. Twice the radius gives 4 times the area (πr²), so the distance is 4 times smaller: 30 ÷ 4 = 7.5 mm."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Potometer and open Method. The shoot is cut under water. What could go wrong if it were cut in air?",
+   "right": "Air could break the water in the xylem",
+   "wrong": [
+    "The stomata would stay shut for ever",
+    "The phloem would fill with water",
+    "The leaves would make too much sugar"
+   ],
+   "why": "Water is pulled up as one unbroken column. An air bubble in the xylem breaks it, so the shoot takes up less water."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Potometer. Put the plastic bag on, in still air and bright light. The bubble moves 10.5 mm instead of 30 mm. Why?",
+   "right": "Water vapour collects inside the bag",
+   "wrong": [
+    "The bag stops light from reaching the leaves",
+    "The bag takes water away from the roots",
+    "The bag pulls water out of the xylem"
+   ],
+   "why": "The air in the bag becomes humid, so the gradient is less steep. Clear plastic still lets light in."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Potometer. In still air the bubble moves 30 mm in bright light and 8 mm in dim light. In dim light with the fan it moves 16 mm. A student says, “The fan matters more than the light.” Is this right?",
+   "right": "No: from 8 mm, light adds 22 mm but the fan adds only 8 mm",
+   "wrong": [
+    "Yes: the fan doubles the distance, but light does not change it",
+    "Yes: 16 mm is more than 8 mm",
+    "No: the fan has no effect in dim light"
+   ],
+   "why": "Compare each change with the same start, 8 mm. Light takes it to 30 mm, almost 4 times as far. The fan takes it to 16 mm, only 2 times as far."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Amylase & temperature. A boiled-amylase tube is used as the control. What should its drops look like?",
+   "right": "Blue-black every time",
+   "wrong": [
+    "Brown every time",
+    "Blue-black, then brown",
+    "Brick-red"
+   ],
+   "why": "Boiled amylase is denatured, so the starch is never digested and iodine stays blue-black."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Amylase & temperature. Why are the starch and the amylase warmed in separate tubes first?",
+   "right": "So that both are at the right temperature when the reaction starts",
+   "wrong": [
+    "So that the amylase is used up first",
+    "So that the starch is digested before mixing",
+    "So that the iodine works faster"
+   ],
+   "why": "If they were mixed cold, the reaction would start at the wrong temperature, so the test would not be fair."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Food tests. A food gives brown with iodine, brick-red with Benedict’s and blue with biuret. What does it contain?",
+   "right": "Reducing sugar only",
+   "wrong": [
+    "Starch only",
+    "Starch and protein",
+    "Protein only"
+   ],
+   "why": "Brown with iodine means no starch. Blue with biuret means no protein. Brick-red with Benedict’s means reducing sugar."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Amylase & temperature. The iodine stays brown after 60 s at 40 °C and after 120 s at 30 °C. How do the rates compare?",
+   "right": "The rate at 40 °C is twice the rate at 30 °C",
+   "wrong": [
+    "The rate at 40 °C is half the rate at 30 °C",
+    "The rates are the same",
+    "You cannot compare them without knowing the pH"
+   ],
+   "why": "Half the time means twice the rate: 1000 ÷ 60 = 16.7 and 1000 ÷ 120 = 8.3."
+  }
+ ],
+ "particles": [
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Diffusion. The ring forms 59% of the way from the ammonia end. In a tube 50 cm long, how far is the ring from the hydrogen chloride end?",
+   "right": "20.5 cm",
+   "wrong": [
+    "29.5 cm",
+    "25.0 cm",
+    "41.0 cm"
+   ],
+   "why": "100% − 59% = 41%. 41% of 50 cm = 20.5 cm. The ammonia travelled 29.5 cm in the same time."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Diffusion. Change the temperature from 5 °C to 60 °C. Why does the ring stay in the same place?",
+   "right": "Both gases speed up by the same number of times",
+   "wrong": [
+    "Temperature has no effect on gas particles",
+    "Only the ammonia speeds up",
+    "The glass tube is too long to show a change"
+   ],
+   "why": "Both gases move faster, so the ring forms sooner. But ammonia still travels further than hydrogen chloride by the same number of times."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Diffusion. Ammonia has a mass of 17 units and hydrogen chloride 36.5. Another gas of mass 17 also makes a white ring with ammonia. It replaces the hydrogen chloride. Where does the ring form?",
+   "right": "In the middle, because both gases move equally fast",
+   "wrong": [
+    "Nearer the new gas, because its particles are now lighter",
+    "In the same place, because the tube has the same length",
+    "Nearer the ammonia, because the new gas is heavier"
+   ],
+   "why": "At the same temperature, particles of equal mass move at the same average speed. So both gases travel the same distance before they meet."
+  },
+  {
+   "topic": "Diffusion",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Diffusion and press Start again. Gas particles move at hundreds of metres per second. But in a real tube the ring takes minutes to form. Why?",
+   "right": "The particles hit air particles and keep changing direction",
+   "wrong": [
+    "The particles must first become hot enough to move",
+    "The particles move only after the two gases have reacted",
+    "The particles are pulled back by the cotton wool"
+   ],
+   "why": "The particles move randomly. They hit air particles all the time, so they make slow progress along the tube."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press Heating curve. Set the Time to 15 s, then to 25 s. Both show 0 °C. What is different at 25 s?",
+   "right": "More of the ice has melted",
+   "wrong": [
+    "The particles are moving faster",
+    "The ice is warmer",
+    "The heater has been switched off"
+   ],
+   "why": "Heat has been going in for 10 s more. It has been used to overcome forces of attraction, so more ice is now water."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press Heating curve. Melting lasts from 10 s to 30 s and boiling from 130 s to 266 s. The heat is steady. What does this show?",
+   "right": "Boiling needs more energy than melting",
+   "wrong": [
+    "Boiling is colder than melting",
+    "Melting needs more energy than boiling",
+    "The heater is weaker at 100 °C"
+   ],
+   "why": "Melting takes 20 s and boiling takes 136 s. Particles must be pulled completely apart to make a gas, so more energy is needed."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press Heating curve, then Cooling. Move the Time to the flat part at 100 °C. Heat is being taken away. Why does the temperature not fall?",
+   "right": "The gas gives out energy as it condenses",
+   "wrong": [
+    "The gas is being heated again by the liquid",
+    "The particles have stopped moving",
+    "No heat is leaving at this point"
+   ],
+   "why": "As the particles come together, energy is given out. This makes up for the heat that is taken away."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press Solid, liquid, gas. Move the slider from 5 °C to 95 °C. What stays the same?",
+   "right": "The particles stay close, with no pattern",
+   "wrong": [
+    "The speed of the particles",
+    "The energy of the particles",
+    "The particles stay in their own fixed positions"
+   ],
+   "why": "Water is a liquid at both temperatures, so the arrangement is the same type. The particles are faster at 95 °C."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Press Diffusion. Set the temperature to 5 °C and press Start again. Then use 60 °C. What does the higher temperature do?",
+   "right": "The gases spread faster",
+   "wrong": [
+    "The gas particles become lighter",
+    "The gases stop mixing",
+    "The gas particles become bigger"
+   ],
+   "why": "Hotter particles have more kinetic energy, so they move faster. Their mass and size do not change."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G3"
+   ],
+   "q": "Press Diffusion. The white ring is about 59% of the way from the ammonia end. The hydrogen chloride (Mr 36.5) is changed for hydrogen bromide (Mr 81). Where would the ring be?",
+   "right": "Even further from the ammonia end",
+   "wrong": [
+    "Nearer to the ammonia end",
+    "Still at 59%",
+    "Exactly in the middle"
+   ],
+   "why": "Hydrogen bromide is heavier, so it diffuses more slowly. Ammonia travels further before the two gases meet."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G3"
+   ],
+   "q": "Press Gas pressure. At 25 °C, read the pressure at 100 cm³ and at 25 cm³. What has happened to the particles?",
+   "right": "They hit each cm² of wall 4 times as often",
+   "wrong": [
+    "They move 4 times as fast as they did before",
+    "There are 4 times as many particles",
+    "They are 4 times smaller"
+   ],
+   "why": "The pressure goes from 100 kPa to 400 kPa. The temperature is the same, so the speed is the same. The number of particles is the same, but there are 4 times as many in each cm³, so they hit the walls more often."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G3"
+   ],
+   "q": "Press Gas pressure. Keep 100 cm³. Go from 25 °C to 100 °C, which is 4 times the number. The pressure goes from 100 to about 125 kPa. Why not 400 kPa?",
+   "right": "0 °C is not zero energy: the particles already move fast at 25 °C",
+   "wrong": [
+    "The gas leaks out when it gets hot",
+    "The particles get tired of moving",
+    "Pressure does not depend on temperature"
+   ],
+   "why": "Particles at 0 °C still move quickly. So 100 °C is not “4 times hotter” in terms of particle energy."
+  }
+ ],
+ "foodweb": [
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Mangrove, press Remove an organism and tap Leaf-eating insect. Why is the archerfish hit harder than the mudskipper?",
+   "right": "The insect is the archerfish’s only food in this web",
+   "wrong": [
+    "The archerfish is eaten by more animals",
+    "The mudskipper is a producer, so it makes food",
+    "The mudskipper eats the archerfish when it is hungry"
+   ],
+   "why": "In this web the archerfish eats only the insect. The mudskipper also eats fiddler crabs, so it has other food."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Garden and press Show the whole web. Find the longest food chain you can from the grass to the snake. If the grass has 100 000 kJ and 10% passes on each time, how much reaches the snake?",
+   "right": "10 kJ",
+   "wrong": [
+    "100 kJ",
+    "1000 kJ",
+    "60 000 kJ"
+   ],
+   "why": "Grass → grasshopper → spider → lizard → snake has 4 steps. Divide by 10 four times: 100 000 → 10 000 → 1000 → 100 → 10 kJ."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Garden, press Remove an organism and tap Mynah bird. The tool shows that spiders and grasshoppers may both increase. Why could the grasshoppers fall later?",
+   "right": "More spiders will eat more of them",
+   "wrong": [
+    "The mynah bird was their food",
+    "Grass grows only if there are birds",
+    "The snake will start to eat them"
+   ],
+   "why": "With no mynah birds, there are more spiders. Spiders eat grasshoppers. So the second effect can be opposite to the first."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Pond and press Show the whole web. The heron can get energy from algae by two paths: algae → tadpole → heron, or algae → mosquito larva → guppy → heron. Which path passes on more of the energy?",
+   "right": "Through the tadpole, because it has fewer steps",
+   "wrong": [
+    "Through the guppy, because it has more animals",
+    "Both the same, because both start with algae",
+    "Through the guppy, because fish have more energy"
+   ],
+   "why": "Energy is lost at every step. If 10% passes on, two steps leave 1% of the energy but three steps leave only 0.1%."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Pyramids, One big tree. The numbers pyramid has a narrow bottom bar but the biomass pyramid does not. Why?",
+   "right": "One tree is a single organism, but it has far more mass than all the caterpillars",
+   "wrong": [
+    "The tree has less energy than the caterpillars, because it does not move about",
+    "Caterpillars become the producers when there are many more of them than trees",
+    "The tree is not part of the food chain"
+   ],
+   "why": "Numbers count each organism as one, whatever its size. Biomass measures the total mass at each level."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Pyramids, Grass food chain, Energy, with 10 000 kJ in the grass. Only 10 kJ reaches the snakes. People could eat the grasshoppers, or they could eat the snakes. How many times more energy could they get by eating the grasshoppers?",
+   "right": "100 times",
+   "wrong": [
+    "2 times",
+    "10 times",
+    "1000 times"
+   ],
+   "why": "Grasshoppers hold 1000 kJ and snakes hold 10 kJ. 1000 ÷ 10 = 100. Each step up the chain leaves only about one tenth."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Carbon cycle. Set Trees cut down to 100% and Fuel burnt to 0%, and read the carbon dioxide level. Then set Trees to 0% and Fuel to 100%. In this model, which statement is true?",
+   "right": "Both raise carbon dioxide, and burning fuel at 100% raises it more",
+   "wrong": [
+    "Only burning fuel raises carbon dioxide",
+    "Cutting down trees lowers carbon dioxide, because trees respire",
+    "Both raise carbon dioxide by the same amount"
+   ],
+   "why": "The model starts at 400 ppm. It shows 460 ppm for the trees alone and 520 ppm for the fuel alone. Fewer trees means less photosynthesis. Burning fuel adds carbon that was locked away."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Carbon cycle and press Show all. All the decomposers in a forest die. What happens to the carbon in dead leaves?",
+   "right": "It stays in the dead matter and returns to the air much more slowly",
+   "wrong": [
+    "It goes back to the air faster than before",
+    "It is slowly destroyed, because there is nothing left to use it",
+    "It goes straight into living plants through their roots"
+   ],
+   "why": "Decomposers respire and release carbon dioxide from dead matter. Without them that arrow stops. Carbon atoms are never destroyed."
+  }
+ ],
+ "photosynthesis": [
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Set 10 cm, 0.5% and 25 °C. The rate is 28 bubbles per minute. Now set 35 °C. Why does the rate stay at 28?",
+   "right": "Carbon dioxide is the limiting factor",
+   "wrong": [
+    "Light is the limiting factor",
+    "Temperature never affects photosynthesis",
+    "The enzymes are denatured at 35 °C"
+   ],
+   "why": "The tool shows that carbon dioxide allows only 27.5. A warmer temperature cannot help until there is more carbon dioxide."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Set 20 cm, 0.5% and 25 °C. Then move the sodium hydrogencarbonate slider to 1%. The rate stays at 13. What should you change to make it faster?",
+   "right": "Move the lamp closer",
+   "wrong": [
+    "Add even more sodium hydrogencarbonate",
+    "Warm the water",
+    "Take some pondweed out"
+   ],
+   "why": "At 20 cm, light allows only 12.5 bubbles per minute. This is the smallest limit, so only more light can help."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Set 10 cm and 1%. Change the water from 25 °C to 45 °C. The rate falls from 42 to 6. Why?",
+   "right": "The enzymes for photosynthesis are denatured",
+   "wrong": [
+    "The warm water makes the lamp less bright",
+    "The plant has used up all its chlorophyll",
+    "The plant stops respiring in warm water"
+   ],
+   "why": "Photosynthesis needs enzymes. At 45 °C their active sites lose their shape, so the reactions slow down very much."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Hydrogencarbonate indicator. The leaf in the dark and the snail in the light both turn it yellow. What do they have in common?",
+   "right": "Both respire but do not photosynthesise",
+   "wrong": [
+    "Both take in more carbon dioxide than they give out",
+    "Both use up the indicator as food",
+    "Both photosynthesise very slowly"
+   ],
+   "why": "Yellow means more carbon dioxide than in air. The leaf has no light and the snail has no chloroplasts. So both only give out carbon dioxide."
+  }
+ ],
+ "quadrat": [
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose 2 m × 2 m and in patches, then press Throw 10. Look at how different the counts are. Why can the estimate be far from the true number?",
+   "right": "A few quadrats decide the mean when plants are in patches",
+   "wrong": [
+    "The quadrats are the wrong shape for patches",
+    "The field becomes larger when the patches are made",
+    "The empty quadrats should be left out"
+   ],
+   "why": "Some quadrats land on a thick patch and others land on almost bare ground. With only 10 quadrats, the mean depends on luck."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Change the quadrat from 2 m × 2 m to 1 m × 1 m. The tool now multiplies the mean by 375, not 93.75. Why?",
+   "right": "Four times as many small quadrats cover the field",
+   "wrong": [
+    "The field became four times as large",
+    "A small quadrat finds four times as many plants",
+    "Twice as many small quadrats cover the field"
+   ],
+   "why": "375 ÷ 4 = 93.75 and 375 ÷ 1 = 375. A square with half the side has only a quarter of the area."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Press Clear quadrats, then Throw 10, and watch the graph. The estimate jumps a lot at first, then less. Why?",
+   "right": "Each new count changes a mean of many counts less",
+   "wrong": [
+    "The plants stop moving after a few throws",
+    "Later quadrats always have the same count",
+    "The tool corrects the estimate with the true number"
+   ],
+   "why": "With 2 counts, a new one can change the mean a lot. With 9 counts, a new one is only one tenth of the data."
+  },
+  {
+   "topic": "Ecosystems",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose 1 m × 1 m and press Throw a quadrat once. The tool multiplies this one count by 375. By luck, the count is 2 more than the true mean. How wrong is the estimate?",
+   "right": "750 too high",
+   "wrong": [
+    "2 too high",
+    "375 too high",
+    "187.5 too high"
+   ],
+   "why": "Every extra plant in the count is multiplied too: 2 × 375 = 750. With many quadrats, high and low counts balance out, so the mean is closer to the true mean."
+  }
+ ],
+ "body": [
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Circulatory. Tap Pulmonary artery, then Vena cava. What is the same about them?",
+   "right": "Both carry deoxygenated blood",
+   "wrong": [
+    "Both carry blood towards the heart",
+    "Both are arteries",
+    "Both carry blood that has just left the lungs"
+   ],
+   "why": "Both are blue. The pulmonary artery leaves the heart and the vena cava enters it, so the direction is different."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Circulatory. Tap Left ventricle, then Right ventricle. In one heart the highest pressures in them are 16 kPa and 3 kPa. Each pumps 70 cm³ in each beat. What do these figures explain?",
+   "right": "Why the left wall has more muscle",
+   "wrong": [
+    "Why the left side holds much more blood",
+    "Why the right side beats less often",
+    "Why the lungs get less blood than the body"
+   ],
+   "why": "The volumes are equal, so the lungs and the body get the same amount of blood. Only the pressure is different: the left side pushes blood round the whole body, so it needs more muscle."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Circulatory and use the arrows and lists. A medicine is put into a vein in the arm. How many chambers of the heart does it pass before it reaches the brain?",
+   "right": "Four",
+   "wrong": [
+    "Two, both on the left",
+    "Two, both on the right",
+    "None"
+   ],
+   "why": "Arm vein → vena cava → right atrium → right ventricle → lungs → left atrium → left ventricle → aorta → brain."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Circulatory and tap Semilunar valves. In a patient, 90 cm³ leaves the left ventricle in each beat, but 30 cm³ leaks back through the valve. The heart beats 80 times a minute. How much blood goes on to the body each minute?",
+   "right": "4800 cm³",
+   "wrong": [
+    "7200 cm³",
+    "2400 cm³",
+    "9600 cm³"
+   ],
+   "why": "The valve should stop blood flowing back into the ventricle. Here only 90 − 30 = 60 cm³ goes on in each beat, and 60 × 80 = 4800 cm³."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Circulatory and tap Septum. A baby has a large hole in it, and the blood from both sides mixes. The baby breathes well, but gets tired when feeding. Why?",
+   "right": "The blood in the aorta carries less oxygen than normal",
+   "wrong": [
+    "The blood in the vena cava goes straight to the liver",
+    "The lungs cannot take oxygen from the air",
+    "The blood in the aorta has no red blood cells"
+   ],
+   "why": "Deoxygenated blood mixes with oxygenated blood and enters the aorta. So less oxygen reaches the muscle cells, and they release less energy in respiration."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Tap Pancreas. A small stone blocks the tube from the pancreas to the small intestine. What happens to digestion?",
+   "right": "Starch, protein and fat are all digested more slowly",
+   "wrong": [
+    "Only fat is digested more slowly, because bile is blocked",
+    "Nothing changes, because food never passes through the pancreas",
+    "Food cannot leave the stomach, so digestion stops"
+   ],
+   "why": "Pancreatic juice has amylase, protease and lipase. If it cannot reach the small intestine, all three kinds of food are digested more slowly."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Tap Gall bladder. A person has it removed. Which food becomes harder to digest?",
+   "right": "Fatty food",
+   "wrong": [
+    "Rice",
+    "Lean fish",
+    "Fruit"
+   ],
+   "why": "The liver still makes bile, but there is no store of it to release for a fatty meal."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Tap Large intestine. In diarrhoea, food moves through it too fast. Why is this dangerous?",
+   "right": "Too little water is absorbed, so the body dries out",
+   "wrong": [
+    "Too much water is absorbed, so the blood thins",
+    "The starch cannot be chewed",
+    "Bile is made too quickly"
+   ],
+   "why": "The large intestine absorbs water. If food rushes through, water is lost and the person becomes dehydrated."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Tap Stomach. A medicine lowers the amount of stomach acid too much. What happens to the digestion of protein in the stomach?",
+   "right": "It slows down, because protease there needs acid",
+   "wrong": [
+    "It speeds up, because protease there needs pH 7",
+    "It does not change, because acid only kills germs",
+    "It stops, because the stomach stops churning"
+   ],
+   "why": "Protease in the stomach works best at about pH 2. With less acid the pH rises and the enzyme slows down."
+  }
+ ],
+ "plants": [
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Set the light to 0%, then move the wind from 30% to 100%. The rate goes only from 4.9 to 6.1. In the light the same change adds almost 6. Why is there so little change in the dark?",
+   "right": "The stomata are closed",
+   "wrong": [
+    "The air is full of water vapour",
+    "The xylem stops working at night",
+    "The wind is weaker in the dark"
+   ],
+   "why": "Little water vapour can get out of a closed stoma, so there is little for the wind to blow away."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Start from the first screen (rate 24.4). Move the humidity to 100%. The rate falls to 9.4. Why?",
+   "right": "The water vapour gradient is less steep",
+   "wrong": [
+    "The stomata close, because the air is wet",
+    "The roots cannot take in water from wet air",
+    "The water in the leaf stops evaporating because it is cold"
+   ],
+   "why": "Look at the stoma: it is still open. Humid air already holds much water vapour, so the difference between leaf and air is small and diffusion is slower."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "At the start settings, change only the wind: 0% gives 15.2, 30% gives 24.4 and 100% gives 30.3. What does this show?",
+   "right": "The first light breeze makes the biggest difference",
+   "wrong": [
+    "Each 10% of wind adds the same amount",
+    "Wind matters only above 30%",
+    "Strong wind makes the stomata close"
+   ],
+   "why": "From 0% to 30% adds 9.2. From 30% to 100% adds only 5.9, because most of the water vapour has already been blown away."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Tap Xylem and read about its cells. A poison kills every living cell in a piece of stem, but water still rises through it. Why?",
+   "right": "Xylem cells are already dead and hollow",
+   "wrong": [
+    "Phloem takes over the job of the xylem",
+    "The poison makes the roots push harder",
+    "Water rises through the skin of the stem"
+   ],
+   "why": "Xylem is a set of empty tubes. The pull comes from the leaves, so the stem does not need living cells to lift the water."
+  },
+  {
+   "topic": "Transport in living things",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Go back to the start settings before each test. Which one change gives the highest rate?",
+   "right": "Humidity to 20%",
+   "wrong": [
+    "Light to 100%",
+    "Wind to 100%",
+    "Temperature to 40 °C"
+   ],
+   "why": "Humidity 20% gives 39.5, light 100% gives 32.8, temperature 40 °C gives 31.2 and wind 100% gives 30.3."
+  }
+ ],
+ "reproduction": [
+  {
+   "topic": "Human reproduction",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Menstrual cycle. The fertile window is shaded from about day 11, but the egg is released on day 14. Why does the window start earlier?",
+   "right": "Sperm can live in the body for a few days",
+   "wrong": [
+    "The egg can be fertilised inside the ovary",
+    "The lining breaks down on day 11",
+    "The egg takes three days to leave the ovary"
+   ],
+   "why": "Sperm that arrive on day 11 may still be alive on day 14, when the egg comes out."
+  },
+  {
+   "topic": "Human reproduction",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Fertilisation. Both oviducts are blocked where they join the uterus. Which is the last step that can still happen?",
+   "right": "Step 2: the egg travels in the oviduct",
+   "wrong": [
+    "Step 3: fertilisation",
+    "Step 4: the fertilised egg divides",
+    "Step 5: implantation"
+   ],
+   "why": "Sperm come through the uterus, so they cannot get past the block. The egg is released and moves in, but no sperm can meet it."
+  },
+  {
+   "topic": "Human reproduction",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Organs, then Male. Tap Sperm duct and Prostate gland. A man’s sperm ducts are cut near the testes. Why does some fluid still leave the penis?",
+   "right": "The prostate gland is after the cut, so its fluid still gets out",
+   "wrong": [
+    "The testes send sperm through the bladder",
+    "The scrotum makes the fluid",
+    "The cut ducts still carry sperm"
+   ],
+   "why": "The sperm duct joins the urethra at the prostate gland. The fluid is there, but it has no sperm in it."
+  },
+  {
+   "topic": "Human reproduction",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Organs, then Male, and tap Scrotum. A man has a hot bath for an hour every day. His sperm count falls from 60 to 20 million in each cm³. He stops the baths. What will probably happen to the count?",
+   "right": "It rises slowly, as the testes are cooler again",
+   "wrong": [
+    "It falls to zero, as the testes are now too cool",
+    "It stays at 20 million, as sperm are made only once",
+    "It rises at once, as the prostate gland makes more sperm"
+   ],
+   "why": "Sperm need a place a little cooler than the body. The hot baths warmed the testes. The testes keep making new sperm, but this takes weeks."
+  },
+  {
+   "topic": "Human reproduction",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Menstrual cycle. Compare day 4 with day 10. What has changed in the uterus and in the ovary?",
+   "right": "The lining is building up, and an egg is growing",
+   "wrong": [
+    "The lining is breaking down, and an egg is growing",
+    "The lining is building up, and the egg has left",
+    "The lining is breaking down, and the egg has left"
+   ],
+   "why": "On day 4 the lining is breaking down. From day 6 to day 13 it builds up again and an egg grows in the ovary."
+  },
+  {
+   "topic": "Human reproduction",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Hormones, with Egg fertilised: no. Look at days 21 to 28. What is the best explanation for the start of the next period?",
+   "right": "Oestrogen and progesterone fall, so the lining is no longer kept",
+   "wrong": [
+    "Oestrogen rises to its highest level and breaks the lining",
+    "The egg pushes the lining out as it leaves the ovary",
+    "Progesterone rises and washes the lining away"
+   ],
+   "why": "Both hormones keep the lining thick. When they fall, it breaks down and leaves the body with some blood."
+  },
+  {
+   "topic": "Human reproduction",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Hormones. Suppose progesterone stays high for 40 days in a row. Use the graph to predict what happens to the lining during that time.",
+   "right": "It stays thick, so no period comes",
+   "wrong": [
+    "It breaks down on day 28 as usual",
+    "It breaks down at once, because progesterone thins it",
+    "It turns into a placenta even though no egg was fertilised"
+   ],
+   "why": "Set Egg fertilised to yes and drag to day 28 to see the same thing: progesterone stays high, so the lining is kept."
+  },
+  {
+   "topic": "Human reproduction",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Placenta. A drug makes the mother’s and baby’s blood vessels lie further apart in the villi. What is the main effect on the baby?",
+   "right": "It gets less oxygen, because the diffusion distance is longer",
+   "wrong": [
+    "It gets more oxygen, because there is more space for it",
+    "There is no effect, because the two bloods never mix at all",
+    "Its blood group changes to match the mother’s"
+   ],
+   "why": "A thin wall means a short distance and fast diffusion. A longer distance makes diffusion slower. The bloods never mix, but substances still have to cross."
+  },
+  {
+   "topic": "Human reproduction",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Placenta and tap Carbon dioxide, then Oxygen. Why do they cross in opposite directions at the same time?",
+   "right": "Each one moves down its own concentration gradient",
+   "wrong": [
+    "Oxygen pushes the carbon dioxide out of the way",
+    "The mother’s heart pumps them in opposite directions",
+    "Blood swaps sides each time the heart beats"
+   ],
+   "why": "Oxygen is higher in the mother’s blood and carbon dioxide is higher in the baby’s blood. Each substance spreads from where it is higher to where it is lower."
+  }
+ ],
+ "bodycontrol": [
+  {
+   "topic": "Nervous system and harmful substances",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Reflex and press Step until the words say the motor neurone carries the impulse. Which way is the impulse going?",
+   "right": "From the spinal cord to the muscle",
+   "wrong": [
+    "From the skin to the spinal cord",
+    "From the muscle to the spinal cord",
+    "From the spinal cord to the skin"
+   ],
+   "why": "A motor neurone carries impulses out to an effector. The sensory neurone carried the impulse in."
+  },
+  {
+   "topic": "Nervous system and harmful substances",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Reflex and press Step to the end. The words say the hand is pulled away before you feel pain. Why?",
+   "right": "The spinal cord passes the impulse on without waiting for the brain",
+   "wrong": [
+    "The pain receptors work only after the hand has moved",
+    "The muscle contracts before any impulse is sent",
+    "The motor neurone goes to the brain first"
+   ],
+   "why": "The relay neurone in the spinal cord links the two other neurones. The impulse to the brain has further to go."
+  },
+  {
+   "topic": "Nervous system and harmful substances",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Reflex and look at the drawing. Only the relay neurone is damaged. What can still happen when the pin touches the skin?",
+   "right": "The impulse reaches the spinal cord",
+   "wrong": [
+    "The impulse reaches the arm muscle",
+    "The hand is pulled away as usual",
+    "The motor neurone carries the impulse"
+   ],
+   "why": "The receptor and the sensory neurone still work. But the impulse cannot cross from the sensory to the motor neurone."
+  },
+  {
+   "topic": "Nervous system and harmful substances",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Reflex and look at the labels. Now think of another reflex: smoke gets into an eye, and the eye makes tears. Which part does the same job as the muscle in the drawing?",
+   "right": "The gland that makes the tears",
+   "wrong": [
+    "The smoke that enters the eye",
+    "The surface of the eye that detects the smoke",
+    "The neurone that carries the impulse in"
+   ],
+   "why": "The muscle is the effector: it carries out the response. Here the response is tears, so the gland is the effector. Smoke is the stimulus, and the eye surface has the receptors."
+  },
+  {
+   "topic": "Nervous system and harmful substances",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Reflex and press Step to see the order. A doctor sends a small electric pulse straight into the motor neurone, just outside the spinal cord. There is no pin. What happens?",
+   "right": "The muscle contracts, but the skin detects nothing",
+   "wrong": [
+    "Nothing, because every response needs a receptor",
+    "The relay neurone passes the pulse on to the skin",
+    "The skin detects the pulse first, then the muscle contracts"
+   ],
+   "why": "The motor neurone carries the impulse to the muscle. The receptor, sensory neurone and relay neurone come before this point, so they are not needed."
+  }
+ ],
+ "enzymes": [
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Amylase at pH 7. Compare the rate at 27 °C and 37 °C. What does the tool show, and why?",
+   "right": "It about doubles, because collisions happen more often",
+   "wrong": [
+    "It stays the same, because the enzyme is not used up",
+    "It about doubles, because more enzyme is made",
+    "It halves, because the enzyme is denatured"
+   ],
+   "why": "Warmer molecules move faster, so enzyme and substrate collide more often. The amount of enzyme does not change."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Amylase, then set the temperature to 5 °C and then to 70 °C. Both rates are very low. What is the difference?",
+   "right": "At 5 °C it is only slow. At 70 °C it is denatured",
+   "wrong": [
+    "At 5 °C it is denatured. At 70 °C it is only slow",
+    "Both are denatured",
+    "Both are only slow"
+   ],
+   "why": "Cold only slows the molecules down. Too much heat changes the shape of the active site for good."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Protease (pepsin). Set the pH to 7, then to 2, and compare the rates. What does this explain?",
+   "right": "Why protease from the stomach stops working in the small intestine",
+   "wrong": [
+    "Why the stomach digests starch quickly",
+    "Why saliva must be acidic",
+    "Why protease works at any pH"
+   ],
+   "why": "Pepsin works best at about pH 2. The small intestine is slightly alkaline, so pepsin stops there and other proteases take over."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Amylase at 37 °C and pH 7. Raise the substrate concentration from 0.5 % to 5 %. Why does the graph become flatter?",
+   "right": "Almost every active site is already busy",
+   "wrong": [
+    "The enzyme has been used up",
+    "The substrate denatures the enzyme",
+    "The temperature has dropped"
+   ],
+   "why": "When all the active sites are busy, extra substrate has to wait. Now only more enzyme makes it faster."
+  },
+  {
+   "topic": "The digestive system",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Lipase and read what it makes from fat. Lipase is mixed with cooking oil at pH 8. How does the pH change as it works?",
+   "right": "It falls, because acids are made",
+   "wrong": [
+    "It rises, because the oil is used up",
+    "It stays at 8, because enzymes are not used up",
+    "It rises, because lipase turns into an acid"
+   ],
+   "why": "Lipase changes fat into fatty acids and glycerol. Fatty acids are acids, so the pH falls."
+  }
+ ],
+ "periodic": [
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press State at room temperature, then Non-metals. Tap the only one shown as a liquid. It melts at −7 °C. What do you know about its boiling point?",
+   "right": "It is above room temperature",
+   "wrong": [
+    "It is below −7 °C",
+    "It is below room temperature",
+    "It is exactly 100 °C"
+   ],
+   "why": "The element is bromine. It is a liquid in the room, so the room must be warmer than its melting point and cooler than its boiling point."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Tap C, Si, Ge, Sn and Pb in order down Group 14. How does the type of element change?",
+   "right": "Non-metal, then metalloid, then metal",
+   "wrong": [
+    "Metal, then metalloid, then non-metal",
+    "It is a metal every time",
+    "It is a non-metal every time"
+   ],
+   "why": "Carbon is a non-metal. Silicon and germanium are metalloids (in between). Tin and lead are metals."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Tap Na, then Cl. Read the state of each. Table salt is a white solid made from both. What does this show?",
+   "right": "A compound does not have the properties of its elements",
+   "wrong": [
+    "Salt is a mixture of a metal and a gas",
+    "Salt keeps the properties of sodium only",
+    "Chlorine must be a solid inside salt"
+   ],
+   "why": "Sodium is a solid metal and chlorine is a gas. Joined together, they are a new substance with new properties."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press Halogens and State at room temperature. Tap F, Cl, Br and I in order. What happens to the melting points down the group?",
+   "right": "They rise, because the states go from gas to liquid to solid",
+   "wrong": [
+    "They fall, because the states go from gas to liquid to solid",
+    "They stay the same, because all are halogens",
+    "They rise, because the elements turn into metals"
+   ],
+   "why": "A gas has already boiled at room temperature. A solid has not even melted. So the melting points are rising."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Tap Al. Read its outer electrons. What is the formula of aluminium chloride?",
+   "right": "AlCl₃",
+   "wrong": [
+    "Al₃Cl",
+    "AlCl₂",
+    "AlCl"
+   ],
+   "why": "Aluminium has 3 outer electrons and loses them to become Al³⁺. Three Cl⁻ ions are needed to balance the charge."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G3"
+   ],
+   "q": "Tap Na, then Mg, then Al. How do the outer electrons help explain why aluminium has more delocalised electrons per atom?",
+   "right": "Al gives 3 outer electrons to the sea, Na only 1",
+   "wrong": [
+    "Al has more shells than Na",
+    "Al has fewer protons than Na",
+    "Al keeps its outer electrons in fixed bonds"
+   ],
+   "why": "All three have 3 shells. Their atoms have 1, 2 and 3 outer electrons, and these are the ones that become delocalised."
+  }
+ ],
+ "bonding": [
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose NaCl and then MgO. Read the charges on the ions. MgO melts at 2852 °C and NaCl at 801 °C. Why?",
+   "right": "Ions with charges of 2+ and 2− attract more strongly",
+   "wrong": [
+    "Magnesium oxide has more ions in its formula",
+    "Magnesium oxide shares electrons",
+    "Sodium chloride has no forces between its ions"
+   ],
+   "why": "The tool shows Na⁺ and Cl⁻, but Mg²⁺ and O²⁻. Bigger opposite charges give stronger electrostatic forces, so more energy is needed."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Set the positive ion to aluminium and the negative ion to sulfate. How many ions are in one formula unit?",
+   "right": "5",
+   "wrong": [
+    "2",
+    "3",
+    "17"
+   ],
+   "why": "The formula is Al₂(SO₄)₃: two Al³⁺ and three SO₄²⁻. That is 5 ions. (17 is the number of atoms.)"
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Set iron(II) with oxide, and then iron(III) with oxide. What does the tool show?",
+   "right": "FeO and Fe₂O₃",
+   "wrong": [
+    "Fe₂O and Fe₃O",
+    "FeO₂ and FeO₃",
+    "FeO both times"
+   ],
+   "why": "The number in brackets is the charge on the iron ion. Fe²⁺ needs one O²⁻. Two Fe³⁺ need three O²⁻."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose CaCl₂ and press Play again. What does the calcium atom do?",
+   "right": "It gives one electron to each of two chlorine atoms",
+   "wrong": [
+    "It gives two electrons to one chlorine atom",
+    "It shares one electron with each chlorine atom",
+    "It takes one electron from each chlorine atom"
+   ],
+   "why": "Calcium has 2 outer electrons and each chlorine atom needs only 1. So one Ca²⁺ goes with two Cl⁻."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose CH₄. Every atom has a full outer shell and none has a charge. Which property does this explain?",
+   "right": "It does not conduct, even as a liquid",
+   "wrong": [
+    "It has a high melting point",
+    "It conducts when it is dissolved",
+    "It bends without breaking"
+   ],
+   "why": "There are no ions and no delocalised electrons. All the outer electrons are used in covalent bonds."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose O₂. Each oxygen atom has 6 outer electrons. How many electrons (not pairs) are shared in the bond?",
+   "right": "4",
+   "wrong": [
+    "2",
+    "6",
+    "12"
+   ],
+   "why": "Each atom needs 2 more, so each puts in 2. That is 2 shared pairs, or 4 electrons: a double bond."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose H₂O. Look at the outer shell of oxygen. How many of its own electrons are not used in bonds?",
+   "right": "4",
+   "wrong": [
+    "2",
+    "6",
+    "8"
+   ],
+   "why": "Oxygen has 6 outer electrons and uses 1 in each of two bonds. The other 4 are in 2 lone pairs."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose NaCl and turn off Outer shells only. How many shells with electrons does sodium have before and after it loses its electron?",
+   "right": "3 before and 2 after",
+   "wrong": [
+    "3 before and 3 after",
+    "2 before and 3 after",
+    "1 before and none after"
+   ],
+   "why": "The atom is 2.8.1. When the only electron in the third shell is gone, the second shell is the outer shell, and it is full."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose NH₃. How many outer electrons are there in the whole molecule, and how many are in bonds?",
+   "right": "8 in total, 6 in bonds",
+   "wrong": [
+    "8 in total, 8 in bonds",
+    "10 in total, 6 in bonds",
+    "5 in total, 3 in bonds"
+   ],
+   "why": "Nitrogen gives 5 and three hydrogen atoms give 1 each: 8. There are 3 shared pairs, so 6 are in bonds. 2 are left as a lone pair."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose N₂, then Cl₂. How do the numbers of outer electrons explain why N₂ shares more pairs?",
+   "right": "N has 5 and needs 3 more; Cl has 7 and needs 1 more",
+   "wrong": [
+    "N has 7 and needs 1 more; Cl has 5 and needs 3 more",
+    "N has 3 and shares all of them; Cl has 1 and shares it",
+    "N is smaller, so it has room for more pairs"
+   ],
+   "why": "Number of pairs = 8 − outer electrons. Nitrogen: 8 − 5 = 3. Chlorine: 8 − 7 = 1."
+  }
+ ],
+ "separation": [
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Copper(II) sulfate solution and Evaporation to dryness. You get a white powder, not blue crystals. What does this show?",
+   "right": "Blue crystals have water in them, and strong heat drives it off",
+   "wrong": [
+    "The blue colour was a dye that burned",
+    "The copper(II) sulfate was filtered out",
+    "The powder is table salt"
+   ],
+   "why": "The tool calls this water of crystallisation. Without it, copper(II) sulfate is white."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Salt solution and Crystallisation. The tool says few crystals form. Which data would explain this?",
+   "right": "Solubility is 36 g at 20 °C and 38 g at 80 °C",
+   "wrong": [
+    "Solubility is 32 g at 20 °C and 169 g at 80 °C",
+    "Salt melts at 801 °C",
+    "Salt does not dissolve in oil"
+   ],
+   "why": "The solubility of salt hardly changes. So a cool solution still holds nearly all of it."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Copper(II) sulfate solution and Filtration. Nothing stays on the paper. A student says, “So the filtrate is pure water.” Which test would show this is wrong?",
+   "right": "Evaporate the filtrate and look for a solid",
+   "wrong": [
+    "Filter it again and look for a solid on the paper",
+    "Hold a magnet near it",
+    "Look at it: a clear liquid is pure"
+   ],
+   "why": "The solid is dissolved, so it goes through any filter paper. It is left behind only when the water is gone. Clear does not mean pure."
+  },
+  {
+   "topic": "Elements, compounds and mixtures",
+   "levels": [
+    "G1"
+   ],
+   "q": "Choose Iron and sulfur, then Magnet. Which fact about mixtures does this use?",
+   "right": "Each part keeps its own properties",
+   "wrong": [
+    "The parts are in a fixed ratio",
+    "The parts have become a new substance",
+    "The parts have the same melting point"
+   ],
+   "why": "Iron is still magnetic in the mixture. Sulfur is still not. So the magnet can pull them apart."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Salt solution, then Simple distillation. You also want to keep the salt. Where is it at the end?",
+   "right": "In the flask that was heated",
+   "wrong": [
+    "In the distillate with the water",
+    "On the filter paper",
+    "Inside the condenser"
+   ],
+   "why": "Only the water boils. The salt does not become a gas, so it stays in the flask."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Ink (mixture of dyes) and Paper chromatography. Three spots appear. Which dye is the most soluble in this solvent?",
+   "right": "The one nearest the top",
+   "wrong": [
+    "The one nearest the baseline",
+    "The darkest one",
+    "All three are equal"
+   ],
+   "why": "The more soluble dye is carried further by the solvent. The red spot goes the furthest here."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Copper(II) sulfate solution and Simple distillation. The tool does not call it the best choice. What is wrong if you want crystals?",
+   "right": "Too much heat damages the solid left in the flask",
+   "wrong": [
+    "The copper(II) sulfate boils over with the water",
+    "The water collected is still blue",
+    "The condenser turns the crystals into a liquid"
+   ],
+   "why": "You do collect pure water. But the solid is heated in the flask, so you do not get good blue crystals."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Sand and salt. Three steps are listed for Filtration. What would you get if you missed out step 1?",
+   "right": "Dry sand and dry salt, still mixed",
+   "wrong": [
+    "Pure salt in the filtrate",
+    "Pure sand on the paper",
+    "Salt water with sand in it"
+   ],
+   "why": "Without water nothing dissolves. A dry mixture of two solids just sits on the paper."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Ethanol and water, then Fractional distillation. The thermometer reads 78 °C. Where is most of the water at this time?",
+   "right": "In the flask, as it condenses and runs back",
+   "wrong": [
+    "In the beaker, because it boiled off with the ethanol",
+    "In the condenser as a gas",
+    "It has already been collected"
+   ],
+   "why": "Water boils at 100 °C. The top of the column is only 78 °C, so water vapour condenses before it gets there."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Ethanol and water, then Simple distillation. The tool says it is not suitable. Why?",
+   "right": "Some water comes over with the ethanol",
+   "wrong": [
+    "Ethanol does not boil, so only water is collected",
+    "The liquids form two layers",
+    "The ethanol dissolves in the glass"
+   ],
+   "why": "The boiling points, 78 °C and 100 °C, are too close. Without a column, the distillate is still a mixture."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G3"
+   ],
+   "q": "In the Rf calculator, type 3.9 and 5.0. Then the paper is left longer and the front reaches 10.0 cm. Which spot distance keeps the same Rf?",
+   "right": "7.8 cm",
+   "wrong": [
+    "3.9 cm",
+    "8.9 cm",
+    "5.0 cm"
+   ],
+   "why": "Rf = 3.9 ÷ 5.0 = 0.78. For a front at 10.0 cm: 0.78 × 10.0 = 7.8 cm."
+  }
+ ],
+ "chemlab": [
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Paper chromatography. Press New ink, then Stand the paper in solvent. Do this a few times. Dye A always goes further than dye D. What does this tell you?",
+   "right": "A is more soluble in the solvent than D",
+   "wrong": [
+    "A is a darker dye than D",
+    "There is more of A than D on the paper",
+    "A was put on the paper first"
+   ],
+   "why": "All the dyes start on the same line at the same time. A stays in the moving solvent more, so it goes further."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Paper chromatography. In one ink, M has two spots. One is level with B and one is level with D. What is in M?",
+   "right": "B and D",
+   "wrong": [
+    "A and C",
+    "Only B",
+    "All four dyes"
+   ],
+   "why": "A spot at the same height in the same solvent is the same dye. M has nothing level with A or C."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Soluble salt: excess base. In step 2, black solid is left over. What is the next step, and why?",
+   "right": "Filter, because the black solid does not dissolve",
+   "wrong": [
+    "Heat to dryness, because the solid is wet",
+    "Add more black solid, because the acid is used up",
+    "Cool it, because the black solid is the crystals"
+   ],
+   "why": "The left-over solid is insoluble. It must be taken out before the blue solution is made into crystals."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Soluble salt: excess base and go to the step with crystals. The tool says wash with a little cold water, not lots of warm water. Why?",
+   "right": "Warm water would dissolve many of the crystals",
+   "wrong": [
+    "Warm water would turn the crystals black",
+    "Cold water makes the crystals bigger",
+    "Cold water dissolves the filter paper"
+   ],
+   "why": "Copper(II) sulfate is more soluble in warm water. A little cold water rinses the crystals and loses very few."
+  },
+  {
+   "topic": "Separating mixtures",
+   "levels": [
+    "G3"
+   ],
+   "q": "Open Paper chromatography and press Show distances. Work out the Rf of dye B. Press New ink and Stand the paper in solvent, then do it again. What do you find?",
+   "right": "The distance can change, but Rf stays about 0.60",
+   "wrong": [
+    "The distance and Rf both change a lot",
+    "The distance stays the same, but Rf changes",
+    "Rf is always more than 1"
+   ],
+   "why": "The solvent front stops at a different height each time. The spot moves the same fraction of the way, so Rf is about 0.60."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open Acid–alkali titration and choose Methyl orange. Press Fill the burette and record the initial reading. Then press Run in 5.00 cm³ until the colour changes. The flask goes from yellow to red. What does the red colour show?",
+   "right": "Too much acid was added, so this titre is too high",
+   "wrong": [
+    "The end point is reached exactly, so record this titre",
+    "The flask is still alkaline, so add more acid",
+    "The indicator is used up, so add a few more drops of it"
+   ],
+   "why": "At the end point, methyl orange is orange. Red means that the acid is in excess. Near the end point, add one drop at a time."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Finish a titration with 0.100 mol/dm³ HCl. Then do it with 0.0500 mol/dm³ H₂SO₄. The titre is about the same. Why?",
+   "right": "Each H₂SO₄ gives two H⁺ ions",
+   "wrong": [
+    "The concentration of an acid does not affect the titre",
+    "Sulfuric acid reacts twice as fast with the alkali",
+    "The indicator changes at the same pH in both acids"
+   ],
+   "why": "Per cm³, both acids give the same number of H⁺ ions: 0.0500 × 2 = 0.100. So the same volume is needed."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "A student rinses the <b>burette</b> with water, not with the acid. Predict the effect on the answer for the concentration of NaOH. Then open Set errors (teacher) and What these errors do, to check.",
+   "right": "It is too high, because the diluted acid gives a bigger titre",
+   "wrong": [
+    "It is too low, because the diluted acid gives a much smaller titre",
+    "It does not change, because water is neutral",
+    "It is too low, because the alkali is diluted"
+   ],
+   "why": "Water dilutes the acid, so more cm³ is needed. The student uses 0.100 mol/dm³ in the sum, so the answer comes out too high."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "A student rinses the <b>conical flask</b> with distilled water just before using it. Predict the effect on the titre. Then open Set errors (teacher) and What these errors do, to check.",
+   "right": "None, because the moles of NaOH are the same",
+   "wrong": [
+    "It is higher, because there is more liquid",
+    "It is lower, because the NaOH is weaker",
+    "It changes a different amount each time"
+   ],
+   "why": "The pipette puts a fixed number of moles of NaOH in the flask. Extra water does not add or remove any."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G3"
+   ],
+   "q": "Open Soluble salt: excess base. Why must some black copper(II) oxide be left undissolved in step 2?",
+   "right": "It shows that all the acid is used up",
+   "wrong": [
+    "It shows that there is still some acid to use up",
+    "It makes the blue crystals grow bigger",
+    "It is part of the final product"
+   ],
+   "why": "If solid is left, there is no more acid to react with it. The extra solid is filtered off. Leftover acid would spoil the crystals."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G3"
+   ],
+   "q": "Open Insoluble salt: precipitation and make barium sulfate. Why is the residue washed with distilled water?",
+   "right": "To remove the sodium chloride solution on it",
+   "wrong": [
+    "To dissolve the barium sulfate",
+    "To finish the reaction between the two solutions",
+    "To turn the solid into crystals"
+   ],
+   "why": "Barium sulfate is insoluble, so it stays. The soluble sodium chloride and extra sodium sulfate are washed away."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "In Test for gases, test CO₂ and then SO₂ with limewater. Both turn it milky. Which test tells them apart?",
+   "right": "Bubble into acidified KMnO₄(aq)",
+   "wrong": [
+    "Lighted splint at the mouth",
+    "Glowing splint into the tube",
+    "Bubble into limewater for longer"
+   ],
+   "why": "Sulfur dioxide turns acidified KMnO₄ from purple to colourless. With carbon dioxide it stays purple. Both gases put out a splint."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose SO₂ and press Damp blue litmus paper. How does the result help to explain acid rain?",
+   "right": "The gas makes an acid with the water on the paper",
+   "wrong": [
+    "The gas makes an alkali with the water that is on the paper",
+    "The gas takes the water away from the paper",
+    "The gas burns the paper and makes it red"
+   ],
+   "why": "The paper turns red. Sulfur dioxide dissolves in the water and makes an acid. The same thing happens in rain."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Cl₂, then SO₂, and use Damp blue litmus paper each time. Both turn it red. How is chlorine different?",
+   "right": "The paper then turns white",
+   "wrong": [
+    "The paper then turns blue again",
+    "The paper goes green",
+    "The paper stays red for longer"
+   ],
+   "why": "Chlorine bleaches the paper: it removes the colour. So watch until the change has finished."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose NH₃ and use Damp red litmus paper. A farm smells of this gas. What does the result show?",
+   "right": "The gas is alkaline, so it does not make an acid",
+   "wrong": [
+    "The gas is acidic, so it causes acid rain at once",
+    "The gas is neutral, like nitrogen",
+    "The gas is a bleach, like chlorine"
+   ],
+   "why": "Damp red litmus paper turns blue. Ammonia dissolves in water and makes an alkali."
+  }
+ ],
+ "heating": [
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Ethanol. Read its melting point. A freezer is at −18 °C. What happens to ethanol in it?",
+   "right": "It stays liquid",
+   "wrong": [
+    "It freezes slowly",
+    "It freezes at once",
+    "It turns into a gas"
+   ],
+   "why": "Ethanol melts and freezes at −114 °C. −18 °C is much warmer than that, and is below its boiling point of 78 °C."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Water, Heating, and 500 W. Change the Mass from 50 g to 100 g and drag along the graph to the melting part. What changes?",
+   "right": "Melting takes twice as long, still at 0 °C",
+   "wrong": [
+    "Melting takes the same time, at 0 °C",
+    "Melting takes twice as long, at a higher temperature",
+    "Melting takes half the time, at 0 °C"
+   ],
+   "why": "Twice the mass has twice the forces to overcome. The tool shows 33.4 s for 50 g and 66.8 s for 100 g."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Naphthalene and Cooling. At which temperature does it freeze, and how does this compare with its melting point?",
+   "right": "80 °C, the same as its melting point",
+   "wrong": [
+    "80 °C, lower than its melting point",
+    "218 °C, the same as its melting point",
+    "0 °C, because all things freeze at 0 °C"
+   ],
+   "why": "The second flat part is at 80 °C. A pure substance melts and freezes at the same temperature."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Water. Change the heat supplied per second from 500 W to 1000 W. Which statement is right?",
+   "right": "The flat parts get shorter, at the same temperatures",
+   "wrong": [
+    "The flat parts get longer, at the same temperatures",
+    "The flat parts move to higher temperatures",
+    "The flat parts disappear"
+   ],
+   "why": "The same energy goes in, but in half the time. The melting and boiling points do not depend on the heater."
+  },
+  {
+   "topic": "Particles of matter",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Naphthalene, 100 g, 500 W and Heating. In the melting part, the tool shows 14,800 J. How long does it take to melt?",
+   "right": "29.6 s",
+   "wrong": [
+    "148 s",
+    "3.4 s",
+    "74 s"
+   ],
+   "why": "Time = energy ÷ power = 14 800 ÷ 500 = 29.6 s. The 148 is the latent heat in J/g."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Water and Heating, 50 g, 500 W. The flat part for boiling is about 7 times as long as the flat part for melting. What does this tell you?",
+   "right": "Boiling needs far more energy, to pull the particles far apart",
+   "wrong": [
+    "Boiling needs far more energy, to make the particles move faster",
+    "The heater gives less heat every second when the water is hot",
+    "There is 7 times as much water at 100 °C as there is ice at 0 °C"
+   ],
+   "why": "The heat supplied every second is the same. In a gas the particles are far apart, so almost all the forces between them must be overcome."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Water and Heating, 500 W. Change Mass from 50 g to 100 g. What happens to the flat parts?",
+   "right": "They last twice as long, at the same temperatures",
+   "wrong": [
+    "They last twice as long, at higher temperatures",
+    "They last half as long, at the same temperatures",
+    "They stay the same, as it is still only water"
+   ],
+   "why": "Twice as many particles need twice the energy. Melting and boiling points do not depend on the mass."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Water and Heating, 50 g. Change Heat supplied per second from 500 W to 1000 W. Which is true?",
+   "right": "Every part takes half the time",
+   "wrong": [
+    "The water boils at a higher temperature",
+    "Only the sloping parts take half the time",
+    "The flat parts are gone"
+   ],
+   "why": "The same energy is needed, but it arrives twice as fast. The melting and boiling points do not change."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Look at the melting and boiling points of Water, Ethanol and Naphthalene. Which one is a liquid both at −50 °C and at 50 °C?",
+   "right": "Only ethanol",
+   "wrong": [
+    "Only water",
+    "Only naphthalene",
+    "Water and ethanol"
+   ],
+   "why": "Ethanol melts at −114 °C and boils at 78 °C. Water is a solid at −50 °C, and naphthalene is a solid at both temperatures."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Water, 50 g, 500 W. Compare the melting time in Heating with the freezing time in Cooling. What do you find?",
+   "right": "They are equal: freezing gives out what melting takes in",
+   "wrong": [
+    "Freezing takes longer: cold moves slowly into the water",
+    "Freezing is faster: no heat flows at 0 °C",
+    "Melting takes longer: ice is a better conductor"
+   ],
+   "why": "Both last 33.4 s. Melting takes in 16,700 J and freezing gives out 16,700 J."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Water and Heating, 50 g, 500 W. The line for ice is steeper than the line for liquid water. Why?",
+   "right": "Ice has a smaller specific heat capacity than water",
+   "wrong": [
+    "Ice has a larger specific heat capacity than water",
+    "Ice gets more heat every second than water",
+    "Ice has a smaller mass than the water it makes"
+   ],
+   "why": "With the same mass and power, a smaller c means a faster rise. The tool uses 2.1 J/(g °C) for ice and 4.2 J/(g °C) for water."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Ethanol and Heating, 50 g, 500 W. The steps show that melting needs 5,400 J. What is the specific latent heat of fusion of ethanol in J/kg?",
+   "right": "108 000 J/kg",
+   "wrong": [
+    "108 J/kg",
+    "270 000 J/kg",
+    "5400 J/kg"
+   ],
+   "why": "L = 5400 ÷ 50 = 108 J/g. 1 kg = 1000 g, so this is 108 000 J/kg."
+  }
+ ],
+ "atom": [
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Pick 16 Sulfur and add 2 electrons. Which atom has the same electron arrangement as this ion?",
+   "right": "Argon",
+   "wrong": [
+    "Oxygen",
+    "Neon",
+    "Chlorine"
+   ],
+   "why": "The tool shows 2.8.8, with charge −2. Argon has 18 electrons, 2.8.8. But the ion is still sulfur, because it has 16 protons."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Build one atom with 19 protons, 21 neutrons and 19 electrons. Then pick 20 Calcium (20 neutrons). Both have mass number 40. Are they isotopes?",
+   "right": "No, because they have different numbers of protons",
+   "wrong": [
+    "Yes, because they have the same mass number",
+    "Yes, because they have a similar number of neutrons",
+    "No, because they are both neutral"
+   ],
+   "why": "Isotopes must be the same element. 19 protons is potassium and 20 protons is calcium."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Set 12 protons, 12 neutrons and 10 electrons. What have you made?",
+   "right": "A magnesium ion, 2+",
+   "wrong": [
+    "A neon atom",
+    "A magnesium ion, 2−",
+    "An isotope of neon"
+   ],
+   "why": "12 protons means magnesium. Charge = 12 − 10 = 2+. It has the same arrangement as neon, 2.8, but it is not neon."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Pick 17 Chlorine. Add 2 neutrons. What happens to the electron arrangement, and why does this matter?",
+   "right": "It stays 2.8.7, so it reacts in the same way",
+   "wrong": [
+    "It becomes 2.8.9, so it reacts faster",
+    "It stays 2.8.7, but it is now argon",
+    "It becomes 2.8.8, so it does not react"
+   ],
+   "why": "Neutrons do not change the number of electrons. The outer electrons control the reactions, so both isotopes react the same."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G3"
+   ],
+   "q": "Pick 17 Chlorine. The tool says the most common atom has 18 neutrons. The Ar of chlorine is 35.5. What does this tell you about the other isotope, chlorine-37?",
+   "right": "It is less common, because 35.5 is nearer to 35",
+   "wrong": [
+    "It is more common, because 37 is larger",
+    "Each makes up exactly half of the atoms",
+    "It has half a neutron more"
+   ],
+   "why": "If they were half and half, the average would be 36. It is only 35.5, so there is more chlorine-35."
+  }
+ ],
+ "moles": [
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G3"
+   ],
+   "q": "On the Moles tab, enter 4.8 g of O2, then 4.8 g of O3. Which has more molecules, and why?",
+   "right": "O2, because each molecule is lighter",
+   "wrong": [
+    "O3, because each molecule has more atoms",
+    "They are equal, because the mass is the same",
+    "O3, because its Mr is larger"
+   ],
+   "why": "O2: 4.8 ÷ 32 = 0.15 mol. O3: 4.8 ÷ 48 = 0.1 mol. Lighter molecules means more of them in the same mass."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G3"
+   ],
+   "q": "Enter 28 g of CO, then 59 g of Co. Compare the results. What do they show?",
+   "right": "Both are 1 mole, but only CO is a compound",
+   "wrong": [
+    "Co has more particles, because its mass is larger",
+    "Both have the same number of atoms",
+    "Co is carbon monoxide with more oxygen in it"
+   ],
+   "why": "CO has Mr 28 and Co (cobalt) has Ar 59, so each is 1 mol. Each CO molecule has 2 atoms, so 1 mol of CO has twice as many atoms."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G3"
+   ],
+   "q": "Enter Mg(OH)2 and 11.6 g. The tool shows 0.2 mol. How many moles of hydroxide ions, OH⁻, are in it?",
+   "right": "0.4 mol",
+   "wrong": [
+    "0.2 mol",
+    "0.1 mol",
+    "2 mol"
+   ],
+   "why": "Each formula unit has two OH⁻ ions. 0.2 × 2 = 0.4 mol."
+  },
+  {
+   "topic": "Atoms and molecules",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose gas volume, 2.4 dm³. Try H2, then CO2. What do you find?",
+   "right": "Same number of moles, but CO2 has 22 times the mass",
+   "wrong": [
+    "Same number of moles and the same mass",
+    "CO2 has 22 times the moles",
+    "H2 has more moles because it is lighter"
+   ],
+   "why": "Both are 2.4 ÷ 24 = 0.1 mol. The masses are 0.2 g and 4.4 g. 4.4 ÷ 0.2 = 22."
+  },
+  {
+   "topic": "Chemical changes",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "In Reacting masses, use Mg + HCl. Type 2.4 g for Mg and 7.3 g for HCl. Then change the HCl to 14.6 g. Why does the mass of MgCl₂ stay at 9.5 g?",
+   "right": "The magnesium is all used up already",
+   "wrong": [
+    "The extra acid turns into hydrogen gas instead",
+    "The equation is no longer balanced with more acid",
+    "The extra acid breaks the MgCl₂ apart again"
+   ],
+   "why": "2.4 g of Mg is 0.1 mol and needs 0.2 mol of HCl, which is 7.3 g. After that, magnesium is the limiting reactant."
+  },
+  {
+   "topic": "Chemical changes",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Type the equation Mg + O2 -> MgO. Then type 4.8 g for Mg and 1.6 g for O₂. What is left over at the end?",
+   "right": "2.4 g of magnesium",
+   "wrong": [
+    "3.2 g of magnesium",
+    "1.6 g of oxygen",
+    "Nothing is left"
+   ],
+   "why": "Mg is 0.2 mol and O₂ is 0.05 mol. The ratio is 2 : 1, so 0.05 mol of O₂ uses only 0.1 mol of Mg. The other 0.1 mol (2.4 g) is left."
+  },
+  {
+   "topic": "Chemical changes",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Type the equation CaCO3 -> CaO + CO2. What mass of CaCO₃ gives 11.2 g of CaO? Work it out first, then test it.",
+   "right": "20 g",
+   "wrong": [
+    "11.2 g",
+    "6.3 g",
+    "15.6 g"
+   ],
+   "why": "11.2 ÷ 56 = 0.2 mol of CaO. This needs 0.2 mol of CaCO₃, and 0.2 × 100 = 20 g."
+  },
+  {
+   "topic": "Chemical changes",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Type the equation NH3 + CO2 -> CO(NH2)2 + H2O. Type 3.4 g for NH₃ and 6.6 g for CO₂. Which is the limiting reactant, and why?",
+   "right": "NH₃, because 0.2 mol of it needs only 0.1 mol of CO₂",
+   "wrong": [
+    "CO₂, because 0.15 mol is fewer moles than 0.2 mol",
+    "NH₃, because its mass is smaller",
+    "CO₂, because its mass is bigger"
+   ],
+   "why": "Do not just compare moles or masses. The ratio is 2 : 1. Divide each amount by its number in the equation: 0.2 ÷ 2 = 0.1 and 0.15 ÷ 1 = 0.15. The smaller one is limiting."
+  }
+ ],
+ "rates": [
+  {
+   "topic": "Chemical changes",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Use marble chips at 25 °C and 1 mol/dm³. Compare large chips with powder. What does the tool show?",
+   "right": "The initial rate goes from 1.0 to 7.7 cm³/s, but the final volume stays 96 cm³",
+   "wrong": [
+    "The initial rate and the final volume both become about 8 times bigger",
+    "The initial rate stays 1.0 cm³/s, but the final volume goes up",
+    "The initial rate goes up, and the final volume falls below 96 cm³"
+   ],
+   "why": "Powder has a larger total surface area, so collisions are more frequent. The mass of marble is the same, so the amount of gas is the same."
+  },
+  {
+   "topic": "Chemical changes",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Use small marble chips at 1 mol/dm³. Read the initial rate at 25 °C, 35 °C and 45 °C. Predict the rate at 55 °C, then check.",
+   "right": "About 15.4 cm³/s",
+   "wrong": [
+    "About 11.5 cm³/s",
+    "About 9.6 cm³/s",
+    "About 7.7 cm³/s"
+   ],
+   "why": "The rates are 1.9, 3.8 and 7.7 cm³/s. Each 10 °C doubles the rate. It does not add the same amount each time."
+  },
+  {
+   "topic": "Chemical changes",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Hydrogen peroxide. Change the concentration from 0.6 to 0.3 mol/dm³. The final volume halves, from 72 to 36 cm³. Why does the final volume <b>not</b> change when you do this to the acid with marble?",
+   "right": "The acid is in excess, so the marble decides the amount of gas",
+   "wrong": [
+    "The acid is a catalyst, so it is not used up",
+    "Marble reacts too slowly for the acid to matter",
+    "The acid particles do not touch the marble when the concentration is low"
+   ],
+   "why": "Hydrogen peroxide is the only reactant, so half as many moles gives half the gas. With marble, the marble is the limiting reactant."
+  },
+  {
+   "topic": "Chemical changes",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Start with small marble chips, 25 °C and 1 mol/dm³ (1.9 cm³/s). Which <b>one</b> change gives the highest initial rate?",
+   "right": "Temperature to 45 °C",
+   "wrong": [
+    "Concentration to 2 mol/dm³",
+    "Temperature to 35 °C",
+    "Particle size to large chips"
+   ],
+   "why": "45 °C gives 7.7 cm³/s. Doubling the concentration and going to 35 °C both give 3.8 cm³/s. Large chips give only 1.0 cm³/s."
+  },
+  {
+   "topic": "Chemical changes",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Hydrogen peroxide and untick Add the catalyst. Let the graph run to 300 s and read the red dot: only about 2 cm³ of gas. Why so little?",
+   "right": "Too few particles have energy equal to or above the activation energy",
+   "wrong": [
+    "The catalyst was the reactant that makes the oxygen",
+    "Without a catalyst the particles stop moving and colliding",
+    "The hydrogen peroxide has all been used up at 2 cm³"
+   ],
+   "why": "The catalyst lowers the activation energy. Without it, nearly every collision fails, so the reaction is very slow."
+  }
+ ],
+ "ph": [
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "In Neutralisation, use hydrochloric acid and sodium hydroxide. Press Empty. Add 24 cm³, then 1 cm³ more, then 1 drop. The pH goes 2.7, then 7.0, then 10.0. Why does one drop change it so much?",
+   "right": "No extra H⁺ is left, so the new OH⁻ ions stay",
+   "wrong": [
+    "One drop has more OH⁻ ions than all the other alkali",
+    "The salt that was made is a strong alkali",
+    "The water that was made turns into an alkali"
+   ],
+   "why": "At 25 cm³ all the acid is used up. The new OH⁻ ions have nothing to react with, so the solution becomes alkaline."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Test tubes, then Litmus paper. Compare lemon juice (pH 2) with milk (pH 6). What does this show about litmus?",
+   "right": "It gives the same result, so it cannot show how acidic a liquid is",
+   "wrong": [
+    "It gives different results, so it can measure how acidic a liquid is",
+    "It works in lemon juice but not in milk",
+    "It shows that milk is neutral"
+   ],
+   "why": "Both turn blue litmus red. Litmus only shows acid or alkali. Universal Indicator or a pH meter shows the pH."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "In Neutralisation, use sodium hydroxide with hydrochloric acid, and then with nitric acid. Add 25 cm³ of alkali each time. What is the same, and what is different?",
+   "right": "Both reach pH 7, but the salts are different",
+   "wrong": [
+    "Both make the same salt, but the pH is different",
+    "Both make sodium chloride, and only one makes water",
+    "Only the hydrochloric acid is neutralised"
+   ],
+   "why": "The ions that react are the same: H⁺ and OH⁻. The salts are sodium chloride and sodium nitrate, because the acids are different."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "In Neutralisation, use sulfuric acid and sodium hydroxide. Press Empty, then add 25 cm³. It is still acidic. The acid needs 50 cm³. Hydrochloric acid of the same volume and concentration needs only 25 cm³. Why?",
+   "right": "Each H₂SO₄ gives two H⁺ ions",
+   "wrong": [
+    "Sulfuric acid is a weak acid",
+    "Sulfuric acid makes a salt, but hydrochloric acid does not",
+    "The sodium hydroxide is only half as concentrated"
+   ],
+   "why": "25 cm³ of each acid has the same number of moles of acid. Sulfuric acid gives twice as many H⁺ ions, so it needs twice as much alkali."
+  },
+  {
+   "topic": "Acids and alkalis",
+   "levels": [
+    "G1"
+   ],
+   "q": "In Neutralisation, use hydrochloric acid and sodium hydroxide. Stop at exactly 25 cm³. What is in the flask now?",
+   "right": "Sodium chloride solution",
+   "wrong": [
+    "Hydrochloric acid only",
+    "Pure water with nothing in it",
+    "Sodium hydroxide and acid, side by side"
+   ],
+   "why": "The acid and the alkali have reacted. They made a salt, sodium chloride, and water."
+  }
+ ],
+ "airquality": [
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Catalytic converter and play it to the end. What happens to the oxygen atoms in the nitrogen monoxide (NO)?",
+   "right": "They join the carbon monoxide and make carbon dioxide",
+   "wrong": [
+    "They are destroyed by the very high heat of the catalyst",
+    "They leave the car as oxygen gas",
+    "They stay inside the converter for good"
+   ],
+   "why": "NO loses its oxygen and CO gains it. Atoms are only arranged in a new way. They are never destroyed."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Catalytic converter. Count all the atoms that go in (2CO + 2NO) and all the atoms that come out (2CO₂ + N₂). What do you find?",
+   "right": "8 atoms go in, and 8 come out",
+   "wrong": [
+    "4 atoms go in, and 3 come out",
+    "8 atoms go in, and 6 come out",
+    "6 atoms go in, and 8 come out"
+   ],
+   "why": "In: 2 C, 2 N and 4 O. Out: the same. There are 4 molecules before and 3 after, but the number of atoms is the same."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open Power station and play it to the end. Why does the scrubber help with acid rain but <b>not</b> with global warming?",
+   "right": "It removes sulfur dioxide, but it gives out carbon dioxide",
+   "wrong": [
+    "It removes carbon dioxide, but it gives out sulfur dioxide",
+    "It removes both gases, but only on hot days",
+    "It cools the waste gas, but it does not change it"
+   ],
+   "why": "Calcium carbonate reacts with sulfur dioxide. This reaction makes some carbon dioxide, which is a greenhouse gas."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "In Sources, tap Lightning and then Car engine. Both make nitrogen monoxide. What do they have in common?",
+   "right": "They are very hot, so nitrogen and oxygen in the air react",
+   "wrong": [
+    "They both burn a fuel, and the fuel has a lot of nitrogen in it",
+    "They both use up all the oxygen in the air",
+    "They are both made by people"
+   ],
+   "why": "Nitrogen is not very reactive. It needs a very high temperature to react with oxygen."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "In Sources, tap Burning coal and then Cattle. Which problem do <b>both</b> add to?",
+   "right": "Global warming",
+   "wrong": [
+    "Acid rain",
+    "Carbon monoxide poisoning",
+    "Loss of ozone"
+   ],
+   "why": "Burning coal gives carbon dioxide, and cattle give methane. Both are greenhouse gases. Only the coal adds to acid rain."
+  }
+ ],
+ "greenhouse": [
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press Compare and go to the end. Look at the radiation coming <b>from the Sun</b> in both pictures. What do you see?",
+   "right": "It is the same in both pictures",
+   "wrong": [
+    "More comes in when there are more gases",
+    "Less comes in when there are more gases",
+    "None gets in when there are more gases"
+   ],
+   "why": "The Sun does not change. More greenhouse gases mean that less heat escapes from the Earth."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press Less gases and go to the end. What does this tell you about greenhouse gases?",
+   "right": "Without enough of them, the Earth would be too cold",
+   "wrong": [
+    "All of them are pollution and should be removed",
+    "They make the Earth colder by blocking the Sun",
+    "They have no effect on the temperature"
+   ],
+   "why": "The natural greenhouse effect keeps the Earth warm enough for life. The problem is the extra gases."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press Natural and use Step. What does the ground do <b>after</b> it takes in short-wave radiation?",
+   "right": "It warms up and gives out long-wave radiation",
+   "wrong": [
+    "It reflects all of it back to space as short-wave radiation",
+    "It turns the radiation into carbon dioxide",
+    "It stores all the heat and gives none out"
+   ],
+   "why": "The warm ground gives out long-wave (heat) radiation. This is the kind that greenhouse gases take in."
+  },
+  {
+   "topic": "Water and air pollution",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open the Sorting game. Which action cuts the <b>cause</b> of global warming, and does not only protect us from its effects?",
+   "right": "Taking the train instead of driving",
+   "wrong": [
+    "Building a sea wall",
+    "Storing rainwater for dry months",
+    "Setting up a flood warning system"
+   ],
+   "why": "Taking the train burns less fuel for each person, so less carbon dioxide is made. This is mitigation. The other three are adaptation: they help us live with the effects."
+  }
+ ],
+ "physlab": [
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open “Vernier & micrometer” and press “Show me the reading”. The reading is 3.83 cm, but the corrected size is 3.80 cm. Why?",
+   "right": "The closed jaws already read +0.03 cm",
+   "wrong": [
+    "The object was squeezed by 0.03 cm",
+    "The student read the scale from the side",
+    "The answer was rounded to one decimal place"
+   ],
+   "why": "Every reading is 0.03 cm too big, so we subtract 0.03 cm. To see this zero error, press “Hide the reading”, “Take object out”, “Close gently”, then “Show me the reading”."
+  },
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Micrometer” and press “Auto-fill”. Both object readings are 2.89 mm. A student averages them and writes 2.89 mm. What is wrong?",
+   "right": "The zero error of +0.02 mm is still in the average",
+   "wrong": [
+    "He needs at least ten readings before he averages",
+    "He should add the two readings, not average them",
+    "Nothing is wrong, because the readings agree"
+   ],
+   "why": "Both readings are 0.02 mm too big, so the average is too. The true size is 2.89 − 0.02 = 2.87 mm."
+  },
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open “Simple pendulum” and press “Auto-fill”. Compare the period T at 0.20 m and at 0.80 m. The length is 4 times bigger. What happens to T?",
+   "right": "It becomes about 2 times bigger",
+   "wrong": [
+    "It becomes about 4 times bigger",
+    "It stays about the same",
+    "It becomes about 2 times smaller"
+   ],
+   "why": "T goes from about 0.90 s to about 1.79 s. A longer pendulum is slower, but the period does not grow as fast as the length."
+  },
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open “Simple pendulum” and press “Auto-fill”. At each length, t₁ and t₂ are a little different. What is the best reason?",
+   "right": "Reaction time is not the same each time",
+   "wrong": [
+    "The string gets longer between the two timings",
+    "The bob gets lighter as it swings",
+    "The stopwatch has a zero error"
+   ],
+   "why": "A person starts and stops the watch a little early or late. This error changes each time, so the mean is better than one reading."
+  },
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open “Simple pendulum”. Under “Set errors (teacher)”, press “Switch all off”, then tick “Stopwatch started late (reaction time)” at +0.2 s and press “Auto-fill”. What does this do to each period T?",
+   "right": "T is 0.01 s too small",
+   "wrong": [
+    "T is 0.01 s too big",
+    "T is 0.2 s too small",
+    "T does not change, because we take a mean"
+   ],
+   "why": "Starting late makes each time for 20 swings 0.2 s too short. Then 0.2 ÷ 20 = 0.01 s. The mean cannot help, because both times are too short."
+  },
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G3"
+   ],
+   "q": "Open “Simple pendulum”. Under “Set errors (teacher)”, press “Switch all off”, then tick “Length measured to the top of the bob” and press “Auto-fill”. Look at the gradient and at g. What does this error do to them?",
+   "right": "Almost nothing",
+   "wrong": [
+    "Both become much too big",
+    "The gradient is much too big, so g is too small",
+    "The gradient is much too small, so g is too big"
+   ],
+   "why": "Every length is short by the same 1 cm, so all the points move left together. The steepness does not change, so g is still about 9.9 m/s². The line moves by only 0.04 s², which is too small to see easily."
+  },
+  {
+   "topic": "Density",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open “Density by displacement” and press “Auto-fill”. The four stones have very different masses. What is the best conclusion?",
+   "right": "They are the same kind of rock",
+   "wrong": [
+    "The heaviest stone is the densest",
+    "They have the same volume",
+    "The lightest stone would float"
+   ],
+   "why": "All four densities are about 2.70 g/cm³. A bigger stone has more mass and more volume, so the density stays the same."
+  },
+  {
+   "topic": "Density",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open “Density by displacement” and press “Auto-fill”. Look at Stone C: 48.6 g, water from 48.0 to 66.0 cm³. A student gets 0.74 g/cm³. What did she do wrong?",
+   "right": "She used 66.0 cm³ as the volume of the stone",
+   "wrong": [
+    "She used 48.0 cm³ as the volume of the stone",
+    "She divided the volume by the mass",
+    "She added the two water levels"
+   ],
+   "why": "48.6 ÷ 66.0 = 0.74. The volume of the stone is the rise: 66.0 − 48.0 = 18.0 cm³, which gives 2.70 g/cm³."
+  },
+  {
+   "topic": "Density",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open “Density by displacement” and press “Lower the stone in”. In real life, some water splashes out as the stone goes in. What does this do to the density you find?",
+   "right": "It is too big, because V₂ is too small",
+   "wrong": [
+    "It is too small, because V₂ is too big",
+    "It is too small, because the mass is too small",
+    "It does not change, because V₁ is the same"
+   ],
+   "why": "Lost water makes V₂ too low, so V₂ − V₁ is too small. Dividing by a smaller volume gives a bigger density."
+  },
+  {
+   "topic": "Density",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Open “Density by displacement”. Under “Set errors (teacher)”, press “Switch all off”, then tick “Balance not zeroed (zero error)” at +1 g and press “Auto-fill”. Which stone now has the most wrong density?",
+   "right": "Stone A, the smallest",
+   "wrong": [
+    "Stone B",
+    "Stone D, the biggest",
+    "All are wrong by the same amount"
+   ],
+   "why": "Every mass is 1 g too big. For the smallest stone, 1 g is the biggest part of its mass, so its density changes the most."
+  },
+  {
+   "topic": "Density",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Open “Density by displacement”. Under “Set errors (teacher)”, press “Switch all off”. Then press “Auto-fill”. The gradient of the graph is about 2.70 g/cm³. A second rock has a density of 5.4 g/cm³. How would its line look?",
+   "right": "Twice as steep, through the origin",
+   "wrong": [
+    "Half as steep, through the origin",
+    "The same steepness, but higher up",
+    "Twice as steep, starting at 2.7 g"
+   ],
+   "why": "Gradient = density, so the line is twice as steep. Zero volume has zero mass, so it still goes through the origin."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose I–V characteristics, Filament lamp, and press Auto-fill. How does V ÷ I change as the voltage goes from about 1 V to about 6 V?",
+   "right": "It nearly doubles, as the filament gets hotter",
+   "wrong": [
+    "It nearly halves, as the current gets larger",
+    "It stays the same, as it is the same lamp",
+    "It nearly doubles, as the filament gets longer"
+   ],
+   "why": "The R column goes from about 11 Ω to about 20 Ω. A hotter metal has more resistance."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose I–V characteristics. Compare the R column for Resistor with the one for Filament lamp (use Auto-fill each time). At about what voltage are the two resistances equal?",
+   "right": "About 3 V",
+   "wrong": [
+    "About 1 V",
+    "About 5 V",
+    "At every voltage"
+   ],
+   "why": "The resistor stays at about 15 Ω. The lamp is about 14 Ω at 2.6 V and about 16.5 Ω at 3.7 V, so it passes 15 Ω near 3 V."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose I–V characteristics, Filament lamp. Slide the rheostat to the right. The V ÷ I value of the lamp falls. Why?",
+   "right": "The current is smaller, so the filament is cooler",
+   "wrong": [
+    "The rheostat takes away some of the filament",
+    "The current is larger, so the filament is hotter",
+    "The battery voltage falls as the slider moves"
+   ],
+   "why": "More rheostat resistance means less current. The filament heats up less, so its resistance is lower."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose I–V characteristics, Filament lamp, and press Auto-fill. The table also has readings with the cell reversed. How would a <b>diode</b> look different?",
+   "right": "Almost no current when the cell is reversed",
+   "wrong": [
+    "The same curve, but with larger currents",
+    "A straight line through the origin both ways",
+    "No current at any voltage in either direction"
+   ],
+   "why": "The lamp works the same both ways. A diode lets current through in one direction only."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose I–V characteristics, Resistor, and press Auto-fill. What would the current be at 3.0 V?",
+   "right": "About 0.20 A",
+   "wrong": [
+    "About 0.30 A",
+    "About 5.0 A",
+    "About 45 A"
+   ],
+   "why": "The resistance is about 15 Ω at every reading, so I = 3.0 ÷ 15 = 0.20 A."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Specific heat capacity. Press Auto-fill with the insulation on, then with it off. The c you get is higher without insulation. Why?",
+   "right": "Heat goes to the air, so the block warms up less",
+   "wrong": [
+    "Heat comes in from the air, so the block warms up more",
+    "The heater gives out more energy without insulation",
+    "Aluminium has a different c when it touches the air"
+   ],
+   "why": "c = energy supplied ÷ (m × Δθ). Some of the energy goes to the air, so Δθ is too small and c comes out too big."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Specific heat capacity, take the insulation off and press Auto-fill. The temperature rises quickly at first, then more slowly. Why?",
+   "right": "The hotter block loses heat to the air faster",
+   "wrong": [
+    "The heater gives less power as time passes",
+    "The mass of the block goes up when it is hot",
+    "The block has started to melt"
+   ],
+   "why": "The power stays 48.0 W. The bigger the gap between block and air, the more heat is lost each second."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Specific heat capacity. The heater gives 28 800 J in 10 minutes to 1.00 kg of aluminium. With no heat loss (c = 900), what would the temperature rise be?",
+   "right": "32 °C",
+   "wrong": [
+    "29 °C",
+    "20 °C",
+    "48 °C"
+   ],
+   "why": "Δθ = 28 800 ÷ (1.00 × 900) = 32 °C. With insulation the table shows a little less, about 29.5 °C."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G3"
+   ],
+   "q": "Look at the Method of Specific heat capacity. Why is a drop of oil put in the thermometer hole?",
+   "right": "It replaces air, which is a poor conductor",
+   "wrong": [
+    "It stops the block from melting near the hole",
+    "It gives extra heat to the thermometer",
+    "It lets the thermometer slide out easily"
+   ],
+   "why": "A thin layer of air slows the heat flow from the block to the thermometer. Oil touches both and conducts better."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Specific heat capacity. The heater stays at 48.0 W. A block of 2.00 kg is used instead of 1.00 kg. How does the graph of θ against t change?",
+   "right": "Its gradient is about half as big",
+   "wrong": [
+    "Its gradient is about twice as big",
+    "It has the same gradient but starts higher",
+    "It becomes a flat line"
+   ],
+   "why": "V I = m c × gradient. Twice the mass with the same power gives half the gradient."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Refraction: glass block. The protractor can be wrong by 1°. Which reading gives the <b>least</b> reliable value of n?",
+   "right": "i = 10°",
+   "wrong": [
+    "i = 30°",
+    "i = 50°",
+    "i = 70°"
+   ],
+   "why": "At i = 10°, r is only about 7°. An error of 1° is a large part of 7°, but a small part of 39°."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Refraction: glass block, i = 40°. The ray in the glass is at about 25° to the normal. What angle does it make with the surface of the block?",
+   "right": "About 65°",
+   "wrong": [
+    "About 25°",
+    "About 50°",
+    "About 40°"
+   ],
+   "why": "The normal is at 90° to the surface, so 90 − 25 = 65°. A student who measures 65° must subtract it from 90°."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Refraction: glass block and press Auto-fill. The graph of sin i against sin r has a gradient of about 1.5. What is the speed of light in this glass?",
+   "right": "2.0 × 10<sup>8</sup> m/s",
+   "wrong": [
+    "4.5 × 10<sup>8</sup> m/s",
+    "3.0 × 10<sup>8</sup> m/s",
+    "1.5 × 10<sup>8</sup> m/s"
+   ],
+   "why": "The gradient is n. Speed = 3.0 × 10<sup>8</sup> ÷ 1.5 = 2.0 × 10<sup>8</sup> m/s. Light cannot be faster in glass than in vacuum."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Refraction: glass block and press Auto-fill. i = 65° is not in the table. Use n = 1.50 to predict r at 65°, then set i to 65° and check.",
+   "right": "About 37°",
+   "wrong": [
+    "About 43°",
+    "About 25°",
+    "About 60°"
+   ],
+   "why": "sin r = sin 65° ÷ 1.50 = 0.604, so r = 37°. This fits between 36° (at 60°) and 39° (at 70°). 65 ÷ 1.5 = 43° uses the angles and not their sines."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Critical angle and press Auto-fill. The table shows that c lies between 41.5° and 42.0°. What is the best way to find it more exactly?",
+   "right": "Test angles every 0.1° between them",
+   "wrong": [
+    "Repeat the reading at 50° many times",
+    "Use only angles that are less than 40°",
+    "Move the ray box closer to the glass"
+   ],
+   "why": "The change happens somewhere in this gap, so take more readings inside it."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Critical angle. Why does the ray not bend as it <b>enters</b> through the curved side?",
+   "right": "It enters along the normal, as it points at the centre",
+   "wrong": [
+    "Its speed does not change at a curved surface",
+    "Its angle is already bigger than the critical angle",
+    "The glass there is too thin to bend it"
+   ],
+   "why": "A line to the centre of a circle is at 90° to the curve. So the angle of incidence there is 0°. The light still slows down."
+  }
+ ],
+ "measure": [
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Weighing scale”, then the scale “0 to 5000 g, small marks every 250”. Move the reading to 1750 g. A student reads it as 1.3 kg. What did she do wrong?",
+   "right": "She counted each small mark as 100 g",
+   "wrong": [
+    "She counted each small mark as 250 g",
+    "She read the needle from the wrong end",
+    "She forgot to change kg to g"
+   ],
+   "why": "The needle is 3 small marks after 1 kg. Each mark is 250 g, so the mass is 1000 + 750 = 1750 g, or 1.75 kg."
+  },
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Measuring cylinder”, then “0 to 250 ml, small marks every 10”. Move the reading to 130 ml. Two equal marbles raise it to 170 ml. How many small marks does ONE marble raise the water?",
+   "right": "2 marks",
+   "wrong": [
+    "4 marks",
+    "17 marks",
+    "20 marks"
+   ],
+   "why": "The rise is 170 − 130 = 40 ml for two marbles, so 20 ml for one. Each mark is 10 ml, so that is 2 marks."
+  },
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Ruler” and move the reading to 127 mm. This is where a pencil ends. The pencil starts at the 2.5 cm mark. How long is the pencil?",
+   "right": "10.2 cm",
+   "wrong": [
+    "12.7 cm",
+    "15.2 cm",
+    "12.45 cm"
+   ],
+   "why": "127 mm = 12.7 cm. Take away the start: 12.7 − 2.5 = 10.2 cm."
+  },
+  {
+   "topic": "Measurement",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Measuring cylinder”. You must measure 36 ml of water as exactly as you can. Which scale in the menu is best?",
+   "right": "0 to 100 ml, small marks every 2",
+   "wrong": [
+    "0 to 250 ml, small marks every 10",
+    "0 to 500 ml, small marks every 20",
+    "0 to 1000 ml, small marks every 50"
+   ],
+   "why": "It has a mark at exactly 36 ml. On the others, 36 ml is between two marks, so you would have to guess."
+  }
+ ],
+ "density": [
+  {
+   "topic": "Density",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Make your own”. Set Mass to 60 g and Volume to 100 cm³. In Water, 60% is under the surface. Work out the answer for Honey (1.4 g/cm³), then test it.",
+   "right": "43%",
+   "wrong": [
+    "60%",
+    "84%",
+    "14%"
+   ],
+   "why": "0.6 ÷ 1.4 = 0.43. Honey is denser, so less of the object has to be under it."
+  },
+  {
+   "topic": "Density",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Displacement can”. Lower in Small stone (54 g), then Steel bolt (158 g). Each pushes out 20 cm³ of water. About how much water would a 158 g piece of the <b>stone</b> push out?",
+   "right": "59 cm³",
+   "wrong": [
+    "20 cm³",
+    "7 cm³",
+    "158 cm³"
+   ],
+   "why": "Density of the stone = 54 ÷ 20 = 2.7 g/cm³. So 158 g has a volume of 158 ÷ 2.7 = 59 cm³. Same mass, but stone is less dense than steel, so it takes up more space."
+  },
+  {
+   "topic": "Density",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Displacement can”, then Brass weight, and press “Lower it in”. A seller says it is gold (19.3 g/cm³). What do the numbers show?",
+   "right": "It is not gold, because its density is only 8.5 g/cm³",
+   "wrong": [
+    "It is gold, because it sinks in water",
+    "It is gold, because its mass is more than 300 g",
+    "It is not gold, because gold floats in water"
+   ],
+   "why": "Density = 340 ÷ 40 = 8.5 g/cm³. Sinking or being heavy is not enough. The number must match gold."
+  },
+  {
+   "topic": "Density",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Float or sink”, then Iron, and set the liquid to Mercury. How much of the iron is <b>above</b> the mercury?",
+   "right": "42%",
+   "wrong": [
+    "58%",
+    "79%",
+    "None. Iron always sinks"
+   ],
+   "why": "7.9 ÷ 13.6 = 0.58, so 58% is under. The rest, 100 − 58 = 42%, is above."
+  },
+  {
+   "topic": "Density",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Make your own”. Set Mass to 170 g, Volume to 200 cm³ and the liquid to Sea water. About what volume is above the surface?",
+   "right": "35 cm³",
+   "wrong": [
+    "17 cm³",
+    "83 cm³",
+    "165 cm³"
+   ],
+   "why": "The tool shows 83% under. That is about 165 cm³ of the 200 cm³, so about 35 cm³ is above."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Pressure on solids”, then “End down”. The pressure is 8000 Pa. Two of these bricks now stand end down, <b>side by side</b>. What is the pressure under them?",
+   "right": "8000 Pa",
+   "wrong": [
+    "16 000 Pa",
+    "4000 Pa",
+    "2000 Pa"
+   ],
+   "why": "The force is 2 times bigger, 80 N. The area is also 2 times bigger, 0.01 m². 80 ÷ 0.01 = 8000 Pa, so the pressure is the same."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Pressure on solids”, then “Side down”. The pressure is 4000 Pa. How many 4 kg bricks, one on top of the other with the <b>big face down</b>, give the same pressure?",
+   "right": "2",
+   "wrong": [
+    "4",
+    "1",
+    "8"
+   ],
+   "why": "One brick on its big face gives 2000 Pa. Two bricks have twice the weight on the same area: 80 ÷ 0.02 = 4000 Pa."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Pressure on solids”. Press “Big face down”, “Side down” and “End down”. Compare the pressure with the dent. What pressure would make a dent of 7.5 cm in this model?",
+   "right": "6000 Pa",
+   "wrong": [
+    "5000 Pa",
+    "7500 Pa",
+    "8000 Pa"
+   ],
+   "why": "2000 Pa gives 2.5 cm, 4000 Pa gives 5 cm and 8000 Pa gives 10 cm. The dent is proportional to the pressure, so 7.5 cm needs 6000 Pa."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Pressure on solids”, then “Sharp vs blunt knife”, and set the push to 30 N. The sharp edge is 0.1 mm wide. What would its pressure be if the edge were only 0.05 mm wide?",
+   "right": "6 000 000 Pa",
+   "wrong": [
+    "3 000 000 Pa",
+    "1 500 000 Pa",
+    "300 000 Pa"
+   ],
+   "why": "The tool shows 3 000 000 Pa. Half the width is half the area, so the same push gives twice the pressure."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose “Liquid & air pressure” with Water. At the surface the total pressure is 100 000 Pa. At what depth is the total pressure 2 times this?",
+   "right": "10 m",
+   "wrong": [
+    "5 m",
+    "20 m",
+    "1 m"
+   ],
+   "why": "The water must add another 100 000 Pa. h = 100 000 ÷ (1000 × 10) = 10 m."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose “Liquid & air pressure”. Set the depth to 3 m and the liquid to Cooking oil. At what depth of <b>water</b> is the pressure from the liquid the same?",
+   "right": "2.76 m",
+   "wrong": [
+    "3.00 m",
+    "3.26 m",
+    "0.92 m"
+   ],
+   "why": "The oil gives 3 × 920 × 10 = 27 600 Pa. For water: 27 600 ÷ (1000 × 10) = 2.76 m. Water is denser, so less depth is needed."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose “Liquid & air pressure” with Water at 5 m. The total pressure is 150 000 Pa. A mountain lake has an air pressure of only 80 000 Pa. What is the total pressure 5 m down in this lake?",
+   "right": "130 000 Pa",
+   "wrong": [
+    "150 000 Pa",
+    "80 000 Pa",
+    "50 000 Pa"
+   ],
+   "why": "The water still gives 5 × 1000 × 10 = 50 000 Pa. Add the air above this lake: 80 000 + 50 000 = 130 000 Pa."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Presses and manometers, then Hydraulic press. The areas are 2 cm² and 20 cm², and the push is 50 N. You want 1000 N on the large piston with the same push. Which change works?",
+   "right": "Make the large piston 40 cm²",
+   "wrong": [
+    "Make the small piston 4 cm²",
+    "Push the small piston in twice as far",
+    "Make the large piston 10 cm²"
+   ],
+   "why": "F₂ = F₁ × A₂ ÷ A₁ = 50 × 40 ÷ 2 = 1000 N. Pushing further moves the large piston further, but it does not change the force."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Presses and manometers, then Hydraulic press. Areas 2 cm² and 20 cm², push 50 N, pushed in 8 cm. A student says, “The force is 10 times bigger, so we get 10 times more energy.” Why is this wrong?",
+   "right": "The large piston moves only 0.8 cm, so work out equals work in",
+   "wrong": [
+    "The large piston does not really get 500 N of force",
+    "The pressure at the large piston is 10 times smaller",
+    "The liquid is squashed, and this uses up the extra energy"
+   ],
+   "why": "Work in = 50 N × 0.08 m = 4 J. Work out = 500 N × 0.008 m = 4 J. A press gives more force but less distance."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Presses and manometers, then Manometer, with Water. Set the gas pressure to 102 kPa and read h. The water is then changed to an oil of density 0.8 g/cm³, with the same gas. What is h now?",
+   "right": "25 cm",
+   "wrong": [
+    "16 cm",
+    "20 cm",
+    "28 cm"
+   ],
+   "why": "The pressure difference is still 2000 Pa. h = 2000 ÷ (800 × 10) = 0.25 m = 25 cm. A less dense liquid needs a taller column."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Presses and manometers, then Manometer, with Water. Set the gas pressure below 100 kPa. Which side of the water is higher, and why?",
+   "right": "The gas side, because the air pushes down harder on the open side",
+   "wrong": [
+    "The gas side, because the gas pulls the water up",
+    "The open side, because air is lighter than the gas",
+    "Neither side, because water always finds its own level"
+   ],
+   "why": "The air pressure is greater, so it pushes the water down on the open side and up on the gas side. A gas can only push. It does not pull."
+  }
+ ],
+ "moments": [
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press “Unbalanced”. The beam turns to the left (anticlockwise). Where should one more 1 kg mass go to balance it?",
+   "right": "10 cm right of the pivot",
+   "wrong": [
+    "10 cm left of the pivot",
+    "20 cm right of the pivot",
+    "40 cm right of the pivot"
+   ],
+   "why": "Left: 6 N m. Right: 5 N m. The right side needs 1 N m more. 1 kg weighs 10 N, and 10 N × 0.1 m = 1 N m."
+  },
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press “Balanced”. Then hang another 1 kg mass 20 cm left of the pivot. Where must one 0.5 kg mass go to balance the beam again?",
+   "right": "40 cm right of the pivot",
+   "wrong": [
+    "20 cm right of the pivot",
+    "10 cm right of the pivot",
+    "40 cm left of the pivot"
+   ],
+   "why": "The new mass adds 10 × 0.2 = 2 N m on the left. A 0.5 kg mass weighs 5 N, and 5 × 0.4 = 2 N m. Half the force needs twice the distance."
+  },
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press “See-saw”. The left side goes down. You may add one mass on the right. Which one balances the beam?",
+   "right": "0.5 kg at 40 cm",
+   "wrong": [
+    "0.5 kg at 20 cm",
+    "1 kg at 40 cm",
+    "2 kg at 20 cm"
+   ],
+   "why": "Left: 10 N m. Right: 8 N m. It needs 2 N m, and 5 N × 0.4 m = 2 N m."
+  },
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press “Clear”. Hang a 2 kg mass 50 cm left of the pivot. Can one 1 kg mass and one 0.5 kg mass on the right balance it?",
+   "right": "No, even if both are at 50 cm",
+   "wrong": [
+    "Yes, if both are at 50 cm",
+    "Yes, if the 1 kg mass is at 50 cm and the other at 20 cm",
+    "Yes, at any distance, because there are two masses"
+   ],
+   "why": "Left: 20 × 0.5 = 10 N m. The most they can give is 10 × 0.5 + 5 × 0.5 = 7.5 N m."
+  },
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Press “Balanced”. Take away the 1 kg mass on the right and use a 2 kg mass there. At which mark does it balance the beam, and why?",
+   "right": "20 cm, because twice the force needs half the distance",
+   "wrong": [
+    "40 cm, because the distance must stay the same",
+    "80 cm, because twice the force needs twice the distance",
+    "10 cm, because a heavy mass must be very close"
+   ],
+   "why": "The moment must stay 4 N m. 20 N × 0.2 m = 4 N m."
+  }
+ ],
+ "forces6": [
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Friction” and test all three surfaces. For each one, pull × distance is 168. On a new surface the pull is 3 N. How far would the car go in this model?",
+   "right": "56 cm",
+   "wrong": [
+    "63 cm",
+    "42 cm",
+    "84 cm"
+   ],
+   "why": "168 ÷ 3 = 56 cm. It is between Glass (2 N, 84 cm) and Wood (4 N, 42 cm). Bigger friction means a shorter distance."
+  },
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Friction” and test Carpet. The block is pulled with 7 N at a steady speed. How big is the friction on the block?",
+   "right": "7 N",
+   "wrong": [
+    "A little less than 7 N",
+    "A little more than 7 N",
+    "0 N, because the speed is steady"
+   ],
+   "why": "A steady speed means the forces are balanced. So friction is equal to the pull. The resultant force is zero, but friction is not."
+  },
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Gravity”. Look at the 6 kg bag on Earth, then on the Moon. What would a <b>12 kg</b> bag be like on the Moon?",
+   "right": "Mass 12 kg, weight about 20 N",
+   "wrong": [
+    "Mass 12 kg, weight about 120 N",
+    "Mass 2 kg, weight about 20 N",
+    "Mass 2 kg, weight about 12 N"
+   ],
+   "why": "The 6 kg bag weighs about 10 N on the Moon, so 12 kg weighs about 20 N. Mass does not change."
+  },
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Spring”, then “300 g”. The spring is 16 cm long. A student says, “So 600 g would make it 32 cm long.” What is the right length, if the pattern goes on?",
+   "right": "22 cm",
+   "wrong": [
+    "32 cm",
+    "12 cm",
+    "26 cm"
+   ],
+   "why": "300 g gives 6 cm of extension. 600 g gives 12 cm. Length = 10 + 12 = 22 cm. The extension doubles, not the length."
+  },
+  {
+   "topic": "Forces and simple machines",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Spring”. Try “200 g” and “300 g”. How long would the spring be with 250 g?",
+   "right": "15 cm",
+   "wrong": [
+    "5 cm",
+    "12.5 cm",
+    "25 cm"
+   ],
+   "why": "Each 100 g adds 2 cm, so 250 g adds 5 cm. Length = 10 + 5 = 15 cm. 5 cm is only the extension."
+  }
+ ],
+ "motion": [
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Speed & graphs”. Set Acceleration to −2. Let the car stop from an Initial speed of 10 m/s, then from 20 m/s. How do the two stopping distances compare?",
+   "right": "The second is 4 times longer",
+   "wrong": [
+    "The second is 2 times longer",
+    "They are the same",
+    "The second is 10 m longer"
+   ],
+   "why": "25 m and 100 m. The car starts twice as fast and also takes twice as long to stop, so the area under the speed–time graph is 4 times bigger."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Speed & graphs”. Set Initial speed to 20, Acceleration to 0 and Friction to 600 N. A student says, “The engine must push with more than 600 N, or the car will not move.” What does the tool show?",
+   "right": "The engine pushes with exactly 600 N",
+   "wrong": [
+    "The engine pushes with more than 600 N",
+    "The engine pushes with 0 N",
+    "The car stops, because the forces are balanced"
+   ],
+   "why": "At a steady speed the resultant force is zero, so the engine force is equal to friction. A bigger force would make the car speed up."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Speed & graphs”. Set Initial speed to 20, Acceleration to −2, Mass to 1000 kg and Friction to 600 N. The resultant is 2000 N backwards. What force do the brakes give?",
+   "right": "1400 N",
+   "wrong": [
+    "2000 N",
+    "2600 N",
+    "600 N"
+   ],
+   "why": "Friction already gives 600 N backwards. The brakes give the rest: 2000 − 600 = 1400 N."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Speed & graphs”. Set Initial speed to 20, Acceleration to −2, Mass to 1000 kg and Friction to 2000 N. What does this tell you?",
+   "right": "Friction alone can slow the car down like this",
+   "wrong": [
+    "The brakes must now push with 4000 N",
+    "The car now moves at a steady speed",
+    "The engine must push with 2000 N forwards"
+   ],
+   "why": "The resultant needed is 1000 × 2 = 2000 N backwards. Friction gives all of it, so no brakes and no engine are needed."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Moments”. Set the left child to 60 kg at 1 m and the right child to 20 kg. At what distance does the right child balance the see-saw?",
+   "right": "3 m",
+   "wrong": [
+    "2 m",
+    "1 m",
+    "0.5 m"
+   ],
+   "why": "Left: 600 N × 1 m = 600 N m. Right: 200 N × d = 600 N m, so d = 3 m. A third of the weight needs 3 times the distance."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose “Terminal velocity”. Change the mass from 80 kg to 120 kg. The terminal velocity goes from 56.6 m/s to 69.3 m/s. Why?",
+   "right": "She must go faster before air resistance equals her bigger weight",
+   "wrong": [
+    "Heavy objects always accelerate faster, even with no air",
+    "The air resistance is smaller for a heavier person",
+    "Her weight grows as she falls"
+   ],
+   "why": "The weight is now 1200 N. Air resistance grows with speed, so a higher speed is needed to reach 1200 N."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose “Terminal velocity” with 80 kg. Wait for a steady speed, press “Open parachute” before she lands, and wait again. How does the air resistance compare at the two steady speeds?",
+   "right": "It is 800 N both times",
+   "wrong": [
+    "It is bigger with the parachute open",
+    "It is smaller with the parachute open",
+    "It is zero both times"
+   ],
+   "why": "At any steady speed, air resistance = weight = 800 N. The parachute only lets this happen at a much lower speed."
+  },
+  {
+   "topic": "Forces and pressure",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose “Terminal velocity”. When the speed is steady, press “Open parachute” before she lands. The speed–time line drops quickly and then becomes flat. What does the drop mean?",
+   "right": "She slows down, but is still falling",
+   "wrong": [
+    "She moves up for a short time",
+    "She stops in the air, then falls again",
+    "Her weight becomes smaller"
+   ],
+   "why": "The speed gets smaller but never reaches zero, so she keeps moving down. The resultant force is up, against her motion."
+  }
+ ],
+ "energy": [
+  {
+   "topic": "Work and energy",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Roller coaster, Mass 500 kg, Friction 0. Press Pause, then Bottom of the drop, then Top of the next hill. How does the KE change between these two places?",
+   "right": "It falls by 60 000 J, which becomes GPE",
+   "wrong": [
+    "It falls by 60 000 J, which is destroyed",
+    "It falls by 30 000 J, which becomes GPE",
+    "It falls by 10 000 J, which becomes thermal energy"
+   ],
+   "why": "KE goes from 90 000 J to 30 000 J, and GPE goes from 10 000 J to 70 000 J. The total stays 100 000 J."
+  },
+  {
+   "topic": "Work and energy",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Roller coaster, Mass 500 kg, Friction 200 N. Press Pause. The thermal bar at Top of the next hill is about twice the bar at Bottom of the drop. Why?",
+   "right": "The car has moved about twice as far",
+   "wrong": [
+    "The car is now about twice as high",
+    "The friction force is now twice as big",
+    "The car is now moving twice as fast"
+   ],
+   "why": "Thermal energy = friction × distance. The force is still 200 N, but the distance is now 47.1 m and not 23.3 m."
+  },
+  {
+   "topic": "Work and energy",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose “Work, power & efficiency” with 50 kg, 10 m, 20 s and 500 W. Change only the time to 40 s. What happens to the useful power?",
+   "right": "It halves: the same work takes twice as long",
+   "wrong": [
+    "It halves: only half of the work is done",
+    "It doubles: the motor runs for twice as long",
+    "It stays the same: the load has not changed"
+   ],
+   "why": "The work is still 5000 J. Power = 5000 ÷ 40 = 125 W, half of 250 W."
+  },
+  {
+   "topic": "Work and energy",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Pendulum, Mass of bob 2 kg, Release angle 60°, no Air resistance. GPE + KE is always 20 J. How high above its lowest point was the bob let go?",
+   "right": "1 m",
+   "wrong": [
+    "2 m",
+    "10 m",
+    "0.5 m"
+   ],
+   "why": "At the start all 20 J is GPE. h = 20 ÷ (2 × 10) = 1 m."
+  },
+  {
+   "topic": "Work and energy",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Roller coaster, Friction 0, press Pause, then Bottom of the drop. The speed is 19 m/s. Which height do you use in v = √(2gh) to get this?",
+   "right": "18 m, the drop from the start to here",
+   "wrong": [
+    "20 m, the height of the start",
+    "2 m, the height of the car now",
+    "23.3 m, the distance along the track"
+   ],
+   "why": "The car falls from 20 m to 2 m, so h = 18 m and √(2 × 10 × 18) = 19 m/s."
+  },
+  {
+   "topic": "Work and energy",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Roller coaster, Friction 200 N, press Pause, then Bottom of the drop. Change Mass of car from 500 kg to 1000 kg and press Bottom of the drop again. What happens to the thermal energy there?",
+   "right": "It stays the same, as force and distance are the same",
+   "wrong": [
+    "It doubles, as the car is twice as heavy",
+    "It halves, as a heavy car is harder to slow down",
+    "It becomes zero, as the car has more energy"
+   ],
+   "why": "Here the friction force is fixed at 200 N. Work against friction = 200 × 23.3, whatever the mass is."
+  },
+  {
+   "topic": "Work and energy",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose “Work, power & efficiency” with 60 kg, 10 m and 20 s. Which Motor input power gives an efficiency of 60 %?",
+   "right": "500 W",
+   "wrong": [
+    "300 W",
+    "180 W",
+    "800 W"
+   ],
+   "why": "Useful power = 6000 ÷ 20 = 300 W. Input = 300 ÷ 0.60 = 500 W. Divide, because the input must be bigger."
+  },
+  {
+   "topic": "Work and energy",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose “Work, power & efficiency” with 50 kg, 10 m, 20 s and 500 W. Raise Motor input power to 1000 W. What happens to the efficiency and why?",
+   "right": "It halves: the same useful energy from twice the input",
+   "wrong": [
+    "It doubles: a stronger motor does twice the work",
+    "It stays at 50 %: the load and height are the same",
+    "It halves: the load now gains half the energy"
+   ],
+   "why": "Useful energy is still 5000 J, but the input is now 20 000 J, so the efficiency is 25 %."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Electricity bill. The Refrigerator (150 W) has only 1.5 times the power of the Television (100 W), but costs 9 times as much. Why?",
+   "right": "It also runs for 6 times as many hours",
+   "wrong": [
+    "It also has a higher price per kWh",
+    "It is colder, so it uses more energy",
+    "It also uses 9 times the voltage"
+   ],
+   "why": "Energy = power × time. 1.5 times the power and 6 times the hours (24 h and 4 h) give 9 times the energy."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Electricity bill. Change the Air-conditioner from 8 to 6 hours a day. How much money is saved in 30 days?",
+   "right": "$18",
+   "wrong": [
+    "$72",
+    "$54",
+    "$6"
+   ],
+   "why": "2 h × 30 days × 1 kW = 60 kWh, and 60 × $0.30 = $18. The row falls from $72 to $54."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Electricity bill. The price goes up from $0.30 to $0.33 per kWh. What happens to the total?",
+   "right": "It goes up by 10 %, about $11",
+   "wrong": [
+    "It goes up by 3 %, about $3",
+    "It goes up by only 3 cents",
+    "It stays the same, as the kWh is the same"
+   ],
+   "why": "Every kWh costs 10 % more, so the total goes from $108.54 to about $119.39."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Electricity bill. How many LED lights (10 W, 6 h a day) use about as much energy as the one Refrigerator?",
+   "right": "60",
+   "wrong": [
+    "15",
+    "6",
+    "150"
+   ],
+   "why": "108 kWh ÷ 1.8 kWh = 60. The refrigerator has 15 times the power and 4 times the hours."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Electricity bill. Change the Air-conditioner to 800 W. A shop says this better model costs $288 more. After how many months has it paid for itself?",
+   "right": "20 months",
+   "wrong": [
+    "5 months",
+    "4 months",
+    "288 months"
+   ],
+   "why": "The row falls from $72.00 to $57.60, a saving of $14.40 a month. 288 ÷ 14.40 = 20."
+  }
+ ],
+ "circuit": [
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Series with a 6 V battery, Bulb A 4 Ω, R1 10 Ω and R2 10 Ω. Change R1 to 4 Ω. What happens to the voltage across R2?",
+   "right": "It goes up, because the current is now bigger",
+   "wrong": [
+    "It goes down, because the current is now smaller",
+    "It stays at 2.5 V, because R2 has not changed",
+    "It becomes 6 V, because R1 is smaller than R2"
+   ],
+   "why": "The total falls from 24 Ω to 18 Ω, so the current rises from 0.25 A to 0.33 A. V = I × 10 goes from 2.5 V to 3.33 V."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Series with a 6 V battery, Bulb A 4 Ω, R1 10 Ω and R2 10 Ω. Read the ammeter. How much charge passes through Bulb A in 1 minute?",
+   "right": "15 C",
+   "wrong": [
+    "0.25 C",
+    "240 C",
+    "5 C"
+   ],
+   "why": "Q = I × t = 0.25 A × 60 s = 15 C. The current is the same everywhere in the loop."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Parallel with a 6 V battery, Bulb A 4 Ω, R1 10 Ω and R2 10 Ω. Remove R2 with ✕. What happens to the resistance of the whole circuit?",
+   "right": "It goes up, as there is one path fewer",
+   "wrong": [
+    "It goes down, as there is one resistor fewer",
+    "It stays the same, as the battery is the same",
+    "It becomes 14 Ω, as the two resistances add"
+   ],
+   "why": "Taking a branch away lets less current flow. The total goes from 2.22 Ω up to 2.86 Ω."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Parallel with a 6 V battery, Bulb A 4 Ω, R1 10 Ω and R2 10 Ω. Change R1 to 5 Ω. What happens to Bulb A?",
+   "right": "Nothing: it still has 6 V and 1.5 A",
+   "wrong": [
+    "It gets dimmer: R1 takes some of its current",
+    "It gets brighter: the main current is bigger",
+    "It goes out: all the current goes through R1"
+   ],
+   "why": "Each branch has its own 6 V. Only the current in R1 and the main current go up."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Mixed with a 6 V battery: Bulb A 4 Ω in series, R1 and R2 10 Ω in parallel. Change R2 to 1 Ω, almost like a bare wire. What happens to Bulb A?",
+   "right": "It is much brighter, with nearly 5 V across it",
+   "wrong": [
+    "It goes out, because R2 takes all the current",
+    "It is dimmer, with less than 1 V across it",
+    "It does not change, because it is not in parallel"
+   ],
+   "why": "The parallel part falls to 0.91 Ω, so the current rises to 1.22 A and Bulb A gets 4.89 V."
+  },
+  {
+   "topic": "Electricity",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Mixed: Bulb A 4 Ω in series, R1 and R2 10 Ω in parallel. Change the battery from 6 V to 9 V. The voltage is 1.5 times. What happens to the power of Bulb A?",
+   "right": "It is 2.25 times: voltage and current both rise",
+   "wrong": [
+    "It is 1.5 times: only the voltage across it rises",
+    "It is 3 times: it has the 3 extra volts to itself",
+    "It is the same: its resistance is still 4 Ω"
+   ],
+   "why": "The bulb’s voltage and current are each 1.5 times, and 1.5 × 1.5 = 2.25. The table goes from 1.78 W to 4 W."
+  }
+ ],
+ "heatflow": [
+  {
+   "topic": "Heat",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Conduction. Try Copper, then Glass, and drag to the end each time. Why does glass melt far fewer pins?",
+   "right": "Glass has no free electrons, so energy passes only from particle to particle",
+   "wrong": [
+    "Glass particles are fixed in place, so they are not able to vibrate or pass energy on",
+    "Glass is see-through, so it takes in no energy at the hot end of the rod",
+    "Glass lets heat out as light before it reaches the pins"
+   ],
+   "why": "In copper, free electrons move through the whole rod and carry energy quickly. Glass has only the slower way: vibrating particles passing energy to their neighbours."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Convection and compare Heat at bottom with Heat at top. With the heater at the top, why does the water at the bottom stay cool for so long?",
+   "right": "The hot water is less dense and stays on top, and water is a poor conductor",
+   "wrong": [
+    "Heat can only travel upwards, so none of it goes down through the water",
+    "Cold water does not take in heat until all of the hot water has cooled",
+    "The hot water sinks, but it cools down on the way"
+   ],
+   "why": "There is no convection current, because the less dense water is already at the top. Heat must go down by conduction, which is slow in water. Heat itself can travel in any direction."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Convection, then AC high and AC low. A shop in a cold country needs a heater. Where should the heater go so that the whole room warms up, and why?",
+   "right": "Near the floor, because warm air rises and cool air moves in to take its place",
+   "wrong": [
+    "Near the ceiling, because warm air is denser and sinks",
+    "Near the ceiling, because heaters and air conditioners move air in the same way",
+    "Near the floor, because heat is not able to travel downwards"
+   ],
+   "why": "It is the opposite of an air conditioner. Warm air is less dense, so it must start low to set up a convection current."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Vacuum flask and turn off only the Silvered walls. The vacuum is still there, but the drink cools faster. Which way of losing heat has increased?",
+   "right": "Radiation, because infrared needs no particles and can cross the vacuum",
+   "wrong": [
+    "Conduction, because the vacuum conducts better without the silver on it",
+    "Convection, because air can now rise and sink in the gap between the walls",
+    "Evaporation, because steam can now pass out through the glass"
+   ],
+   "why": "A vacuum has almost no particles, so it stops conduction and convection only. Silvered walls are what cut down radiation."
+  },
+  {
+   "topic": "Heat",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Radiation. Can A is Dull black, Can B is Shiny silver, both small. They start with hot water at the same temperature. If both cans were cold and left in the Sun instead, which would warm up faster?",
+   "right": "The dull black can, because a good emitter is also a good absorber",
+   "wrong": [
+    "The shiny silver can, because it loses heat more slowly",
+    "The shiny silver can, because metal is a good conductor",
+    "Both the same, because the Sun is very far away"
+   ],
+   "why": "Dull black surfaces are the best at giving out infrared and also the best at taking it in. Shiny silver reflects most of it."
+  }
+ ],
+ "light": [
+  {
+   "topic": "Light",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Glass block, Glass 1.5. Read r at i = 40° and at i = 80°. What do you find?",
+   "right": "r goes up, but it does not double",
+   "wrong": [
+    "r doubles, just as i does",
+    "r stays the same, as n is the same",
+    "r becomes bigger than i"
+   ],
+   "why": "r goes from 25.4° to 41.0°. It is sin i ÷ sin r that stays the same, not i ÷ r."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Glass block and set i to 50°. Move the n slider until r is 30°. What is n?",
+   "right": "1.53",
+   "wrong": [
+    "1.67",
+    "1.33",
+    "2.00"
+   ],
+   "why": "n = sin 50° ÷ sin 30° = 1.53. 50 ÷ 30 = 1.67 is the mistake of using the angles and not their sines."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Glass block. Set i to 0° and n to 2. What happens to the light in the glass?",
+   "right": "It slows down but does not bend",
+   "wrong": [
+    "It bends but does not slow down",
+    "It slows down and bends",
+    "It does not change at all"
+   ],
+   "why": "All parts of the light reach the glass together, so it does not turn. Its speed is still halved."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Lens with f = 10 cm. Change the object distance u from 30 cm to 15 cm. What happens to the image?",
+   "right": "It moves further from the lens and gets bigger",
+   "wrong": [
+    "It moves closer to the lens and gets bigger",
+    "It moves further from the lens and gets smaller",
+    "It stays at 10 cm and turns upright"
+   ],
+   "why": "The image distance goes from 15 cm to 30 cm. The image was half as big as the object and is now twice as big."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G2",
+    "G3"
+   ],
+   "q": "Choose Lens with f = 10 cm and move the object to u = 5 cm. Could you catch this image on a screen?",
+   "right": "No, as the rays spread out and never really meet",
+   "wrong": [
+    "No, as the image is too big for any screen",
+    "Yes, on the same side as the object",
+    "Yes, but only at the focal point"
+   ],
+   "why": "The object is closer than F, so the image is virtual. The tool shows it with dashed lines on the object’s side."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Total internal reflection with n = 1.5. What is the smallest whole-number angle i that gives total internal reflection?",
+   "right": "42°",
+   "wrong": [
+    "41°",
+    "45°",
+    "48°"
+   ],
+   "why": "C = 41.8°. At 41° a ray still leaves at 79.8°. At 42° no ray leaves."
+  },
+  {
+   "topic": "Light",
+   "levels": [
+    "G3"
+   ],
+   "q": "Choose Total internal reflection, i = 30°. Change n from 1.5 to 2.42 (diamond). What happens?",
+   "right": "The light is now trapped, as C falls to 24.4°",
+   "wrong": [
+    "The light is now trapped, as C rises to 65.6°",
+    "The light still leaves, as i has not changed",
+    "The light now leaves along the normal"
+   ],
+   "why": "A larger n gives a smaller critical angle. 30° is less than 41.8° but more than 24.4°."
+  }
+ ]
+}

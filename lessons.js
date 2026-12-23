@@ -111,7 +111,7 @@
       const on = b.getAttribute('aria-pressed') !== 'true';
       el.querySelectorAll('.playbtn').forEach(o => o.setAttribute('aria-pressed', 'false'));
       play.innerHTML = ''; play.hidden = !on;
-      if (on) { b.setAttribute('aria-pressed', 'true'); const box = document.createElement('div'); play.append(box); TT.tools[b.dataset.tool].mount(box); TT.motion?.(box); play.scrollIntoView({ block: 'nearest' }); }
+      if (on) { b.setAttribute('aria-pressed', 'true'); const box = document.createElement('div'); play.append(box); TT.tools[b.dataset.tool].mount(box); TT.expertMode?.(box, b.dataset.tool); TT.motion?.(box); play.scrollIntoView({ block: 'nearest' }); }
     });
     const all = el.querySelector('#ls-all');
     all.onclick = () => { const open = all.textContent.startsWith('Show'); el.querySelectorAll('.pq details').forEach(x => x.open = open); all.textContent = open ? 'Hide all answers' : 'Show all answers'; };

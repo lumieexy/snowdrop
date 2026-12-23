@@ -3,6 +3,87 @@
 (TT => {
   const tx = (x, y, s, z = 15, a = 'middle', c = '#14161f') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="${z}" font-weight="700" fill="${c}">${s}</text>`;
   const ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  // ---------- Machines: a ramp and a wheelbarrow. g = 10 N/kg. Figures are rounded to 1 d.p. ----------
+  const r1 = x => Math.round(x * 10) / 10;
+  TT.rampNums = (W, l, h, f) => {
+    const push = r1(W * h / l + f), work = r1(push * l), useful = r1(W * h);
+    return { push, work, useful, eff: Math.round(useful / work * 100) };
+  };
+  TT.wheelNums = (W, d1, d2) => ({ lift: r1(W * d1 / d2), loadM: r1(W * d1 / 100), handleM: r1(W * d1 / 100) });
+  const drawRamp = (W, l, h, n) => {
+    const x0 = 40, yb = 210, k = 40, xt = x0 + k * l, yt = yb - k * h, mx = x0 + k * l * 0.5, my = yb - k * h * 0.5;
+    const ang = Math.atan2(yt - yb, xt - x0), sc = 110 / Math.max(W, n.push);
+    return `<polygon points="${x0},${yb} ${xt},${yb} ${xt},${yt}" fill="#e9edf7" stroke="#14161f" stroke-width="3"/>` +
+      `<g transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${(ang * 180 / Math.PI).toFixed(2)})"><rect x="-22" y="-26" width="44" height="26" fill="#c9a86a" stroke="#14161f"/></g>` +
+      TT.arrow(mx, my, mx + Math.cos(ang) * n.push * sc, my + Math.sin(ang) * n.push * sc, '#0b7a4b') +
+      TT.arrow(mx + 30, my - 100, mx + 30, my - 100 + W * sc, '#d6336c') +
+      `<text x="${x0}" y="${yb + 44}" font-size="14" font-weight="700" fill="#0b7a4b">push ${n.push} N</text>` +
+      `<text x="${mx + 24}" y="${my - 100 + W * sc / 2}" text-anchor="end" font-size="14" font-weight="700" fill="#d6336c">W ${W} N</text>` +
+      `<text x="${xt + 4}" y="${(yt + yb) / 2}" font-size="14" font-weight="700">h ${h.toFixed(2)} m</text><text x="${xt - 6}" y="${yb + 20}" text-anchor="end" font-size="14" font-weight="700">l ${l.toFixed(1)} m</text>`;
+  };
+  const drawWheel = (W, d1, d2, n) => {
+    const ax = 210, ay = 186, sc = 80 / Math.max(W, n.lift), xl = ax - 1.2 * d1, xh = ax + 1.2 * d2;
+    return `<line x1="${ax}" y1="${ay}" x2="${xh}" y2="116" stroke="#14161f" stroke-width="5"/>` +
+      `<circle cx="${ax}" cy="${ay}" r="28" fill="#fff" stroke="#14161f" stroke-width="4"/>` +
+      `<rect x="90" y="118" width="180" height="36" fill="#c9a86a" stroke="#14161f" stroke-width="3"/>` +
+      TT.arrow(xl, 118 - W * sc, xl, 116, '#d6336c') + TT.arrow(xh, 116, xh, 116 - n.lift * sc, '#0b7a4b') +
+      `<text x="${xl + 6}" y="${118 - W * sc / 2}" font-size="14" font-weight="700" fill="#d6336c">W ${W} N</text>` +
+      `<text x="${xh + 6}" y="${116 - n.lift * sc / 2}" font-size="14" font-weight="700" fill="#0b7a4b">lift ${n.lift} N</text>` +
+      `<text x="${ax}" y="216" text-anchor="middle" font-size="14" font-weight="700">wheel</text>`;
+  };
+  const MACH_HTML = `
+    <div class="seg" role="group" aria-label="Machine" id="fm-mach"><button data-mach="ramp" aria-pressed="true">Ramp</button><button data-mach="wheel" aria-pressed="false">Wheelbarrow</button></div>
+    ${TT.slide('fm-w', 'Load weight, W (N)', 100, 1000, 50, 500)}
+    <div id="fm-ramp" class="split"><div>
+      ${TT.slide('fm-l', 'Ramp length, l (m)', 2, 8, 0.5, 5)}
+      ${TT.slide('fm-h', 'Height, h (m), always less than the length', 0.5, 2, 0.25, 1)}
+      ${TT.slide('fm-f', 'Friction (N)', 0, 200, 10, 0)}
+    </div><div>
+      <svg id="fm-rsvg" viewBox="0 60 470 200" role="img" aria-label="Ramp picture" style="width:100%;max-width:420px"></svg>
+      <ul class="facts" id="fm-rfacts"></ul>
+    </div></div>
+    <div id="fm-wheel" hidden class="split"><div>
+      ${TT.slide('fm-d1', 'Load to the wheel, d1 (cm)', 20, 80, 5, 40)}
+      ${TT.slide('fm-d2', 'Handles to the wheel, d2 (cm)', 100, 160, 5, 130)}
+    </div><div>
+      <svg id="fm-wsvg" viewBox="0 0 420 240" role="img" aria-label="Wheelbarrow picture" style="width:100%;max-width:420px"></svg>
+      <ul class="facts" id="fm-wfacts"></ul>
+    </div></div>`;
+  const machMount = sec => {
+    const $ = id => sec.querySelector('#' + id), v = id => +$(id).value, out = (id, s) => TT.setOut(sec, id, s);
+    let mode = 'ramp';
+    const draw = () => {
+      const W = v('fm-w'), l = v('fm-l'), hEl = $('fm-h');
+      hEl.max = String(Math.min(2, l - 0.5)); if (+hEl.value > +hEl.max) hEl.value = hEl.max;
+      const h = v('fm-h'), f = v('fm-f'), d1 = v('fm-d1'), d2 = v('fm-d2');
+      out('fm-w', W + ' N'); out('fm-l', l.toFixed(1) + ' m'); out('fm-h', h.toFixed(2) + ' m'); out('fm-f', f + ' N'); out('fm-d1', d1 + ' cm'); out('fm-d2', d2 + ' cm');
+      const R = TT.rampNums(W, l, h, f), Q = TT.wheelNums(W, d1, d2);
+      $('fm-rsvg').innerHTML = drawRamp(W, l, h, R);
+      $('fm-wsvg').innerHTML = drawWheel(W, d1, d2, Q);
+      $('fm-rfacts').innerHTML = [
+        `Push along the ramp = W × h ÷ l + friction = <span data-num>${W} × ${h.toFixed(2)} ÷ ${l.toFixed(1)} + ${f} = <b>${R.push} N</b></span>`,
+        `Straight lift without a ramp = W = <span data-num>${W} N</span>`,
+        `Work put in = push × length = <span data-num>${R.push} N × ${l.toFixed(1)} m = ${R.work} J</span>`,
+        `Useful work = W × h = <span data-num>${W} N × ${h.toFixed(2)} m = ${R.useful} J</span>`,
+        `Efficiency = useful ÷ work put in × 100 = <span data-num>${R.eff} %</span>`,
+        'Friction adds to the push, so the efficiency falls. Simple model.'
+      ].map(x => `<li>${x}</li>`).join('');
+      $('fm-wfacts').innerHTML = [
+        `Lift at the handles = W × d1 ÷ d2 = <span data-num>${W} × ${d1} ÷ ${d2} = <b>${Q.lift} N</b></span>`,
+        `Load moment about the wheel = W × d1 = <span data-num>${W} N × ${(d1 / 100).toFixed(2)} m = ${Q.loadM} N m</span>`,
+        `Handle moment about the wheel = lift × d2 = <span data-num>${Q.lift} N × ${(d2 / 100).toFixed(2)} m ≈ ${Q.handleM} N m</span>`,
+        'The two moments are equal, so the lift at the handles balances the load. Simple model.'
+      ].map(x => `<li>${x}</li>`).join('');
+    };
+    sec.querySelectorAll('[data-mach]').forEach(b => b.onclick = () => {
+      mode = b.dataset.mach;
+      sec.querySelectorAll('[data-mach]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mach === mode)));
+      $('fm-ramp').hidden = mode !== 'ramp'; $('fm-wheel').hidden = mode !== 'wheel';
+    });
+    sec.addEventListener('input', draw);
+    draw();
+  };
+
   TT.tools.forces6 = {
     name: 'Friction, gravity and springs', subject: 'Science', level: 'P6–Sec 1',
     blurb: 'Push a toy car on three surfaces, weigh a bag on the Moon and stretch a spring.',
@@ -15,7 +96,7 @@
           <div class="seg" role="group" aria-label="Surface" id="frc-surf">${Object.entries(SURFACES).map(([k, s], i) => `<button data-s="${k}" aria-pressed="${i === 0}">${TT.esc(s.name)}</button>`).join('')}</div>
           <div id="frc-box" role="img" style="margin-top:8px"></div>
           <p class="note" id="frc-desc"></p>
-          <div class="row"><button id="frc-push" class="pri">Push the car</button></div>
+          <div class="row"><button id="frc-push" class="pri">Push the car</button>${TT.speedRow()}</div>
           <p id="frc-say" aria-live="polite"></p>
           <table id="frc-table" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Surface</th><th style="text-align:left">Pull to slide the block (N)</th><th style="text-align:left">Distance the car went (cm)</th></tr></thead><tbody id="frc-rows"></tbody></table>
           <p class="note">${FORCE_SAY.fair} (simple model)</p>
@@ -39,11 +120,12 @@
       // One short movement. Reduced motion jumps to the end. Returns a cancel function.
       const anim = (ms, fn, done) => {
         if (TT.geoStill()) { fn(1); done(); return () => {}; }
-        let raf = 0; const t0 = performance.now();
+        let raf = 0, acc = 0, prev = performance.now();
         const f = now => {
           if (!el.isConnected) return; // stops when the tool closes
-          // The first frame's time can be a little before t0, so clamp at 0 as well as 1.
-          const t = Math.max(0, Math.min(1, (now - t0) / ms)); fn(t);
+          // Add up each frame's time times the current speed, so changing speed mid-way does not jump.
+          acc += Math.max(0, now - prev) * (TT.speed || 1); prev = now;
+          const t = Math.min(1, acc / ms); fn(t);
           if (t < 1) raf = requestAnimationFrame(f); else { raf = 0; done(); }
         };
         raf = requestAnimationFrame(f);
@@ -56,12 +138,12 @@
       const drawCar = () => {
         const S = SURFACES[sk];
         drawPic();
-        const label = `Toy car on ${S.name}. Distance ${Math.round(cm)} cm. Pull needed to slide a block: ${S.n} N.`;
+        const label = `Toy car on ${S.name}. The distance and the pull are in the table.`;
         $('frc-box').setAttribute('aria-label', label);
         $('frc-desc').textContent = label;
       };
       const renderRows = () => {
-        $('frc-rows').innerHTML = Object.entries(results).map(([k, r]) => `<tr><td>${TT.esc(SURFACES[k].name)}</td><td>${r.n}</td><td>${Math.round(r.cm)}</td></tr>`).join('');
+        $('frc-rows').innerHTML = Object.entries(results).map(([k, r]) => `<tr><td>${TT.esc(SURFACES[k].name)}</td><td><span data-num>${r.n}</span></td><td><span data-num>${Math.round(r.cm)}</span></td></tr>`).join('');
       };
       const push = () => {
         stopAll();
@@ -83,7 +165,7 @@
       // The words use the weight the place finally gives, so they never lag behind the picture.
       const describeG = w => {
         const P = PLACES[pk];
-        const label = `${P.name}. Mass 6 kg. Weight about ${Math.round(w)} N.`;
+        const label = `${P.name}. Mass 6 kg. The weight is in the readout.`;
         $('frc-gbox').setAttribute('aria-label', label);
         $('frc-gdesc').textContent = label + ' ' + P.say;
       };
@@ -100,7 +182,7 @@
       const drawSPic = () => { $('frc-sbox').innerHTML = spring(sg); };
       const drawS = () => {
         drawSPic();
-        const L = springLen(sg), label = `Spring. Load ${Math.round(sg)} g. Length ${+L.toFixed(1)} cm. Extension ${+(L - 10).toFixed(1)} cm.`;
+        const L = springLen(sg), label = `Spring. Load ${Math.round(sg)} g. The length and extension are in the readout.`;
         $('frc-sbox').setAttribute('aria-label', label);
         $('frc-sdesc').textContent = label;
       };
@@ -145,6 +227,7 @@
       el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
       setMode('friction');
       TT.geoQuiz(el, 'pfr', 'forces6', TT.primaryKit);
+      TT.parts(el, [{ key: 'old', label: 'Friction, gravity and springs' }, { key: 'mach', label: 'Machines', html: MACH_HTML, mount: machMount }]);
     },
   };
 })(globalThis.TT = globalThis.TT || {});

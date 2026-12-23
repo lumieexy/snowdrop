@@ -150,6 +150,73 @@
     return { text: `Potato cells have the same water potential as about 0.3 mol/dm³ sucrose. Will a potato strip in ${c.toFixed(1)} mol/dm³ sucrose gain or lose mass? (type gain or lose)`, ans, good, bad: osmBad(ans) };
   };
 
+  // Size and surface area. Sides in µm (slider in units of 10 µm). Sheet: same volume, a quarter of the height, so length and width are twice as big.
+  // Cut: n cuts per side give n³ cubes of side ÷ n. Dye moves the same distance x in from every surface; the share reached is the volume outside the uncoloured core.
+  const cR = (x, d = 0) => Math.round(x * 10 ** d) / 10 ** d;
+  TT.cellSA = (shape, s, n) => {
+    const a = s * 10;
+    if (shape === 'sheet') return { dims: [2 * a, 2 * a, a / 4], sa: cR(10 * a * a), vol: cR(a * a * a), n: 1 };
+    if (shape === 'cut') { const b = a / n; return { dims: [b, b, b], sa: cR(6 * n * a * a), vol: cR(a * a * a), n, b }; }
+    return { dims: [a, a, a], sa: cR(6 * a * a), vol: cR(a * a * a), n: 1 };
+  };
+  TT.cellReached = (dims, x) => { const core = dims.reduce((p, d) => p * Math.max(0, d - 2 * x), 1), all = dims.reduce((p, d) => p * d, 1); return cR(100 * (1 - core / all), 1); };
+  const SA_HTML = `
+    <div class="seg" role="group" aria-label="Shape" id="cl-sa-shape"><button data-shape="cube" aria-pressed="true">Cube</button><button data-shape="sheet" aria-pressed="false">Flat sheet</button><button data-shape="cut" aria-pressed="false">Cut into small cubes</button></div>
+    <div class="split"><div>
+      ${TT.slide('cl-sa-s', 'Side (units of 10 µm)', 1, 10, 1, 5)}
+      ${TT.slide('cl-sa-n', 'Cuts per side (for Cut into small cubes)', 1, 5, 1, 2)}
+      <div class="row"><button type="button" id="cl-sa-dye">Start dye</button></div>
+    </div><div>
+      <svg id="cl-sa-slice" viewBox="0 0 320 200" role="img" aria-label="Slice of the cell with dye" style="width:100%;max-width:340px"></svg>
+      <ul class="facts" id="cl-sa-facts"></ul>
+      <p class="note">Dye distances are the same from every surface. Simple model.</p>
+    </div></div>`;
+  const saMount = sec => {
+    const $ = id => sec.querySelector('#' + id), v = id => +$(id).value;
+    let shape = 'cube', x = 0, run = 0;
+    const draw = () => {
+      const s = v('cl-sa-s'), n = v('cl-sa-n'), C = TT.cellSA(shape, s, n), a = s * 10;
+      TT.setOut(sec, 'cl-sa-s', a + ' µm'); TT.setOut(sec, 'cl-sa-n', n + ' per side');
+      const reached = TT.cellReached(C.dims, x), A = C.dims[0], B = C.dims[1], H = C.dims[2];
+      // Slice: the first two dimensions, scaled to fit; cut shapes show every small square.
+      const k = shape === 'sheet' ? Math.min(300 / (2 * a), 150 / (a / 4)) : 150 / a; // 150 keeps the grid clear of the label below
+      const sq = (ox, oy, w, h) => {
+        const iw = Math.max(0, w - 2 * x * k), ih = Math.max(0, h - 2 * x * k);
+        return `<rect x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#e8a0b4" stroke="#14161f" stroke-width="2"/>` +
+          (iw > 0 && ih > 0 ? `<rect x="${(ox + x * k).toFixed(1)}" y="${(oy + x * k).toFixed(1)}" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" fill="#fff6e0" stroke="none"/>` : '');
+      };
+      let svg = '';
+      if (shape === 'sheet') { const w = A * k, h = H * k, ox = (320 - w) / 2, oy = (200 - h) / 2; svg = sq(ox, oy, w, h); }
+      else { const cell = (shape === 'cut' ? C.b : a) * k, m = C.n, ox = (320 - a * k) / 2, oy = (200 - a * k) / 2;
+        for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) svg += sq(ox + i * cell, oy + j * cell, cell, cell); }
+      $('cl-sa-slice').innerHTML = svg + `<text x="160" y="196" text-anchor="middle" font-size="13" font-weight="700">dye reached ${reached}% · ${x.toFixed(1)} µm in from each surface</text>`;
+      $('cl-sa-facts').innerHTML = [
+        shape === 'sheet' ? `Length and width = 2 × side = <span data-num>${2 * a} µm</span>, height = side ÷ 4 = <span data-num>${a / 4} µm</span>`
+          : shape === 'cut' ? `Each small cube's side = side ÷ n = <span data-num>${a} ÷ ${n} = ${C.b} µm</span>, and there are <span data-num>${n}³ = ${n ** 3}</span> of them`
+          : `Side = <span data-num>${a} µm</span>`,
+        shape === 'sheet' ? `Surface area = 2(LW + LH + WH) = <span data-num><b>${C.sa} µm²</b></span>`
+          : shape === 'cut' ? `Surface area = n³ × 6 × (side ÷ n)² = <span data-num><b>${C.sa} µm²</b></span>`
+          : `Surface area = 6 × side² = <span data-num>6 × ${a}² = <b>${C.sa} µm²</b></span>`,
+        `Volume = <span data-num><b>${C.vol} µm³</b></span> (the same for every shape)`,
+        `Surface area ÷ volume = <span data-num>${cR(C.sa / C.vol, 3)} per µm</span>`,
+        `Dye reached <span data-num><b>${reached}%</b></span> of the cell (the volume outside the uncoloured core)`
+      ].map(x => `<li>${x}</li>`).join('');
+    };
+    const dye = () => {
+      const C = TT.cellSA(shape, v('cl-sa-s'), v('cl-sa-n')), xmax = Math.min(...C.dims) / 2, id = ++run, t0 = performance.now();
+      if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { x = xmax; draw(); return; }
+      const step = now => { if (id !== run) return; const k = Math.min(1, (now - t0) / 6000); x = xmax * k; draw(); if (k < 1) requestAnimationFrame(step); };
+      x = 0; requestAnimationFrame(step);
+    };
+    sec.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => {
+      shape = b.dataset.shape; run++; x = 0;
+      sec.querySelectorAll('[data-shape]').forEach(q => q.setAttribute('aria-pressed', String(q === b))); draw();
+    });
+    $('cl-sa-dye').onclick = dye;
+    sec.addEventListener('input', () => { run++; x = 0; draw(); }); sec.addEventListener('change', () => { run++; x = 0; draw(); });
+    draw();
+  };
+
   TT.tools.cells = {
     name: 'Cells lab', subject: 'Biology', level: 'Sec 1–4', blurb: 'Click the parts of plant, animal and specialised cells, use a microscope and magnification calculator, and see osmosis in potato strips.',
     mount(el) {
@@ -233,7 +300,7 @@
         g += `</g><circle cx="150" cy="150" r="140" fill="none" stroke="#000" stroke-width="6"/>`;
         $('ce-mv').innerHTML = g;
         el.querySelectorAll('#ce-obj button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.o === s.obj));
-        $('ce-mf').innerHTML = `<li>Total magnification = eyepiece × objective = 10 × ${s.obj} = <b>×${M}</b></li><li>Field of view about ${nice(fov / 1000)} mm across: higher magnification shows a smaller area in more detail.</li><li>One ${s.spec === 'onion' ? 'onion cell is about 250 µm' : 'cheek cell is about 60 µm'} long. At ×${M} its image would be ${nice(TT.imageSize(sp.w, 'µm', M, 'mm'))} mm long (actual × magnification).</li><li>${s.spec === 'onion' ? 'Onion cells are stained with iodine: you see the cell walls and nuclei, but no chloroplasts (the bulb grows underground).' : 'Cheek cells are stained with methylene blue: you see the nucleus and membrane, but no cell wall.'}</li>`;
+        $('ce-mf').innerHTML = `<li>Total magnification = eyepiece × objective = 10 × ${s.obj} = <b>×<span data-num>${M}</span></b></li><li>Field of view about <span data-num>${nice(fov / 1000)}</span> mm across: higher magnification shows a smaller area in more detail.</li><li>One ${s.spec === 'onion' ? 'onion cell is about 250 µm' : 'cheek cell is about 60 µm'} long. At ×${M} its image would be <span data-num>${nice(TT.imageSize(sp.w, 'µm', M, 'mm'))}</span> mm long (actual × magnification).</li><li>${s.spec === 'onion' ? 'Onion cells are stained with iodine: you see the cell walls and nuclei, but no chloroplasts (the bulb grows underground).' : 'Cheek cells are stained with methylene blue: you see the nucleus and membrane, but no cell wall.'}</li>`;
       };
       el.querySelectorAll('#ce-obj button').forEach(b => b.onclick = () => { s.obj = +b.dataset.o; mic(); });
       $('ce-spec').onchange = e => { s.spec = e.target.value; mic(); };
@@ -266,10 +333,10 @@
         for (let k = 0; k <= 10; k += 2) gr += `<text x="${X(k / 10)}" y="${Y(0) + 16}" class="ce-l" style="font-size:11px">${(k / 10).toFixed(1)}</text>`;
         gr += `<polyline points="${[...Array(11).keys()].map(k => `${X(k / 10)},${Y(f(k / 10))}`).join(' ')}" style="fill:none;stroke:#2f54eb;stroke-width:2.5"/>`;
         gr += [...Array(11).keys()].map(k => `<circle cx="${X(k / 10)}" cy="${Y(f(k / 10))}" r="${Math.abs(k / 10 - c) < 1e-9 ? 8 : 4}" fill="${Math.abs(k / 10 - c) < 1e-9 ? '#e4002b' : '#2f54eb'}"/>`).join('');
-        gr += `<line x1="${X(iso)}" y1="${Y(0) - 40}" x2="${X(iso)}" y2="${Y(0)}" stroke="#0a8754" stroke-dasharray="4 3"/><text x="${X(iso)}" y="${Y(0) - 46}" class="ce-l" style="fill:#0a8754">no change at ${iso} mol/dm³</text><text x="215" y="226" class="ce-l">concentration of sucrose outside (mol/dm³)</text>`;
+        gr += `<line x1="${X(iso)}" y1="${Y(0) - 40}" x2="${X(iso)}" y2="${Y(0)}" stroke="#0a8754" stroke-dasharray="4 3"/><text data-num x="${X(iso)}" y="${Y(0) - 46}" class="ce-l" style="fill:#0a8754">no change at ${iso} mol/dm³</text><text x="215" y="226" class="ce-l">concentration of sucrose outside (mol/dm³)</text>`;
         $('ce-og').innerHTML = gr;
-        $('ce-ob').innerHTML = `<span class="${pc > 0 ? 'ok' : pc < 0 ? 'bad' : ''}">${pc > 0 ? '+' : ''}${pc}% mass</span>`;
-        $('ce-of').innerHTML = `<li>Mass before: ${m0.toFixed(2)} g</li><li>Mass after 30 min: ${m1.toFixed(2)} g</li><li>% change = (after − before) ÷ before × 100 = (${m1.toFixed(2)} − ${m0.toFixed(2)}) ÷ ${m0.toFixed(2)} × 100 = ${pc}%</li>`;
+        $('ce-ob').innerHTML = `<span class="${pc > 0 ? 'ok' : pc < 0 ? 'bad' : ''}"><span data-num>${pc > 0 ? '+' : ''}${pc}%</span> mass</span>`;
+        $('ce-of').innerHTML = `<li>Mass before: <span data-num>${m0.toFixed(2)}</span> g</li><li>Mass after 30 min: <span data-num>${m1.toFixed(2)}</span> g</li><li>% change = (after − before) ÷ before × 100 = (<span data-num>${m1.toFixed(2)} − ${m0.toFixed(2)}</span>) ÷ <span data-num>${m0.toFixed(2)}</span> × 100 = <span data-num>${pc}%</span></li>`;
         const inside = pot ? 'the potato cells' : 'the tubing';
         $('ce-oe').textContent = dir === 'in' ? `The solution outside is more dilute than ${inside} (higher water potential outside), so water enters ${inside} by osmosis and the mass goes up.${pot ? ' The cells become turgid: the full vacuoles push against the cell walls.' : ''}`
           : dir === 'out' ? `The solution outside is more concentrated than ${inside} (lower water potential outside), so water leaves ${inside} by osmosis and the mass goes down.${pot ? ' The cells become flaccid; in very strong solutions the membrane pulls away from the wall (plasmolysis).' : ''}`
@@ -293,6 +360,7 @@
         $('ce-r').className = ok ? 'ok' : 'bad';
       };
       cell(); mic(); calc(); osm(); tabs();
+      TT.parts(el, [{ key: 'old', label: 'Cells lab' }, { key: 'sa', label: 'Size and surface area', html: SA_HTML, mount: saMount }]);
     }
   };
   // Printable worksheet questions (worksheet.js): the challenge above as plain text.

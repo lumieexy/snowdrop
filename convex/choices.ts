@@ -57,10 +57,26 @@ export function makeChoices(answer: string, pool: string[], rand: () => number):
   return { answers, correct: answers.indexOf(a) };
 }
 
-// A question written as multiple choice: four lines "A. ..." to "D. ..." at the end, and an answer such as "B. Voltmeter". Null for any other question.
-export function ownChoices(q: string, answer: string): { q: string; answers: string[]; correct: number } | null {
+// A question written as multiple choice: four lines "A. ..." to "D. ..." at the end. Null for any other question.
+export function optionsOf(q: string): { q: string; answers: string[] } | null {
   const m = q.match(/^([\s\S]+)\nA\. (.+)\nB\. (.+)\nC\. (.+)\nD\. (.+)$/);
-  if (!m) return null;
-  const answers = m.slice(2, 6), correct = answers.findIndex((x, i) => `${"ABCD"[i]}. ${x}` === answer.trim());
-  return correct < 0 ? null : { q: m[1], answers, correct };
+  return m ? { q: m[1], answers: m.slice(2, 6) } : null;
+}
+
+// Its answer is such as "B. Voltmeter". Null unless the question has options and the answer is one of them.
+export function ownChoices(q: string, answer: string): { q: string; answers: string[]; correct: number } | null {
+  const o = optionsOf(q);
+  if (!o) return null;
+  const correct = o.answers.findIndex((x, i) => `${"ABCD"[i]}. ${x}` === answer.trim());
+  return correct < 0 ? null : { ...o, correct };
+}
+
+// The one marking rule, used by the server and the app. A multiple-choice answer also takes the letter, "B.", "(b)" or the text alone.
+export function answerMatches(given: string | undefined, q: string, answer: string): boolean {
+  const norm = (s: string) => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  const g = norm(given ?? ""), a = norm(answer);
+  const own = ownChoices(String(q ?? ""), String(answer ?? ""));
+  if (!own) return g === a;
+  const letter = "abcd"[own.correct];
+  return g === a || [letter, letter + ".", "(" + letter + ")", norm(own.answers[own.correct])].includes(g);
 }

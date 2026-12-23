@@ -60,9 +60,11 @@
     if (xb - xa < 1e-9) xb = xa + 1; if (yb - ya < 1e-9) { yb += 1; if (o.zeroY === false) ya -= 1; }
     const sx = nice(xb - xa), sy = nice(yb - ya);
     xa = Math.floor(xa / sx + 1e-9) * sx; xb = Math.ceil(xb / sx - 1e-9) * sx; ya = Math.floor(ya / sy + 1e-9) * sy; yb = Math.ceil(yb / sy - 1e-9) * sy;
+    // Tick values come from repeated adding, so clean tiny rounding noise (-5.55e-17) to exactly 0.
+    const clean = v => (Math.abs(v) < 1e-9 * Math.max(sx, sy) ? 0 : +v.toPrecision(12));
     const X = v => x0 + (v - xa) / (xb - xa) * (x1 - x0), Y = v => y0 - (v - ya) / (yb - ya) * (y0 - y1);
-    for (let k = 0, v = xa; v <= xb + sx * 1e-6; k++, v = xa + k * sx / 5) g += `<line x1="${X(v)}" y1="${y1}" x2="${X(v)}" y2="${y0}" stroke="${k % 5 ? '#e4ecf7' : '#b9c9e2'}"/>` + (k % 5 ? '' : `<text x="${X(v)}" y="${y0 + 16}" text-anchor="middle" class="pl-dim">${tl(v)}</text>`);
-    for (let k = 0, v = ya; v <= yb + sy * 1e-6; k++, v = ya + k * sy / 5) g += `<line x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}" stroke="${k % 5 ? '#e4ecf7' : '#b9c9e2'}"/>` + (k % 5 ? '' : `<text x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end" class="pl-dim">${tl(v)}</text>`);
+    for (let k = 0, v = clean(xa); v <= xb + sx * 1e-6; k++, v = clean(xa + k * sx / 5)) g += `<line x1="${X(v)}" y1="${y1}" x2="${X(v)}" y2="${y0}" stroke="${k % 5 ? '#e4ecf7' : '#b9c9e2'}"/>` + (k % 5 ? '' : `<text x="${X(v)}" y="${y0 + 16}" text-anchor="middle" class="pl-dim">${tl(v)}</text>`);
+    for (let k = 0, v = clean(ya); v <= yb + sy * 1e-6; k++, v = clean(ya + k * sy / 5)) g += `<line x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}" stroke="${k % 5 ? '#e4ecf7' : '#b9c9e2'}"/>` + (k % 5 ? '' : `<text x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end" class="pl-dim">${tl(v)}</text>`);
     const ax = X(Math.max(xa, Math.min(0, xb))), ay = Y(Math.max(ya, Math.min(0, yb)));
     g += `<line x1="${ax}" y1="${y1}" x2="${ax}" y2="${y0}" stroke="#16181f" stroke-width="1.5"/><line x1="${x0}" y1="${ay}" x2="${x1}" y2="${ay}" stroke="#16181f" stroke-width="1.5"/>` + axT;
     const okp = pts.filter(p => !p.out), fit = o.fit ? pl.fitLine(okp) : null;
@@ -166,6 +168,7 @@
     result(S) {
       const R = instR(S), u = IU[S.mode][0], c = cur(S);
       if (!S.show) return `<p class="note">Read the scales yourself, type your reading under the picture and check it. Press <b>Show me the reading</b> to see the working.</p>`;
+      if (!S.obj && c.g !== 0) return '<p class="note">Nothing is between the jaws now, so the last reading is cleared. Close the jaws to read the zero error.</p>';
       const z = c.z / 100, corr = (k, v) => `<li>Zero error ${sgn(z, 2)} ${u} (record it with the ${k} closed). Corrected = ${f(v, 2)} − (${sgn(z, 2)}) = <b>${f(v - z, 2)} ${u}</b></li>`;
       if (R < 0) return S.mode === 'v' ? `<ol class="steps"><li>The vernier zero is LEFT of the main-scale zero: a negative zero error.</li><li>Vernier line ${pl.vernierParts(R).div} lines up, so zero error = −(10 − ${pl.vernierParts(R).div}) × 0.01 = <b>${f(R, 2)} cm</b></li></ol>` : `<ol class="steps"><li>The thimble zero is ABOVE the datum line: a negative zero error.</li><li>Thimble line ${pl.micrometerParts(R).thimble} is on the datum line, so zero error = −(50 − ${pl.micrometerParts(R).thimble}) × 0.01 = <b>${f(R, 2)} mm</b></li></ol>`;
       if (S.mode === 'v') { const p = pl.vernierParts(R); return `<ol class="steps"><li>Main scale (just before the vernier zero): ${f(p.main, 1)} cm</li><li>Vernier line ${p.div} lines up: ${p.div} × 0.01 = ${f(p.div / 100, 2)} cm</li><li>Reading = ${f(p.main, 1)} + ${f(p.div / 100, 2)} = <b>${f(R, 2)} cm</b></li>${S.obj ? corr('jaws', R) : ''}</ol>`; }
@@ -265,7 +268,7 @@
     auto: S => [0.2, 0.4, 0.6, 0.8, 1.0].map(l => ({ l, t1: r2(20 * pl.period(l) + pl.noise(S.r, 0.1)), t2: r2(20 * pl.period(l) + pl.noise(S.r, 0.1)) })),
     cells: w => { const t = (w.t1 + w.t2) / 2, T = t / 20; return [f(w.l, 2), f(w.t1, 2), f(w.t2, 2), f(t, 2), f(T, 3), f(T * T, 3)]; },
     graph: { xl: 'l / m', yl: 'T² / s²', x: w => w.l, y: w => ((w.t1 + w.t2) / 40) ** 2, fit: true },
-    result: (S, F) => F ? `<ol class="steps"><li>Gradient = Δ(T²) ÷ Δl = ${pl.sf(F.m)} s²/m</li><li>g = 4π² ÷ gradient = ${pl.sf(4 * Math.PI ** 2, 4)} ÷ ${pl.sf(F.m)} = <b>${pl.sf(pl.gFromGradient(F.m))} m/s²</b></li><li>The line passes (almost) through the origin, so T² ∝ l.</li></ol>` : '',
+    result: (S, F) => F ? `<ol class="steps"><li>Gradient = Δ(T²) ÷ Δl = ${pl.sf(F.m)} s²/m</li><li>g = 4π² ÷ gradient = ${pl.sf(4 * Math.PI ** 2, 4)} ÷ ${pl.sf(F.m)} = <b>${pl.sf(pl.gFromGradient(F.m))} m/s²</b></li>${(S.active || []).includes('bobtop') ? '<li>With this error the line has the same gradient but does not pass through the origin: every length is too short by the bob radius, so the line crosses the T² axis above zero.</li>' : '<li>The line passes (almost) through the origin, so T² ∝ l.</li>'}</ol>` : '',
     chal(lv = 2) {
       if (lv === 1) { const T = TT.pick([1.2, 1.4, 1.5, 1.6, 1.8, 2.0]); return { q: `A pendulum makes 10 complete oscillations in ${f(10 * T, 1)} s. What is its period?`, a: T, unit: 's', work: `T = ${f(10 * T, 1)} ÷ 10 = ${f(T, 2)} s`, hint: 'Divide the total time by the number of oscillations.' }; }
       if (lv === 3) return hard(
@@ -861,7 +864,7 @@
           draw() { app.innerHTML = DEFS + def.svg(S); $('pl-read').innerHTML = def.readout(S); def.sync?.(S, c); if (def.ask) $('pl-askl').textContent = def.ask(S).label; },
           render() {
             // What the student "recorded": the true readings with any switched-on errors (or the mystery error) applied.
-            const cols = on(def.cols, S), gx = def.graph ? 1 : 0, V = { ...S, rows: pl.applyErrors(id, S.rows, S.myst ? { [S.myst.id]: S.myst.v } : E, seeds[id]) };
+            const cols = on(def.cols, S), gx = def.graph ? 1 : 0, V = { ...S, rows: pl.applyErrors(id, S.rows, S.myst ? { [S.myst.id]: S.myst.v } : E, seeds[id]), active: Object.keys(E).concat(S.myst ? [S.myst.id] : []) };
             $('pl-tab').innerHTML = `<tr>${cols.map(h => `<th>${h}</th>`).join('')}${gx ? '<th>On graph</th>' : ''}</tr>` + (V.rows.length ? V.rows.map((w, k) => { const t = def.cells(w, V); if (w._c) t[w._c[0]] = w._c[1]; return `<tr>${t.map(x => `<td>${x}</td>`).join('')}${gx ? `<td><button data-x="${k}" aria-pressed="${!!w.ex}">${w.ex ? 'Put back' : 'Exclude'}</button></td>` : ''}</tr>`; }).join('') : `<tr><td colspan="${cols.length + gx}" class="note">No readings yet: press Record reading.</td></tr>`);
             $('pl-tab').querySelectorAll('[data-x]').forEach(b => { b.onclick = () => { const w = S.rows[+b.dataset.x]; w.ex = !w.ex; c.render(); }; });
             let F = null;
@@ -926,7 +929,7 @@
           const up = () => { dragging = false; }; app.addEventListener('pointerup', up); app.addEventListener('pointercancel', up);
         }
         // Animation loop: stops when the tool leaves the page or another practical opens.
-        if (def.tick) { let last = 0; const go = now => { if (!el.isConnected || tok !== run) return; const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; if (def.tick(S, dt)) c.draw(); requestAnimationFrame(go); }; requestAnimationFrame(go); }
+        if (def.tick) { let last = 0; const go = TT.frame(now => { if (!el.isConnected || tok !== run) return; const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; if (def.tick(S, dt)) c.draw(); requestAnimationFrame(go); }); requestAnimationFrame(go); }
         c.refresh();
       };
       el.querySelectorAll('[data-lab]').forEach(b => b.onclick = () => open(b.dataset.lab));

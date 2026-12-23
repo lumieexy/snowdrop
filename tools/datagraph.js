@@ -158,7 +158,9 @@
           R.forEach((r, i) => {
             const cy = 40 + rh * (i + .5), whole = Math.floor(V[i] / key + 1e-9), part = V[i] / key - whole;
             s += `<g data-i="${i}"><rect x="0" y="${40 + rh * i}" width="480" height="${rh}" fill="${sel === i ? 'var(--sun)' : 'transparent'}" opacity=".4"/><text x="88" y="${cy + 4}" text-anchor="end">${L[i]}</text>`;
-            for (let k = 0; k < whole + (part > 1e-9 ? 1 : 0); k++) s += icon(104 + k * (sz + 2) + sz / 2, cy, sz, k < whole ? 1 : part, i);
+            const kmax = Math.min(whole + (part > 1e-9 ? 1 : 0), 60);
+            if (kmax < whole + (part > 1e-9 ? 1 : 0)) note = `Only 60 pictures are drawn for ${L[i]}. Choose a bigger key to see them all.`;
+            for (let k = 0; k < kmax; k++) s += icon(104 + k * (sz + 2) + sz / 2, cy, sz, k < whole ? 1 : part, i);
             s += '</g>';
             if (part > 1e-9 && Math.abs(part - .5) > 1e-9) note = `Some values are not a whole or half number of pictures with this key. Try a different key so every value can be drawn neatly.`;
           });

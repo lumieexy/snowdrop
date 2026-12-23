@@ -5,6 +5,10 @@
   // Printable question makers, one per tool: TT.qmakers[id] = { make(level) -> { q, a, choices?, svg? } | null }.
   // Level 1 Easy, 2 Medium, 3 Hard. q and a are plain text; svg only when the question needs its picture.
   TT.qmakers = TT.qmakers || {};
+  // Own-property lookup: an id from a link or saved data must not reach inherited keys (constructor, __proto__).
+  TT.own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+  // Animation frame that stops quietly when the view it draws into has been replaced (a missing element throws a TypeError).
+  TT.frame = fn => ts => { try { return fn(ts); } catch (e) { if (e instanceof TypeError) return; throw e; } };
   TT.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   TT.rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   TT.pick = a => a[Math.floor(Math.random() * a.length)];
@@ -28,9 +32,10 @@
   // Shared difficulty for every tool's challenge: put TT.levelSel('xx') next to the New challenge button,
   // then read TT.level('xx') (1 Easy, 2 Medium, 3 Hard) when making a question. The last choice is remembered.
   TT.levelSel = p => `<select id="${p}-lvl" aria-label="Difficulty" class="tt-lvl" style="width:auto;flex:none">` +
-    ['Easy', 'Medium', 'Hard'].map((n, i) => `<option value="${i + 1}"${i + 1 === TT.store.get('lvl', 2) ? ' selected' : ''}>Level: ${n}</option>`).join('') + '</select>';
+    ['Easy', 'Medium', 'Hard'].map((n, i) => `<option value="${i + 1}"${i + 1 === Math.min(3, TT.store.get('lvl', 2)) ? ' selected' : ''}>Level: ${n}</option>`).join('') + '</select>';
   if (typeof document !== 'undefined') document.addEventListener('change', e => { if (e.target.classList?.contains('tt-lvl')) TT.store.set('lvl', +e.target.value); });
-  TT.level = p => { const e = typeof document !== 'undefined' && document.getElementById(p + '-lvl'); return e ? +e.value : TT.store.get('lvl', 2); };
+  // Level 4 is Expert (tools with missions, see expert-mode.js). Challenge makers only know 1 to 3, so Expert reads as Hard here.
+  TT.level = p => { const e = typeof document !== 'undefined' && document.getElementById(p + '-lvl'); return Math.min(3, e ? +e.value : TT.store.get('lvl', 2)); };
   // Which secondary courses a tool suits (1, 2, 3 for G1, G2, G3), from the topics in the G1 lessons and the G2 syllabus. Tools not named here suit all three.
   const G3 = 'algorithms binary code logic calculus electrolysis genetics handrules rates'.split(' '), G2 = 'validation netsafety insidepc electrostatics airquality polymers infection bodycontrol atom balance biorules bonding chemlab chemrules enzymes halflife inequal moles periodic ptable quadrat'.split(' ');
   TT.streamsOf = k => G3.includes(k) ? [3] : G2.includes(k) ? [2, 3] : [1, 2, 3];

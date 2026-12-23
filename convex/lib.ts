@@ -1,4 +1,5 @@
 // Shared access checks. Every function calls one of these before it reads or writes.
+import { ConvexError } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { QueryCtx, MutationCtx } from "./_generated/server";
 import { Doc } from "./_generated/dataModel";
@@ -14,6 +15,6 @@ export async function requireRole(
   roles: Array<"owner" | "tutor" | "student">,
 ): Promise<Doc<"users">> {
   const user = await currentUser(ctx);
-  if (!user || !roles.includes(user.role)) throw new Error("Not allowed");
+  if (!user || !roles.includes(user.role)) throw new ConvexError("Not allowed");
   return user;
 }

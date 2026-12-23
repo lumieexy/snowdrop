@@ -75,7 +75,8 @@
   BL.potometerRate = (distance, minutes, radius) => minutes > 0 ? Math.PI * radius ** 2 * distance / minutes : 0;
   // Bubble movement in mm per minute for the bench potometer.
   // err (optional) and rep (0 = first reading after a change): wet leaves lower it, an air leak makes repeats erratic, not settling makes the first too high.
-  BL.potoDistance = ({ wind = false, light = true, humid = false } = {}, err = {}, rep = 0) => 4 * (wind ? 2 : 1) * (light ? 1.5 : 0.4) * (humid ? 0.35 : 1)
+  // With the plastic bag on, the fan has no effect: the bag keeps the air round the leaf humid, so moving air away cannot take more water out.
+  BL.potoDistance = ({ wind = false, light = true, humid = false } = {}, err = {}, rep = 0) => 4 * (wind && !humid ? 2 : 1) * (light ? 1.5 : 0.4) * (humid ? 0.35 : 1)
     * (err.wet ? .45 : 1) * (err.airLeak ? [.55, .15, .35][rep % 3] : 1) * (err.notSettled && rep === 0 ? 1.6 : 1);
   // Hydrogencarbonate indicator: net CO₂ released (+) or taken in (−).
   BL.indicator = net => net > 0 ? { name: 'yellow', colour: '#e8c12c', co2: 'more CO₂ than air' } : net < 0 ? { name: 'purple', colour: '#7d2f8e', co2: 'less CO₂ than air' } : { name: 'red', colour: '#d4493a', co2: 'same as air' };
@@ -1050,7 +1051,7 @@
       paint();
       const tg = (k, on, off) => `<button data-k="${k}" aria-pressed="${st[k]}">${st[k] ? on : off}</button>`;
       B.opts(`<div class="row"><span>Conditions</span><div class="seg" role="group" aria-label="Conditions">${tg('wind', 'Fan on', 'Fan off')}${tg('light', 'Bright light', 'Dim light')}${tg('humid', 'Plastic bag on', 'No bag')}</div></div>`, box =>
-        box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { st[b.dataset.k] = !st[b.dataset.k]; B.say('Conditions changed: ' + label() + '. Leave 5 min to settle, then reset and time.'); upd(); }));
+        box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { st[b.dataset.k] = !st[b.dataset.k]; B.say('Conditions changed: ' + label() + '. Leave 5 min to settle, then reset and time.' + (st.humid && st.wind ? ' With the bag on, the fan makes no difference: the bag keeps the air round the leaf humid, so moving air away cannot take more water out.' : '')); upd(); }));
       B.acts([['Time the bubble for 5 min', time, { pri: true }], ['Reset the bubble (open the tap)', () => { const p0 = st.pos; B.run(700, u => { st.pos = lerp(p0, 4, u); st.clock = 0; paint(); }, upd); }]]);
       B.table(['Conditions', 'Distance in 5 min / mm', 'Rate / mm per min', 'Water uptake / mm³ per min'], st.rows);
     };

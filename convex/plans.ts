@@ -1,6 +1,6 @@
 // A tutor's lesson plans. Each plan belongs to one tutor and no one else can open it.
 import { query, mutation } from "./_generated/server";
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { requireRole } from "./lib";
 
 const planFields = {
@@ -34,15 +34,16 @@ export const savePlan = mutation({
       ...fields,
       title: fields.title.trim().slice(0, 120) || "Untitled plan",
       minutes: Math.max(5, Math.min(300, Math.round(fields.minutes) || 60)),
-      objectives: fields.objectives.map((o) => o.trim()).filter(Boolean).slice(0, 20),
+      objectives: fields.objectives.map((o) => o.trim().slice(0, 300)).filter(Boolean).slice(0, 20),
       steps: fields.steps.slice(0, 30).map((s) => ({ minutes: Math.max(0, Math.round(s.minutes) || 0), activity: s.activity.slice(0, 500), materials: s.materials.slice(0, 300) })),
       exitCheck: fields.exitCheck.slice(0, 1000),
       notes: fields.notes.slice(0, 3000),
       keyWords: (fields.keyWords ?? []).slice(0, 60).map((k) => ({ term: k.term.trim().slice(0, 80), meaning: k.meaning.trim().slice(0, 300) })).filter((k) => k.term),
+      updatedAt: Date.now(),
     };
     if (id) {
       const row = await ctx.db.get(id);
-      if (!row || row.tutorId !== me._id) throw new Error("Not your plan");
+      if (!row || row.tutorId !== me._id) throw new ConvexError("Not your plan");
       await ctx.db.patch(id, clean);
       return id;
     }
@@ -55,7 +56,7 @@ export const deletePlan = mutation({
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, ["tutor"]);
     const row = await ctx.db.get(args.id);
-    if (!row || row.tutorId !== me._id) throw new Error("Not your plan");
+    if (!row || row.tutorId !== me._id) throw new ConvexError("Not your plan");
     for (const g of await ctx.db.query("planAccess").withIndex("by_plan", (q) => q.eq("planId", args.id)).collect()) await ctx.db.delete(g._id);
     await ctx.db.delete(args.id);
   },

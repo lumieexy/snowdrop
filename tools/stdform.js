@@ -188,7 +188,9 @@
         const go = () => {
           const A = $('sf-A').value, e = parseInt($('sf-e').value, 10), a = TT.sfParse(A);
           if (!a || a.zero || !Number.isInteger(e) || Math.abs(e) > 30) { $('sf-o').textContent = 'Type A (1 ≤ A < 10) and a whole-number power up to 30.'; $('sf-st').innerHTML = ''; return; }
-          const plain = TT.sfFromStd(A, e), Av = Math.abs(+TT.sfPlain(a)), n = TT.sfParse(plain);
+          let plain;
+          try { plain = TT.sfFromStd(A, e); } catch { $('sf-o').textContent = 'Type A (1 ≤ A < 10) and a whole-number power up to 30.'; $('sf-st').innerHTML = ''; return; }
+          const Av = Math.abs(+TT.sfPlain(a)), n = TT.sfParse(plain);
           $('sf-o').textContent = `${A} × 10${TT.sfSup(e)} = ${pretty(plain)}`;
           $('sf-st').innerHTML = `${Av < 1 || Av >= 10 ? '<li class="bad">Careful: in standard form A must be at least 1 and less than 10.</li>' : ''}
             <li>${e === 0 ? '10⁰ = 1, so nothing moves.' : `Multiplying by 10${TT.sfSup(e)} moves the decimal point ${Math.abs(e)} place${Math.abs(e) === 1 ? '' : 's'} to the ${e > 0 ? 'right (a bigger number)' : 'left (a smaller number)'}.`}</li>

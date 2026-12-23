@@ -51,3 +51,6 @@ console.log('photosynthesis checks passed');
   }
 }
 console.log('photosynthesis worksheet checks passed');
+
+// One optimum at 30 °C: the rate falls above 30 °C on the whole slider range, and 35 °C is slower than 25 °C (10 cm, 1%).
+{ const r = t => T.photoRate(10, 1, t).rate; assert.ok(r(35) < r(25), "35 °C is slower than 25 °C"); for (let t = 31; t <= 60; t++) assert.ok(r(t) <= r(t - 1) + 1e-9, "rate falls above 30 °C at " + t); }

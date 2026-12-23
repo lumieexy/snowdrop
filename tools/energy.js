@@ -44,6 +44,35 @@
   };
   TT.energyQ.check = (q, s) => Math.abs(parseFloat(s) - q.a) < q.tol;
 
+  // Roller coaster: track height (m) at distance x (m), a smooth curve through these control points.
+  const CP = [[0, 20], [15, 2], [35, 14], [55, 3], [75, 10], [92, 2], [100, 24]];
+  TT.trackY = x => { x = Math.max(0, Math.min(100, x)); let i = CP.findIndex((p, j) => x <= CP[j + 1]?.[0]); if (i < 0) i = CP.length - 2; const [a, b] = [CP[i], CP[i + 1]], t = (x - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * t)) / 2; };
+  // The car is let go at the top (20 m) and starts just past the crest, already moving: the drop to there is its kinetic energy.
+  TT.coastStart = 1;
+  // One small step. st = {x, dir, dist, rest}; dist = metres moved, so friction work = fr × dist. Kinetic energy left = mgh0 − mgh − fr × dist, never below zero.
+  // The car turns round only where it runs out of energy; where it can go neither way it stops (rest).
+  TT.coastStep = (st, m, fr, dt) => {
+    const E0 = TT.gpe(m, TT.trackY(0)), kAt = (x, dist) => E0 - fr * dist - TT.gpe(m, TT.trackY(x));
+    const go = (d, L) => { const nx = Math.max(0, Math.min(100, st.x + d * L)), ds = Math.hypot(nx - st.x, TT.trackY(nx) - TT.trackY(st.x)), dist = st.dist + ds; return { x: nx, dist, k: kAt(nx, dist) }; };
+    const L = Math.max(0.005, Math.sqrt(2 * Math.max(0, kAt(st.x, st.dist)) / m) * dt); // at least 5 mm, so a car near a stop still gets its chance to roll back
+    let mv = go(st.dir, L), dir = st.dir;
+    if (mv.k < 0) { const back = go(-st.dir, L); if (back.k < 0) return { ...st, rest: true }; mv = back; dir = -st.dir; }
+    return { x: mv.x, dir, dist: mv.dist, rest: false };
+  };
+  // Energy at a point the car is held at: the ride from the start, friction counted along the track (no turning back).
+  // If the car runs out of energy before x, it stops at the furthest point it reaches: reachable is then false.
+  TT.coastAt = (m, fr, x) => {
+    const E0 = TT.gpe(m, TT.trackY(0));
+    let cur = TT.coastStart, s = 0, last = { x: cur, dist: 0, reachable: true };
+    while (cur < x) {
+      const nx = Math.min(x, cur + 0.05);
+      s += Math.hypot(nx - cur, TT.trackY(nx) - TT.trackY(cur)); cur = nx;
+      if (E0 - fr * s - TT.gpe(m, TT.trackY(cur)) < 0) return { x: last.x, dist: last.dist, reachable: false };
+      last = { x: cur, dist: s, reachable: true };
+    }
+    return last;
+  };
+
   TT.tools.energy = {
     name: 'Energy lab', subject: 'Physics', level: 'Sec 1–4',
     blurb: 'Watch kinetic, potential and thermal energy swap on a pendulum and a roller coaster; work, power, efficiency and your electricity bill.',
@@ -52,23 +81,26 @@
       el.innerHTML = `<style>
         .en-svg{width:100%;display:block;border:2px solid var(--line);border-radius:16px;background:var(--soft);color:var(--ink)}
         .en-svg .ax{stroke:currentColor;stroke-width:2;fill:none}.en-svg .t{font:700 12px Nunito,sans-serif;fill:currentColor}
+        .en-wrap{position:relative}.en-hd{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;cursor:grab;touch-action:none}.en-hd:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
         .en-tab input{width:6.5em!important;min-height:40px}.en-tab select{width:auto;min-height:40px}.en-tab td{padding:4px 6px}
       </style>
       <div class="seg" role="group" aria-label="Topic">${[['pend', 'Pendulum'], ['coast', 'Roller coaster'], ['work', 'Work, power & efficiency'], ['bill', 'Electricity bill']].map(([k, t]) => `<button data-k="${k}">${t}</button>`).join('')}</div><div id="en-body"></div>`;
       const $ = id => el.querySelector('#' + id), body = $('en-body'), f1 = x => +(+x).toFixed(1), f2 = x => +(+x).toFixed(2);
+      // A reading the student is meant to work out: Hide numbers covers it. Given values (mass, friction, start height) are not wrapped.
+      const N = v => `<span data-num>${v}</span>`;
       let run = 0;
       const sl = (s, k, l, mn, mx, st, u) => `<label for="en-${k}">${l} = <b id="en-${k}v">${s[k]}</b> ${u}</label><input type="range" id="en-${k}" min="${mn}" max="${mx}" step="${st}" value="${s[k]}">`;
       const bind = (s, keys, after) => keys.forEach(k => $('en-' + k).oninput = e => { s[k] = +e.target.value; $('en-' + k + 'v').textContent = s[k]; after(); });
-      const loop = (tok, step) => { let last = performance.now(); const go = now => { if (!el.isConnected || tok !== run) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); requestAnimationFrame(go); }; requestAnimationFrame(go); };
+      const loop = (tok, step) => { let last = performance.now(); const go = TT.frame(now => { if (!el.isConnected || tok !== run) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); requestAnimationFrame(go); }); requestAnimationFrame(go); };
       // Energy bars: [name, joules, colour]; scaled to the total.
-      const bars = (x, y, h, items, total) => items.map(([n, v, c], i) => { const bh = Math.max(0, v) / total * h, bx = x + i * 62; return `<rect x="${bx}" y="${y + h - bh}" width="44" height="${bh}" style="fill:${c}"/><rect x="${bx}" y="${y}" width="44" height="${h}" class="ax" style="stroke-width:1;opacity:.4"/><text x="${bx + 22}" y="${y + h + 16}" class="t" style="text-anchor:middle">${n}</text><text x="${bx + 22}" y="${y + h - bh - 5}" class="t" style="text-anchor:middle">${Math.round(v)} J</text>`; }).join('');
-      const playBtn = () => `<div class="row"><button id="en-p" class="pri"></button><button id="en-r">Restart</button></div>`;
+      const bars = (x, y, h, items, total) => items.map(([n, v, c], i) => { const bh = Math.max(0, v) / total * h, bx = x + i * 62; return `<rect x="${bx}" y="${y + h - bh}" width="44" height="${bh}" style="fill:${c}"/><rect x="${bx}" y="${y}" width="44" height="${h}" class="ax" style="stroke-width:1;opacity:.4"/><text x="${bx + 22}" y="${y + h + 16}" class="t" style="text-anchor:middle">${n}</text><text data-num x="${bx + 22}" y="${y + h - bh - 5}" class="t" style="text-anchor:middle">${Math.round(v)} J</text>`; }).join('');
+      const playBtn = () => `<div class="row"><button id="en-p" class="pri"></button><button id="en-r">Restart</button>${TT.speedRow()}</div>`;
 
       const pend = tok => {
         const s = { m: 2, a0: 40 }, L = 2;
-        let th, w, play = !still, air = false;
-        const reset = () => { th = s.a0 * Math.PI / 180; w = 0; };
-        body.innerHTML = `<div class="split"><svg id="en-s" class="en-svg" viewBox="0 0 520 300" role="img" aria-label="Pendulum with energy bars"></svg>
+        let th, w, play = !still, air = false, held = false, drag = false;
+        const reset = () => { th = s.a0 * Math.PI / 180; w = 0; held = false; };
+        body.innerHTML = `<div class="split"><div class="en-wrap"><svg id="en-s" class="en-svg" viewBox="0 0 520 300" role="img" aria-label="Pendulum with energy bars"></svg><div id="en-bob" class="en-hd" role="slider" tabindex="0" aria-label="Bob angle from straight down, degrees" aria-valuemin="${-s.a0}" aria-valuemax="${s.a0}"></div></div>
           <div class="panel">${sl(s, 'm', 'Mass of bob', 0.5, 5, 0.5, 'kg')}${sl(s, 'a0', 'Release angle', 10, 70, 5, '°')}
           <label><input type="checkbox" id="en-air"> Air resistance</label>${playBtn()}<ul class="facts" id="en-w" aria-live="polite"></ul></div></div>`;
         const draw = () => {
@@ -78,52 +110,100 @@
             <text x="24" y="224" class="t">lowest point</text><circle cx="${px}" cy="${py}" r="${R}" style="fill:var(--blue)"/>
             ${bars(290, 40, 200, [['GPE', P, 'var(--blue)'], ['KE', K, 'var(--red)'], ['thermal', Th, 'var(--sun)']], E0)}`;
           $('en-p').textContent = play ? '❚❚ Pause' : '▶ Play';
-          $('en-w').innerHTML = [`Height above lowest point h = ${f2(h)} m, speed v = ${f2(v)} m/s`, `GPE = mgh = ${s.m} × 10 × ${f2(h)} = ${f1(P)} J`, `KE = ½mv² = ½ × ${s.m} × ${f2(v)}² = ${f1(K)} J`,
-            air ? `Thermal energy (air resistance) = ${f1(Th)} J. The total ${f1(E0)} J is still conserved, it just spreads into the surroundings, so each swing is lower.` : `GPE + KE = ${f1(P + K)} J stays the same: energy is conserved. At the bottom it is all kinetic: v = √(2gh) = ${f2(TT.speedFromDrop(E0 / s.m / G))} m/s.`].map(x => `<li>${x}</li>`).join('');
+          // The handle stays outside the redrawn picture, so a touch on it keeps its grip while the bob swings.
+          const bobEl = $('en-bob'); bobEl.style.left = px / 5.2 + '%'; bobEl.style.top = py / 3 + '%'; bobEl.setAttribute('aria-valuenow', Math.round(th * 180 / Math.PI));
+          $('en-w').innerHTML = [`Height above lowest point h = ${N(f2(h))} m, speed v = ${N(f2(v))} m/s`, `GPE = mgh = ${s.m} × 10 × ${N(f2(h))} = ${N(f1(P))} J`, `KE = ½mv² = ½ × ${s.m} × ${N(f2(v))}² = ${N(f1(K))} J`,
+            air ? `Thermal energy (air resistance) = ${N(f1(Th))} J. The total ${N(f1(E0))} J is still conserved, it just spreads into the surroundings, so each swing is lower.` : `GPE + KE = ${N(f1(P + K))} J stays the same: energy is conserved. At the bottom it is all kinetic: v = √(2gh) = ${N(f2(TT.speedFromDrop(E0 / s.m / G)))} m/s.`,
+            ...(held ? ['You are holding the bob here, with the energy it has at this angle. Press Play to swing on from this point.'] : [])].map(x => `<li>${x}</li>`).join('');
         };
         reset();
         bind(s, ['m', 'a0'], () => { reset(); draw(); });
         $('en-air').onchange = e => { air = e.target.checked; reset(); draw(); };
-        $('en-p').onclick = () => { play = !play; draw(); }; $('en-r').onclick = () => { reset(); play = true; draw(); };
-        loop(tok, dt => { if (!play) return; for (let i = 0; i < 40; i++) { const d = dt / 40; w += (-G / L * Math.sin(th) - (air ? 0.25 : 0) * w) * d; th += w * d; } draw(); });
+        $('en-p').onclick = () => { held = false; play = !play; draw(); }; $('en-r').onclick = () => { reset(); play = true; draw(); };
+        // Speed changes how many small steps run per frame, not their size, so the swing is the same at any speed.
+        loop(tok, dt => { if (!play) return; const n = Math.round(40 * (TT.speed || 1)); for (let i = 0; i < n; i++) { const d = dt / 40; w += (-G / L * Math.sin(th) - (air ? 0.25 : 0) * w) * d; th += w * d; } draw(); });
+        // Holding the bob: it sits at the angle dragged to, inside the swing, and its speed there is what a free swing from the release angle gives (no energy lost yet).
+        const hold = (angle, keepFocus) => {
+          const a0 = s.a0 * Math.PI / 180, a = Math.max(-a0, Math.min(a0, angle)), had = keepFocus && document.activeElement?.id === 'en-bob';
+          const E0 = TT.gpe(s.m, L * (1 - Math.cos(a0))), P = TT.gpe(s.m, L * (1 - Math.cos(a))), dir = w < 0 ? -1 : 1;
+          play = false; held = true; th = a; w = dir * Math.sqrt(2 * (E0 - P) / s.m) / L;
+          draw(); if (had) $('en-bob')?.focus();
+        };
+        // Angle from straight down, from the pointer (inverse of px, py in draw).
+        const toAngle = e => { const svg = $('en-s'), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return Math.atan2(q.x - 140, q.y - 30); };
+        const bobHd = $('en-bob');
+        bobHd.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // the first tap after a drag must still land
+        bobHd.onpointerdown = e => { e.preventDefault(); bobHd.setPointerCapture(e.pointerId); drag = true; hold(toAngle(e), false); };
+        bobHd.onpointermove = e => { if (drag) hold(toAngle(e), false); };
+        bobHd.onpointerup = bobHd.onpointercancel = () => { drag = false; };
+        bobHd.onkeydown = e => {
+          if (e.target.id !== 'en-bob') return;
+          const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          hold(th + step * (e.shiftKey ? 5 : 1) * Math.PI / 180, true);
+        };
         draw();
       };
 
       const coast = tok => {
-        const s = { m: 500, fr: 0 }, CP = [[0, 20], [15, 2], [35, 14], [55, 3], [75, 10], [92, 2], [100, 24]];
-        // Smooth track through the control points (cosine interpolation), heights in metres.
-        const y = x => { x = Math.max(0, Math.min(100, x)); let i = CP.findIndex((p, j) => x <= CP[j + 1]?.[0]); if (i < 0) i = CP.length - 2; const [a, b] = [CP[i], CP[i + 1]], t = (x - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * t)) / 2; };
-        let x, dir, dist, play = !still, ch = null;
-        const reset = () => { x = 0.01; dir = 1; dist = 0; };
-        body.innerHTML = `<div class="split"><svg id="en-s" class="en-svg" viewBox="0 0 520 300" role="img" aria-label="Roller coaster with energy bars"></svg>
-          <div class="panel">${sl(s, 'm', 'Mass of car', 100, 1000, 50, 'kg')}${sl(s, 'fr', 'Friction force', 0, 200, 10, 'N')}${playBtn()}<ul class="facts" id="en-w" aria-live="polite"></ul>
+        const s = { m: 500, fr: 0 }, y = TT.trackY;
+        let st, play = !still, ch = null, held = false, note = '', drag = false;
+        const reset = () => { st = { x: TT.coastStart, dir: 1, dist: 0, rest: false }; held = false; note = ''; };
+        body.innerHTML = `<div class="split"><div class="en-wrap"><svg id="en-s" class="en-svg" viewBox="0 0 520 300" role="img" aria-label="Roller coaster with energy bars"></svg><div id="en-car" class="en-hd" role="slider" tabindex="0" aria-label="Car position on the track, metres" aria-valuemin="${TT.coastStart}" aria-valuemax="100"></div></div>
+          <div class="panel">${sl(s, 'm', 'Mass of car', 100, 1000, 50, 'kg')}${sl(s, 'fr', 'Friction force', 0, 200, 10, 'N')}${playBtn()}
+          <div class="row" role="group" aria-label="Hold the car at"><button data-q="top">Top</button><button data-q="bottom">Bottom of the drop</button><button data-q="hill">Top of the next hill</button></div><ul class="facts" id="en-w" aria-live="polite"></ul>
           <div class="card"><b>Challenge</b><p id="en-q">Press New challenge.</p><label for="en-a" id="en-al">Speed (m/s)</label><input id="en-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="en-new">New challenge</button>${TT.levelSel('en')}<button id="en-chk">Check</button></div><p id="en-rs" aria-live="polite"></p></div></div></div>`;
         const X = q => 10 + q * 3.2, Y = q => 280 - q * 10;
         let track = ''; for (let q = 0; q <= 100; q += 0.5) track += (q ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(y(q)).toFixed(1);
         const E0 = () => TT.gpe(s.m, y(0));
         const draw = () => {
-          const P = TT.gpe(s.m, y(x)), Th = s.fr * dist, K = Math.max(0, E0() - Th - P), v = Math.sqrt(2 * K / s.m);
+          const P = TT.gpe(s.m, y(st.x)), Th = s.fr * st.dist, K = Math.max(0, E0() - Th - P), v = Math.sqrt(2 * K / s.m);
           $('en-s').innerHTML = `<path d="${track}" class="ax" style="stroke-width:4"/><path d="${track}L${X(100)} 290L${X(0)} 290Z" style="fill:currentColor;opacity:.06"/>
-            <circle cx="${X(x)}" cy="${Y(y(x)) - 9}" r="9" style="fill:var(--red);stroke:#14161f;stroke-width:2"/>
+            <circle cx="${X(st.x)}" cy="${Y(y(st.x)) - 9}" r="9" style="fill:var(--red);stroke:#14161f;stroke-width:2"/>
             ${bars(345, 20, 110, [['GPE', P, 'var(--blue)'], ['KE', K, 'var(--red)'], ['thermal', Th, 'var(--sun)']], E0())}`;
           $('en-p').textContent = play ? '❚❚ Pause' : '▶ Play';
-          $('en-w').innerHTML = [`Start: ${y(0)} m high at rest, so total energy = mgh = ${s.m} × 10 × ${y(0)} = ${E0()} J`, `Now: height ${f1(y(x))} m, speed ${f1(v)} m/s`,
-            `GPE = ${Math.round(P)} J, KE = ${Math.round(K)} J, thermal = friction × distance = ${s.fr} × ${f1(dist)} = ${Math.round(Th)} J`,
-            s.fr ? 'Friction turns some energy into thermal energy, so the car can never climb back to 20 m.' : 'No friction: GPE + KE stays constant. The car can climb back to exactly 20 m but never higher. Its speed does not depend on its mass.'].map(t => `<li>${t}</li>`).join('');
+          // The handle is kept outside the redrawn picture, so a touch on it keeps its grip while the car moves.
+          const car = $('en-car'); car.style.left = X(st.x) / 5.2 + '%'; car.style.top = (Y(y(st.x)) - 9) / 3 + '%'; car.setAttribute('aria-valuenow', f1(st.x));
+          $('en-w').innerHTML = [`Start: ${y(0)} m high, let go at the top and just past the crest, so total energy = mgh = ${s.m} × 10 × ${y(0)} = ${N(E0())} J`, `Now: height ${N(f1(y(st.x)))} m, speed ${N(f1(v))} m/s`,
+            `GPE = ${N(Math.round(P))} J, KE = ${N(Math.round(K))} J, thermal = friction × distance = ${s.fr} × ${N(f1(st.dist))} = ${N(Math.round(Th))} J`,
+            s.fr ? 'Friction turns some energy into thermal energy, so the car can never climb back to 20 m.' : 'No friction: GPE + KE stays constant. The car can climb back to exactly 20 m but never higher. Its speed does not depend on its mass.', ...(st.rest ? ['Friction has used up the car\'s energy, so it has come to rest here. Press Restart to roll it again.'] : []), ...(held ? ['You are holding the car here. Press Play to roll on from this point.'] : []), ...(note ? [note] : [])].map(t => `<li>${t}</li>`).join('');
         };
         reset();
-        bind(s, ['m', 'fr'], () => { reset(); draw(); });
-        $('en-p').onclick = () => { play = !play; draw(); }; $('en-r').onclick = () => { reset(); play = true; draw(); };
+        // A held car stays where it is held when the mass or friction changes; only a car that is rolling starts again.
+        bind(s, ['m', 'fr'], () => { if (!held) reset(); draw(); });
+        $('en-p').onclick = () => { held = false; note = ''; play = !play; draw(); }; $('en-r').onclick = () => { reset(); play = true; draw(); };
         loop(tok, dt => {
           if (!play) return;
-          for (let i = 0; i < 20; i++) {
-            const d = dt * 1.5 / 20, avail = q => E0() - s.fr * dist - TT.gpe(s.m, q);
-            const v = Math.max(0.4, Math.sqrt(2 * Math.max(0, avail(y(x))) / s.m)), slope = (y(x + 0.01) - y(x - 0.01)) / 0.02, dx = dir * v * d / Math.sqrt(1 + slope * slope), nx = Math.max(0, Math.min(100, x + dx));
-            if (avail(y(nx)) < 0) { dir = -dir; continue; } // not enough energy to go higher: roll back
-            dist += Math.hypot(nx - x, y(nx) - y(x)); x = nx;
-          }
+          const n = Math.round(20 * (TT.speed || 1)); // more small steps at speed, same step size
+          for (let i = 0; i < n && !st.rest; i++) st = TT.coastStep(st, s.m, s.fr, dt * 1.5 / 20);
+          if (st.rest) play = false;
           draw();
         });
+        // Holding: the car goes where the teacher puts it, with the energy the ride from the start would have there.
+        const hold = (x, keepFocus) => {
+          const h = TT.coastAt(s.m, s.fr, x), had = keepFocus && document.activeElement?.id === 'en-car';
+          play = false; held = true; st = { x: h.x, dir: 1, dist: h.dist, rest: false };
+          note = h.reachable ? '' : `The car cannot get as far as ${f1(x)} m: its energy runs out first, so it stops at ${f1(h.x)} m.`;
+          draw(); if (had) $('en-car')?.focus();
+        };
+        // Pointer position on the track in metres (the inverse of X in draw).
+        const toTrack = e => { const svg = $('en-s'), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return Math.max(TT.coastStart, Math.min(100, (q.x - 10) / 3.2)); };
+        // Capture on the svg: draw() replaces the car's element while dragging, the svg stays.
+        const car = $('en-car');
+        car.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // the first tap after a drag must still land
+        car.onpointerdown = e => { e.preventDefault(); car.setPointerCapture(e.pointerId); drag = true; hold(toTrack(e), false); };
+        car.onpointermove = e => { if (drag) hold(toTrack(e), false); };
+        car.onpointerup = car.onpointercancel = () => { drag = false; };
+        car.onkeydown = e => {
+          if (e.target.id !== 'en-car') return;
+          const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+          if (!step && e.key !== 'Home' && e.key !== 'End') return;
+          e.preventDefault();
+          const x = e.key === 'Home' ? TT.coastStart : e.key === 'End' ? 100 : st.x + step * (e.shiftKey ? 5 : 1);
+          hold(Math.max(TT.coastStart, Math.min(100, x)), true);
+        };
+        el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => hold({ top: TT.coastStart, bottom: 15, hill: 35 }[b.dataset.q], false));
         $('en-new').onclick = () => { ch = TT.energyQ(TT.level('en')); $('en-q').textContent = ch.q; $('en-al').textContent = ch.label; $('en-rs').textContent = ''; $('en-a').value = ''; };
         $('en-chk').onclick = () => { if (ch == null) return; const ok = TT.energyQ.check(ch, $('en-a').value); $('en-rs').className = ok ? 'ok' : 'bad'; $('en-rs').textContent = ok ? `Correct: ${ch.work}` : 'Not yet. Energy is conserved: GPE = mgh, KE = ½mv², and any energy "lost" goes to thermal energy. Efficiency = useful output ÷ total input × 100%.'; };
         draw();
@@ -140,9 +220,9 @@
           $('en-s').innerHTML = `<rect x="160" y="10" width="70" height="40" rx="6" style="fill:var(--blue)"/><text x="195" y="35" class="t" style="text-anchor:middle;fill:#fff">MOTOR</text>
             <line x1="195" y1="50" x2="195" y2="${by - 30}" class="ax"/><rect x="165" y="${by - 30}" width="60" height="30" style="fill:var(--sun);stroke:#14161f;stroke-width:2"/><text x="195" y="${by - 10}" class="t" style="text-anchor:middle;fill:#14161f">${s.m} kg</text>
             <line x1="40" y1="270" x2="320" y2="270" class="ax"/><line x1="270" y1="270" x2="270" y2="50" class="ax" style="stroke-width:1;stroke-dasharray:4 4"/><text x="276" y="160" class="t">${s.h} m</text>
-            <rect x="360" y="40" width="44" height="200" class="ax" style="stroke-width:1"/><rect x="360" y="${240 - Math.min(1, eff / 100) * 200}" width="44" height="${Math.min(1, eff / 100) * 200}" style="fill:${eff > 100 ? 'var(--red)' : 'var(--ok)'}"/><text x="382" y="258" class="t" style="text-anchor:middle">efficiency</text><text x="382" y="30" class="t" style="text-anchor:middle">${eff > 100 ? '—' : Math.round(eff) + '%'}</text>`;
-          $('en-w').innerHTML = [`Force needed = weight = mg = ${s.m} × 10 = <b>${F} N</b>`, `Work done = F × d = ${F} × ${s.h} = <b>${W} J</b> (gain in GPE)`, `Useful power = W ÷ t = ${W} ÷ ${s.t} = <b>${f1(Pout)} W</b>`,
-            `Energy put in = P × t = ${s.P} × ${s.t} = ${Ein} J`, eff > 100 ? `<span class="bad">Impossible: the motor would have to give out more energy than it takes in. It needs at least ${Math.ceil(Pout)} W, or more time.</span>` : `Efficiency = useful energy out ÷ total energy in × 100% = ${W} ÷ ${Ein} × 100% = <b>${f1(eff)}%</b>. The other ${Ein - W} J is wasted, mostly as thermal energy and sound.`].map(x => `<li>${x}</li>`).join('');
+            <rect x="360" y="40" width="44" height="200" class="ax" style="stroke-width:1"/><rect x="360" y="${240 - Math.min(1, eff / 100) * 200}" width="44" height="${Math.min(1, eff / 100) * 200}" style="fill:${eff > 100 ? 'var(--red)' : 'var(--ok)'}"/><text x="382" y="258" class="t" style="text-anchor:middle">efficiency</text><text data-num x="382" y="30" class="t" style="text-anchor:middle">${eff > 100 ? '—' : Math.round(eff) + '%'}</text>`;
+          $('en-w').innerHTML = [`Force needed = weight = mg = ${s.m} × 10 = <b><span data-num>${F}</span> N</b>`, `Work done = F × d = <span data-num>${F}</span> × ${s.h} = <b><span data-num>${W}</span> J</b> (gain in GPE)`, `Useful power = W ÷ t = <span data-num>${W}</span> ÷ ${s.t} = <b><span data-num>${f1(Pout)}</span> W</b>`,
+            `Energy put in = P × t = ${s.P} × ${s.t} = <span data-num>${Ein}</span> J`, eff > 100 ? `<span class="bad">Impossible: the motor would have to give out more energy than it takes in. It needs at least <span data-num>${Math.ceil(Pout)}</span> W, or more time.</span>` : `Efficiency = useful energy out ÷ total energy in × 100% = <span data-num>${W} ÷ ${Ein}</span> × 100% = <b><span data-num>${f1(eff)}</span>%</b>. The other <span data-num>${Ein - W}</span> J is wasted, mostly as thermal energy and sound.`].map(x => `<li>${x}</li>`).join('');
         };
         bind(s, ['m', 'h', 't', 'P'], () => { lift = 0; draw(); });
         $('en-go').onclick = () => { lift = 0; go = true; };
@@ -159,15 +239,15 @@
           <button id="en-add">+ Add appliance</button><div class="big" id="en-tot"></div><ul class="facts" id="en-w"></ul></div>`;
         const draw = () => {
           $('en-rows').innerHTML = rows.map(([a, w, h], i) => `<tr><td><select data-i="${i}" data-k="0" aria-label="Appliance">${A.map((x, j) => `<option value="${j}"${j === a ? ' selected' : ''}>${x[0]}</option>`).join('')}</select></td>
-            <td><input type="number" min="0" data-i="${i}" data-k="1" value="${w}" aria-label="Power in watts"></td><td><input type="number" min="0" max="24" step="0.5" data-i="${i}" data-k="2" value="${h}" aria-label="Hours a day"></td><td id="en-k${i}"></td><td id="en-c${i}"></td><td><button data-del="${i}" aria-label="Remove">✕</button></td></tr>`).join('');
+            <td><input type="number" min="0" data-i="${i}" data-k="1" value="${w}" aria-label="Power in watts"></td><td><input type="number" min="0" max="24" step="0.5" data-i="${i}" data-k="2" value="${h}" aria-label="Hours a day"></td><td id="en-k${i}" data-num></td><td id="en-c${i}" data-num></td><td><button data-del="${i}" aria-label="Remove">✕</button></td></tr>`).join('');
           calc();
         };
         const calc = () => {
           let tk = 0, tc = 0;
           rows.forEach(([, w, h], i) => { const k = TT.kwh(w, h * days), c = TT.elecCost(w, h, days, tariff); tk += k; tc += c; $('en-k' + i).textContent = f1(k); $('en-c' + i).textContent = '$' + c.toFixed(2); });
-          $('en-tot').textContent = `Total: ${f1(tk)} kWh = $${tc.toFixed(2)}`;
+          $('en-tot').innerHTML = `Total: <span data-num>${f1(tk)}</span> kWh = $<span data-num>${tc.toFixed(2)}</span>`;
           const top = rows.map(([a, w, h]) => [A[a][0], TT.kwh(w, h)]).sort((p, q) => q[1] - p[1])[0];
-          $('en-w').innerHTML = rows.length ? `<li>Example: ${A[rows[0][0]][0]}: ${rows[0][1]} W = ${rows[0][1] / 1000} kW. ${rows[0][1] / 1000} kW × ${rows[0][2]} h × ${days} days = ${f1(TT.kwh(rows[0][1], rows[0][2] * days))} kWh, × $${tariff} = $${TT.elecCost(rows[0][1], rows[0][2], days, tariff).toFixed(2)}</li><li>The biggest user is the ${top[0]} (${f2(top[1])} kWh a day). High power for many hours costs the most.</li><li>1 kWh is 3 600 000 J: a 1 kW appliance running for 1 hour.</li>` : '';
+          $('en-w').innerHTML = rows.length ? `<li>Example: ${A[rows[0][0]][0]}: ${rows[0][1]} W = <span data-num>${rows[0][1] / 1000}</span> kW. <span data-num>${rows[0][1] / 1000}</span> kW × ${rows[0][2]} h × ${days} days = <span data-num>${f1(TT.kwh(rows[0][1], rows[0][2] * days))}</span> kWh, × $${tariff} = $<span data-num>${TT.elecCost(rows[0][1], rows[0][2], days, tariff).toFixed(2)}</span></li><li>The biggest user is the ${top[0]} (<span data-num>${f2(top[1])}</span> kWh a day). High power for many hours costs the most.</li><li>1 kWh is 3 600 000 J: a 1 kW appliance running for 1 hour.</li>` : '';
         };
         $('en-rows').oninput = e => { const t = e.target; if (t.dataset.i == null) return; rows[t.dataset.i][t.dataset.k] = Math.max(0, +t.value || 0); if (t.dataset.k === '0') { rows[t.dataset.i][1] = A[t.value][1]; draw(); } else calc(); };
         $('en-rows').onclick = e => { const d = e.target.closest('[data-del]'); if (d) { rows.splice(+d.dataset.del, 1); draw(); } };

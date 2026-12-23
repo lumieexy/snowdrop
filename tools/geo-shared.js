@@ -2,7 +2,17 @@
   // Shared by the Geography tools. Reduced motion shows the finished still picture; otherwise Play, Pause and Step
   // move a one-shot animation along. Nothing here registers a tool.
   TT.geoStill = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  TT.geoControls = id => `<div class="row" role="group" aria-label="Animation" style="margin:14px 0"><button id="${id}-play" class="pri">Play</button><button id="${id}-pause">Pause</button><button id="${id}-step">Step</button></div>`;
+  // The time bar stays with reduced motion on: it moves nothing by itself, it only shows a moment the teacher picks.
+  // Playback speed: one shared value for the page, multiplied into the time step. Results at a given moment do not change.
+  TT.speed = TT.speed || 1;
+  const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  TT.speedRow = () => reduced() ? '' : `<span class="row" role="group" aria-label="Speed">${[0.25, 0.5, 1, 2].map(v => `<button type="button" data-spd="${v}" aria-pressed="${TT.speed === v}" style="min-height:44px">${v}×</button>`).join('')}</span>`;
+  if (typeof document !== 'undefined') document.addEventListener('click', e => {
+    const b = e.target.closest?.('[data-spd]'); if (!b) return;
+    TT.speed = +b.dataset.spd;
+    document.querySelectorAll('[data-spd]').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.spd === b.dataset.spd)));
+  });
+  TT.geoControls = id => `<div role="group" aria-label="Animation" style="margin:14px 0"><div class="row"><button id="${id}-play" class="pri">Play</button><button id="${id}-pause">Pause</button><button id="${id}-step">Step</button>${TT.speedRow()}</div><label style="display:block;margin-top:8px">Drag to any moment <input type="range" id="${id}-scrub" min="0" max="1" step="0.001" value="0" style="display:block;width:100%;min-height:44px"></label></div>`;
   // draw(t) paints the picture at t from 0 to 1. Step moves to the next of the stages. parts: a number, or a function
   // returning the number of stages (for tools whose picture changes).
   TT.geoPlayer = (el, id, parts, draw, ms = 4000) => {
@@ -11,11 +21,13 @@
     // Reduced motion: no Play or Pause; Step walks the stages and starts again after the last.
     if (still) { $('play').style.display = 'none'; $('pause').style.display = 'none'; }
     let t = still ? 1 : 0, playing = false, raf = 0, last = 0;
+    // The time bar follows t; dragging it pauses and draws that moment.
+    const show = v => { t = v; const sc = $('scrub'); if (sc) sc.value = v; draw(v); };
     const stop = () => { playing = false; cancelAnimationFrame(raf); };
     const tick = ts => {
       if (!el.isConnected) return stop();
       // The first frame can carry a time before the start time: keep t between 0 and 1.
-      t = Math.min(1, Math.max(0, t + Math.max(0, ts - last) / ms)); last = ts; draw(t);
+      show(Math.min(1, Math.max(0, t + Math.max(0, ts - last) / ms * (TT.speed || 1)))); last = ts;
       if (t >= 1) playing = false; else raf = requestAnimationFrame(tick);
     };
     $('play').onclick = () => {
@@ -24,9 +36,10 @@
       if (!playing) { playing = true; last = performance.now(); raf = requestAnimationFrame(tick); }
     };
     $('pause').onclick = stop;
-    $('step').onclick = () => { stop(); const N = stages(), i = Math.round(t * N) + 1; t = (i > N ? 0 : i) / N; draw(t); };
-    draw(t);
-    return { draw, stop, reset: () => { stop(); t = still ? 1 : 0; draw(t); } };
+    $('step').onclick = () => { stop(); const N = stages(), i = Math.round(t * N) + 1; show((i > N ? 0 : i) / N); };
+    $('scrub') && ($('scrub').oninput = e => { stop(); show(+e.target.value); });
+    show(t);
+    return { draw, stop, reset: () => { stop(); show(still ? 1 : 0); } };
   };
   // Approved pictures (tool-drawings.js) with their parts animated. box: element to fill. svgStr: the approved SVG, unchanged
   // apart from its group ids, which become data-part so that two pictures never share an id. N: number of stages.
@@ -106,5 +119,28 @@
     };
     $('new').onclick = show;
     return show;
+  };
+  // Lesson questions above a tool (topic.data.toolQs[tool]). Returns the element the tool mounts in: box itself when there are none.
+  // Each pass shuffles the questions and each question's options; every question comes up before any repeats.
+  TT.lessonQs = (box, tool, qs) => {
+    const ok = (Array.isArray(qs) ? qs : []).filter(x => x && x.q && Array.isArray(x.opts) && x.opts.length >= 2);
+    if (!ok.length) return box;
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const id = 'lq-' + tool;
+    let bag = [];
+    box.classList.add('has-lq');
+    const card = document.createElement('details');
+    card.className = 'card lq-card';
+    card.innerHTML = `<summary>Questions for this lesson (${ok.length})</summary><p id="${id}-q"></p><div class="lq-o" id="${id}-o"></div><p><button type="button" id="${id}-new">Next question</button></p><p id="${id}-r" aria-live="polite"></p>`;
+    const inner = document.createElement('div');
+    box.append(card, inner);
+    // Option 0 is the right answer in the data; its position is shuffled and recorded as ans.
+    const show = TT.geoQuiz(card, id, tool, { make: () => {
+      if (!bag.length) bag = shuffle(ok);
+      const x = bag.pop(), order = shuffle(x.opts.map((_, i) => i));
+      return { q: x.q, opts: order.map(i => x.opts[i]), ans: order.indexOf(0), why: x.why || '' };
+    } });
+    show();
+    return inner;
   };
 })(globalThis.TT = globalThis.TT || {});

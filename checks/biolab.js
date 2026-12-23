@@ -57,6 +57,8 @@ assert.ok(Math.abs(B.potometerRate(30, 5, .5) - Math.PI * .25 * 6) < 1e-9);
 assert.equal(B.potometerRate(10, 0, 1), 0);
 const base = B.potoDistance({});
 assert.ok(B.potoDistance({ wind: true }) > base && B.potoDistance({ light: false }) < base && B.potoDistance({ humid: true }) < base);
+// With the plastic bag on, the fan makes no difference.
+assert.strictEqual(B.potoDistance({ wind: true, humid: true }), B.potoDistance({ humid: true }), 'bag on: fan has no effect');
 
 // CO₂ indicator and leaf starch.
 assert.equal(B.indicator(1).name, 'yellow'); assert.equal(B.indicator(0).name, 'red'); assert.equal(B.indicator(-1).name, 'purple');

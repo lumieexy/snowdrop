@@ -2,7 +2,7 @@
 // Password hashing for student accounts (scrypt). Actions only: mutations cannot use node:crypto.
 import { action } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 const hashPassword = (password: string) => {
@@ -17,7 +17,7 @@ const checkPassword = (password: string, stored: string) => {
   return want.length === got.length && timingSafeEqual(got, want);
 };
 const checkNewPassword = (password: string) => {
-  if (password.length < 8 || password.length > 100) throw new Error("Passwords need 8 to 100 characters");
+  if (password.length < 8 || password.length > 100) throw new ConvexError("Passwords need 8 to 100 characters");
 };
 
 // The same message for every failure, so it does not reveal which usernames exist.
@@ -27,6 +27,7 @@ const WRONG = "Wrong username or password. After 10 wrong tries, wait 15 minutes
 export const createStudent = action({
   args: { username: v.string(), displayName: v.string(), password: v.string() },
   handler: async (ctx, args): Promise<string> => {
+    await ctx.runQuery(internal.students.checkTutor, {});
     checkNewPassword(args.password);
     return await ctx.runMutation(internal.students.insertStudent, {
       username: args.username.trim().toLowerCase(),
@@ -40,6 +41,7 @@ export const createStudent = action({
 export const resetStudentPassword = action({
   args: { studentId: v.id("students"), password: v.string() },
   handler: async (ctx, args) => {
+    await ctx.runQuery(internal.students.checkTutor, {});
     checkNewPassword(args.password);
     await ctx.runMutation(internal.students.setStudentPasswordHash, { studentId: args.studentId, passwordHash: hashPassword(args.password) });
   },
@@ -49,9 +51,9 @@ export const resetStudentPassword = action({
 export const studentSignIn = action({
   args: { username: v.string(), password: v.string() },
   handler: async (ctx, args): Promise<string> => {
-    if (args.password.length > 100) throw new Error(WRONG);
+    if (args.password.length > 100) throw new ConvexError(WRONG);
     const s = await ctx.runMutation(internal.students.startSignIn, { username: args.username.trim().toLowerCase() });
-    if (!s || !checkPassword(args.password, s.passwordHash)) throw new Error(WRONG);
+    if (!s || !checkPassword(args.password, s.passwordHash)) throw new ConvexError(WRONG);
     const token = randomBytes(32).toString("hex");
     await ctx.runMutation(internal.students.createSession, { studentId: s._id, token });
     return token;

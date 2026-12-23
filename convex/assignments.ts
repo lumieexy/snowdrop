@@ -3,18 +3,17 @@
 import { query, mutation } from "./_generated/server";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { requireRole } from "./lib";
 import { grantedKeys, lessonToSetQuestion } from "./topicSets";
+import { answerMatches, ownChoices } from "./choices";
+import { answersProblem } from "./limits";
 
 async function studentFromToken(ctx: QueryCtx | MutationCtx, token: string): Promise<Doc<"students"> | null> {
   const sess = await ctx.db.query("studentSessions").withIndex("by_token", (q) => q.eq("token", token)).unique();
   if (!sess || sess.expiresAt < Date.now()) return null;
   return await ctx.db.get(sess.studentId);
 }
-
-// Answers match when they are the same text, ignoring case and spaces at the ends.
-const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
 // Sets built from lessons also carry the question's course, topic and difficulty (older sets do not).
 type SetQuestion = { q: string; answer: string; marks: number; working: string; courseKey?: string; topicId?: string; diff?: string; svg?: string };
@@ -27,11 +26,11 @@ export const createSet = mutation({
     const qs: SetQuestion[] = [];
     for (const id of args.questionIds) {
       const row = await ctx.db.get(id);
-      if (!row || row.source !== "tutor" || row.tutorId !== me._id) throw new Error("Not your question");
+      if (!row || row.source !== "tutor" || row.tutorId !== me._id) throw new ConvexError("Not your question");
       const d = row.data as Partial<SetQuestion>;
       qs.push({ q: String(d.q ?? ""), answer: String(d.answer ?? ""), marks: Math.max(1, Number(d.marks) || 1), working: String(d.working ?? "") });
     }
-    if (!qs.length) throw new Error("Pick at least one question");
+    if (!qs.length) throw new ConvexError("Pick at least one question");
     return await ctx.db.insert("quizzes", { tutorId: me._id, title: args.title.trim().slice(0, 100) || "Untitled set", kind: args.kind, settings: {}, questions: qs });
   },
 });
@@ -50,7 +49,7 @@ export const deleteSet = mutation({
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, ["tutor", "owner"]);
     const set = await ctx.db.get(args.quizId);
-    if (!set || set.tutorId !== me._id) throw new Error("Not your set");
+    if (!set || set.tutorId !== me._id) throw new ConvexError("Not your set");
     const assigned = await ctx.db.query("assignments").withIndex("by_quiz", (q) => q.eq("quizId", args.quizId)).collect();
     for (const a of assigned) {
       for (const sub of await ctx.db.query("submissions").withIndex("by_assignment", (q) => q.eq("assignmentId", a._id)).collect()) await ctx.db.delete(sub._id);
@@ -66,12 +65,12 @@ export const assign = mutation({
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, ["tutor", "owner"]);
     const set = await ctx.db.get(args.quizId);
-    if (!set || set.tutorId !== me._id) throw new Error("Not your set");
+    if (!set || set.tutorId !== me._id) throw new ConvexError("Not your set");
     const existing = await ctx.db.query("assignments").withIndex("by_quiz", (q) => q.eq("quizId", args.quizId)).collect();
     let added = 0;
     for (const studentId of args.studentIds) {
       const s = await ctx.db.get(studentId);
-      if (!s || s.tutorId !== me._id) throw new Error("Not your student");
+      if (!s || s.tutorId !== me._id) throw new ConvexError("Not your student");
       if (existing.some((a) => a.studentId === studentId)) continue;
       await ctx.db.insert("assignments", { quizId: set._id, tutorId: me._id, studentId, dueAt: args.dueAt, reveal: args.reveal });
       added++;
@@ -86,7 +85,7 @@ export const results = query({
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, ["tutor", "owner"]);
     const set = await ctx.db.get(args.quizId);
-    if (!set || set.tutorId !== me._id) throw new Error("Not your set");
+    if (!set || set.tutorId !== me._id) throw new ConvexError("Not your set");
     const assigned = await ctx.db.query("assignments").withIndex("by_quiz", (q) => q.eq("quizId", args.quizId)).collect();
     const out = [];
     for (const a of assigned) {
@@ -96,7 +95,7 @@ export const results = query({
         assignmentId: a._id,
         name: s?.displayName ?? "Student",
         username: s?.username ?? "",
-        submission: sub ? { answers: sub.answers as string[], score: sub.score ?? 0, total: sub.total ?? 0, reviewed: sub.reviewed, feedback: sub.feedback ?? "" } : null,
+        submission: sub ? { answers: sub.answers as string[], score: sub.score ?? 0, total: sub.total ?? 0, reviewed: sub.reviewed, feedback: sub.feedback ?? "", marks: sub.marks ?? null } : null,
       });
     }
     return { title: set.title, questions: (set.questions as SetQuestion[]), rows: out };
@@ -109,9 +108,9 @@ export const review = mutation({
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, ["tutor", "owner"]);
     const a = await ctx.db.get(args.assignmentId);
-    if (!a || a.tutorId !== me._id) throw new Error("Not your assignment");
+    if (!a || a.tutorId !== me._id) throw new ConvexError("Not your assignment");
     const sub = await ctx.db.query("submissions").withIndex("by_assignment", (q) => q.eq("assignmentId", a._id)).unique();
-    if (!sub) throw new Error("Not submitted yet");
+    if (!sub) throw new ConvexError("Not submitted yet");
     const set = await ctx.db.get(a.quizId);
     const qs = (set?.questions ?? []) as SetQuestion[];
     const marks = qs.map((q, i) => Math.min(q.marks, Math.max(0, Math.round(Number(args.scores[i]) || 0))));
@@ -142,13 +141,18 @@ export const myAssignments = query({
         dueAt: a.dueAt ?? null,
         reveal: a.reveal,
         status: !sub ? "todo" : sub.reviewed ? "marked" : "submitted",
-        questions: qs.map((q, i) => ({
-          q: q.q,
-          marks: q.marks,
-          ...(typeof q.svg === "string" && q.svg.startsWith("<svg") ? { svg: q.svg } : {}),
-          yourAnswer: sub ? String((sub.answers as string[])[i] ?? "") : null,
-          correct: shown ? q.answer : null,
-        })),
+        questions: qs.map((q, i) => {
+          // Tap choices only when the stored answer is one of them, so a tap is always markable.
+          const mc = ownChoices(q.q, q.answer);
+          return {
+            q: mc ? mc.q : q.q,
+            choices: mc ? mc.answers : null,
+            marks: q.marks,
+            ...(typeof q.svg === "string" && q.svg.startsWith("<svg") ? { svg: q.svg } : {}),
+            yourAnswer: sub ? String((sub.answers as string[])[i] ?? "") : null,
+            correct: shown ? q.answer : null,
+          };
+        }),
         score: shown ? sub!.score ?? null : null,
         total: shown ? sub!.total ?? null : null,
         feedback: shown ? sub!.feedback ?? "" : null,
@@ -163,24 +167,26 @@ export const submit = mutation({
   args: { token: v.string(), assignmentId: v.id("assignments"), answers: v.array(v.string()) },
   handler: async (ctx, args) => {
     const me = await studentFromToken(ctx, args.token);
-    if (!me) throw new Error("Sign in again");
+    if (!me) throw new ConvexError("Sign in again");
     const a = await ctx.db.get(args.assignmentId);
-    if (!a || a.studentId !== me._id) throw new Error("Not your set");
+    if (!a || a.studentId !== me._id) throw new ConvexError("Not your set");
     const existing = await ctx.db.query("submissions").withIndex("by_assignment", (q) => q.eq("assignmentId", a._id)).unique();
-    if (existing) throw new Error("You have already handed this in");
+    if (existing) throw new ConvexError("You have already handed this in");
     const set = await ctx.db.get(a.quizId);
     const qs = (set?.questions ?? []) as SetQuestion[];
-    const marks = qs.map((q, i) => (same(args.answers[i], q.answer) ? q.marks : 0));
+    const marks = qs.map((q, i) => (answerMatches(args.answers[i], q.q, q.answer) ? q.marks : 0));
     const score = marks.reduce((n, m) => n + m, 0);
     const total = qs.reduce((n, q) => n + q.marks, 0);
-    await ctx.db.insert("submissions", { assignmentId: a._id, answers: args.answers.slice(0, qs.length).map((s) => s.slice(0, 500)), score, total, marks, reviewed: false, submittedAt: Date.now() });
+    const problem = answersProblem(args.answers, qs.length);
+    if (problem) throw new ConvexError(problem);
+    await ctx.db.insert("submissions", { assignmentId: a._id, answers: args.answers, score, total, marks, reviewed: false, submittedAt: Date.now() });
   },
 });
 
 // The student, if the caller may see them: their own tutor, or the owner.
 async function studentFor(ctx: QueryCtx | MutationCtx, me: Doc<"users">, studentId: Id<"students">) {
   const s = await ctx.db.get(studentId);
-  if (!s || (me.role !== "owner" && s.tutorId !== me._id)) throw new Error("Not your student");
+  if (!s || (me.role !== "owner" && s.tutorId !== me._id)) throw new ConvexError("Not your student");
   return s;
 }
 
@@ -198,7 +204,7 @@ async function handedIn(ctx: QueryCtx | MutationCtx, studentId: Id<"students">) 
     if (!sub) continue;
     const allRight = !sub.marks && sub.reviewed && (sub.score ?? 0) >= (sub.total ?? 0);
     qs.forEach((q, i) => {
-      const wrong = sub.marks ? (sub.marks[i] ?? 0) < q.marks : !allRight && !same((sub.answers as string[])[i], q.answer);
+      const wrong = sub.marks ? (sub.marks[i] ?? 0) < q.marks : !allRight && !answerMatches((sub.answers as string[])[i], q.q, q.answer);
       out.push({ q, wrong, at: sub.submittedAt });
     });
   }
@@ -251,18 +257,19 @@ export const practiseMistakes = mutation({
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, ["tutor", "owner"]);
     const s = await studentFor(ctx, me, args.studentId);
-    if (!Number.isInteger(args.fresh) || args.fresh < 0 || args.fresh > 3) throw new Error("Fresh questions must be 0 to 3");
+    if (!Number.isInteger(args.fresh) || args.fresh < 0 || args.fresh > 3) throw new ConvexError("Fresh questions must be 0 to 3");
     const { out, texts } = await handedIn(ctx, args.studentId);
     const picked: SetQuestion[] = [];
-    const seen = new Set<string>();
+    const seen = new Set<string>(); // the newest attempt at each question decides, so a question since answered right is left out
     for (const { q, wrong } of out) {
       const t = q.q.trim().toLowerCase();
-      if (!wrong || seen.has(t)) continue;
+      if (seen.has(t)) continue;
       seen.add(t);
+      if (!wrong) continue;
       picked.push(q);
       if (picked.length === 20) break;
     }
-    if (!picked.length) throw new Error("Nothing to practise yet: this student has no wrong answers in handed-in homework.");
+    if (!picked.length) throw new ConvexError("Nothing to practise yet: this student has no wrong answers in handed-in homework.");
 
     if (args.fresh > 0) {
       const keys = await grantedKeys(ctx, me);

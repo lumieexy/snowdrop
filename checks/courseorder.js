@@ -41,3 +41,13 @@ const tie = groupCourses([
 ]);
 assert.deepStrictEqual(tie.map(x => x.family), ['English', 'Chinese'], 'English comes before Chinese');
 assert.deepStrictEqual(tie.find(x => x.family === 'Chinese').courses.map(c => c.key), ['x', 'z'], 'same level: group breaks the tie');
+
+// The two new P4 courses: Maths and Science, each in its own family.
+{
+  const p4 = groupCourses([
+    { subject: 'Lumi Monday Tuition: P4 Maths', level: 'P4' },
+    { subject: 'Lumi Monday Tuition: P4 Science', level: 'P4' },
+  ]);
+  assert.deepStrictEqual(p4.map((f) => f.family), ['Science', 'Maths'], 'families follow FAMILIES order: Science, then Maths');
+  assert.deepStrictEqual(p4.map((f) => f.courses[0].subject), ['Lumi Monday Tuition: P4 Science', 'Lumi Monday Tuition: P4 Maths']);
+}

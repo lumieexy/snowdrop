@@ -1,6 +1,6 @@
 // Flashcard decks for signed-in tutors and the owner. Lesson cards follow the same access as the lessons.
 import { query, QueryCtx } from "./_generated/server";
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
 import { requireRole } from "./lib";
 
@@ -30,15 +30,15 @@ export const sources = query({
       .filter((c) => !keys || keys.has(c.key))
       .map((c) => ({ key: c.key, label: c.subject + " · " + c.level }));
     let plans: Doc<"lessonPlans">[];
-    if (me.role === "owner") plans = await ctx.db.query("lessonPlans").collect();
+    if (me.role === "owner") plans = await ctx.db.query("lessonPlans").take(200);
     else {
-      plans = await ctx.db.query("lessonPlans").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).collect();
+      plans = await ctx.db.query("lessonPlans").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).take(200);
       for (const g of await ctx.db.query("planAccess").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).collect()) {
         const p = await ctx.db.get(g.planId);
         if (p) plans.push(p);
       }
     }
-    const bank = await ctx.db.query("questions").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).collect();
+    const bank = await ctx.db.query("questions").withIndex("by_tutor", (q) => q.eq("tutorId", me._id)).take(1000); // capped: the count shows 1000 when there are more
     return {
       courses,
       plans: plans.map((p) => ({ id: p._id, title: p.title, words: (p.keyWords ?? []).length })),
@@ -53,7 +53,7 @@ export const courseTopicList = query({
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, ["owner", "tutor"]);
     const keys = await grantedCourseKeys(ctx, me);
-    if (keys && !keys.has(args.courseKey)) throw new Error("Not allowed");
+    if (keys && !keys.has(args.courseKey)) throw new ConvexError("Not allowed");
     const topics = await ctx.db.query("topics").withIndex("by_course", (q) => q.eq("courseKey", args.courseKey)).collect();
     return topics.sort((a, b) => a.order - b.order).map((t) => ({ id: t.topicId, title: t.title }));
   },
@@ -72,9 +72,9 @@ export const deck = query({
     const me = await requireRole(ctx, ["owner", "tutor"]);
     const cards: { front: string; back: string; tag: string }[] = [];
     if (args.source === "course") {
-      if (!args.courseKey) throw new Error("Choose a course");
+      if (!args.courseKey) throw new ConvexError("Choose a course");
       const keys = await grantedCourseKeys(ctx, me);
-      if (keys && !keys.has(args.courseKey)) throw new Error("Not allowed");
+      if (keys && !keys.has(args.courseKey)) throw new ConvexError("Not allowed");
       const want = args.topicIds && args.topicIds.length ? new Set(args.topicIds) : null;
       const topics = (await ctx.db.query("topics").withIndex("by_course", (q) => q.eq("courseKey", args.courseKey!)).collect())
         .filter((t) => !want || want.has(t.topicId))
@@ -96,9 +96,9 @@ export const deck = query({
         }
       }
     } else if (args.source === "plan") {
-      if (!args.planId) throw new Error("Choose a plan");
+      if (!args.planId) throw new ConvexError("Choose a plan");
       const plan = await ctx.db.get(args.planId as Id<"lessonPlans">);
-      if (!plan || !(await canSeePlan(ctx, me, plan))) throw new Error("Not allowed");
+      if (!plan || !(await canSeePlan(ctx, me, plan))) throw new ConvexError("Not allowed");
       for (const k of plan.keyWords ?? []) cards.push({ front: k.term, back: k.meaning, tag: plan.title });
     } else {
       for (const q of await ctx.db.query("questions").withIndex("by_tutor", (x) => x.eq("tutorId", me._id)).collect()) {

@@ -76,13 +76,15 @@
       const sl = (s, k, l, mn, mx, st, u) => `<label for="wv-${k}">${l} = <b id="wv-${k}v">${s[k]}</b> ${u}</label><input type="range" id="wv-${k}" min="${mn}" max="${mx}" step="${st}" value="${s[k]}">`;
       const bind = (s, keys, after) => keys.forEach(k => $('wv-' + k).oninput = e => { s[k] = +e.target.value; $('wv-' + k + 'v').textContent = s[k]; after(); });
       const loop = (tok, step) => { let last = performance.now(); const go = now => { if (!el.isConnected || tok !== run) return; step(Math.min(0.05, (now - last) / 1000)); last = now; requestAnimationFrame(go); }; requestAnimationFrame(go); };
-      const playRow = '<div class="row"><button id="wv-p" class="pri"></button></div>';
+      const playRow = `<div class="row"><button id="wv-p" class="pri"></button>${TT.speedRow()}</div>`;
+      // Wave tab only: dragging the scrub pauses and sets the moment within one cycle (0 to 1 of the period).
+      const waveRow = `<div class="row"><button id="wv-p" class="pri"></button>${TT.speedRow()}</div><label for="wv-scrub">Drag to any point in one cycle</label><input type="range" id="wv-scrub" min="0" max="1" step="0.01" value="0">`;
 
       const wave = tok => {
         const s = { A: 2, lam: 4, f: 0.5, kind: 'trans' }; let t = 0, play = !still;
         body.innerHTML = `<div class="split"><svg id="wv-s" class="wv-svg" viewBox="0 0 520 260" role="img" aria-label="Animated wave"></svg>
           <div class="panel"><div class="seg" role="group" aria-label="Wave type"><button data-w="trans">Transverse</button><button data-w="long">Longitudinal</button></div>
-          ${sl(s, 'A', 'Amplitude', 0.5, 3, 0.5, 'cm')}${sl(s, 'lam', 'Wavelength λ', 2, 8, 0.5, 'm')}${sl(s, 'f', 'Frequency f', 0.1, 2, 0.1, 'Hz')}${playRow}
+          ${sl(s, 'A', 'Amplitude', 0.5, 3, 0.5, 'cm')}${sl(s, 'lam', 'Wavelength λ', 2, 8, 0.5, 'm')}${sl(s, 'f', 'Frequency f', 0.1, 2, 0.1, 'Hz')}${waveRow}
           <div class="big" id="wv-big"></div><ul class="facts" id="wv-w" aria-live="polite"></ul>
           <div class="card"><b>Challenge</b><p id="wv-q">Press New challenge.</p><label for="wv-a">Answer</label><input id="wv-a" inputmode="decimal" autocomplete="off"><div class="row"><button class="pri" id="wv-new">New challenge</button>${TT.levelSel('wv')}<button id="wv-chk">Check</button></div><p id="wv-r" aria-live="polite"></p></div></div></div>`;
         const px = 20, W = 480, span = 24, X = x => px + x / span * W; // 24 m shown
@@ -106,19 +108,21 @@
           $('wv-s').innerHTML = g;
           el.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === s.kind));
           $('wv-p').textContent = play ? '❚❚ Pause' : '▶ Play';
-          $('wv-big').textContent = `v = fλ = ${s.f} × ${s.lam} = ${f2(TT.waveSpeed(s.f, s.lam))} m/s`;
-          $('wv-w').innerHTML = [`Period T = 1/f = 1 ÷ ${s.f} = ${f2(TT.period(s.f))} s (time for one complete wave)`,
+          $('wv-scrub').value = (((t * s.f) % 1) + 1) % 1;
+          $('wv-big').innerHTML = `v = fλ = ${s.f} × ${s.lam} = <span data-num>${f2(TT.waveSpeed(s.f, s.lam))}</span> m/s`;
+          $('wv-w').innerHTML = [`Period T = 1/f = 1 ÷ ${s.f} = <span data-num>${f2(TT.period(s.f))}</span> s (time for one complete wave)`,
             s.kind === 'trans' ? 'Transverse: the particles vibrate at 90° to the direction the wave travels (like light and water waves). Watch the red particle: it only moves up and down.' : 'Longitudinal: the particles vibrate along the direction the wave travels (like sound). Watch the red line: it moves back and forth, never along with the wave.',
             'The wave carries energy from left to right, but the particles do not travel with it.', 'Amplitude does not change the speed. Doubling f halves λ if the speed stays the same.'].map(x => `<li>${x}</li>`).join('');
         };
         bind(s, ['A', 'lam', 'f'], draw);
         el.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { s.kind = b.dataset.w; draw(); });
         $('wv-p').onclick = () => { play = !play; draw(); };
+        $('wv-scrub').oninput = e => { play = false; t = +e.target.value / s.f; draw(); };
         let ans = null;
         let Q = null;
         $('wv-new').onclick = () => { Q = TT.wvMakeQ('wave', TT.level('wv')); $('wv-q').textContent = Q.q; $('wv-r').textContent = ''; $('wv-a').value = ''; };
         $('wv-chk').onclick = () => { if (!Q) return; const ok = TT.wvCheck(Q, $('wv-a').value); $('wv-r').className = ok ? 'ok' : 'bad'; $('wv-r').textContent = ok ? Q.good : Q.hint; };
-        loop(tok, dt => { if (play) { t += dt; draw(); } });
+        loop(tok, dt => { if (play) { t += dt * (TT.speed || 1); draw(); } });
         draw();
       };
 
@@ -131,8 +135,8 @@
           let d = ''; for (let i = 0; i <= 480; i++) { const t = i / 480 * 0.01; d += (i ? 'L' : 'M') + (20 + i) + ' ' + (130 - s.A * 20 * Math.sin(2 * Math.PI * s.f * t)).toFixed(1); }
           let gr = ''; for (let i = 0; i <= 10; i++) gr += `<line x1="${20 + i * 48}" y1="20" x2="${20 + i * 48}" y2="240" class="ax" style="opacity:.15"/>`;
           $('wv-s').innerHTML = gr + `<line x1="20" y1="130" x2="500" y2="130" class="ax"/><path d="${d}" class="w"/><text x="24" y="254" class="t">10 ms across (1 ms per square)</text>`;
-          $('wv-w').innerHTML = [`${s.f} Hz = ${s.f} waves each second; ${f2(s.f / 100)} waves fit on this 10 ms screen.`, 'Higher frequency = higher <b>pitch</b> (waves closer together).', 'Bigger amplitude = <b>louder</b> sound (taller waves).',
-            `Humans hear about 20 Hz to 20 000 Hz. Above 20 000 Hz is ultrasound. In air sound travels at about 330 m/s, so λ = 330 ÷ ${s.f} = ${f2(330 / s.f)} m.`].map(x => `<li>${x}</li>`).join('');
+          $('wv-w').innerHTML = [`${s.f} Hz = ${s.f} waves each second; <span data-num>${f2(s.f / 100)}</span> waves fit on this 10 ms screen.`, 'Higher frequency = higher <b>pitch</b> (waves closer together).', 'Bigger amplitude = <b>louder</b> sound (taller waves).',
+            `Humans hear about 20 Hz to 20 000 Hz. Above 20 000 Hz is ultrasound. In air sound travels at about 330 m/s, so λ = 330 ÷ ${s.f} = <span data-num>${f2(330 / s.f)}</span> m.`].map(x => `<li>${x}</li>`).join('');
         };
         bind(s, ['f', 'A'], draw);
         $('wv-play').onclick = () => {
@@ -153,11 +157,11 @@
           $('wv-s').innerHTML = `<rect x="${cx}" y="20" width="50" height="170" style="fill:currentColor;opacity:.35"/><circle cx="50" cy="120" r="10" style="fill:currentColor"/><rect x="44" y="130" width="12" height="40" style="fill:currentColor"/>
             <path d="M${x} 90 a24 24 0 0 ${p < .5 ? 1 : 0} 0 50" style="stroke:var(--blue);stroke-width:4;fill:none"/><line x1="50" y1="185" x2="${cx}" y2="185" class="ax" style="opacity:1"/><text x="260" y="180" class="t" style="text-anchor:middle">${f2(d)} m</text>`;
           $('wv-p').textContent = play ? '❚❚ Pause' : '▶ Play';
-          $('wv-w').innerHTML = [`The sound goes to the cliff <b>and back</b>, so it travels 2d.`, `<code>2d = v × t = ${s.v} × ${s.t} = ${f2(s.v * s.t)} m</code>`, `<code>d = ${f2(s.v * s.t)} ÷ 2 = ${f2(TT.echoDistance(s.v, s.t))} m</code>`, 'Ships use this with ultrasound (sonar) to find the depth of the sea.'].map(x => `<li>${x}</li>`).join('');
+          $('wv-w').innerHTML = [`The sound goes to the cliff <b>and back</b>, so it travels 2d.`, `<code>2d = v × t = ${s.v} × ${s.t} = <span data-num>${f2(s.v * s.t)}</span> m</code>`, `<code>d = <span data-num>${f2(s.v * s.t)}</span> ÷ 2 = <span data-num>${f2(TT.echoDistance(s.v, s.t))}</span> m</code>`, 'Ships use this with ultrasound (sonar) to find the depth of the sea.'].map(x => `<li>${x}</li>`).join('');
         };
         bind(s, ['t', 'v'], () => { p = 0; draw(); });
         $('wv-p').onclick = () => { play = !play; draw(); };
-        loop(tok, dt => { if (play) { p = (p + dt / Math.max(1.5, s.t)) % 1; draw(); } });
+        loop(tok, dt => { if (play) { p = (p + dt * (TT.speed || 1) / Math.max(1.5, s.t)) % 1; draw(); } });
         draw();
       };
 

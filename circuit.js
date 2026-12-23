@@ -86,6 +86,72 @@
   };
   TT.ciCheck = (guess, answer) => Number.isFinite(guess) && Math.abs(guess - answer) <= Math.max(0.011, Math.abs(answer) * 0.01);
 
+  // Sensor circuit: supply, a sensor and a fixed resistor in series. Simple model: R halves every 20 °C (thermistor)
+  // or every 25 light levels (LDR). R in kΩ, I in mA (V ÷ kΩ = mA). Figures are rounded to 2 d.p.
+  const SENS = { thermistor: { name: 'Thermistor', unit: '°C', max: 80, def: 20, dev: 'fan', R: x => 8 * Math.pow(0.5, x / 20) },
+    ldr: { name: 'LDR', unit: 'light level', max: 100, def: 50, dev: 'lamp', R: x => 16 * Math.pow(0.5, x / 25) } };
+  TT.senseCircuit = (V, Rf, kind, x, side, at) => {
+    // Each figure is rounded first and the rest is worked from the rounded ones, so the printed sums hold.
+    const r2 = q => +q.toFixed(2), Rs = r2(SENS[kind].R(x)), Rt = r2(Rs + Rf), I = r2(V / Rt), Vf = r2(V * Rf / Rt), Vs = r2(V - Vf);
+    const Vx = side === 'resistor' ? Vf : Vs;
+    return { Rs, Rt, I, Vf, Vs, Vx, on: Vx >= at };
+  };
+  const sensHTML = () => `
+    <div class="split"><div>
+      <div class="seg" role="group" aria-label="Sensor" id="ci-sn-kind"><button data-sens="thermistor" aria-pressed="true">Thermistor</button><button data-sens="ldr" aria-pressed="false">LDR</button></div>
+      ${TT.slide('ci-sn-v', 'Supply voltage, V (V)', 3, 12, 0.5, 6)}
+      ${TT.slide('ci-sn-r', 'Fixed resistor (kΩ)', 0.5, 10, 0.5, 4)}
+      ${TT.slide('ci-sn-x', 'Temperature (°C)', 0, 100, 1, 20)}
+      ${TT.slide('ci-sn-at', 'Switch-on voltage (V)', 1, 10, 0.5, 3)}
+      <label for="ci-sn-side">Voltmeter across</label>
+      <select id="ci-sn-side"><option value="Across the resistor">Across the resistor</option><option value="Across the sensor">Across the sensor</option></select>
+    </div><div>
+      <svg id="ci-sn-svg" viewBox="0 0 360 230" role="img" aria-label="Sensor circuit diagram" style="width:100%;max-width:380px"></svg>
+      <svg id="ci-sn-graph" style="margin-top:8px" viewBox="0 0 320 200" role="img" aria-label="Sensor resistance graph" style="width:100%;max-width:340px"></svg>
+      <ul class="facts" id="ci-sn-facts"></ul>
+      <p class="note">Simple model: the sensor's resistance follows the rule above, not a real data sheet.</p>
+    </div></div>`;
+  const senseMount = sec => {
+    const $ = id => sec.querySelector('#' + id), v = id => +$(id).value;
+    let kind = 'thermistor';
+    const draw = () => {
+      const S = SENS[kind], x = v('ci-sn-x'), V = v('ci-sn-v'), Rf = v('ci-sn-r'), at = v('ci-sn-at'), side = $('ci-sn-side').value.replace('Across the ', '');
+      TT.setOut(sec, 'ci-sn-v', V + ' V'); TT.setOut(sec, 'ci-sn-r', Rf + ' kΩ'); TT.setOut(sec, 'ci-sn-x', String(x)); const xl = sec.querySelector('label[for="ci-sn-x"]'); if (xl) xl.textContent = S.unit === 'light level' ? 'Light level' : 'Temperature (°C)'; TT.setOut(sec, 'ci-sn-at', at + ' V');
+      const C = TT.senseCircuit(V, Rf, kind, x, side, at);
+      const dev = S.dev === 'fan' ? 'fan' : 'lamp', onTxt = C.on ? 'on' : 'off';
+      $('ci-sn-svg').innerHTML = `<rect x="30" y="30" width="300" height="160" rx="8" fill="none" stroke="#14161f" stroke-width="3"/>
+        <text x="48" y="18" font-size="14" font-weight="700">battery ${V} V</text>
+        <rect x="150" y="20" width="120" height="22" fill="#fff" stroke="#14161f" stroke-width="3"/><text x="210" y="36" text-anchor="middle" font-size="13" font-weight="700">R fixed ${Rf} kΩ</text>
+        <rect x="118" y="170" width="124" height="22" fill="#fff" stroke="#14161f" stroke-width="3"/><text x="180" y="186" text-anchor="middle" font-size="13" font-weight="700">${S.name} ${C.Rs} kΩ</text>
+        <circle cx="290" cy="110" r="26" fill="${C.on ? '#ffe066' : '#e4e7ee'}" stroke="#14161f" stroke-width="3"/><text x="290" y="100" text-anchor="middle" font-size="12" font-weight="700">${dev}</text><text x="290" y="122" text-anchor="middle" font-size="12" font-weight="700">${onTxt}</text>
+        <text x="48" y="130" font-size="13" font-weight="700">V = ${V}</text>`;
+      const G = [], n = 40, top = kind === 'thermistor' ? 8 : 16, maxX = S.max;
+      for (let i = 0; i <= n; i++) { const xx = i / n * maxX; G.push(`${(20 + i / n * 280).toFixed(1)},${(180 - S.R(xx) / top * 160).toFixed(1)}`); }
+      $('ci-sn-graph').innerHTML = `<polyline points="${G.join(' ')}" fill="none" stroke="#3653d4" stroke-width="3"/>
+        <line x1="20" y1="180" x2="300" y2="180" stroke="#14161f"/><line x1="20" y1="20" x2="20" y2="180" stroke="#14161f"/>
+        <circle cx="${(20 + x / maxX * 280).toFixed(1)}" cy="${(180 - C.Rs / top * 160).toFixed(1)}" r="6" fill="#d6336c"/>
+        <text x="160" y="190" text-anchor="middle" font-size="13">${S.name === 'LDR' ? 'light level' : 'temperature (°C)'}</text>
+        <text x="24" y="14" font-size="12">${top} kΩ</text>`;
+      $('ci-sn-facts').innerHTML = [
+        `Sensor resistance R = <span data-num>${C.Rs} kΩ</span> at ${x} ${S.unit}`,
+        `Total resistance = R sensor + R fixed = <span data-num>${C.Rs} + ${Rf} = <b>${C.Rt} kΩ</b></span>`,
+        `Current I = V ÷ total R = <span data-num>${V} V ÷ ${C.Rt} kΩ = <b>${C.I} mA</b></span>`,
+        `Voltage across the fixed resistor = <span data-num>${C.Vf} V</span>, across the sensor = <span data-num>${C.Vs} V</span>`,
+        `They add up to the supply: <span data-num>${C.Vf} V + ${C.Vs} V = ${V} V</span>`,
+        `Voltmeter across the ${side}: <span data-num>${C.Vx} V</span>. The ${dev} is ${onTxt} (it switches on at ${at} V).`
+      ].map(x => `<li>${x}</li>`).join('');
+    };
+    sec.querySelectorAll('[data-sens]').forEach(b => b.onclick = () => {
+      kind = b.dataset.sens; const S = SENS[kind];
+      sec.querySelectorAll('[data-sens]').forEach(q => q.setAttribute('aria-pressed', String(q.dataset.sens === kind)));
+      const x = $('ci-sn-x'); x.max = String(S.max); x.value = String(S.def);
+      sec.querySelector('label[for="ci-sn-x"]').textContent = S.name === 'LDR' ? 'Light level' : 'Temperature (°C)';
+      draw();
+    });
+    sec.addEventListener('input', draw); sec.addEventListener('change', draw);
+    draw();
+  };
+
   TT.tools.circuit = {
     name: 'Circuit lab', subject: 'Physics', level: 'Sec 3–4', blurb: 'Bulbs and resistors in series or parallel, a switch and meters. Change the voltage and resistances and watch the current.',
     mount(el) {
@@ -100,7 +166,7 @@
           <div class="seg" role="group" aria-label="How the parts are joined">${['series', 'parallel', 'mixed'].map(m => `<button data-m="${m}">${{ series: 'Series', parallel: 'Parallel', mixed: 'Mixed' }[m]}</button>`).join('')}</div>
           <label for="ci-V">Battery <b id="ci-Vv"></b> V</label><input type="range" id="ci-V" min="1.5" max="12" step="1.5" value="${s.V}">
           <div id="ci-list"></div>
-          <div class="row"><button id="ci-addr">+ Add resistor</button><button id="ci-addb">+ Add bulb</button><button id="ci-sw" class="pri"></button></div>
+          <div class="row"><button id="ci-addr">+ Add resistor</button><button id="ci-addb">+ Add bulb</button><button id="ci-sw" class="pri"></button>${TT.speedRow()}</div>
           <p class="note" style="margin-bottom:4px">Voltmeter across:</p><div class="seg" id="ci-vm" role="group" aria-label="Voltmeter across"></div>
           <div class="scroll"><table id="ci-tab"></table></div>
           <ol class="steps" id="ci-work"></ol>
@@ -115,6 +181,8 @@
         <p id="ci-fb" aria-live="polite"></p>
       </div>`;
       const $ = id => el.querySelector('#' + id), f = x => +x.toFixed(2);
+      // A reading the student works out: Hide numbers covers it. Given values (the cell, the resistors) stay visible.
+      const N = v => `<span data-num>${v}</span>`;
       const names = comps => { let b = 0, r = 0; return comps.map(c => c.kind === 'bulb' ? 'Bulb ' + 'ABCDEF'[b++] : 'R' + ++r); };
       const live = () => s.comps.map(c => ({ ...c, par: s.mode === 'parallel' || (s.mode === 'mixed' && c.p) }));
 
@@ -139,7 +207,7 @@
         }
         g += `<g transform="translate(${LX},${MY})"><rect x="-22" y="-14" width="44" height="28" class="bg"/><line x1="-18" y1="-6" x2="18" y2="-6" class="wire" stroke-width="4"/><line x1="-10" y1="6" x2="10" y2="6" class="wire" stroke-width="8"/><text x="26" y="5" class="lbl" text-anchor="start">${V} V</text></g>`;
         g += `<g transform="translate(110,${TY})"><rect x="-26" y="-10" width="52" height="20" class="bg"/><circle cx="-20" r="4" class="dot"/><circle cx="20" r="4" class="dot"/><line x1="-20" x2="${closed ? 20 : 12}" y2="${closed ? 0 : -16}" class="wire"/></g>`;
-        g += `<g transform="translate(190,${TY})"><circle r="15" class="meter"/><text y="5" class="lbl">A</text><text y="-22" class="lbl">${hide && show !== 'A' ? '?' : f(n.I)} A</text></g>`;
+        g += `<g transform="translate(190,${TY})"><circle r="15" class="meter"/><text y="5" class="lbl">A</text><text data-num y="-22" class="lbl">${hide && show !== 'A' ? '?' : f(n.I)} A</text></g>`;
         comps.forEach((c, i) => {
           const [x, y, v] = pos[i], gl = c.kind === 'bulb' ? Math.min(1, n.parts[i].P / 9) : 0;
           const sym = c.kind === 'bulb' ? `<circle r="${16 + 22 * gl}" fill="#ffd23f" opacity="${gl * .55}"/><circle r="15" class="bulb" style="fill:${gl ? `rgb(255,${200 + 40 * gl | 0},${60 + 80 * (1 - gl) | 0})` : ''}"/><path d="M-10.6 -10.6 L10.6 10.6 M10.6 -10.6 L-10.6 10.6" class="wire"/>`
@@ -149,10 +217,10 @@
         });
         if (vm >= 0 && vm < comps.length) {
           const [x, y, v] = pos[vm], rd = `${hide && show !== 'V' ? '?' : f(n.parts[vm].V)} V`;
-          g += v ? `<path class="wire" d="M${x} ${y - 34} H${x - 38} V${y - 13} M${x - 38} ${y + 13} V${y + 34} H${x}"/><g transform="translate(${x - 38},${y})"><circle r="13" class="meter"/><text y="5" class="lbl">V</text><text y="32" class="lbl">${rd}</text></g>`
-            : `<path class="wire" d="M${x - 30} ${y} V${y + 36} H${x - 13} M${x + 13} ${y + 36} H${x + 30} V${y}"/><g transform="translate(${x},${y + 36})"><circle r="13" class="meter"/><text y="5" class="lbl">V</text><text x="18" y="5" class="lbl" text-anchor="start">${rd}</text></g>`;
+          g += v ? `<path class="wire" d="M${x} ${y - 34} H${x - 38} V${y - 13} M${x - 38} ${y + 13} V${y + 34} H${x}"/><g transform="translate(${x - 38},${y})"><circle r="13" class="meter"/><text y="5" class="lbl">V</text><text data-num y="32" class="lbl">${rd}</text></g>`
+            : `<path class="wire" d="M${x - 30} ${y} V${y + 36} H${x - 13} M${x + 13} ${y + 36} H${x + 30} V${y}"/><g transform="translate(${x},${y + 36})"><circle r="13" class="meter"/><text y="5" class="lbl">V</text><text data-num y="32" class="lbl">${rd}</text></g>`;
         }
-        return { g, W, H: 330 };
+        return { g, W, H: 360 };
       };
       const paint = (svg, net) => { svg.setAttribute('viewBox', `0 0 ${net.W} ${net.H}`); svg.innerHTML = net.g; };
       const describe = (comps, nm) => {
@@ -178,25 +246,25 @@
         $('ci-sw').textContent = s.closed ? 'Open the switch' : 'Close the switch';
         paint($('ci-svg'), svgNet(comps, nm, s.V, s.closed, n, s.vm, false));
         $('ci-svg').setAttribute('aria-label', `Circuit diagram: ${s.V} V cell, switch ${s.closed ? 'closed' : 'open'}, ammeter, ${describe(comps, nm)}`);
-        const rows = comps.map((c, i) => { const p = n.parts[i]; return `<tr><td>${nm[i]}</td><td>${c.R} Ω</td><td>${f(p.V)} V</td><td>${f(p.I)} A</td><td>${f(p.P)} W</td></tr>`; }).join('');
+        const rows = comps.map((c, i) => { const p = n.parts[i]; return `<tr><td>${nm[i]}</td><td>${c.R} Ω</td><td>${N(f(p.V))} V</td><td>${N(f(p.I))} A</td><td>${N(f(p.P))} W</td></tr>`; }).join('');
         const Rt = TT.ciSolve(comps, s.V).R; // the resistance is there even with the switch open
-        $('ci-tab').innerHTML = `<thead><tr><th></th><th>Resistance</th><th>Voltage</th><th>Current</th><th>Power</th></tr></thead><tbody>${rows}<tr><td><b>Whole circuit</b></td><td>${f(Rt)} Ω</td><td>${s.V} V</td><td>${f(n.I)} A</td><td>${f(TT.seriesR(n.parts.map(p => p.P)))} W</td></tr></tbody>`;
+        $('ci-tab').innerHTML = `<thead><tr><th></th><th>Resistance</th><th>Voltage</th><th>Current</th><th>Power</th></tr></thead><tbody>${rows}<tr><td><b>Whole circuit</b></td><td>${N(f(Rt))} Ω</td><td>${s.V} V</td><td>${N(f(n.I))} A</td><td>${N(f(TT.seriesR(n.parts.map(p => p.P))))} W</td></tr></tbody>`;
         // Worked lines.
         const ser = comps.map((c, i) => i).filter(i => !comps[i].par), par = comps.map((c, i) => i).filter(i => comps[i].par), w = [];
         const Rb = par.length ? TT.parallelR(par.map(i => comps[i].R)) : 0, bankName = ser.length ? 'R(parallel part)' : 'R';
-        if (par.length > 1) w.push(`1/${bankName} = ${par.map(i => `1/${comps[i].R}`).join(' + ')} = ${f(1 / Rb)}, so ${bankName} = ${f(Rb)} Ω`);
-        const terms = ser.map(i => comps[i].R).concat(par.length ? [f(Rb)] : []);
-        if (terms.length > 1) w.push(`R = ${terms.join(' + ')} = ${f(Rt)} Ω`); else if (par.length < 2) w.push(`R = ${f(Rt)} Ω`);
+        if (par.length > 1) w.push(`1/${bankName} = ${par.map(i => `1/${comps[i].R}`).join(' + ')} = ${N(f(1 / Rb))}, so ${bankName} = ${N(f(Rb))} Ω`);
+        const terms = ser.map(i => comps[i].R).concat(par.length ? [N(f(Rb))] : []);
+        if (terms.length > 1) w.push(`R = ${terms.join(' + ')} = ${N(f(Rt))} Ω`); else if (par.length < 2) w.push(`R = ${N(f(Rt))} Ω`);
         if (!s.closed) w.push('The switch is open: no complete loop, so I = 0 A and every reading is 0.');
         else {
-          w.push(`I = V ÷ R = ${s.V} ÷ ${f(Rt)} = ${f(n.I)} A (the ammeter reading)`);
-          ser.forEach(i => w.push(`V across ${nm[i]} = I × R = ${f(n.I)} × ${comps[i].R} = ${f(n.parts[i].V)} V`));
+          w.push(`I = V ÷ R = ${s.V} ÷ ${N(f(Rt))} = ${N(f(n.I))} A (the ammeter reading)`);
+          ser.forEach(i => w.push(`V across ${nm[i]} = I × R = ${N(f(n.I))} × ${comps[i].R} = ${N(f(n.parts[i].V))} V`));
           if (par.length) {
-            if (ser.length) w.push(`V across the parallel part = I × ${f(Rb)} = ${f(n.Vbank)} V, the same for each branch`);
-            par.forEach(i => w.push(`I in ${nm[i]} = V ÷ R = ${f(n.Vbank)} ÷ ${comps[i].R} = ${f(n.parts[i].I)} A`));
+            if (ser.length) w.push(`V across the parallel part = I × ${N(f(Rb))} = ${N(f(n.Vbank))} V, the same for each branch`);
+            par.forEach(i => w.push(`I in ${nm[i]} = V ÷ R = ${N(f(n.Vbank))} ÷ ${comps[i].R} = ${N(f(n.parts[i].I))} A`));
           }
-          if (ser.length + (par.length ? 1 : 0) > 1) w.push(`Check: ${ser.map(i => f(n.parts[i].V)).concat(par.length ? [f(n.Vbank)] : []).join(' + ')} = ${f(s.V)} V, the battery voltage`);
-          if (par.length > 1) w.push(`Check: branch currents ${par.map(i => f(n.parts[i].I)).join(' + ')} = ${f(n.I)} A, the total current`);
+          if (ser.length + (par.length ? 1 : 0) > 1) w.push(`Check: ${ser.map(i => N(f(n.parts[i].V))).concat(par.length ? [N(f(n.Vbank))] : []).join(' + ')} = ${s.V} V, the battery voltage`);
+          if (par.length > 1) w.push(`Check: branch currents ${par.map(i => N(f(n.parts[i].I))).join(' + ')} = ${N(f(n.I))} A, the total current`);
         }
         $('ci-work').innerHTML = w.map(x => `<li>${x}</li>`).join('');
         $('ci-rule').textContent = !s.closed ? 'The switch is open, so there is a gap: no current flows and the bulbs are off.'
@@ -226,7 +294,8 @@
 
       // Moving dots: one loop for the tool's life, speed ∝ the current in each wire.
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const tick = t => { if (!el.isConnected) return; el.querySelectorAll('.ci-flow').forEach(p => p.style.strokeDashoffset = -(t / 1000 * p.dataset.s) % 18); requestAnimationFrame(tick); };
+        let fpos = 0, fl = 0; // flow position, added up frame by frame so a speed change does not jump
+        const tick = t => { if (!el.isConnected) return; fpos += (fl ? t - fl : 0) / 1000 * (TT.speed || 1); fl = t; el.querySelectorAll('.ci-flow').forEach(p => p.style.strokeDashoffset = -(fpos * p.dataset.s) % 18); requestAnimationFrame(tick); };
         requestAnimationFrame(tick);
       }
 
@@ -250,6 +319,7 @@
       };
 
       redo(); newQ();
+      TT.parts(el, [{ key: 'old', label: 'Circuit lab' }, { key: 'sn', label: 'Sensor circuit', html: sensHTML(), mount: senseMount }]);
     }
   };
 

@@ -1,8 +1,18 @@
 // Teacher slides: a full-screen presenter and a PowerPoint download for any lesson topic or lesson plan.
 // The deck is built by slideDeck.ts from data the signed-in user's queries already returned; nothing leaves the browser.
-import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { Slide, runs, cleanSvg } from "./slideDeck";
+import { Slide, ToolQ, runs, cleanSvg } from "./slideDeck";
+import { COLOURS, Entry, Kind, LIGHTS, Stroke, TOOLS, clearEntries, paintStrokes, toFraction, undoEntry, visibleStrokes } from "./slideDraw";
+import { useMutation, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
+import { api } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
+// Where a lesson comes from: a lesson plan the tutor can open, or a topic in a course shared with them.
+export type LessonSource = { kind: "plan"; planId: string } | { kind: "topic"; courseKey: string; topicId: string };
+const toArg = (s: LessonSource) => (s.kind === "plan" ? { kind: "plan" as const, planId: s.planId as Id<"lessonPlans"> } : { kind: "topic" as const, courseKey: s.courseKey, topicId: s.topicId });
+type SavedSlide = { n: number; strokes: Stroke[] };
 
 // Site markup (**bold**, *italic*, ^{sup}, _{sub}) as React elements: text only, never HTML.
 export function Fmt({ s }: { s?: string }) {
@@ -22,24 +32,33 @@ let toolOpening = false;
 const openTool = (id: string) => { toolOpening = true; window.open("/#t/" + encodeURIComponent(id), "_blank", "noopener"); setTimeout(() => { toolOpening = false; }, 1500); };
 
 const LETTERS = ["A", "B", "C", "D"];
-type ToolGlobal = { tools?: Record<string, { name: string; mount: (el: HTMLElement) => void }>; motion?: (el: HTMLElement) => void };
+type ToolGlobal = { expertMode?: (el: HTMLElement, id: string, titles?: string[]) => void; tools?: Record<string, { name: string; mount: (el: HTMLElement) => void }>; motion?: (el: HTMLElement) => void; ink?: (el: HTMLElement) => void; numbers?: (el: HTMLElement) => void; store?: { set: (k: string, v: unknown) => void; get?: (k: string, d: unknown) => unknown }; lessonQs?: (box: HTMLElement, tool: string, qs?: ToolQ[]) => HTMLElement };
 const toolGlobal = () => (window as unknown as { TT?: ToolGlobal }).TT;
 
 // A tool running inside a tool slide. Removing it on leaving the slide stops the tool (tools stop when they are off the page).
-function ToolHost({ id }: { id: string }) {
+function ToolHost({ id, level, qs, missions }: { id: string; level?: number; qs?: ToolQ[]; missions?: string[] }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current;
     const TT = toolGlobal();
     const tool = TT?.tools?.[id];
     if (!el || !tool) return;
+    // The tool's Level select reads the shared "lvl" store when it mounts, so set it first when the topic asks for one.
+    const before = TT?.store?.get?.("lvl", 2);
+    if (level) TT?.store?.set("lvl", level);
     const box = document.createElement("div");
     box.className = "sd-toolbox";
     el.append(box);
-    tool.mount(box);
+    // The tool's own element sits below its question card. Notes and Hide numbers attach to that element, not the card.
+    const mountEl = TT?.lessonQs?.(box, id, qs) ?? box;
+    tool.mount(mountEl);
+    if (level) TT?.store?.set("lvl", before ?? 2); // the lesson's level is for its own tool only
+    TT?.expertMode?.(mountEl, id, missions);
     TT?.motion?.(box);
+    TT?.ink?.(mountEl);
+    TT?.numbers?.(mountEl);
     return () => { el.replaceChildren(); };
-  }, [id]);
+  }, [id, level, qs]);
   return <div className="sd-keep sd-toolhost" ref={host} />;
 }
 
@@ -73,13 +92,14 @@ function SlideFace({ s, n, total, revealed, thumb, chosen, onChoose, score }: { 
   const big = s.kind === "title" || s.kind === "hook";
   const hasTool = !!(s.tool && toolGlobal()?.tools?.[s.tool]);
   return (
-    <div className={"sd-slide sd-" + s.kind}>
+    <div className={"sd-slide sd-" + s.kind + (s.question ? " sd-q-" + (s.question.length > 180 ? "long" : s.question.length > 90 ? "mid" : "short") : "")}>
       {big ? null : <header className="sd-band"><h2><Fmt s={s.title} /></h2>{s.sub ? <span className="sd-sub"><Fmt s={s.sub} /></span> : null}</header>}
-      <div className={"sd-body" + (s.svg ? " sd-two" : "")}>
+      <div className={"sd-body" + (s.svg ? " sd-two" : "") + (s.svg && s.choices ? " sd-mcq-pic" : "")}>
         <div className="sd-text">
           {s.kind === "title" ? <><h1><Fmt s={s.title} /></h1>{s.sub ? <p className="sd-lead"><Fmt s={s.sub} /></p> : null}</> : null}
           {s.kind === "hook" ? <><span className="sd-kicker"><Fmt s={s.title} /></span><p className="sd-hook"><Fmt s={s.body} /></p></> : null}
           {!big && s.question ? <p className="sd-q"><Fmt s={s.question} /></p> : null}
+          {s.svg && s.choices ? <div className="sd-pic" dangerouslySetInnerHTML={{ __html: cleanSvg(s.svg) }} /> : null}
           {!big && s.body ? <p><Fmt s={s.body} /></p> : null}
           {s.bullets?.length ? (s.kind === "solution" ? <ol>{s.bullets.map((b, i) => <li key={i}><Fmt s={b} /></li>)}</ol> : <ul>{s.bullets.map((b, i) => <li key={i}><Fmt s={b} /></li>)}</ul>) : null}
           {s.kind === "answer" || s.kind === "solution" ? (s.answer ? <p className="sd-ans"><b>Answer:</b> <Fmt s={s.answer} /></p> : null) : null}
@@ -88,9 +108,10 @@ function SlideFace({ s, n, total, revealed, thumb, chosen, onChoose, score }: { 
           {s.tool && !thumb ? <button type="button" className="sd-open" onClick={(e) => { e.stopPropagation(); openTool(s.tool!); }}>Open tool ↗</button> : null}
           {s.choices && thumb ? <ol className="sd-thumb-choices">{s.choices.map((c, i) => <li key={i}><Fmt s={c} /></li>)}</ol> : null}
           {s.choices && !thumb && onChoose ? <Choices s={s} chosen={chosen} onChoose={onChoose} /> : null}
+          {s.choices && !thumb && !onChoose ? <div className="sd-keep sd-choices-wrap"><div className="sd-choices">{s.choices.map((c, i) => <div key={i} className="sd-choice sd-plain"><b>{LETTERS[i]}</b> <span><Fmt s={c} /></span></div>)}</div></div> : null}
           {s.kind === "score" && score && !thumb ? <div className="sd-keep sd-score"><p className="sd-bigscore">{score.correct} correct out of {score.total}</p><button type="button" className="sd-open" onClick={score.again}>Try again</button></div> : null}
         </div>
-        {s.kind === "tool" && hasTool && !thumb ? <ToolHost id={s.tool!} /> : s.svg ? <div className="sd-pic" dangerouslySetInnerHTML={{ __html: cleanSvg(s.svg) }} /> : null}
+        {s.kind === "tool" && hasTool && !thumb ? <ToolHost id={s.tool!} level={s.toolLevel} qs={s.toolQs} missions={s.toolMissions} /> : s.svg && !s.choices ? <div className="sd-pic" dangerouslySetInnerHTML={{ __html: cleanSvg(s.svg) }} /> : null}
       </div>
       <img className="sd-logo" src="/favicon.svg" alt="" />
       <span className="sd-num">{n} / {total}</span>
@@ -102,7 +123,10 @@ type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFu
 type FsEl = HTMLElement & { webkitRequestFullscreen?: () => void };
 const fsEl = () => document.fullscreenElement ?? (document as FsDoc).webkitFullscreenElement ?? null;
 
-export function Presenter({ slides, onClose }: { slides: Slide[]; onClose: () => void }) {
+// The share address: the app's own base path (the build sets it), so the link works from the home page too.
+const shareBase = () => location.origin + import.meta.env.BASE_URL + "#share/";
+
+export function Presenter({ slides, onClose, source, readOnly, initialDrawings }: { slides: Slide[]; onClose: () => void; source?: LessonSource; readOnly?: boolean; initialDrawings?: SavedSlide[] }) {
   const [i, setI] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [grid, setGrid] = useState(false);
@@ -113,10 +137,120 @@ export function Presenter({ slides, onClose }: { slides: Slide[]; onClose: () =>
   close.current = onClose;
   const s = slides[i];
   const canReveal = s.kind === "question" && !!s.answer && !revealed;
+  // Drawing: each slide keeps its own strokes while the presenter is open. A tool has its own Draw button, so none is offered there.
+  const toolHere = s.kind === "tool" && !!s.tool && !!toolGlobal()?.tools?.[s.tool];
+  const canDraw = !toolHere && !grid && !readOnly;
+  const [drawing, setDrawing] = useState(false);
+  const [tool, setTool] = useState<Kind>("pen");
+  const [erasing, setErasing] = useState(false);
+  const [penCol, setPenCol] = useState<string>(COLOURS[0][0]);
+  const [hlCol, setHlCol] = useState<string>(LIGHTS[0][0]);
+  const [menu, setMenu] = useState<null | "tool" | "col">(null);
+  const [, setDrawVer] = useState(0);
+  const strokes = useRef(new Map<number, Entry[]>());
+  const drawCv = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const live = useRef<{ id: number; stroke: Stroke } | null>(null);
+  const penUsed = useRef(false);
+  const frame = useRef(0);
+  // The canvas covers the slide's box, so strokes are kept as fractions of the slide and stay in place at any size.
+  const paint = () => {
+    const cv = drawCv.current, st = stage.current, slide = st?.querySelector<HTMLElement>(".sd-slide");
+    if (!cv || !st || !slide) return;
+    const sr = st.getBoundingClientRect(), r = slide.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.style.left = r.left - sr.left + "px"; cv.style.top = r.top - sr.top + "px";
+    cv.style.width = r.width + "px"; cv.style.height = r.height + "px";
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintStrokes(ctx, visibleStrokes(strokes.current.get(i) ?? []), r.width, r.height, r.height / 540);
+  };
+  const paintRef = useRef(paint);
+  paintRef.current = paint;
+  useLayoutEffect(() => { paintRef.current(); });
+  useEffect(() => {
+    const st = stage.current;
+    if (!st) return;
+    const ro = new ResizeObserver(() => paintRef.current());
+    ro.observe(st);
+    return () => ro.disconnect();
+  }, [grid]);
+  useEffect(() => { if (!canDraw && drawing) setDrawing(false); }, [canDraw, drawing]);
+  const listFor = () => { const m = strokes.current; if (!m.has(i)) m.set(i, []); return m.get(i)!; };
+  const repaint = () => { setDrawVer((v) => v + 1); paintRef.current(); };
+  const undoDraw = () => { strokes.current.set(i, undoEntry(listFor())); repaint(); };
+  const clearDraw = () => { strokes.current.set(i, clearEntries(listFor())); repaint(); };
+  // Save and Send link. Drawings are kept only when the tutor presses Save; a link is a server copy of the slides.
+  const saved = useQuery(api.lessons.getDrawings, source && !readOnly ? { source: toArg(source) } : "skip");
+  const saveDrawings = useMutation(api.lessons.saveDrawings);
+  const createLink = useMutation(api.lessons.createLink);
+  const [saveMsg, setSaveMsg] = useState("");
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [shareMsg, setShareMsg] = useState("");
+  const canShare = !readOnly && source?.kind === "topic";
+  const seedDrawings = (list: SavedSlide[]) => { for (const d of list) if (!strokes.current.has(d.n) && d.strokes?.length) strokes.current.set(d.n, [...d.strokes]); };
+  const seeded = useRef(false);
+  useEffect(() => { if (!seeded.current && initialDrawings) { seeded.current = true; seedDrawings(initialDrawings); repaint(); } }, []);
+  useEffect(() => { if (!seeded.current && Array.isArray(saved)) { seeded.current = true; seedDrawings(saved as SavedSlide[]); repaint(); } }, [saved]);
+  const serial = (): SavedSlide[] => slides.flatMap((_, n) => { const st = visibleStrokes(strokes.current.get(n) ?? []); return st.length ? [{ n, strokes: st }] : []; });
+  const saveNow = async () => {
+    if (!source) return;
+    setSaveMsg("Saving…");
+    try { await saveDrawings({ source: toArg(source), slides: serial() }); setSaveMsg("Saved"); }
+    catch (e) { setSaveMsg(e instanceof ConvexError ? String(e.data) : "Not saved. Check the internet and try again."); }
+  };
+  const sendLink = async () => {
+    if (!source || source.kind !== "topic") return;
+    setShareUrl(null); setShareMsg("Making the link…");
+    try {
+      // The page sends ids, the slide numbers, the drawings and tool names only. The server builds the copy from the lesson.
+      const toolNames: Record<string, string> = {};
+      for (const x of slides) if (x.kind === "tool" && x.tool) { const n = toolGlobal()?.tools?.[x.tool]?.name; if (typeof n === "string") toolNames[x.tool] = n; }
+      const r = await createLink({ source: toArg(source) as { kind: "topic"; courseKey: string; topicId: string }, include: slides.map((_, n) => n), drawings: serial(), toolNames });
+      setShareUrl(shareBase() + r.token); setShareMsg("");
+    } catch (e) { setShareMsg(e instanceof ConvexError ? String(e.data) : "The link was not made. Check the internet and try again."); }
+  };
+  const shareLink = async () => {
+    if (!shareUrl) return;
+    const share = (navigator as Navigator & { share?: (d: { title?: string; url?: string }) => Promise<void> }).share;
+    try {
+      if (share) { await share.call(navigator, { title: slides[0]?.title ?? "Lesson", url: shareUrl }); return; }
+      await navigator.clipboard.writeText(shareUrl); setShareMsg("Copied.");
+    } catch { setShareMsg("Could not share. Copy the link instead."); }
+  };
+  const onDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!drawing || !canDraw || e.button > 0) return;
+    if (e.pointerType === "pen") penUsed.current = true;
+    else if (penUsed.current) return; // once an Apple Pencil has been used, fingers do not draw
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setMenu(null);
+    const stroke: Stroke = { k: erasing ? "erase" : tool, c: tool === "hl" ? hlCol : penCol, p: [toFraction(e.clientX, e.clientY, r)] };
+    listFor().push(stroke);
+    live.current = { id: e.pointerId, stroke };
+    paintRef.current();
+  };
+  const onMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const cur = live.current;
+    if (!cur || cur.id !== e.pointerId) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const events = (e.nativeEvent as PointerEvent).getCoalescedEvents?.() ?? [];
+    // Lines and arrows keep two points, the start and where the finger is now, so they stay straight.
+    const straight = cur.stroke.k === "line" || cur.stroke.k === "dline" || cur.stroke.k === "arrow";
+    for (const v of events.length ? events : [e.nativeEvent]) {
+      const f = toFraction(v.clientX, v.clientY, r);
+      if (straight) cur.stroke.p = [cur.stroke.p[0], f]; else cur.stroke.p.push(f);
+    }
+    if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; paintRef.current(); });
+  };
+  const onUp = (e: ReactPointerEvent<HTMLCanvasElement>) => { if (live.current?.id === e.pointerId) live.current = null; };
   const go = (n: number) => { setI(Math.max(0, Math.min(slides.length - 1, n))); setRevealed(false); };
   const next = () => (canReveal ? setRevealed(true) : go(i + 1));
   const prev = () => go(i - 1);
   // Multiple choice: the first tap on an answer counts; answers stay when going back; Try again clears them.
+  // A slide with strokes, or being drawn on now, always uses the fixed 16:9 layout (home-room.css, data-fixed), so strokes stay on the same content.
+  const fixedLayout = drawing || visibleStrokes(strokes.current.get(i) ?? []).length > 0;
   const [picked, setPicked] = useState<Record<number, number>>({});
   const choose = (n: number, c: number) => setPicked((p) => (p[n] === undefined ? { ...p, [n]: c } : p));
   const mcqIdx = slides.flatMap((x, n) => (x.choices ? [n] : []));
@@ -145,7 +279,7 @@ export function Presenter({ slides, onClose }: { slides: Slide[]; onClose: () =>
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const k = e.key;
-      if (k === "Escape") { e.preventDefault(); if (grid) setGrid(false); else onClose(); return; }
+      if (k === "Escape") { e.preventDefault(); if (menu) { setMenu(null); return; } if (drawing) { setDrawing(false); return; } if (grid) setGrid(false); else onClose(); return; } // stop drawing first
       if (grid) return;
       if (inKeep(e)) return; // keys in a tool or an answer do not turn the slide
       if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "ArrowDown") { e.preventDefault(); next(); }
@@ -163,7 +297,7 @@ export function Presenter({ slides, onClose }: { slides: Slide[]; onClose: () =>
       onTouchEnd={(e) => {
         const x = touch.current; touch.current = null;
         const dx = x === null ? 0 : (e.changedTouches[0]?.clientX ?? x) - x;
-        if (!grid && Math.abs(dx) > 50) { if (dx < 0) next(); else prev(); }
+        if (!grid && !drawing && Math.abs(dx) > 50) { if (dx < 0) next(); else prev(); }
       }}>
       {grid ? (
         <div className="sd-grid">
@@ -174,18 +308,54 @@ export function Presenter({ slides, onClose }: { slides: Slide[]; onClose: () =>
           ))}
         </div>
       ) : (
-        <div className="sd-stage" onClick={(e) => { if (!inKeep(e.nativeEvent)) next(); }}>
-          <SlideFace s={s} n={i + 1} total={slides.length} revealed={revealed} chosen={picked[i]} onChoose={(c) => choose(i, c)} score={s.kind === "score" ? score : undefined} />
+        <div className="sd-stage" ref={stage} data-fixed={fixedLayout ? "true" : undefined} onClick={(e) => { if (!inKeep(e.nativeEvent) && !drawing) next(); }}>
+          <SlideFace s={s} n={i + 1} total={slides.length} revealed={revealed} chosen={picked[i]} onChoose={readOnly ? undefined : (c) => choose(i, c)} score={s.kind === "score" ? score : undefined} />
+          <canvas ref={drawCv} className="sd-draw" aria-hidden="true" hidden={toolHere}
+            style={{ pointerEvents: drawing && canDraw ? "auto" : "none", touchAction: drawing && canDraw ? "none" : "auto", cursor: drawing && canDraw ? "crosshair" : "default" }}
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
         </div>
       )}
       {notes && !grid ? <div className="sd-notes" aria-live="polite">{s.notes ? s.notes.split("\n").map((l, n) => <p key={n}><Fmt s={l} /></p>) : <p>No notes for this slide.</p>}</div> : null}
+      {drawing && canDraw && !grid ? (
+        <div className="sd-drawbar" role="toolbar" aria-label="Drawing">
+          <button type="button" aria-haspopup="true" aria-expanded={menu === "tool"} onClick={() => setMenu(menu === "tool" ? null : "tool")}>{TOOLS.find(([k]) => k === tool)?.[1]} ▾</button>
+          <button type="button" aria-haspopup="true" aria-expanded={menu === "col"} onClick={() => setMenu(menu === "col" ? null : "col")}><i className={tool === "hl" ? "hl" : ""} style={{ background: tool === "hl" ? hlCol : penCol }} />Colour ▾</button>
+          <button type="button" aria-pressed={erasing} onClick={() => { setErasing(!erasing); setMenu(null); }}>Eraser</button>
+          <button type="button" onClick={undoDraw}>Undo</button>
+          <button type="button" onClick={clearDraw}>Clear</button>
+          {menu === "tool" ? (
+            <div className="sd-menu" role="group" aria-label="Drawing tool">
+              {TOOLS.map(([k, n]) => <button key={k} type="button" aria-pressed={tool === k && !erasing} onClick={() => { setTool(k); setErasing(false); setMenu(null); }}>{n}</button>)}
+            </div>
+          ) : null}
+          {menu === "col" ? (
+            <div className="sd-menu" role="group" aria-label={tool === "hl" ? "Highlighter colour" : "Pen colour"}>
+              {(tool === "hl" ? LIGHTS : COLOURS).map(([c, n]) => <button key={c} type="button" aria-pressed={(tool === "hl" ? hlCol : penCol) === c} onClick={() => { if (tool === "hl") setHlCol(c); else setPenCol(c); setMenu(null); }}><i style={{ background: c }} />{n}</button>)}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {shareUrl || shareMsg ? (
+        <div className="sd-share" role="status">
+          {shareUrl ? <>
+            <input readOnly value={shareUrl} aria-label="Link to these slides" onFocus={(e) => e.currentTarget.select()} />
+            <button type="button" onClick={() => void shareLink()}>{typeof (navigator as Navigator & { share?: unknown }).share === "function" ? "Share link" : "Copy link"}</button>
+          </> : null}
+          <span>{shareMsg}</span>
+          <button type="button" onClick={() => { setShareUrl(null); setShareMsg(""); }}>Hide link</button>
+        </div>
+      ) : null}
       <nav className="sd-bar">
         <button type="button" onClick={prev} disabled={i === 0 || grid} aria-label="Previous slide">‹</button>
         {canReveal && !grid ? <button type="button" className="sd-reveal" onClick={() => setRevealed(true)}>Reveal answer</button> : null}
         <button type="button" onClick={next} disabled={(i === slides.length - 1 && !canReveal) || grid} aria-label="Next slide">›</button>
         <span className="sd-gap" />
-        <button type="button" aria-pressed={notes} onClick={() => setNotes(!notes)}>Notes</button>
+        {readOnly ? null : <button type="button" aria-pressed={notes} onClick={() => setNotes(!notes)}>Notes</button>}
         <button type="button" aria-pressed={grid} onClick={() => setGrid(!grid)}>All slides</button>
+        {canDraw && !grid ? <button type="button" aria-pressed={drawing} onClick={() => setDrawing(!drawing)}>{drawing ? "Stop drawing" : "Draw"}</button> : null}
+        {source && !readOnly && !grid ? <button type="button" disabled={saved === undefined} title={saved === undefined ? "Loading your saved drawings…" : undefined} onClick={() => void saveNow()}>Save</button> : null}
+        {source && !readOnly && !grid && saveMsg ? <span className="sd-save-msg" role="status">{saveMsg}</span> : null}
+        {canShare && !grid ? <button type="button" disabled={saved === undefined} title={saved === undefined ? "Loading your saved drawings…" : undefined} onClick={() => void sendLink()}>Send link</button> : null}
         <button type="button" onClick={onClose}>Close</button>
       </nav>
     </div>,
@@ -256,6 +426,12 @@ export async function downloadPptx(slides: Slide[], name: string) {
     }
     if (!big) {
       const pic = s.svg ? await svgToPng(s.svg) : null;
+      if (pic && s.choices) {
+        if (s.question) sl.addText(para(s.question, { fontSize: 22 }), { x: 0.5, y: 1.2, w: 9, h: 0.9, fontFace: BODY, color: INK, valign: "top", fit: "shrink" });
+        const k = Math.min(5.4 / pic.w, 1.9 / pic.h), w = pic.w * k, h = pic.h * k;
+        sl.addImage({ data: pic.data, x: (10 - w) / 2, y: 2.15, w, h });
+        s.choices.forEach((c, n) => sl.addText(para(LETTERS[n] + ". " + c, { fontSize: 18 }), { x: n % 2 ? 5.2 : 0.5, y: n < 2 ? 4.25 : 4.8, w: 4.6, h: 0.5, fontFace: BODY, color: INK, valign: "top", fit: "shrink" }));
+      } else {
       const tw = pic ? 5.2 : 9;
       const body: TextRun[] = [];
       if (s.question) body.push(...para(s.question, { fontSize: 22 }, { paraSpaceAfter: 10 }));
@@ -268,6 +444,7 @@ export async function downloadPptx(slides: Slide[], name: string) {
       if (s.tool) body.push({ text: "Open the tool ↗", options: { fontSize: 22, color: VIOLET, hyperlink: { url: location.origin + "/#t/" + encodeURIComponent(s.tool) }, breakLine: true } });
       if (body.length) sl.addText(body, { x: 0.5, y: 1.2, w: tw, h: 3.8, fontFace: BODY, color: INK, valign: "top", fit: "shrink" });
       if (pic) { const k = Math.min(3.6 / pic.w, 3.8 / pic.h), w = pic.w * k, h = pic.h * k; sl.addImage({ data: pic.data, x: 5.9 + (3.6 - w) / 2, y: 1.2 + (3.8 - h) / 2, w, h }); }
+      }
     }
     sl.slideNumber = { x: 9.0, y: 5.15, w: 0.8, h: 0.35, fontFace: BODY, fontSize: 11, color: MUTED, align: "right" };
     sl.addText("Snowdrop Learning", { x: 0.4, y: 5.15, w: 3, h: 0.35, fontFace: BODY, fontSize: 10, color: MUTED });
@@ -277,7 +454,36 @@ export async function downloadPptx(slides: Slide[], name: string) {
 }
 
 // The two buttons on a topic or plan. The deck is built only when a button is pressed.
-export function SlideButtons({ make, name }: { make: () => Slide[]; name: string }) {
+// The tutor's links, newest first, with Turn off. Loaded only when the list is opened.
+function LinksSent() {
+  const [open, setOpen] = useState(false);
+  const links = useQuery(api.lessons.listMyLinks, open ? {} : "skip");
+  const endLink = useMutation(api.lessons.endLink);
+  const [msg, setMsg] = useState("");
+  const url = (token: string) => shareBase() + token;
+  return (
+    <span className="sd-links-wrap">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>Links you sent</button>
+      {open ? (
+        <div className="sd-links" role="region" aria-label="Links you sent">
+          {links === undefined ? <p>Loading…</p> : links.length === 0 ? <p>No links yet.</p> : (
+            <ul>{links.map((l) => (
+              <li key={l.token}>
+                <span>{l.title}</span> <small>{l.ended ? "Ended" : "Live until " + new Date(l.expiresAt).toLocaleDateString()}</small>{" "}
+                {l.ended ? null : <>
+                  <button type="button" onClick={() => { void navigator.clipboard?.writeText(url(l.token)).then(() => setMsg("Copied."), () => setMsg("Could not copy. Open the link to copy it.")); }}>Copy link</button>{" "}
+                  <button type="button" onClick={async () => { setMsg(""); try { await endLink({ token: l.token }); } catch (e) { setMsg(e instanceof ConvexError ? String(e.data) : "Could not turn the link off. Try again."); } }}>Turn off</button>
+                </>}
+              </li>
+            ))}</ul>
+          )}
+          {msg ? <p role="status">{msg}</p> : null}
+        </div>
+      ) : null}
+    </span>
+  );
+}
+export function SlideButtons({ make, name, source }: { make: () => Slide[]; name: string; source?: LessonSource }) {
   const [deck, setDeck] = useState<Slide[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -290,7 +496,8 @@ export function SlideButtons({ make, name }: { make: () => Slide[]; name: string
         setBusy(false);
       }}>{busy ? "Making PowerPoint…" : "Download PowerPoint"}</button>
       {error ? <span role="alert"> {error}</span> : null}
-      {deck ? <Presenter slides={deck} onClose={() => setDeck(null)} /> : null}
+      {deck ? <Presenter slides={deck} source={source} onClose={() => setDeck(null)} /> : null}
+      {source?.kind === "topic" ? <LinksSent /> : null}
     </span>
   );
 }

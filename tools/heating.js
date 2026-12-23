@@ -89,6 +89,70 @@
   TT.heQ = lv => { const q = TT.pick(lv === 1 ? HE_EASY : lv === 3 ? HE_HARD : HE_MED)(); q[1] = String(q[1]); return q; };
   TT.heQ.check = (q, choice) => String(choice) === q[1];
 
+  // Mixing hot and cold water with ice. No heat is lost to the surroundings. c = 4.2 J/(g °C); latent heat of fusion is the tool's own water value.
+  // Balance: mh·c·(th − T) + mc·c·(tc − T) = mi·Lf + mi·c·T. If that gives T below 0 °C, not all the ice melts: T = 0 °C and the ice left is what is not melted.
+  const hmR1 = x => Math.round(x * 10) / 10;
+  TT.mixNums = (mh, th, mc, tc, mi) => {
+    const c = 4.2, Lf = TT.heSubs.water.L[0];
+    const T = (mh * c * th + mc * c * tc - mi * Lf) / ((mh + mc + mi) * c);
+    if (T >= 0 || mi === 0) {
+      const Tf = Math.max(0, T);
+      const lost = mh * c * (th - Tf) + (tc > Tf ? mc * c * (tc - Tf) : 0);
+      const gained = mi * Lf + mi * c * Tf + (Tf > tc ? mc * c * (Tf - tc) : 0);
+      return { Tf: hmR1(Tf), iceLeft: mi === 0 ? 0 : 0, melted: mi, all: true, lost: Math.round(lost), gained: Math.round(gained) };
+    }
+    const R = mh * c * th + mc * c * tc, melted = R / Lf;
+    return { Tf: 0, iceLeft: hmR1(mi - melted), melted: hmR1(melted), all: false, lost: Math.round(R), gained: Math.round(melted * Lf) };
+  };
+  let thermoShown = [0, 0], thermoRun = 0;
+  const HT_HTML = `
+    <div class="split"><div>
+      ${TT.slide('ht-mx-mh', 'Hot water, mass (g)', 50, 500, 10, 200)}
+      ${TT.slide('ht-mx-th', 'Hot water, temperature (°C)', 30, 100, 1, 80)}
+      ${TT.slide('ht-mx-mc', 'Cold water, mass (g)', 0, 500, 10, 200)}
+      ${TT.slide('ht-mx-tc', 'Cold water, temperature (°C)', 0, 30, 1, 10)}
+      ${TT.slide('ht-mx-ice', 'Ice at 0 °C, mass (g)', 0, 300, 10, 0)}
+    </div><div>
+      <svg id="ht-mx-therm" viewBox="0 0 240 230" role="img" aria-label="Two thermometers" style="width:100%;max-width:260px"></svg>
+      <svg id="ht-mx-bars" style="margin-top:8px" viewBox="0 0 320 130" role="img" aria-label="Energy given out and taken in" style="width:100%;max-width:340px"></svg>
+      <ul class="facts" id="ht-mx-facts"></ul>
+      <p class="note">No heat is lost to the surroundings. Simple model.</p>
+    </div></div>`;
+  const htMount = sec => {
+    const $ = id => sec.querySelector('#' + id), v = id => +$(id).value;
+    const therm = (a, b) => {
+      const col = (x, t0, lab) => { const t = Math.max(0, t0); return `<rect x="${x - 8}" y="${200 - t * 1.6}" width="16" height="${t * 1.6}" fill="${lab === 'hot' ? '#d6336c' : '#3653d4'}"/>
+        <rect x="${x - 12}" y="30" width="24" height="170" fill="none" stroke="#14161f" stroke-width="2"/><circle cx="${x}" cy="208" r="12" fill="${lab === 'hot' ? '#d6336c' : '#3653d4'}" stroke="#14161f" stroke-width="2"/>
+        <text x="${x}" y="20" text-anchor="middle" font-size="13" font-weight="700">${t.toFixed(1)} °C</text>`; };
+      return col(70, a, 'hot') + col(170, b, 'cold');
+    };
+    const paint = () => { $('ht-mx-therm').innerHTML = therm(thermoShown[0], thermoShown[1]); };
+    const animateTo = (ta, tb) => {
+      const id = ++thermoRun, a0 = thermoShown[0], b0 = thermoShown[1], t0 = performance.now();
+      if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { thermoShown = [ta, tb]; paint(); return; }
+      const step = now => { if (id !== thermoRun) return; const k = Math.min(1, (now - t0) / 900); thermoShown = [a0 + (ta - a0) * k, b0 + (tb - b0) * k]; paint(); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    };
+    const draw = () => {
+      const mh = v('ht-mx-mh'), th = v('ht-mx-th'), mc = v('ht-mx-mc'), tc = v('ht-mx-tc'), mi = v('ht-mx-ice');
+      TT.setOut(sec, 'ht-mx-mh', mh + ' g'); TT.setOut(sec, 'ht-mx-th', th + ' °C'); TT.setOut(sec, 'ht-mx-mc', mc + ' g'); TT.setOut(sec, 'ht-mx-tc', tc + ' °C'); TT.setOut(sec, 'ht-mx-ice', mi + ' g');
+      const M = TT.mixNums(mh, th, mc, tc, mi), c = 4.2, Lf = TT.heSubs.water.L[0];
+      animateTo(M.Tf, M.Tf);
+      const top = Math.max(M.lost, M.gained, 1), bar = (x, y, lab, val, col) => `<rect x="110" y="${y}" width="${(val / top * 110).toFixed(1)}" height="28" fill="${col}"/><text x="104" y="${y + 19}" text-anchor="end" font-size="13" font-weight="700">${lab}</text><text x="${(114 + val / top * 110).toFixed(1)}" y="${y + 19}" font-size="13" font-weight="700">${val} J</text>`;
+      $('ht-mx-bars').innerHTML = bar(0, 20, 'given out', M.lost, '#d6336c') + bar(0, 80, 'taken in', M.gained, '#3653d4');
+      const Tf = M.Tf;
+      $('ht-mx-facts').innerHTML = [
+        M.all ? `Final temperature = (mh·c·th + mc·c·tc − mi·Lf) ÷ ((mh + mc + mi)·c) = <span data-num>(${mh}×4.2×${th} + ${mc}×4.2×${tc} − ${mi}×${Lf}) ÷ ${mh + mc + mi}×4.2 = <b>${Tf} °C</b></span>`
+          : `Not enough heat to melt all the ice: the mix stays at <span data-num><b>0 °C</b></span>. Ice melted = heat given out ÷ ${Lf} J/g = <span data-num>${M.melted} g</span>, so <span data-num>${M.iceLeft} g</span> of ice is left.`,
+        `Heat given out = <span data-num><b>${M.lost} J</b></span> (hot water cooling, and cold water cooling if it is warmer than the mix)`,
+        `Heat taken in = <span data-num><b>${M.gained} J</b></span> (melting the ice, warming the melted ice, warming the cold water)`,
+        M.all ? `The two figures are equal because no heat is lost.` : `Both figures are the heat that melts the ice.`
+      ].map(x => `<li>${x}</li>`).join('');
+    };
+    sec.addEventListener('input', draw); sec.addEventListener('change', draw);
+    draw();
+  };
+
   TT.tools.heating = {
     name: 'Heating & cooling curves', subject: 'Science', level: 'P4–Sec 4',
     blurb: 'Heat or cool a substance at a steady rate: the temperature–time graph draws itself while the particles change state beside it.',
@@ -116,7 +180,7 @@
           <div class="seg" role="group" aria-label="Heat or cool" id="he-dir" style="margin-top:8px"><button data-c="0">Heating</button><button data-c="1">Cooling</button></div>
           <label for="he-m">Mass <b id="he-mv"></b> g</label><input type="range" id="he-m" min="10" max="200" step="10" value="50">
           <label for="he-P">Heat ${'<span id="he-Pw">supplied</span>'} per second <b id="he-Pv"></b> W (J/s)</label><input type="range" id="he-P" min="100" max="1000" step="50" value="500">
-          <div class="row"><button class="pri" id="he-play">Pause</button><button id="he-re">Restart</button></div>
+          <div class="row"><button class="pri" id="he-play">Pause</button><button id="he-re">Restart</button>${TT.speedRow()}</div>
           <p id="he-now" aria-live="polite"></p>
           <ol class="steps" id="he-steps"></ol>
           <div class="card"><b>Challenge</b><p id="he-q">Press New question.</p><div class="row" id="he-o"></div><div class="row"><button class="pri" id="he-new">New question</button>${TT.levelSel('he')}</div><p id="he-r" aria-live="polite"></p></div>
@@ -221,14 +285,14 @@
       const name = ph => ({ solid: S().s, liquid: S().l, gas: S().g })[ph] || ph;
       const facts = () => {
         const at = TT.heAt(curve, t), sub = S(), sg = at.seg;
-        $('he-facts').innerHTML = `<li>Time <b>${t.toFixed(1)} s</b></li><li>Temperature <b>${at.T.toFixed(1)} °C</b></li>
+        $('he-facts').innerHTML = `<li>Time <b><span data-num>${t.toFixed(1)}</span> s</b></li><li>Temperature <b><span data-num>${at.T.toFixed(1)}</span> °C</b></li>
           <li>Now: <span class="he-ph" style="background:${PCOL[at.phase]}">${name(at.phase)}</span></li>
-          <li>Heat ${s.cool ? 'lost' : 'taken in'} so far <b>${(s.P * t / 1000).toFixed(1)} kJ</b></li>`;
+          <li>Heat ${s.cool ? 'lost' : 'taken in'} so far <b><span data-num>${(s.P * t / 1000).toFixed(1)}</span> kJ</b></li>`;
         $('he-now').textContent = WHY(sub, at.phase, s.cool);
         if (!sg) { $('he-steps').innerHTML = ''; return; }
         $('he-steps').innerHTML = FLAT[sg.phase]
-          ? `<li>Energy for this change of state = m × L = ${s.m} g × ${sub.L[{ melting: 0, freezing: 0 }[sg.phase] ?? 1]} J/g = ${Math.round(sg.J).toLocaleString()} J</li><li>Time = energy ÷ power = ${Math.round(sg.J).toLocaleString()} ÷ ${s.P} = <b>${(sg.t1 - sg.t0).toFixed(1)} s</b> at a constant ${sg.T0} °C</li>`
-          : `<li>Energy = m × c × ΔT = ${s.m} × ${sub.c[{ solid: 0, liquid: 1, gas: 2 }[sg.phase]]} × ${Math.abs(sg.T1 - sg.T0)} = ${Math.round(sg.J).toLocaleString()} J</li><li>Time = ${Math.round(sg.J).toLocaleString()} ÷ ${s.P} = <b>${(sg.t1 - sg.t0).toFixed(1)} s</b>; the temperature ${s.cool ? 'falls' : 'rises'} by ${(s.P / (s.m * sub.c[{ solid: 0, liquid: 1, gas: 2 }[sg.phase]])).toFixed(2)} °C each second</li>`;
+          ? `<li>Energy for this change of state = m × L = ${s.m} g × ${sub.L[{ melting: 0, freezing: 0 }[sg.phase] ?? 1]} J/g = <span data-num>${Math.round(sg.J).toLocaleString()}</span> J</li><li>Time = energy ÷ power = <span data-num>${Math.round(sg.J).toLocaleString()}</span> ÷ ${s.P} = <b><span data-num>${(sg.t1 - sg.t0).toFixed(1)}</span> s</b> at a constant ${sg.T0} °C</li>`
+          : `<li>Energy = m × c × ΔT = ${s.m} × ${sub.c[{ solid: 0, liquid: 1, gas: 2 }[sg.phase]]} × <span data-num>${Math.abs(sg.T1 - sg.T0)}</span> = <span data-num>${Math.round(sg.J).toLocaleString()}</span> J</li><li>Time = <span data-num>${Math.round(sg.J).toLocaleString()}</span> ÷ ${s.P} = <b><span data-num>${(sg.t1 - sg.t0).toFixed(1)}</span> s</b>; the temperature ${s.cool ? 'falls' : 'rises'} by <span data-num>${(s.P / (s.m * sub.c[{ solid: 0, liquid: 1, gas: 2 }[sg.phase]])).toFixed(2)}</span> °C each second</li>`;
       };
       const update = () => { graph(); facts(); if (still) particles(0.016); };
       const build = () => {
@@ -253,8 +317,8 @@
       const frame = ts => {
         if (!el.isConnected) return;
         const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
-        if (playing) { t = Math.min(curve.total, t + dt * curve.total / 14); if (t >= curve.total) { playing = false; $('he-play').textContent = 'Play'; } graph(); facts(); }
-        particles(dt);
+        if (playing) { t = Math.min(curve.total, t + dt * (TT.speed || 1) * curve.total / 14); if (t >= curve.total) { playing = false; $('he-play').textContent = 'Play'; } graph(); facts(); }
+        particles(dt * (TT.speed || 1));
         requestAnimationFrame(frame);
       };
 
@@ -264,6 +328,7 @@
         $('he-o').querySelectorAll('button').forEach(b => b.onclick = () => { const ok = TT.heQ.check(Q, b.dataset.o); $('he-r').textContent = (ok ? 'Correct!' : `No: ${quiz}.`) + (why ? ' ' + why : ''); $('he-r').className = ok ? 'ok' : 'bad'; });
       };
       build(); particles(0.016); requestAnimationFrame(frame);
+      TT.parts(el, [{ key: 'old', label: 'Heating curve' }, { key: 'mx', label: 'Mixing hot and cold', html: HT_HTML, mount: htMount }]);
     }
   };
 

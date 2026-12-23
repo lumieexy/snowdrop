@@ -85,7 +85,8 @@
 
   const DRAW = {
     filtration(m, ok) {
-      const solid = m.sand, filtrate = m.v.filtration && m.salt ? '#d4e9ff' : (m.oil ? '#e6dca7' : m.liq || '#d4e9ff');
+      // The filtrate keeps the solution's own colour: copper(II) sulfate filtrate is blue, salt water is colourless.
+      const solid = m.sand, filtrate = m.oil ? '#e6dca7' : m.liq || '#d4e9ff';
       return `${shadow(240, 312, 70)}
         <rect x="96" y="28" width="8" height="288" rx="3" fill="url(#sp-metal)"/><rect x="60" y="310" width="110" height="10" rx="3" fill="url(#sp-metal)"/><rect x="100" y="104" width="100" height="7" rx="3" fill="#868e96"/>
         <path d="M168 62 L312 62 L246 148 L234 148 Z" fill="url(#sp-paper)" stroke="#c8c8bc" stroke-width="1.5"/>
@@ -141,8 +142,8 @@
         ${dyes.map(([c, rf], i) => `<circle class="sp-spot" style="--dy:${-rf * run}px" cx="240" cy="${base}" r="${m.dyes ? 7 : 6}" fill="${c}" opacity="${i ? .9 : 1}"/>`).join('')}
         <line class="sp-in" style="animation-delay:${D}s" x1="190" y1="${front}" x2="290" y2="${front}" stroke="#1971c2" stroke-width="1.5" stroke-dasharray="5 4"/>
         <path d="M150 120 V306 q0 8 8 8 h164 q8 0 8 -8 V120" ${G}/><rect x="153" y="286" width="174" height="24" rx="5" fill="#cfe3f7" opacity=".8"/>
-        ${label(290, front, 350, front - 10, 'solvent front')}${label(290, base, 350, base - 16, 'pencil baseline')}${label(320, 298, 350, 300, 'solvent')}${label(190, 160, 120, 150, 'chromatography paper', 'end')}
-        ${m.dyes ? `<g class="sp-in" style="animation-delay:${D}s">${dyes.map(([c, rf]) => `<text x="176" y="${base - rf * run + 4}" class="sp-rf" fill="${c}">Rf ${rf.toFixed(2)}</text>`).join('')}</g>` : '<text x="240" y="22" class="sp-warn">Nothing separates on the paper</text>'}`;
+        ${label(290, front, 350, front - 10, 'solvent front')}${label(290, base, 350, base - 16, 'pencil baseline')}${label(320, 298, 350, 300, 'solvent')}${label(190, 160, 230, 150, 'chromatography paper')}
+        ${m.dyes ? `<g class="sp-in" style="animation-delay:${D}s">${dyes.map(([c, rf]) => `<text x="176" y="${base - rf * run + 4}" class="sp-rf" fill="${c}">Rf</text><text data-num x="180" y="${base - rf * run + 4}" class="sp-rf" fill="${c}" style="text-anchor:start">${rf.toFixed(2)}</text>`).join('')}</g>` : '<text x="240" y="22" class="sp-warn">Nothing separates on the paper</text>'}`;
     },
     magnet(m, ok) {
       const parts = m.iron ? [['iron', m.iron], ['sulfur', m.sulfur]] : [['solid', m.sand || m.salt || m.liq || '#ccc']];
@@ -175,7 +176,7 @@
   const bestQ = keys => {
     const mix = TT.pick(keys), best = TT.spBest(mix), a = TT.spMethods[TT.pick(best)].name;
     const others = TT.shuffle(Object.keys(TT.spMethods).filter(k => !best.includes(k) && TT.spSuit(mix, k).verdict === 'unsuitable')).slice(0, 3).map(k => TT.spMethods[k].name);
-    return { q: `Which method is best to separate ${TT.spMixes[mix].name.toLowerCase()}?`, a, o: uniq([a, ...others]) };
+    return { q: `Which method is best to separate ${TT.spMixes[mix].name.charAt(0).toLowerCase() + TT.spMixes[mix].name.slice(1)}?`, a, o: uniq([a, ...others]) };
   };
   TT.spQ = lv => {
     if (lv === 1) {
@@ -219,6 +220,69 @@
     return { q, a, o: [a, ...w], why };
   };
 
+  // Solubility curves (its own tab in separation). Grams that dissolve in 100 g of water at each temperature, joined by straight lines.
+  const SOL = {
+    KNO3: { name: 'KNO₃', pts: [13, 21, 32, 46, 64, 85, 110, 138, 169], col: '#d6336c' },
+    NaCl: { name: 'NaCl', pts: [35.7, 35.8, 35.9, 36.1, 36.4, 36.7, 37.0, 37.5, 38.0], col: '#3653d4' },
+    KCl: { name: 'KCl', pts: [28.0, 31.2, 34.2, 37.2, 40.1, 42.6, 45.8, 48.3, 51.3], col: '#0b7a4b' },
+  };
+  const r1s = x => Math.round(x * 10) / 10;
+  // g that dissolve in 100 g of water at T °C (0 to 80), straight between the points.
+  TT.solAt = (k, T) => { const v = SOL[k].pts, i = Math.min(7, Math.floor(T / 10)), f = (T - i * 10) / 10; return v[i] + (v[i + 1] - v[i]) * f; };
+  // Solid left out of the water: mass − solubility × water / 100, never below 0, to 0.1 g. Decided from the rounded value, so 0.0 g is never shown as solid.
+  TT.solSolid = (mass, S, water) => Math.max(0, r1s(mass - S * water / 100));
+  const SOL_HTML = `<div>
+        <div><div class="sc-pair"><svg id="sc-g"style="width:100%;max-width:620px;height:auto;display:block" viewBox="0 0 560 346" role="img" aria-label="Solubility graph: grams that dissolve in 100 g of water against temperature, for KNO3, NaCl and KCl, with a dot for each solid in the beaker"></svg>
+          <svg id="sc-b" style="width:100%;max-width:360px;height:auto;display:block;margin-top:8px" viewBox="0 0 360 318" role="img" aria-label="A beaker of water with the solids that have come out of solution at the bottom"></svg></div>
+          <p class="note">Simple model: each solid dissolves as if it were alone.</p></div>
+        <div class="panel">
+          <label for="sp-sc-w">Water</label><select id="sp-sc-w"><option value="50">50 g</option><option value="100" selected>100 g</option><option value="200">200 g</option></select>
+          <label for="sp-sc-k">KNO₃ added (g)</label><div class="row"><input type="range" id="sp-sc-k" min="0" max="180" step="1" value="0"><span data-num id="sp-sc-kv"></span></div>
+          <label for="sp-sc-n">NaCl added (g)</label><div class="row"><input type="range" id="sp-sc-n" min="0" max="60" step="1" value="0"><span data-num id="sp-sc-nv"></span></div>
+          <label for="sp-sc-c">KCl added (g)</label><div class="row"><input type="range" id="sp-sc-c" min="0" max="60" step="1" value="0"><span data-num id="sp-sc-cv"></span></div>
+          <label for="sp-sc-t">Temperature (°C)</label><div class="row"><input type="range" id="sp-sc-t" min="0" max="80" step="1" value="60"><span data-num id="sp-sc-tv"></span></div>
+          <ul class="facts" id="sp-sc-f" aria-live="polite"></ul>
+        </div>
+      </div>`;
+  TT.spSolMount = root => {
+    const q = id => root.querySelector('#' + id);
+    const water = q('sp-sc-w'), mass = { KNO3: q('sp-sc-k'), NaCl: q('sp-sc-n'), KCl: q('sp-sc-c') }, tt = q('sp-sc-t');
+    const X = T => 60 + T / 80 * 460, Y = g => 290 - Math.min(g, 200) / 200 * 250, MAXG = 200;
+    const draw = () => {
+      const w = +water.value, T = +tt.value, rows = [];
+      q('sp-sc-kv').textContent = mass.KNO3.value + ' g'; q('sp-sc-nv').textContent = mass.NaCl.value + ' g'; q('sp-sc-cv').textContent = mass.KCl.value + ' g'; q('sp-sc-tv').textContent = T + ' °C';
+      // graph
+      let g = `<rect x="60" y="40" width="460" height="250" fill="none" stroke="#8c96ad"/>`;
+      for (let v = 0; v <= 200; v += 50) g += `<line x1="60" x2="520" y1="${Y(v)}" y2="${Y(v)}" stroke="#d5d9e3"/><text x="54" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+      for (let t = 0; t <= 80; t += 20) g += `<text x="${X(t)}" y="308" text-anchor="middle">${t}</text>`;
+      g += `<text x="290" y="340" text-anchor="middle">Temperature (°C)</text><text x="21" y="165" transform="rotate(-90 21 165)" text-anchor="middle">g per 100 g of water</text>`;
+      for (const k of Object.keys(SOL)) {
+        const pts = SOL[k].pts.map((v, i) => `${X(i * 10)},${Y(v)}`).join(' ');
+        g += `<polyline points="${pts}" fill="none" stroke="${SOL[k].col}" stroke-width="3"/>`;
+        const per = +mass[k].value * 100 / w, ox = Y(Math.min(per, MAXG));
+        g += `<circle cx="${X(T)}" cy="${ox}" r="6" fill="${SOL[k].col}" stroke="#16181f"/>`;
+        if (per > MAXG) g += `<text x="${X(T) + 10}" y="${Y(MAXG) + 14}" fill="${SOL[k].col}">${SOL[k].name} off scale: <tspan data-num>${r1s(per)}</tspan> g</text>`;
+      }
+      g += `<line x1="${X(T)}" x2="${X(T)}" y1="40" y2="290" stroke="#16181f" stroke-dasharray="4 4"/>`;
+      g += `<text x="66" y="50" fill="#d6336c">KNO₃</text><text x="66" y="74" fill="#3653d4">NaCl</text><text x="66" y="98" fill="#0b7a4b">KCl</text>`;
+      q('sc-g') && (q('sc-g').innerHTML = g);
+      // beaker: water level, then one heap of each solid that has come out
+      let b = `<rect x="110" y="40" width="200" height="250" rx="10" fill="none" stroke="#8c96ad" stroke-width="3"/>`;
+      const fill = 250 * Math.min(w, 200) / 200 + 20;
+      b += `<rect x="112" y="${290 - fill}" width="196" height="${fill - 2}" fill="#bfe3f5"/>`;
+      let x = 130;
+      for (const k of Object.keys(SOL)) {
+        const S = TT.solAt(k, T), solid = TT.solSolid(+mass[k].value, S, w);
+        if (solid > 0) { const h = Math.min(90, solid * 0.6); b += `<rect x="${x}" y="${290 - h}" width="50" height="${h}" fill="${SOL[k].col}" opacity=".85"/><text x="${x + 25}" y="${290 + 16}" text-anchor="middle">${SOL[k].name}</text>`; x += 60; }
+        rows.push(`<li><b>${SOL[k].name}</b>: ${+mass[k].value} g added, ${r1s(S * w / 100)} g dissolves in ${w} g of water at ${T} °C${solid > 0 ? ` → <span data-num>${solid}</span> g is solid` : (+mass[k].value === 0 ? ' → none added' : ' → all dissolved')}.</li>`);
+      }
+      q('sc-b') && (q('sc-b').innerHTML = b);
+      q('sp-sc-f').innerHTML = rows.join('');
+    };
+    [water, tt, ...Object.values(mass)].forEach(s => s.addEventListener('input', draw));
+    draw();
+  };
+
   TT.tools.separation = {
     name: 'Separation techniques', subject: 'Chemistry', level: 'Sec 1–4',
     blurb: 'Pick a mixture and a method, watch the apparatus work and find out whether the method suits the mixture; work out Rf values.',
@@ -244,7 +308,8 @@
         @media (prefers-reduced-motion:reduce){.sp-svg *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
         .sp-v{font-weight:800;padding:2px 10px;border-radius:999px;color:#fff;display:inline-block}
       </style>
-      <div class="split">
+      <div class="seg" role="group" aria-label="Section"><button type="button" data-tab="methods" aria-pressed="true">Separating methods</button><button type="button" data-tab="sol" aria-pressed="false">Solubility curves</button></div>
+      <div id="sp-sec-methods"><div class="split">
         <div><svg class="sp-svg" id="sp-pic" viewBox="0 0 480 330" role="img"></svg><p class="note" id="sp-cap"></p></div>
         <div class="panel">
           <label for="sp-mix">Mixture</label><select id="sp-mix">${Object.entries(TT.spMixes).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}</select>
@@ -258,7 +323,10 @@
             <p class="big" id="sp-rf"></p><p class="note">Measure both from the pencil baseline. Rf is always between 0 and 1 and has no units. The same substance has the same Rf in the same solvent.</p></div>
           <div class="card"><b>Challenge</b><p id="sp-q">Press New question.</p><div class="row" id="sp-o"></div><div class="row"><button class="pri" id="sp-new">New question</button>${TT.levelSel('sp')}</div><p id="sp-r" aria-live="polite"></p></div>
         </div>
-      </div>`;
+      </div></div>
+      <div id="sp-sec-sol" hidden>${SOL_HTML}</div>`;
+      el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-tab]').forEach(o => o.setAttribute('aria-pressed', String(o === b))); el.querySelector('#sp-sec-methods').hidden = b.dataset.tab !== 'methods'; el.querySelector('#sp-sec-sol').hidden = b.dataset.tab !== 'sol'; });
+      TT.spSolMount(el.querySelector('#sp-sec-sol'));
       const $ = id => el.querySelector('#' + id);
       const COL = { best: '#2b8a3e', works: '#e67700', unsuitable: '#c92a2a' };
       const draw = () => {
@@ -269,9 +337,9 @@
         $('sp-v').textContent = { best: 'Best choice', works: 'Works, but not the best', unsuitable: 'Not suitable' }[v.verdict]; $('sp-v').style.background = COL[v.verdict];
         $('sp-why').textContent = v.why; $('sp-cap').textContent = M.uses + '.';
         const b = TT.spBest(s.mix).map(k => TT.spMethods[k].name);
-        $('sp-best').textContent = v.verdict === 'best' ? '' : `Best for ${m.name.toLowerCase()}: ${b.join(' or ')}.`;
+        $('sp-best').textContent = v.verdict === 'best' ? '' : `Best for ${m.name.charAt(0).toLowerCase() + m.name.slice(1)}: ${b.join(' or ')}.`;
       };
-      const rf = () => { const r = TT.spRf($('sp-d').value, $('sp-f').value); $('sp-rf').textContent = r.error || `Rf = ${$('sp-d').value} ÷ ${$('sp-f').value} = ${r.rf}`; $('sp-rf').className = r.error ? 'bad' : 'big'; };
+      const rf = () => { const r = TT.spRf($('sp-d').value, $('sp-f').value); $('sp-rf').innerHTML = r.error ? TT.esc(r.error) : `Rf = ${TT.esc($('sp-d').value)} ÷ ${TT.esc($('sp-f').value)} = <span data-num>${r.rf}</span>`; $('sp-rf').className = r.error ? 'bad' : 'big'; };
       $('sp-mix').onchange = e => { s.mix = e.target.value; draw(); };
       el.querySelectorAll('#sp-meth button').forEach(b => b.onclick = () => { s.method = b.dataset.k; draw(); });
       $('sp-run').onclick = draw; $('sp-d').oninput = rf; $('sp-f').oninput = rf;
