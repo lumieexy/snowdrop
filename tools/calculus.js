@@ -110,7 +110,7 @@
         <div class="seg" role="group" aria-label="What to show">${[['tan', 'Tangent'], ['sec', 'Secant → tangent'], ['stat', 'Stationary points'], ['area', 'Area']].map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('')}</div>
         <div id="ca-ctl"></div>
         <ul class="facts" id="ca-w" aria-live="polite"></ul>
-        <div class="card"><b>Challenge</b><p id="ca-q">Press New challenge.</p><label for="ca-a">Answer</label><input id="ca-a" inputmode="decimal" autocomplete="off">
+        <div class="card"><b>Challenge</b><p id="ca-q">Press New challenge.</p><label for="ca-ans">Answer</label><input id="ca-ans" inputmode="decimal" autocomplete="off">
           <div class="row"><button class="pri" id="ca-new">New challenge</button>${TT.levelSel('ca')}<button id="ca-chk">Check</button></div><p id="ca-r" aria-live="polite"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('ca-s'), r = (v, n = 3) => +(+v).toFixed(n);
@@ -193,10 +193,10 @@
       let ch = null;
       $('ca-new').onclick = () => {
         ch = TT.calcQ.make(TT.level('ca'));
-        $('ca-q').textContent = ch.text; $('ca-r').textContent = ''; $('ca-a').value = '';
+        $('ca-q').textContent = ch.text; $('ca-r').textContent = ''; $('ca-ans').value = '';
       };
       $('ca-chk').onclick = () => {
-        if (!ch) return; const ok = TT.calcQ.isRight(ch, $('ca-a').value);
+        if (!ch) return; const ok = TT.calcQ.isRight(ch, $('ca-ans').value);
         $('ca-r').className = ok ? 'ok' : 'bad'; $('ca-r').textContent = ok ? 'Correct! ' + ch.done : 'Not yet. ' + ch.hint;
       };
       $('ca-f').value = s.src; setFn(s.src, s.w);

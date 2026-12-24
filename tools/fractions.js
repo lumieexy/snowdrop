@@ -151,12 +151,12 @@
           <div class="fr-pics" id="fr-p" role="img" aria-label="Fraction pictures"></div>
         </div>
         <div class="panel">
-          <div class="big" id="fr-d" aria-live="polite"></div>
+          <div class="big" id="fr-big" aria-live="polite"></div>
           <ol class="steps" id="fr-s"></ol>
           <div class="card">
             <b>Challenge</b>
             <p id="fr-q">Press New challenge.</p>
-            <div class="row"><label for="fr-a" style="margin:0">Answer</label><input id="fr-a" placeholder="e.g. 3/4 or 1 1/2"><button id="fr-chk">Check</button><button class="pri" id="fr-new">New challenge</button>${TT.levelSel('fr')}</div>
+            <div class="row"><label for="fr-ans" style="margin:0">Answer</label><input id="fr-ans" placeholder="e.g. 3/4 or 1 1/2"><button id="fr-chk">Check</button><button class="pri" id="fr-new">New challenge</button>${TT.levelSel('fr')}</div>
             <p id="fr-r" aria-live="polite"></p>
           </div>
         </div>
@@ -201,7 +201,7 @@
         const a = Math.max(0, st.a), c = Math.max(0, st.c), k = Math.max(1, st.k), t = Math.max(1, st.t), b = Math.max(1, Math.min(24, st.b)), d = Math.max(1, Math.min(24, st.d)), m = st.mode;
         el.querySelectorAll('#fr-m button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m));
         let pics = '', big = '', steps = [];
-        if (a > 99 || c > 99) { $('fr-d').textContent = 'Use numbers up to 99.'; return; }
+        if (a > 99 || c > 99) { $('fr-big').textContent = 'Use numbers up to 99.'; return; }
         if (m === 'cmp') {
           const r = F.compare(a, b, c, d), L = lcm(b, d), sym = ['<', '=', '>'][r + 1];
           pics = pic(a, b, 0, `${a}/${b}`) + pic(c, d, 1, `${c}/${d}`);
@@ -240,7 +240,7 @@
           steps = ans == null ? [`Pick a number of things that ${b} divides exactly, e.g. ${b * 3}.`] : [`Split ${t} into ${b} equal groups: ${t} ÷ ${b} = ${per} in each group.`, `Take ${a} group${a === 1 ? '' : 's'}: ${a} × ${per} = ${ans}.`];
           if (ans != null && Math.ceil(per / 4) * 14 + 8 > 66) pics = `<p class="note">Too many to draw. ${t} ÷ ${b} = ${per} in each group.</p>`;
         }
-        $('fr-p').innerHTML = pics; $('fr-d').textContent = big;
+        $('fr-p').innerHTML = pics; $('fr-big').textContent = big;
         $('fr-s').innerHTML = steps.map(s => `<li>${TT.esc(s)}</li>`).join('');
       };
       el.querySelectorAll('#fr-m button').forEach(x => x.onclick = () => {
@@ -252,11 +252,11 @@
       $('fr-pie').onchange = e => { st.pie = e.target.checked; draw(); };
       $('fr-new').onclick = () => {
         q = F.makeQ(st.mode, TT.level('fr'));
-        $('fr-q').textContent = q.t; $('fr-a').value = ''; $('fr-r').textContent = '';
+        $('fr-q').textContent = q.t; $('fr-ans').value = ''; $('fr-r').textContent = '';
       };
       $('fr-chk').onclick = () => {
         if (!q) return;
-        const res = F.checkQ(q, $('fr-a').value);
+        const res = F.checkQ(q, $('fr-ans').value);
         $('fr-r').textContent = res.msg; $('fr-r').className = res.ok ? 'ok' : 'bad';
       };
       inputs(); draw();

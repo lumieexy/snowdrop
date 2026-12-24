@@ -33,25 +33,43 @@
       if (!s.querySelector('option[value="4"]')) { const o = document.createElement('option'); o.value = '4'; o.textContent = 'Level: Expert'; s.append(o); }
       s.value = String(v);
     });
-    // Runs set / press / wait actions in order. Anything it cannot find is logged, and the run stops.
+    // Runs set / press / drag / wait actions in order. press takes a third value when the same button is there more than once: 0 is the first.
+    // set takes an id, or a selector such as [data-v="0"]. drag works on a picture, from one point to another in its own units.
+    // key presses Enter on a piece that is not a real button, such as a coin.
+    // Anything it cannot find is logged, and the run stops.
     const run = async (acts, tok) => {
       failed = false;
       for (const a of acts) {
         if (tok !== token || !el.isConnected) return false;
         const fail = msg => { console.error(`Expert mission (${id}): ${msg}`); failed = true; return false; };
         if (a[0] === 'press') {
-          const b = [...el.querySelectorAll('button')].find(x => x.textContent.trim() === a[1]);
+          const same = [...el.querySelectorAll('button')].filter(x => x.textContent.trim() === a[1]), b = same.filter(x => x.getClientRects().length)[a[2] || 0] || same[a[2] || 0];
           if (!b) return fail(`no button "${a[1]}"`);
           if (!b.getClientRects().length) return fail(`button "${a[1]}" is hidden`);
           b.click();
         } else if (a[0] === 'set') {
-          const f = el.querySelector('#' + a[1]);
+          const f = el.querySelector(/^\w/.test(a[1]) ? '#' + a[1] : a[1]);
           if (!f) return fail(`no control #${a[1]}`);
           if (!f.getClientRects().length) return fail(`control #${a[1]} is hidden`);
+          const box = f.type === 'checkbox';
+          if (box) f.checked = !!a[2]; else
           // Compare right after the value is assigned, before any event: the tool's own handler may snap it to a recorded frame.
           f.value = String(a[2]);
-          if (String(f.value) !== String(a[2])) return fail(`#${a[1]} would not take ${a[2]}`);
+          if (!box && String(f.value) !== String(a[2])) return fail(`#${a[1]} would not take ${a[2]}`);
           f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (a[0] === 'drag') {
+          const f = el.querySelector(a[1]);
+          if (!f?.getClientRects().length) return fail(`no picture ${a[1]} to drag on`);
+          f.setPointerCapture = () => {}; // a made-up pointer cannot be captured
+          for (const [type, at] of [['pointerdown', a[2]], ['pointermove', a[3]], ['pointerup', a[3]]]) {
+            const p = new DOMPoint(...at).matrixTransform(f.getScreenCTM());
+            f.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, pointerId: 99, isPrimary: true }));
+          }
+          delete f.setPointerCapture;
+        } else if (a[0] === 'key') {
+          const f = el.querySelector(a[1]);
+          if (!f?.getClientRects().length) return fail(`nothing at ${a[1]}`);
+          f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
         } else if (a[0] === 'wait') await delay(a[1]);
         else return fail(`unknown action ${a[0]}`);
       }

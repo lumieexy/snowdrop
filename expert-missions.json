@@ -973,6 +973,82 @@
     "The particles now move faster, but the pressure is the same. How can that be?",
     "Each hit is harder. But the gas fills more space, so each cm² of wall is hit less often. The two effects balance."
    ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Matter: Solids, Liquids and Gases",
+   "title": "More air in the jar",
+   "story": "A strong jar has a volume of 50 cm³. It is full of air and closed. A pump pushes another 10 cm³ of air into it. No air gets out.",
+   "set": [
+    [
+     "set",
+     "pa-T",
+     20
+    ]
+   ],
+   "ask": "What is the volume of the air in the jar now?",
+   "opts": [
+    "50 cm³",
+    "60 cm³",
+    "40 cm³",
+    "10 cm³"
+   ],
+   "do": [
+    [
+     "set",
+     "pa-T",
+     120
+    ]
+   ],
+   "see": "The tool now shows a gas. A gas spreads out and fills all the space it is in.",
+   "why": [
+    "A gas has no fixed volume. It can be squeezed.",
+    "It always fills the whole container.",
+    "The jar did not get bigger, so the air still takes up 50 cm³.",
+    "The mass went up, because there is more air in the same space."
+   ],
+   "more": [
+    "The jar is full of water, not air. Can another 10 cm³ of water be pushed in?",
+    "No. Water has a fixed volume and cannot be squeezed into a smaller space."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Matter: Solids, Liquids and Gases",
+   "title": "The ice in a closed jar",
+   "story": "An 80 g block of ice is in a closed jar. It melts completely. Nothing gets in or out.",
+   "set": [
+    [
+     "set",
+     "pa-T",
+     -10
+    ]
+   ],
+   "ask": "What stays the same after the ice melts?",
+   "opts": [
+    "Its mass",
+    "Its shape",
+    "Its state",
+    "Its shape and its mass"
+   ],
+   "do": [
+    [
+     "set",
+     "pa-T",
+     20
+    ]
+   ],
+   "see": "The solid has become a liquid. It no longer has a shape of its own.",
+   "why": [
+    "Melting changes a solid into a liquid, so the state changes.",
+    "A liquid takes the shape of its container, so the shape changes.",
+    "No matter was added or taken away.",
+    "So the mass is still 80 g."
+   ],
+   "more": [
+    "Is the light in the room matter? Give a reason.",
+    "No. Light has no mass and does not take up space."
+   ]
   }
  ],
  "foodweb": [
@@ -6909,6 +6985,111 @@
     "With the lamp circuit across the LDR again, what must the LDR be for the lamp to just turn on?",
     "The LDR gets 6 V, so the resistor gets 4 V. Current = 4 V ÷ 4 kΩ = 1 mA. LDR = 6 V ÷ 1 mA = 6 kΩ."
    ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Electrical Systems and Circuits",
+   "title": "Same parts, brighter bulbs",
+   "story": "Two bulbs of the same kind and one battery are joined in one loop (in series). Mr Lee joins the same parts again, but puts each bulb on its own path (in parallel).",
+   "set": [
+    [
+     "press",
+     "✕",
+     2
+    ],
+    [
+     "press",
+     "✕",
+     1
+    ],
+    [
+     "press",
+     "+ Add bulb"
+    ],
+    [
+     "press",
+     "Series"
+    ]
+   ],
+   "ask": "How do the bulbs change?",
+   "opts": [
+    "Both bulbs get brighter",
+    "Both bulbs get dimmer",
+    "One gets brighter and one gets dimmer",
+    "They stay the same, because the battery is the same"
+   ],
+   "do": [
+    [
+     "press",
+     "Parallel"
+    ]
+   ],
+   "see": "The bulbs glow more brightly. In the table lower down, the current in each bulb is now 1.5 A. In series, it was only 0.75 A.",
+   "why": [
+    "In series, the current must pass through both bulbs, one after the other. This makes the current smaller.",
+    "In parallel, each bulb has its own path to the battery.",
+    "More current flows through each bulb.",
+    "So both bulbs are brighter."
+   ],
+   "more": [
+    "Which way will the battery run down faster?",
+    "In parallel. The battery gives current to both paths, so more current leaves it."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Electrical Systems and Circuits",
+   "title": "One bulb is taken away",
+   "story": "Three bulbs of the same kind are joined in parallel. Then one bulb and its path are taken away.",
+   "set": [
+    [
+     "press",
+     "✕",
+     2
+    ],
+    [
+     "press",
+     "✕",
+     1
+    ],
+    [
+     "press",
+     "+ Add bulb"
+    ],
+    [
+     "press",
+     "+ Add bulb"
+    ],
+    [
+     "press",
+     "Parallel"
+    ]
+   ],
+   "ask": "What happens to the other two bulbs?",
+   "opts": [
+    "They stay on with the same brightness",
+    "They go off",
+    "They stay on but get dimmer",
+    "They stay on and get twice as bright"
+   ],
+   "do": [
+    [
+     "press",
+     "✕",
+     2
+    ]
+   ],
+   "see": "The other two bulbs still glow. In the table lower down, the current in each bulb is still 1.5 A, the same as before.",
+   "why": [
+    "Each bulb has its own path to the battery.",
+    "The other two paths are still closed, so current still flows in them.",
+    "The current through each of these bulbs does not change.",
+    "This is why the lights at home are joined in parallel."
+   ],
+   "more": [
+    "The three bulbs are joined in series, and one bulb blows. What happens?",
+    "All the bulbs go off. There is only one path, and now it has a gap."
+   ]
   }
  ],
  "heatflow": [
@@ -7132,6 +7313,102 @@
     "The owner cannot move the air conditioner again. Name one thing that would help, and say why.",
     "A fan that mixes the air. It pushes warm air down and cool air up, so the whole room cools and the sensor feels the change."
    ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Heat and Temperature",
+   "title": "The cold metal chair",
+   "story": "A metal chair and a wooden chair have been in the same room all night. In the morning, the metal chair feels colder.",
+   "set": [
+    [
+     "press",
+     "Conduction"
+    ],
+    [
+     "press",
+     "Wood"
+    ],
+    [
+     "set",
+     "hf-scrub",
+     1
+    ]
+   ],
+   "ask": "Which sentence is true?",
+   "opts": [
+    "Both chairs have the same temperature, but metal takes heat from your hand faster",
+    "The metal chair has a lower temperature than the wooden chair",
+    "The metal chair gives cold to your hand",
+    "The wooden chair makes its own heat"
+   ],
+   "do": [
+    [
+     "press",
+     "Copper"
+    ],
+    [
+     "set",
+     "hf-scrub",
+     1
+    ]
+   ],
+   "see": "Heat moved along the wood so slowly that only 1 pin fell. Along the copper, all 8 pins fell.",
+   "why": [
+    "Both chairs were in the same room for a long time, so both are at room temperature.",
+    "Your hand is warmer than the chairs, so heat flows from your hand to the chair.",
+    "Metal is a good conductor, so your hand loses heat quickly and feels cold.",
+    "Cold does not move. Only heat moves, from the hotter place to the colder place."
+   ],
+   "more": [
+    "Both chairs are left in the hot sun at the same temperature, 45 °C. Which feels hotter?",
+    "The metal chair. It is hotter than your hand now, and it gives heat to your hand faster."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Heat and Temperature",
+   "title": "Which ice melts first?",
+   "story": "Two ice cubes of the same size are taken out of the freezer. One is put on a metal plate and the other on a wooden plate. Both plates are at room temperature.",
+   "set": [
+    [
+     "press",
+     "Conduction"
+    ],
+    [
+     "press",
+     "Copper"
+    ],
+    [
+     "set",
+     "hf-scrub",
+     0
+    ]
+   ],
+   "ask": "Which ice cube melts first?",
+   "opts": [
+    "The one on the metal plate",
+    "The one on the wooden plate",
+    "They melt at the same time",
+    "Neither, because the plates have no heat"
+   ],
+   "do": [
+    [
+     "set",
+     "hf-scrub",
+     1
+    ]
+   ],
+   "see": "Copper is a metal. Heat moves quickly along it, so all the pins fell.",
+   "why": [
+    "The plates are warmer than the ice, so heat flows from the plates to the ice.",
+    "Metal is a good conductor of heat. Wood is a poor conductor.",
+    "The metal plate passes heat to the ice faster.",
+    "So that ice cube gains heat faster and melts first."
+   ],
+   "more": [
+    "Ali wraps an ice cube in a thick woollen cloth. Does it melt faster or slower than one with no cloth?",
+    "Slower. Wool is a poor conductor, so heat from the air reaches the ice more slowly."
+   ]
   }
  ],
  "light": [
@@ -7323,6 +7600,4202 @@
    "more": [
     "In air, what is the smallest n that works for this 45° prism?",
     "n must be more than 1 ÷ sin 45° = 1.41. So even common glass (1.50) works in air."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Light and Shadows",
+   "title": "Too big for the screen",
+   "story": "Siti shines a torch on a toy. The shadow is too tall for the screen. She cannot move the toy or the screen.",
+   "set": [
+    [
+     "press",
+     "Shadows"
+    ],
+    [
+     "drag",
+     "#li-s",
+     [
+      80,
+      150
+     ],
+     [
+      230,
+      150
+     ]
+    ]
+   ],
+   "ask": "What must she do to make the shadow smaller?",
+   "opts": [
+    "Move the torch further from the toy",
+    "Move the torch closer to the toy",
+    "Use a brighter torch",
+    "Use a toy of a different colour"
+   ],
+   "do": [
+    [
+     "drag",
+     "#li-s",
+     [
+      230,
+      150
+     ],
+     [
+      60,
+      150
+     ]
+    ]
+   ],
+   "see": "The torch is now far away. The shadow is much smaller, but it is still bigger than the toy.",
+   "why": [
+    "Light travels in straight lines and spreads out from the torch.",
+    "When the torch is close, the toy blocks a wide part of the light.",
+    "When the torch is far away, the toy blocks a narrow part.",
+    "So the shadow gets smaller."
+   ],
+   "more": [
+    "The torch stays still and the toy can move. Which way should the toy move to make its shadow smaller?",
+    "It should move closer to the screen, which is also further from the torch."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Light and Shadows",
+   "title": "The mystery sheet",
+   "story": "A light meter reads 100 when nothing blocks the torch. With sheet X in front, it reads 45. With sheet Y, it reads 98. With sheet Z, it reads 0.",
+   "set": [
+    [
+     "press",
+     "Shadows"
+    ],
+    [
+     "press",
+     "Opaque"
+    ]
+   ],
+   "ask": "What kind of shadow does sheet X make?",
+   "opts": [
+    "A faint shadow, because some light passes through",
+    "A dark shadow, because no light passes through",
+    "No shadow, because all the light passes through",
+    "A bright shadow, because it makes its own light"
+   ],
+   "do": [
+    [
+     "press",
+     "Translucent"
+    ]
+   ],
+   "see": "The shadow is grey now, not black.",
+   "why": [
+    "Sheet X lets 45 out of 100 through, which is only some of the light.",
+    "Less light reaches the screen behind it, so there is a faint shadow.",
+    "Sheet Z lets no light through, so its shadow is dark.",
+    "Sheet Y lets almost all the light through, so its shadow is very hard to see."
+   ],
+   "more": [
+    "Two sheets of X are put together. Will the meter read 90, 45 or less than 45?",
+    "Less than 45. The second sheet blocks some of the light that passed through the first sheet."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "t": "A",
+   "topic": "P4 Plant Parts and Their Functions",
+   "title": "Green but falling over",
+   "story": "Ravi grows a plant with its roots in a jar of water. There is no soil. The plant stays green for weeks, but it falls over when he moves the jar.",
+   "set": [
+    [
+     "press",
+     "Plant parts"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "Which job do roots do in soil, but cannot do well in this jar?",
+   "opts": [
+    "Hold the plant firmly in place",
+    "Take in water",
+    "Carry water up to the leaves",
+    "Make food for the plant"
+   ],
+   "do": [
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "Find the roots in the picture. In soil, they spread out and grip the ground.",
+   "why": [
+    "The plant stays green, so its roots still take in water.",
+    "It falls over, so nothing holds it firmly.",
+    "In soil, roots grip the soil. In water, they have nothing to grip.",
+    "Carrying water up is the job of the stem. Making food is the job of the leaves."
+   ],
+   "more": [
+    "The water level in the jar goes down. Why can Ravi not say that the roots took in all of that water?",
+    "Some of the water may have evaporated into the air. He can put a layer of oil on the water to stop this."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Plant Parts and Their Functions",
+   "title": "Two colours, one flower",
+   "story": "Mei cuts the stem of a white flower down the middle. She puts one half in red water and the other half in blue water. She waits for a day.",
+   "set": [
+    [
+     "press",
+     "Plant parts"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "What will the white flower most likely look like?",
+   "opts": [
+    "One side is red and the other side is blue",
+    "The whole flower is purple",
+    "The whole flower stays white",
+    "Only the part near the stem is coloured"
+   ],
+   "do": [
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "Follow the stem from the bottom to the flower. Water moves up along this path.",
+   "why": [
+    "The stem has many thin tubes that carry water up.",
+    "Each half of the stem carries its own coloured water.",
+    "The colours stay in separate tubes, so they do not mix well.",
+    "So each side of the flower gets a different colour."
+   ],
+   "more": [
+    "The leaves change colour as well. What does this show?",
+    "It shows that the stem carries water to the leaves too, not only to the flower."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Human Body Systems and Digestion",
+   "title": "A shorter small intestine",
+   "story": "A man had an operation. A long piece of his small intestine was taken out. He eats the same food as before, but he loses mass.",
+   "set": [
+    [
+     "press",
+     "Digestive system"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "Which is the best reason?",
+   "opts": [
+    "Less digested food passes into his blood",
+    "His stomach can no longer hold any food",
+    "His food is no longer chewed into small pieces",
+    "His large intestine takes in too much food"
+   ],
+   "do": [
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "The small intestine is long and folded. Most of the digested food passes into the blood here.",
+   "why": [
+    "Food is fully digested in the small intestine.",
+    "The digested food passes through its walls into the blood.",
+    "A shorter small intestine has less wall for this.",
+    "So his body gets less from the same food."
+   ],
+   "more": [
+    "Which part would cause very watery waste if it did not work well?",
+    "The large intestine. It takes water back from the food that is not digested."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Human Body Systems and Digestion",
+   "title": "The sweet bread",
+   "story": "Bread has a lot of starch, and starch is not sweet. Ali chews a piece of bread for a long time. It starts to taste sweet.",
+   "set": [
+    [
+     "press",
+     "Digestive system"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "What does this show?",
+   "opts": [
+    "Digestion of starch begins in the mouth",
+    "Digestion begins only in the stomach",
+    "The teeth change starch into sugar",
+    "The bread is fully digested in the mouth"
+   ],
+   "do": [
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "The mouth is the first part of the digestive system.",
+   "why": [
+    "The mouth makes saliva.",
+    "Saliva has digestive juice that starts to break starch down into sugar.",
+    "So the bread tastes sweeter after some time.",
+    "Teeth only break food into smaller pieces. The food is still bread."
+   ],
+   "more": [
+    "Why does chewing also help the digestive juices to work faster?",
+    "Smaller pieces have more surface for the digestive juices to touch."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Reproduction in Plants and Humans",
+   "title": "Three cut flowers",
+   "story": "Three flowers are on the same kind of plant. In flower A, the anthers are cut off. In flower B, the stigma is cut off. In flower C, the ovary is cut off. Insects then visit all three flowers with pollen from other plants of the same kind.",
+   "set": [
+    [
+     "press",
+     "Flower (reproduction)"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "Which flowers can still become a fruit?",
+   "opts": [
+    "A only",
+    "B only",
+    "A and B only",
+    "None of them"
+   ],
+   "do": [
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "Find the stigma, the ovary and the anthers. The stigma and the ovary are both in the female part.",
+   "why": [
+    "Pollen must land on the stigma. Flower B has no stigma.",
+    "The ovary becomes the fruit. Flower C has no ovary.",
+    "Flower A has no anthers, so it makes no pollen of its own.",
+    "But insects bring pollen from other plants, so flower A can still become a fruit."
+   ],
+   "more": [
+    "The petals fall off flower A after it is fertilised. Does this stop the fruit from growing?",
+    "No. Petals attract insects. After fertilisation, this job is done."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Reproduction in Plants and Humans",
+   "title": "Count the seeds",
+   "story": "The ovary of a flower has 10 ovules. Later, it becomes a fruit with 8 seeds.",
+   "set": [
+    [
+     "press",
+     "Flower (reproduction)"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "What does this tell us?",
+   "opts": [
+    "8 ovules were fertilised and 2 were not",
+    "8 flowers were pollinated",
+    "Only 8 pollen grains landed on the stigma",
+    "2 seeds changed back into ovules"
+   ],
+   "do": [
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "The ovules are inside the ovary. Each one can become one seed.",
+   "why": [
+    "A fertilised ovule becomes a seed.",
+    "8 seeds came from 8 fertilised ovules.",
+    "10 − 8 = 2 ovules were not fertilised.",
+    "Many more than 8 pollen grains may have landed on the stigma, so we cannot say “only 8”."
+   ],
+   "more": [
+    "What does the ovary itself become?",
+    "The ovary becomes the fruit."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Plant Transport and Respiration",
+   "title": "The missing ring",
+   "story": "A gardener cuts a ring from the outer part of a stem. The food-carrying tubes are removed, but the water-carrying tubes are still there. After two weeks, the leaves are still green.",
+   "set": [
+    [
+     "press",
+     "Plant transport"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "What will the gardener see on the stem?",
+   "opts": [
+    "A swelling just above the ring",
+    "A swelling just below the ring",
+    "Water leaking out below the ring",
+    "No change at all"
+   ],
+   "do": [
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "Water goes up in the water tubes. Food from the leaves goes to all parts in the food tubes.",
+   "why": [
+    "Leaves make food, and the food-carrying tubes take it down the stem.",
+    "At the ring, these tubes are gone, so the food cannot go further down.",
+    "Food collects just above the ring, so the stem swells there.",
+    "The leaves stay green because water still reaches them."
+   ],
+   "more": [
+    "Why may the whole plant die after a long time?",
+    "The roots get no food from the leaves. When the roots die, the plant cannot take in water."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Plant Transport and Respiration",
+   "title": "Cut into the middle",
+   "story": "Ken puts a leafy plant in blue water for a day. Then he cuts across the stem and looks at it.",
+   "set": [
+    [
+     "press",
+     "Plant transport"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "What does he see on the cut stem?",
+   "opts": [
+    "Blue dots where the water-carrying tubes are",
+    "The whole cut stem is evenly blue",
+    "Blue dots where the food-carrying tubes are",
+    "No blue, because water moves only on the outside"
+   ],
+   "do": [
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "The water-carrying tubes go all the way from the roots, through the stem, to the leaves.",
+   "why": [
+    "The roots take in the blue water.",
+    "Only the water-carrying tubes carry it up the stem.",
+    "So only these tubes are coloured, and they look like blue dots.",
+    "The food-carrying tubes carry food from the leaves, so they are not blue."
+   ],
+   "more": [
+    "Ken does the same with a plant that has no leaves. The water level goes down less. Why?",
+    "Most of the water leaves a plant through its leaves. With no leaves, the plant loses less water and takes in less water."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Human Respiratory and Circulatory Systems",
+   "title": "The path of the blood",
+   "story": "Follow one drop of blood. It is in a leg muscle that has just used up a lot of oxygen.",
+   "set": [
+    [
+     "press",
+     "Circulatory system"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "What path does it take before it brings new oxygen to the leg?",
+   "opts": [
+    "Heart → lungs → heart → leg",
+    "Lungs → leg",
+    "Heart → leg → lungs",
+    "Lungs → heart → lungs → leg"
+   ],
+   "do": [
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "The heart joins two loops. One goes to the lungs, and the other goes to the rest of the body.",
+   "why": [
+    "Blood from the leg has little oxygen. It goes back to the heart.",
+    "The heart pumps it to the lungs, where it takes in oxygen.",
+    "This blood goes back to the heart.",
+    "Then the heart pumps it to the leg. The blood passes the heart twice."
+   ],
+   "more": [
+    "Which gas does the blood give out in the lungs?",
+    "Carbon dioxide. The body breathes it out."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Human Respiratory and Circulatory Systems",
+   "title": "After the race",
+   "story": "Before a race, Ali’s heart beats 72 times in a minute. Just after the race, it beats 140 times in a minute. He also breathes faster.",
+   "set": [
+    [
+     "press",
+     "Respiratory system"
+    ],
+    [
+     "press",
+     "Hide labels"
+    ]
+   ],
+   "ask": "Why do his heartbeat and his breathing both get faster?",
+   "opts": [
+    "His muscles need more oxygen, so more is taken in and carried to them faster",
+    "His lungs pump the blood, so they push the heart to beat faster",
+    "His body needs less oxygen, so the heart must get rid of it",
+    "His blood is used up, so the heart makes new blood"
+   ],
+   "do": [
+    [
+     "press",
+     "Circulatory system"
+    ],
+    [
+     "press",
+     "Show labels"
+    ]
+   ],
+   "see": "The two systems work together. The lungs take in oxygen, and the heart pumps the blood that carries it.",
+   "why": [
+    "Muscles use more oxygen during a race, because they need more energy.",
+    "Breathing faster takes more oxygen into the lungs.",
+    "A faster heartbeat carries this oxygen to the muscles more quickly.",
+    "It also carries more carbon dioxide back to the lungs."
+   ],
+   "more": [
+    "After 10 minutes of rest, his heart beats 74 times in a minute. Why does it slow down?",
+    "His muscles need less oxygen when he rests, so the blood does not need to move so fast."
+   ]
+  }
+ ],
+ "placevalue": [
+  {
+   "t": "A",
+   "topic": "P4 Numbers up to 100 000",
+   "title": "Too many in a column",
+   "story": "Use the blocks for 3 hundreds, 14 tens and 12 ones. Bigger numbers regroup in the same way.",
+   "set": [
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ]
+   ],
+   "ask": "What number is 3 ten thousands, 14 thousands and 12 hundreds?",
+   "opts": [
+    "45 200",
+    "44 200",
+    "34 200",
+    "31 412"
+   ],
+   "do": [
+    [
+     "press",
+     "Regroup everything"
+    ]
+   ],
+   "see": "The blocks regroup into 4 hundreds, 5 tens and 2 ones. That is 452.",
+   "why": [
+    "12 hundreds are 1 thousand and 2 hundreds.",
+    "14 thousands and 1 more thousand make 15 thousands.",
+    "15 thousands are 1 ten thousand and 5 thousands.",
+    "3 + 1 = 4 ten thousands. The number is 45 200."
+   ],
+   "more": [
+    "What number is 2 ten thousands, 25 thousands and 30 hundreds?",
+    "20 000 + 25 000 + 3000 = 48 000."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Numbers up to 100 000",
+   "title": "Boxes of 100",
+   "story": "A factory has 23 650 clips. It puts 100 clips in each box. The blocks show 2365, which is ten times smaller.",
+   "set": [
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ]
+   ],
+   "ask": "How many boxes can it fill?",
+   "opts": [
+    "236",
+    "36",
+    "23",
+    "2365"
+   ],
+   "do": [
+    [
+     "press",
+     "1 → 10"
+    ],
+    [
+     "press",
+     "1 → 10"
+    ]
+   ],
+   "see": "The 2 thousands break into 20 hundreds. Now there are 23 hundreds, not only 3.",
+   "why": [
+    "Ask how many hundreds are in the whole number, not only in the hundreds place.",
+    "23 thousands are 230 hundreds.",
+    "230 hundreds and 6 hundreds are 236 hundreds.",
+    "236 boxes are full. 50 clips are left."
+   ],
+   "more": [
+    "How many boxes are needed to pack every clip?",
+    "237 boxes. The last box has only 50 clips."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Decimals up to 3 Decimal Places",
+   "title": "More than 9 tenths",
+   "story": "The blocks show 2 ones, 14 tenths and 13 hundredths.",
+   "set": [
+    [
+     "set",
+     "pv-dec",
+     1
+    ],
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ]
+   ],
+   "ask": "What number do the blocks show?",
+   "opts": [
+    "3.53",
+    "3.43",
+    "2.53",
+    "2.27"
+   ],
+   "do": [
+    [
+     "press",
+     "Regroup everything"
+    ]
+   ],
+   "see": "The blocks regroup into 3 ones, 5 tenths and 3 hundredths.",
+   "why": [
+    "13 hundredths are 1 tenth and 3 hundredths.",
+    "14 tenths and 1 more tenth make 15 tenths.",
+    "15 tenths are 1 one and 5 tenths.",
+    "2 + 1 = 3 ones. The number is 3.53."
+   ],
+   "more": [
+    "12 thousandths are added to 3.53. What is the new number?",
+    "12 thousandths = 0.012. 3.53 + 0.012 = 3.542."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Decimals up to 3 Decimal Places",
+   "title": "Tiny pieces of string",
+   "story": "A machine cuts a string that is 2.3 m long into pieces that are 0.01 m long.",
+   "set": [
+    [
+     "set",
+     "pv-dec",
+     1
+    ],
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ]
+   ],
+   "ask": "How many pieces are there?",
+   "opts": [
+    "230",
+    "23",
+    "203",
+    "2300"
+   ],
+   "do": [
+    [
+     "press",
+     "1 → 10",
+     3
+    ],
+    [
+     "press",
+     "1 → 10",
+     3
+    ]
+   ],
+   "see": "The 2 ones break into 20 tenths. Now there are 23 tenths.",
+   "why": [
+    "0.01 is 1 hundredth, so count the hundredths in 2.3.",
+    "2.3 is 23 tenths.",
+    "Each tenth is 10 hundredths.",
+    "23 × 10 = 230 pieces."
+   ],
+   "more": [
+    "How many pieces are there if each one is 0.001 m long?",
+    "2.3 is 2300 thousandths, so there are 2300 pieces."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Numbers up to 10 Million",
+   "title": "Regroup in the millions",
+   "story": "Use the blocks for 2 hundreds, 13 tens and 17 ones. Millions regroup in the same way.",
+   "set": [
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ]
+   ],
+   "ask": "What number is 2 millions, 13 hundred thousands and 17 ten thousands?",
+   "opts": [
+    "3 470 000",
+    "3 370 000",
+    "2 470 000",
+    "2 317 000"
+   ],
+   "do": [
+    [
+     "press",
+     "Regroup everything"
+    ]
+   ],
+   "see": "The blocks regroup into 3 hundreds, 4 tens and 7 ones. That is 347.",
+   "why": [
+    "17 ten thousands are 1 hundred thousand and 7 ten thousands.",
+    "13 + 1 = 14 hundred thousands, which are 1 million and 4 hundred thousands.",
+    "2 + 1 = 3 millions.",
+    "The number is 3 470 000."
+   ],
+   "more": [
+    "Round this number to the nearest hundred thousand.",
+    "3 470 000 is closer to 3 500 000 than to 3 400 000. The answer is 3 500 000."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Numbers up to 10 Million",
+   "title": "Just before it rounds up",
+   "story": "The number of visitors is 4 600 000 when it is rounded to the nearest hundred thousand. The blocks show 4649.",
+   "set": [
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     1
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     2
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ]
+   ],
+   "ask": "What is the greatest possible number of visitors?",
+   "opts": [
+    "4 649 999",
+    "4 650 000",
+    "4 699 999",
+    "4 600 999"
+   ],
+   "do": [
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "Regroup everything"
+    ]
+   ],
+   "see": "One more makes 4649 into 4650. This is halfway, so it rounds up to 4700, not down to 4600.",
+   "why": [
+    "Halfway between 4 600 000 and 4 700 000 is 4 650 000.",
+    "At halfway, we round up, so 4 650 000 becomes 4 700 000.",
+    "The greatest number must be 1 less than halfway.",
+    "4 650 000 − 1 = 4 649 999."
+   ],
+   "more": [
+    "What is the smallest possible number of visitors?",
+    "Halfway between 4 500 000 and 4 600 000 is 4 550 000. It rounds up, so it is the smallest."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Decimals: Four Operations and Measurement",
+   "title": "Small bags of nuts",
+   "story": "A shop has 1.3 kg of nuts. It puts 0.1 kg in each bag and sells each bag for $0.45.",
+   "set": [
+    [
+     "set",
+     "pv-dec",
+     1
+    ],
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ]
+   ],
+   "ask": "How much money does it get for all the bags?",
+   "opts": [
+    "$5.85",
+    "$58.50",
+    "$0.59",
+    "$4.50"
+   ],
+   "do": [
+    [
+     "press",
+     "1 → 10",
+     3
+    ]
+   ],
+   "see": "1 one breaks into 10 tenths. Now there are 13 tenths, so there are 13 bags.",
+   "why": [
+    "Count the tenths in 1.3: 1.3 ÷ 0.1 = 13.",
+    "There are 13 bags.",
+    "13 × $0.45 = $5.85.",
+    "$0.59 comes from 1.3 × 0.45, which mixes up kilograms and bags."
+   ],
+   "more": [
+    "Each bag has only 0.05 kg now. How many bags are there?",
+    "Each bag is half as big, so there are twice as many: 26 bags."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Decimals: Four Operations and Measurement",
+   "title": "Kilometres and metres",
+   "story": "Ken runs 2.05 km. Then he walks 340 m.",
+   "set": [
+    [
+     "set",
+     "pv-dec",
+     1
+    ],
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     3
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ]
+   ],
+   "ask": "How far does he go altogether?",
+   "opts": [
+    "2.39 km",
+    "5.45 km",
+    "2.084 km",
+    "342.05 km"
+   ],
+   "do": [
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     4
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ],
+    [
+     "press",
+     "+",
+     5
+    ]
+   ],
+   "see": "340 m is 3 tenths and 4 hundredths of a kilometre. The blocks now show 2.39.",
+   "why": [
+    "1 km = 1000 m, so 340 m = 340 ÷ 1000 = 0.34 km.",
+    "Add the same places: 2.05 + 0.34.",
+    "5 hundredths + 4 hundredths = 9 hundredths. 0 tenths + 3 tenths = 3 tenths.",
+    "The total is 2.39 km."
+   ],
+   "more": [
+    "Write the total distance in metres.",
+    "2.39 × 1000 = 2390 m."
+   ]
+  }
+ ],
+ "timestables": [
+  {
+   "t": "A",
+   "topic": "P4 Factors and Multiples",
+   "title": "Two bells",
+   "story": "One bell rings every 8 minutes. Another bell rings every 12 minutes. Both ring together at 9.00 a.m.",
+   "set": [
+    [
+     "press",
+     "Multiples of the table"
+    ],
+    [
+     "press",
+     "+"
+    ]
+   ],
+   "ask": "After 9.00 a.m., how many times do they ring together, up to and including 11.00 a.m.?",
+   "opts": [
+    "5",
+    "4",
+    "10",
+    "15"
+   ],
+   "do": [
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+"
+    ]
+   ],
+   "see": "The table now marks the multiples of 12. The first one that is also a multiple of 8 is 24.",
+   "why": [
+    "The bells ring together after a common multiple of 8 and 12 minutes.",
+    "The first common multiple is 24, so they meet every 24 minutes.",
+    "9.00 a.m. to 11.00 a.m. is 120 minutes.",
+    "120 ÷ 24 = 5. They ring together 5 times."
+   ],
+   "more": [
+    "A third bell rings every 5 minutes, also from 9.00 a.m. When do all three next ring together?",
+    "The first common multiple of 24 and 5 is 120. They ring together at 11.00 a.m."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Factors and Multiples",
+   "title": "Tiles in a rectangle",
+   "story": "Mei has 36 square tiles. She uses all of them to make a rectangle. A square is also a rectangle. Turning a rectangle around does not make a new one.",
+   "set": [
+    [
+     "press",
+     "Multiples of the table"
+    ],
+    [
+     "press",
+     "+"
+    ],
+    [
+     "press",
+     "+"
+    ]
+   ],
+   "ask": "How many different rectangles can she make?",
+   "opts": [
+    "5",
+    "9",
+    "4",
+    "10"
+   ],
+   "do": [
+    [
+     "press",
+     "Square numbers"
+    ]
+   ],
+   "see": "The square numbers are marked. 36 is one of them, because 6 × 6 = 36.",
+   "why": [
+    "Each rectangle is a pair of factors of 36.",
+    "The pairs are 1 × 36, 2 × 18, 3 × 12, 4 × 9 and 6 × 6.",
+    "That makes 5 rectangles.",
+    "36 has 9 factors, but most rectangles use 2 factors."
+   ],
+   "more": [
+    "Why does 36 have an odd number of factors?",
+    "6 pairs with itself, so it is counted once: 4 pairs and one 6 make 9 factors."
+   ]
+  }
+ ],
+ "columns": [
+  {
+   "t": "A",
+   "topic": "P4 Whole Numbers: Four Operations",
+   "title": "Pens for the schools",
+   "story": "A shop buys 36 boxes of pens. Each box has 408 pens. It shares all the pens equally among 9 schools.",
+   "set": [
+    [
+     "press",
+     "Multiplication"
+    ],
+    [
+     "set",
+     "co-a",
+     408
+    ],
+    [
+     "set",
+     "co-b",
+     36
+    ]
+   ],
+   "ask": "How many pens does each school get?",
+   "opts": [
+    "1632",
+    "14 688",
+    "1224",
+    "408"
+   ],
+   "do": [
+    [
+     "press",
+     "Show all"
+    ]
+   ],
+   "see": "The tool finds all the pens first: 408 × 36 = 14 688.",
+   "why": [
+    "Two steps are needed: multiply, then divide.",
+    "14 688 ÷ 9 = 1632.",
+    "A faster way: 36 boxes ÷ 9 schools = 4 boxes for each school.",
+    "4 × 408 = 1632. Both ways agree."
+   ],
+   "more": [
+    "Each school gives 4 pens to each pupil. How many pupils get pens in one school?",
+    "1632 ÷ 4 = 408 pupils."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Whole Numbers: Four Operations",
+   "title": "Fill the last bag",
+   "story": "Sam has 7305 beads. He puts 8 beads in each bag. The last bag is not full.",
+   "set": [
+    [
+     "press",
+     "Long division"
+    ],
+    [
+     "set",
+     "co-a",
+     7305
+    ],
+    [
+     "set",
+     "co-b",
+     8
+    ]
+   ],
+   "ask": "How many more beads does he need to fill the last bag?",
+   "opts": [
+    "7",
+    "1",
+    "8",
+    "5"
+   ],
+   "do": [
+    [
+     "press",
+     "Show all"
+    ]
+   ],
+   "see": "7305 ÷ 8 = 913 remainder 1.",
+   "why": [
+    "The remainder 1 means that the last bag has only 1 bead.",
+    "A full bag has 8 beads.",
+    "8 − 1 = 7, so he needs 7 more beads.",
+    "The remainder is what he has, not what he needs."
+   ],
+   "more": [
+    "How many full bags will he have then?",
+    "913 + 1 = 914 bags. Check: 914 × 8 = 7312 = 7305 + 7."
+   ]
+  }
+ ],
+ "fractions": [
+  {
+   "t": "A",
+   "topic": "P4 Mixed Numbers and Improper Fractions",
+   "title": "The last cake",
+   "story": "A baker cuts each cake into 6 equal slices. He cuts a new cake only when he needs one. Today he sells 29 slices.",
+   "set": [
+    [
+     "press",
+     "Mixed ↔ improper"
+    ],
+    [
+     "set",
+     "fr-a",
+     6
+    ],
+    [
+     "set",
+     "fr-b",
+     6
+    ]
+   ],
+   "ask": "How much of the last cake is left?",
+   "opts": [
+    "1/6",
+    "5/6",
+    "4/6",
+    "1/5"
+   ],
+   "do": [
+    [
+     "set",
+     "fr-a",
+     29
+    ]
+   ],
+   "see": "29/6 = 4 5/6. He sells 4 whole cakes and 5/6 of another one.",
+   "why": [
+    "29 ÷ 6 = 4 remainder 5.",
+    "So he cuts 5 cakes.",
+    "From the fifth cake he sells 5 slices out of 6.",
+    "1 − 5/6 = 1/6 of the cake is left."
+   ],
+   "more": [
+    "How many slices must he sell to finish exactly 7 cakes?",
+    "7 × 6 = 42 slices."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Mixed Numbers and Improper Fractions",
+   "title": "Closest to 4",
+   "story": "Four children each choose an improper fraction. The winner is the one closest to 4. It may be above or below 4.",
+   "set": [
+    [
+     "press",
+     "Mixed ↔ improper"
+    ],
+    [
+     "set",
+     "fr-a",
+     17
+    ],
+    [
+     "set",
+     "fr-b",
+     5
+    ]
+   ],
+   "ask": "Which fraction is closest to 4?",
+   "opts": [
+    "19/5",
+    "22/5",
+    "17/5",
+    "23/5"
+   ],
+   "do": [
+    [
+     "set",
+     "fr-a",
+     19
+    ]
+   ],
+   "see": "19/5 = 3 4/5. It is only 1/5 below 4.",
+   "why": [
+    "Write 4 in fifths: 4 = 20/5.",
+    "19/5 is 1 fifth away from 20/5.",
+    "22/5 is 2 fifths away. 17/5 and 23/5 are 3 fifths away.",
+    "So 19/5 is the closest."
+   ],
+   "more": [
+    "Which is closer to 4: 19/5 or 33/8?",
+    "33/8 = 4 1/8, which is 1/8 away. 1/8 is smaller than 1/5, so 33/8 is closer."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Fractions: Addition and Subtraction",
+   "title": "The water tank",
+   "story": "A tank is 3/4 full. A family uses 5/12 of the tank. Then rain adds 1/3 of the tank.",
+   "set": [
+    [
+     "press",
+     "Add & subtract"
+    ]
+   ],
+   "ask": "What fraction of the tank is full now?",
+   "opts": [
+    "2/3",
+    "1/3",
+    "1/2",
+    "11/12"
+   ],
+   "do": [
+    [
+     "set",
+     "fr-op",
+     "-"
+    ],
+    [
+     "set",
+     "fr-a",
+     3
+    ],
+    [
+     "set",
+     "fr-b",
+     4
+    ],
+    [
+     "set",
+     "fr-c",
+     5
+    ],
+    [
+     "set",
+     "fr-d",
+     12
+    ]
+   ],
+   "see": "After the family uses water, 3/4 − 5/12 = 4/12 is left.",
+   "why": [
+    "Use twelfths for all three fractions.",
+    "3/4 = 9/12, and 9/12 − 5/12 = 4/12.",
+    "The rain adds 1/3 = 4/12.",
+    "4/12 + 4/12 = 8/12 = 2/3."
+   ],
+   "more": [
+    "What fraction of the tank must be added to fill it?",
+    "1 − 2/3 = 1/3 of the tank."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Fractions: Addition and Subtraction",
+   "title": "A wrong sum",
+   "story": "Ben writes 1/2 + 1/4 = 2/6. Jia says the answer is wrong, and she does not need to work it out.",
+   "set": [
+    [
+     "press",
+     "Add & subtract"
+    ],
+    [
+     "set",
+     "fr-op",
+     "+"
+    ],
+    [
+     "set",
+     "fr-a",
+     1
+    ],
+    [
+     "set",
+     "fr-b",
+     2
+    ],
+    [
+     "set",
+     "fr-c",
+     1
+    ],
+    [
+     "set",
+     "fr-d",
+     3
+    ]
+   ],
+   "ask": "How can Jia tell?",
+   "opts": [
+    "2/6 is less than 1/2, but the total must be more than 1/2",
+    "2/6 is more than 1 whole, which is too big",
+    "2/6 cannot be written as a simpler fraction",
+    "6 is an even number, so it cannot be the denominator"
+   ],
+   "do": [
+    [
+     "set",
+     "fr-d",
+     4
+    ]
+   ],
+   "see": "The tool shows 1/2 + 1/4 = 3/4.",
+   "why": [
+    "Ben added the numerators and added the denominators. Fractions do not work like that.",
+    "2/6 = 1/3, which is less than 1/2.",
+    "If you add something to 1/2, the total must be more than 1/2.",
+    "The right way: 2/4 + 1/4 = 3/4."
+   ],
+   "more": [
+    "How much smaller is Ben’s answer than the right answer?",
+    "3/4 − 1/3 = 9/12 − 4/12 = 5/12."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Fraction and Division",
+   "title": "Who gets more ribbon?",
+   "story": "Group A shares 17 m of ribbon equally among 5 pupils. Group B shares 22 m equally among 6 pupils.",
+   "set": [
+    [
+     "press",
+     "Mixed ↔ improper"
+    ],
+    [
+     "set",
+     "fr-a",
+     17
+    ],
+    [
+     "set",
+     "fr-b",
+     5
+    ]
+   ],
+   "ask": "Which pupils get more ribbon, and how much more?",
+   "opts": [
+    "Group B, by 4/15 m",
+    "Group A, by 4/15 m",
+    "Group B, by 1/15 m",
+    "They get the same length"
+   ],
+   "do": [
+    [
+     "set",
+     "fr-a",
+     22
+    ],
+    [
+     "set",
+     "fr-b",
+     6
+    ]
+   ],
+   "see": "A pupil in Group B gets 22/6 = 3 4/6 m. In Group A it was 17/5 = 3 2/5 m.",
+   "why": [
+    "Sharing is dividing: 17 ÷ 5 = 17/5 = 3 2/5 m.",
+    "22 ÷ 6 = 22/6 = 3 4/6 = 3 2/3 m.",
+    "Use fifteenths: 2/5 = 6/15 and 2/3 = 10/15.",
+    "10/15 − 6/15 = 4/15 m more in Group B."
+   ],
+   "more": [
+    "How many metres of ribbon would Group A need so that each pupil gets 3 2/3 m?",
+    "5 × 3 2/3 = 5 × 11/3 = 55/3 = 18 1/3 m."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Fraction and Division",
+   "title": "What to do with the rest",
+   "story": "50 kg of rice is shared equally into 8 bags. No rice is left over. Rice costs $2 for 1 kg.",
+   "set": [
+    [
+     "press",
+     "Mixed ↔ improper"
+    ],
+    [
+     "set",
+     "fr-a",
+     48
+    ],
+    [
+     "set",
+     "fr-b",
+     8
+    ]
+   ],
+   "ask": "What is the cost of one bag?",
+   "opts": [
+    "$12.50",
+    "$12.00",
+    "$12.40",
+    "$14.00"
+   ],
+   "do": [
+    [
+     "set",
+     "fr-a",
+     50
+    ]
+   ],
+   "see": "50/8 = 6 2/8, so each bag has 6 1/4 kg.",
+   "why": [
+    "50 ÷ 8 = 6 remainder 2.",
+    "The 2 kg left is also shared: 2 ÷ 8 = 2/8 = 1/4 kg for each bag.",
+    "Each bag has 6 1/4 kg, which is 6.25 kg.",
+    "6.25 × $2 = $12.50. Remainder 2 does not mean 6.2."
+   ],
+   "more": [
+    "Another shop puts exactly 8 kg in each bag. How many bags can 50 kg fill?",
+    "6 bags are full, and 2 kg is left. Here the remainder is not shared."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Fractions: Four Operations",
+   "title": "Not enough twelfths",
+   "story": "A jug has 4 1/6 litres of juice. Mum pours out 1 3/4 litres.",
+   "set": [
+    [
+     "press",
+     "Add & subtract"
+    ],
+    [
+     "set",
+     "fr-op",
+     "-"
+    ],
+    [
+     "set",
+     "fr-a",
+     25
+    ],
+    [
+     "set",
+     "fr-b",
+     6
+    ],
+    [
+     "set",
+     "fr-c",
+     1
+    ],
+    [
+     "set",
+     "fr-d",
+     1
+    ]
+   ],
+   "ask": "How much juice is left?",
+   "opts": [
+    "2 5/12 litres",
+    "3 7/12 litres",
+    "3 5/12 litres",
+    "2 7/12 litres"
+   ],
+   "do": [
+    [
+     "set",
+     "fr-c",
+     7
+    ],
+    [
+     "set",
+     "fr-d",
+     4
+    ]
+   ],
+   "see": "The tool uses 4 1/6 = 25/6 and 1 3/4 = 7/4. The answer is 29/12.",
+   "why": [
+    "Use twelfths: 4 1/6 = 4 2/12 and 1 3/4 = 1 9/12.",
+    "2/12 is not enough to take away 9/12, so change 1 whole: 4 2/12 = 3 14/12.",
+    "3 14/12 − 1 9/12 = 2 5/12.",
+    "Check: 29/12 = 2 5/12."
+   ],
+   "more": [
+    "How much more juice is needed to have 3 litres?",
+    "3 − 2 5/12 = 7/12 litre."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Fractions: Four Operations",
+   "title": "The uncut grass",
+   "story": "3/4 of a garden is grass. 2/3 of the grass is cut.",
+   "set": [
+    [
+     "press",
+     "Add & subtract"
+    ],
+    [
+     "set",
+     "fr-op",
+     "-"
+    ],
+    [
+     "set",
+     "fr-a",
+     3
+    ],
+    [
+     "set",
+     "fr-b",
+     4
+    ],
+    [
+     "set",
+     "fr-c",
+     1
+    ],
+    [
+     "set",
+     "fr-d",
+     4
+    ]
+   ],
+   "ask": "What fraction of the whole garden is grass that is not cut?",
+   "opts": [
+    "1/4",
+    "1/3",
+    "1/2",
+    "1/12"
+   ],
+   "do": [
+    [
+     "set",
+     "fr-c",
+     1
+    ],
+    [
+     "set",
+     "fr-d",
+     2
+    ]
+   ],
+   "see": "The cut grass is 1/2 of the garden. 3/4 − 1/2 = 1/4 is left.",
+   "why": [
+    "“2/3 of the grass” means 2/3 of 3/4, not 2/3 of the garden.",
+    "2/3 × 3/4 = 6/12 = 1/2 of the garden is cut.",
+    "3/4 − 1/2 = 1/4 of the garden is not cut.",
+    "Another way: 1/3 of the grass is not cut. 1/3 × 3/4 = 1/4."
+   ],
+   "more": [
+    "The uncut grass is 30 m². What is the area of the whole garden?",
+    "1/4 of the garden is 30 m². The garden is 4 × 30 = 120 m²."
+   ]
+  }
+ ],
+ "barmodel": [
+  {
+   "t": "A",
+   "topic": "P4 Fraction of a Set",
+   "title": "A fraction of what is left",
+   "story": "Ravi spends 2/5 of his money on a book. Then he spends 1/3 of what is left on a pen. He has $24 left.",
+   "set": [
+    [
+     "press",
+     "Build: Units"
+    ],
+    [
+     "set",
+     "bm-names0",
+     "At first"
+    ],
+    [
+     "set",
+     "bm-n",
+     5
+    ],
+    [
+     "set",
+     "bm-names1",
+     "After book"
+    ],
+    [
+     "set",
+     "bm-m",
+     3
+    ],
+    [
+     "set",
+     "bm-u",
+     1
+    ]
+   ],
+   "ask": "How much money did he have at first?",
+   "opts": [
+    "$60",
+    "$36",
+    "$72",
+    "$40"
+   ],
+   "do": [
+    [
+     "set",
+     "bm-names0",
+     "At first"
+    ],
+    [
+     "set",
+     "bm-n",
+     5
+    ],
+    [
+     "set",
+     "bm-names1",
+     "At the end"
+    ],
+    [
+     "set",
+     "bm-m",
+     2
+    ],
+    [
+     "set",
+     "bm-u",
+     12
+    ]
+   ],
+   "see": "The model has 5 units at first and 2 units at the end. Each unit is $12.",
+   "why": [
+    "The book takes 2 units of the 5, so 3 units are left.",
+    "The pen costs 1/3 of 3 units, which is 1 unit.",
+    "2 units are left. 2 units = $24, so 1 unit = $12.",
+    "At first: 5 × $12 = $60."
+   ],
+   "more": [
+    "How much did the pen cost?",
+    "1 unit, which is $12."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Fraction of a Set",
+   "title": "Half of hers, a third of his",
+   "story": "1/2 of Amy’s stickers is the same number as 1/3 of Ben’s stickers. They have 40 stickers altogether.",
+   "set": [
+    [
+     "press",
+     "Build: Units"
+    ],
+    [
+     "set",
+     "bm-names0",
+     "Amy"
+    ],
+    [
+     "set",
+     "bm-n",
+     1
+    ],
+    [
+     "set",
+     "bm-names1",
+     "Ben"
+    ],
+    [
+     "set",
+     "bm-m",
+     1
+    ],
+    [
+     "set",
+     "bm-u",
+     1
+    ]
+   ],
+   "ask": "How many stickers does Ben have?",
+   "opts": [
+    "24",
+    "16",
+    "20",
+    "8"
+   ],
+   "do": [
+    [
+     "set",
+     "bm-names0",
+     "Amy"
+    ],
+    [
+     "set",
+     "bm-n",
+     2
+    ],
+    [
+     "set",
+     "bm-names1",
+     "Ben"
+    ],
+    [
+     "set",
+     "bm-m",
+     3
+    ],
+    [
+     "set",
+     "bm-u",
+     8
+    ]
+   ],
+   "see": "Amy has 2 units and Ben has 3 units. All the units are the same size.",
+   "why": [
+    "1/2 of Amy’s is 1 unit, so Amy has 2 units.",
+    "1/3 of Ben’s is the same unit, so Ben has 3 units.",
+    "5 units = 40, so 1 unit = 8.",
+    "Ben has 3 × 8 = 24 stickers."
+   ],
+   "more": [
+    "How many stickers must Ben give Amy so that they have the same number?",
+    "Ben has 8 more. He gives half of 8, which is 4."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Decimals: Multiplication and Division",
+   "title": "Pens and rulers",
+   "story": "3 pens and 2 rulers cost $9.60. A pen costs twice as much as a ruler.",
+   "set": [
+    [
+     "press",
+     "Build: Units"
+    ],
+    [
+     "set",
+     "bm-names0",
+     "Pens"
+    ],
+    [
+     "set",
+     "bm-n",
+     3
+    ],
+    [
+     "set",
+     "bm-names1",
+     "Rulers"
+    ],
+    [
+     "set",
+     "bm-m",
+     2
+    ],
+    [
+     "set",
+     "bm-u",
+     1
+    ]
+   ],
+   "ask": "How much does one pen cost?",
+   "opts": [
+    "$2.40",
+    "$1.20",
+    "$1.92",
+    "$3.20"
+   ],
+   "do": [
+    [
+     "set",
+     "bm-names0",
+     "Pens"
+    ],
+    [
+     "set",
+     "bm-n",
+     6
+    ],
+    [
+     "set",
+     "bm-names1",
+     "Rulers"
+    ],
+    [
+     "set",
+     "bm-m",
+     2
+    ],
+    [
+     "set",
+     "bm-u",
+     120
+    ]
+   ],
+   "see": "The 3 pens are 6 units and the 2 rulers are 2 units. The model is in cents: each unit is 120¢, or $1.20.",
+   "why": [
+    "Let the cost of 1 ruler be 1 unit. A pen is 2 units.",
+    "3 pens are 6 units. With 2 rulers, there are 8 units.",
+    "$9.60 ÷ 8 = $1.20 for 1 unit.",
+    "A pen costs 2 × $1.20 = $2.40."
+   ],
+   "more": [
+    "How much do 5 rulers cost?",
+    "5 × $1.20 = $6.00."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Decimals: Multiplication and Division",
+   "title": "A rope in two pieces",
+   "story": "A rope 8.4 m long is cut into two pieces. One piece is 3 times as long as the other.",
+   "set": [
+    [
+     "press",
+     "Build: Units"
+    ],
+    [
+     "set",
+     "bm-names0",
+     "Long"
+    ],
+    [
+     "set",
+     "bm-n",
+     3
+    ],
+    [
+     "set",
+     "bm-names1",
+     "Short"
+    ],
+    [
+     "set",
+     "bm-m",
+     1
+    ],
+    [
+     "set",
+     "bm-u",
+     1
+    ]
+   ],
+   "ask": "How much longer is the long piece than the short piece?",
+   "opts": [
+    "4.2 m",
+    "2.1 m",
+    "6.3 m",
+    "2.8 m"
+   ],
+   "do": [
+    [
+     "set",
+     "bm-u",
+     210
+    ]
+   ],
+   "see": "The model is in centimetres: each unit is 210 cm, or 2.1 m. The long piece has 2 more units than the short piece.",
+   "why": [
+    "There are 3 + 1 = 4 units altogether.",
+    "8.4 ÷ 4 = 2.1 m for 1 unit.",
+    "The difference is 3 − 1 = 2 units.",
+    "2 × 2.1 = 4.2 m."
+   ],
+   "more": [
+    "The long piece is cut into 7 equal parts. How long is each part?",
+    "The long piece is 3 × 2.1 = 6.3 m. 6.3 ÷ 7 = 0.9 m."
+   ]
+  }
+ ],
+ "money": [
+  {
+   "t": "A",
+   "topic": "P4 Decimals: Addition and Subtraction",
+   "title": "A clever way to pay",
+   "story": "A meal costs $5.25. Ben gives a $10 note, a 20¢ coin and a 5¢ coin.",
+   "set": [
+    [
+     "press",
+     "Clear mat"
+    ],
+    [
+     "key",
+     "[data-d=\"1000\"]"
+    ]
+   ],
+   "ask": "How much change does he get?",
+   "opts": [
+    "$5.00",
+    "$4.75",
+    "$5.25",
+    "$4.50"
+   ],
+   "do": [
+    [
+     "key",
+     "[data-d=\"20\"]"
+    ],
+    [
+     "key",
+     "[data-d=\"5\"]"
+    ]
+   ],
+   "see": "Ben gives $10.25 in total.",
+   "why": [
+    "Add what he gives: $10 + $0.20 + $0.05 = $10.25.",
+    "$10.25 − $5.25 = $5.00.",
+    "He can get one $5 note.",
+    "With only $10, his change would be $4.75, which needs more notes and coins."
+   ],
+   "more": [
+    "A drink costs $2.40. Mei wants to get exactly $3.00 back. How much must she pay?",
+    "$2.40 + $3.00 = $5.40. She can give a $5 note and two 20¢ coins."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Decimals: Addition and Subtraction",
+   "title": "Three pairs",
+   "story": "A cup and a plate cost $7.40. A plate and a bowl cost $9.10. A cup and a bowl cost $8.50.",
+   "set": [
+    [
+     "press",
+     "Clear mat"
+    ],
+    [
+     "key",
+     "[data-d=\"500\"]"
+    ],
+    [
+     "key",
+     "[data-d=\"200\"]"
+    ],
+    [
+     "key",
+     "[data-d=\"20\"]"
+    ],
+    [
+     "key",
+     "[data-d=\"20\"]"
+    ]
+   ],
+   "ask": "What is the total cost of one cup, one plate and one bowl?",
+   "opts": [
+    "$12.50",
+    "$25.00",
+    "$16.50",
+    "$15.90"
+   ],
+   "do": [
+    [
+     "press",
+     "Clear mat"
+    ],
+    [
+     "key",
+     "[data-d=\"1000\"]"
+    ],
+    [
+     "key",
+     "[data-d=\"200\"]"
+    ],
+    [
+     "key",
+     "[data-d=\"50\"]"
+    ]
+   ],
+   "see": "The mat now shows $12.50, the cost of one of each.",
+   "why": [
+    "Add the three pairs: $7.40 + $9.10 + $8.50 = $25.00.",
+    "In this total, every item is counted twice.",
+    "One of each costs $25.00 ÷ 2 = $12.50.",
+    "Check: the bowl is $12.50 − $7.40 = $5.10."
+   ],
+   "more": [
+    "What does the cup cost?",
+    "$12.50 − $9.10 = $3.40."
+   ]
+  }
+ ],
+ "areagrid": [
+  {
+   "t": "A",
+   "topic": "P4 Area and Perimeter",
+   "title": "Cut off a corner",
+   "story": "A rectangle is 8 cm by 5 cm. Its perimeter is 26 cm. A square 2 cm by 2 cm is cut from one corner.",
+   "set": [
+    [
+     "press",
+     "Grid"
+    ],
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "drag",
+     ".ag-svg",
+     [
+      60,
+      60
+     ],
+     [
+      340,
+      220
+     ]
+    ]
+   ],
+   "ask": "What happens to the area and the perimeter?",
+   "opts": [
+    "The area gets smaller, but the perimeter stays the same",
+    "The area and the perimeter both get smaller",
+    "The area stays the same, but the perimeter gets smaller",
+    "The area gets smaller, but the perimeter gets longer"
+   ],
+   "do": [
+    [
+     "drag",
+     ".ag-svg",
+     [
+      340,
+      60
+     ],
+     [
+      300,
+      100
+     ]
+    ]
+   ],
+   "see": "The area is now 36 cm². The perimeter is still 26 cm.",
+   "why": [
+    "The cut takes away 2 × 2 = 4 cm², so the area is 40 − 4 = 36 cm².",
+    "It also takes away two outside edges of 2 cm.",
+    "But it makes two new edges of 2 cm.",
+    "So the perimeter does not change."
+   ],
+   "more": [
+    "The same square is cut from the middle of a long side, not from a corner. What is the perimeter?",
+    "It takes away one edge of 2 cm and makes three new ones. 26 − 2 + 6 = 30 cm."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Area and Perimeter",
+   "title": "The most space",
+   "story": "Mr Tan has 24 m of fence. He makes a rectangle with sides that are whole metres. He uses all of the fence.",
+   "set": [
+    [
+     "press",
+     "Grid"
+    ],
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "drag",
+     ".ag-svg",
+     [
+      60,
+      60
+     ],
+     [
+      420,
+      100
+     ]
+    ]
+   ],
+   "ask": "What is the greatest area he can make?",
+   "opts": [
+    "36 m²",
+    "32 m²",
+    "20 m²",
+    "24 m²"
+   ],
+   "do": [
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "drag",
+     ".ag-svg",
+     [
+      60,
+      60
+     ],
+     [
+      260,
+      260
+     ]
+    ]
+   ],
+   "see": "The square 6 by 6 has the same perimeter as before, 24, but its area is 36.",
+   "why": [
+    "Length + breadth = 24 ÷ 2 = 12 m.",
+    "Try pairs that add up to 12: 10 × 2 = 20, 8 × 4 = 32, 7 × 5 = 35, 6 × 6 = 36.",
+    "The area grows as the sides get closer in length.",
+    "The square has the greatest area, 36 m²."
+   ],
+   "more": [
+    "One side is now along a wall, so it needs no fence. Can he make an area of more than 36 m²?",
+    "Yes. With sides of 6 m, 12 m and 6 m, he uses 24 m of fence. The area is 12 × 6 = 72 m²."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Area of Triangle",
+   "title": "Lean it over",
+   "story": "The base of a triangle is 6 cm and its height is 5 cm. The top corner slides sideways until it is past the end of the base.",
+   "set": [
+    [
+     "press",
+     "Triangle"
+    ]
+   ],
+   "ask": "What happens to the area?",
+   "opts": [
+    "It stays 15 cm²",
+    "It gets bigger, because one side gets longer",
+    "It gets smaller, because the triangle gets thinner",
+    "It cannot be found, because the height is outside the triangle"
+   ],
+   "do": [
+    [
+     "drag",
+     ".ag-svg",
+     [
+      200,
+      120
+     ],
+     [
+      560,
+      120
+     ]
+    ]
+   ],
+   "see": "The triangle leans a lot, but its area is still 15 cm².",
+   "why": [
+    "Area of a triangle = 1/2 × base × height.",
+    "The base is still 6 cm.",
+    "The top corner moved sideways, so the height is still 5 cm.",
+    "1/2 × 6 × 5 = 15 cm². The height may be outside the triangle."
+   ],
+   "more": [
+    "The base becomes 12 cm and the height becomes half of 5 cm. What is the area?",
+    "1/2 × 12 × 2.5 = 15 cm². It is the same again."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Area of Triangle",
+   "title": "A point inside a rectangle",
+   "story": "A rectangle is 12 cm by 8 cm. A dot is inside it. Lines join the dot to all 4 corners and make 4 triangles.",
+   "set": [
+    [
+     "press",
+     "Triangle"
+    ],
+    [
+     "drag",
+     ".ag-svg",
+     [
+      320,
+      320
+     ],
+     [
+      560,
+      320
+     ]
+    ]
+   ],
+   "ask": "What is the total area of the top triangle and the bottom triangle?",
+   "opts": [
+    "48 cm²",
+    "96 cm²",
+    "24 cm²",
+    "It depends on where the dot is"
+   ],
+   "do": [
+    [
+     "drag",
+     ".ag-svg",
+     [
+      200,
+      120
+     ],
+     [
+      320,
+      200
+     ]
+    ]
+   ],
+   "see": "This is the bottom triangle. Its base is 12 cm. When its height is 3 cm, its area is 18 cm².",
+   "why": [
+    "Both triangles have a base of 12 cm.",
+    "Their two heights add up to 8 cm. If one is 3 cm, the other is 5 cm.",
+    "1/2 × 12 × 3 = 18 and 1/2 × 12 × 5 = 30. 18 + 30 = 48 cm².",
+    "This is always half of the rectangle: 1/2 × 12 × 8 = 48 cm²."
+   ],
+   "more": [
+    "What is the total area of the left triangle and the right triangle?",
+    "They are the other half: 96 − 48 = 48 cm²."
+   ]
+  }
+ ],
+ "angles": [
+  {
+   "t": "A",
+   "topic": "P4 Angles",
+   "title": "Two turns",
+   "story": "Ali faces north-east (NE). He turns 135° clockwise. Then he turns 90° anticlockwise.",
+   "set": [
+    [
+     "press",
+     "Compass"
+    ],
+    [
+     "press",
+     "NE"
+    ]
+   ],
+   "ask": "Which direction does he face now?",
+   "opts": [
+    "East",
+    "South",
+    "West",
+    "North"
+   ],
+   "do": [
+    [
+     "press",
+     "135°"
+    ],
+    [
+     "press",
+     "Clockwise ↻"
+    ],
+    [
+     "press",
+     "Turn"
+    ],
+    [
+     "wait",
+     1200
+    ],
+    [
+     "press",
+     "90°"
+    ],
+    [
+     "press",
+     "Anticlockwise ↺"
+    ],
+    [
+     "press",
+     "Turn"
+    ]
+   ],
+   "see": "After the first turn he faces south. After the second turn he faces east.",
+   "why": [
+    "Each of the 8 points is 45° from the next.",
+    "135° is 3 points clockwise: NE, E, SE, S.",
+    "90° is 2 points anticlockwise: S, SE, E.",
+    "A faster way: 135° − 90° = 45° clockwise from NE is E."
+   ],
+   "more": [
+    "What single anticlockwise turn takes him from NE to E?",
+    "360° − 45° = 315° anticlockwise."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Angles",
+   "title": "Work backwards",
+   "story": "Siti turns 225° clockwise. Now she faces west.",
+   "set": [
+    [
+     "press",
+     "Compass"
+    ],
+    [
+     "press",
+     "W"
+    ]
+   ],
+   "ask": "Which direction did she face at the start?",
+   "opts": [
+    "North-east",
+    "North-west",
+    "South-east",
+    "South"
+   ],
+   "do": [
+    [
+     "press",
+     "NE"
+    ],
+    [
+     "press",
+     "225°"
+    ],
+    [
+     "press",
+     "Clockwise ↻"
+    ],
+    [
+     "press",
+     "Turn"
+    ]
+   ],
+   "see": "Starting from NE, a turn of 225° clockwise ends at W.",
+   "why": [
+    "To go back, turn the same angle the other way.",
+    "225° ÷ 45° = 5 points.",
+    "From W, go 5 points anticlockwise: SW, S, SE, E, NE.",
+    "She started at north-east."
+   ],
+   "more": [
+    "She could reach west from north-east with a smaller turn. What is it?",
+    "360° − 225° = 135° anticlockwise."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Angles on a Line, at a Point and Vertically Opposite",
+   "title": "Three angles on a line",
+   "story": "Three angles are on a straight line. One angle is 45°. Of the other two, one is twice as big as the other.",
+   "set": [
+    [
+     "press",
+     "Angle facts"
+    ],
+    [
+     "press",
+     "Straight line"
+    ]
+   ],
+   "ask": "What is the size of the biggest angle?",
+   "opts": [
+    "90°",
+    "45°",
+    "60°",
+    "135°"
+   ],
+   "do": [
+    [
+     "drag",
+     ".an-svg",
+     [
+      312,
+      121
+     ],
+     [
+      324,
+      131
+     ]
+    ],
+    [
+     "drag",
+     ".an-svg",
+     [
+      100,
+      112
+     ],
+     [
+      200,
+      80
+     ]
+    ]
+   ],
+   "see": "The angles are 45°, 45° and 90°. They add up to 180°.",
+   "why": [
+    "Angles on a straight line add up to 180°.",
+    "180° − 45° = 135° for the other two angles.",
+    "135° is 1 unit + 2 units = 3 units, so 1 unit is 45°.",
+    "The biggest angle is 2 × 45° = 90°."
+   ],
+   "more": [
+    "One of the three angles is 45° and the other two are equal. What is each of them?",
+    "135° ÷ 2 = 67.5°."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Angles on a Line, at a Point and Vertically Opposite",
+   "title": "All the way round",
+   "story": "Four angles meet at a point. They are 120°, 40°, x and 3 times x.",
+   "set": [
+    [
+     "press",
+     "Angle facts"
+    ],
+    [
+     "press",
+     "At a point"
+    ]
+   ],
+   "ask": "What is the size of the biggest angle?",
+   "opts": [
+    "150°",
+    "120°",
+    "50°",
+    "200°"
+   ],
+   "do": [
+    [
+     "drag",
+     ".an-svg",
+     [
+      83,
+      103
+     ],
+     [
+      78,
+      113
+     ]
+    ],
+    [
+     "drag",
+     ".an-svg",
+     [
+      113,
+      273
+     ],
+     [
+      78,
+      227
+     ]
+    ],
+    [
+     "drag",
+     ".an-svg",
+     [
+      268,
+      287
+     ],
+     [
+      334,
+      182
+     ]
+    ]
+   ],
+   "see": "The angles are 120°, 50°, 150° and 40°. They add up to 360°.",
+   "why": [
+    "Angles at a point add up to 360°.",
+    "360° − 120° − 40° = 200° for the other two angles.",
+    "x and 3 times x make 4 units. 200° ÷ 4 = 50°.",
+    "3 × 50° = 150°. It is bigger than 120°."
+   ],
+   "more": [
+    "Two straight lines cross. One of the four angles is 50°. What are the other three?",
+    "The opposite angle is 50°. The other two are 180° − 50° = 130° each."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Triangle",
+   "title": "Two possible triangles",
+   "story": "One angle of an isosceles triangle is 40°. The question does not say which angle it is.",
+   "set": [
+    [
+     "press",
+     "Angle facts"
+    ],
+    [
+     "press",
+     "Triangle"
+    ]
+   ],
+   "ask": "What can the biggest angle of the triangle be?",
+   "opts": [
+    "70° or 100°",
+    "70° only",
+    "100° only",
+    "140° only"
+   ],
+   "do": [
+    [
+     "drag",
+     ".an-svg",
+     [
+      330,
+      270
+     ],
+     [
+      330,
+      260
+     ]
+    ],
+    [
+     "drag",
+     ".an-svg",
+     [
+      210,
+      70
+     ],
+     [
+      205,
+      155
+     ]
+    ]
+   ],
+   "see": "This is one of the triangles: 40°, 40° and 100°.",
+   "why": [
+    "Two angles of an isosceles triangle are equal.",
+    "If 40° is one of the equal angles, the third angle is 180° − 80° = 100°.",
+    "If 40° is the other angle, the equal angles are (180° − 40°) ÷ 2 = 70°.",
+    "Both triangles are possible, so there are two answers."
+   ],
+   "more": [
+    "One angle of an isosceles triangle is 100°. Why is there only one possible triangle now?",
+    "Two angles of 100° would make 200°, which is more than 180°. So the other two angles are 40° each."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Triangle",
+   "title": "An angle outside",
+   "story": "In triangle ABC, angle a is 65°. Side AB is made longer past B. The angle outside the triangle at B is 118°.",
+   "set": [
+    [
+     "press",
+     "Angle facts"
+    ],
+    [
+     "press",
+     "Triangle"
+    ]
+   ],
+   "ask": "What is the size of angle c?",
+   "opts": [
+    "53°",
+    "62°",
+    "115°",
+    "65°"
+   ],
+   "do": [
+    [
+     "drag",
+     ".an-svg",
+     [
+      330,
+      270
+     ],
+     [
+      280,
+      260
+     ]
+    ],
+    [
+     "drag",
+     ".an-svg",
+     [
+      210,
+      70
+     ],
+     [
+      173,
+      60
+     ]
+    ]
+   ],
+   "see": "Now a is 65°, b is 62° and c is 53°.",
+   "why": [
+    "The outside angle and angle b are on a straight line.",
+    "b = 180° − 118° = 62°.",
+    "Angles in a triangle add up to 180°.",
+    "c = 180° − 65° − 62° = 53°."
+   ],
+   "more": [
+    "Add angle a and angle c. What do you notice?",
+    "65° + 53° = 118°. It is the same as the outside angle at B. This works for every triangle."
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "t": "A",
+   "topic": "P4 Rectangle and Square",
+   "title": "Cut into squares",
+   "story": "The perimeter of a rectangle is 48 cm. Its length is 3 times its breadth. It is cut into 3 equal squares.",
+   "set": [
+    [
+     "press",
+     "2D shapes"
+    ],
+    [
+     "press",
+     "Rectangle"
+    ]
+   ],
+   "ask": "How much longer is the total perimeter of the 3 squares than the perimeter of the rectangle?",
+   "opts": [
+    "24 cm",
+    "12 cm",
+    "72 cm",
+    "6 cm"
+   ],
+   "do": [
+    [
+     "press",
+     "Square"
+    ]
+   ],
+   "see": "All 4 sides of a square are equal. Here, each side is the breadth of the rectangle.",
+   "why": [
+    "Length and breadth together are 48 ÷ 2 = 24 cm, which is 4 units. So 1 unit is 6 cm.",
+    "Each square has sides of 6 cm. Its perimeter is 24 cm.",
+    "3 squares: 3 × 24 = 72 cm. 72 − 48 = 24 cm longer.",
+    "Check: 2 cuts make 4 new sides of 6 cm, which is 24 cm."
+   ],
+   "more": [
+    "The rectangle is 4 times as long as it is wide and is cut into 4 squares. How many new sides do the cuts make?",
+    "3 cuts make 3 × 2 = 6 new sides."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Rectangle and Square",
+   "title": "Three angles in a corner",
+   "story": "Two lines start at one corner of a rectangle. They split the corner into three angles. One angle is 15°. Of the other two, one is twice as big as the other.",
+   "set": [
+    [
+     "press",
+     "2D shapes"
+    ],
+    [
+     "press",
+     "Parallelogram"
+    ]
+   ],
+   "ask": "What is the size of the biggest angle?",
+   "opts": [
+    "50°",
+    "25°",
+    "55°",
+    "30°"
+   ],
+   "do": [
+    [
+     "press",
+     "Rectangle"
+    ]
+   ],
+   "see": "Every corner of a rectangle is a right angle, 90°.",
+   "why": [
+    "The three angles add up to 90°.",
+    "90° − 15° = 75° for the other two angles.",
+    "75° is 1 unit + 2 units = 3 units, so 1 unit is 25°.",
+    "The biggest angle is 2 × 25° = 50°."
+   ],
+   "more": [
+    "Would the answer change if the shape were a square?",
+    "No. Each corner of a square is also 90°."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Line Symmetry",
+   "title": "Fold a rectangle",
+   "story": "Ali folds a square along its diagonal, and the two halves match. He says, “A rectangle works the same way.”",
+   "set": [
+    [
+     "press",
+     "Symmetry"
+    ],
+    [
+     "press",
+     "Square"
+    ],
+    [
+     "press",
+     "Show all lines"
+    ]
+   ],
+   "ask": "A rectangle is not a square. How many lines of symmetry does it have?",
+   "opts": [
+    "2, because the halves do not match along a diagonal",
+    "4, because it has 4 right angles",
+    "4, because it has 2 diagonals",
+    "1, because only one fold is straight down"
+   ],
+   "do": [
+    [
+     "press",
+     "Rectangle"
+    ]
+   ],
+   "see": "The tool finds only 2 lines for the rectangle. Neither of them is a diagonal.",
+   "why": [
+    "A diagonal cuts a rectangle into two equal triangles.",
+    "But when you fold along it, the corners do not land on each other.",
+    "This is because the length and the breadth are different.",
+    "Only the fold across the middle and the fold down the middle work."
+   ],
+   "more": [
+    "How many lines of symmetry does a square have?",
+    "4. Two go through opposite corners. Two go through the middle of opposite sides."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Line Symmetry",
+   "title": "Lines through the sides",
+   "story": "A line of symmetry of a regular hexagon can go through two corners, or through the middle of two sides.",
+   "set": [
+    [
+     "press",
+     "Symmetry"
+    ],
+    [
+     "press",
+     "Regular hexagon"
+    ]
+   ],
+   "ask": "How many lines of symmetry do not go through any corner?",
+   "opts": [
+    "3",
+    "6",
+    "2",
+    "0"
+   ],
+   "do": [
+    [
+     "press",
+     "Show all lines"
+    ]
+   ],
+   "see": "There are 6 lines. Look for the ones that cross the middle of two sides.",
+   "why": [
+    "A regular hexagon has 6 lines of symmetry.",
+    "It has 6 corners. Each line through corners uses 2, so there are 3 of these.",
+    "It has 6 sides. Each line through sides uses 2, so there are 3 of these.",
+    "3 + 3 = 6, so none is missing."
+   ],
+   "more": [
+    "How many lines of symmetry does a regular octagon (8 sides) have through its corners?",
+    "8 corners ÷ 2 = 4 lines."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Volume of Cube and Cuboid",
+   "title": "Cubes that do not fit",
+   "story": "A box is 6 cm long, 5 cm wide and 4 cm high. It is packed with 2 cm cubes. The cubes cannot be cut.",
+   "set": [
+    [
+     "press",
+     "Volume"
+    ]
+   ],
+   "ask": "What is the greatest number of cubes that fit in the box?",
+   "opts": [
+    "12",
+    "15",
+    "30",
+    "60"
+   ],
+   "do": [
+    [
+     "press",
+     "−"
+    ],
+    [
+     "press",
+     "−",
+     1
+    ]
+   ],
+   "see": "Think of each cube here as a 2 cm cube. They fit 3 along, 2 across and 2 up.",
+   "why": [
+    "Along 6 cm: 6 ÷ 2 = 3 cubes.",
+    "Across 5 cm: only 2 cubes fit, and 1 cm is empty.",
+    "Up 4 cm: 4 ÷ 2 = 2 cubes. 3 × 2 × 2 = 12 cubes.",
+    "The volumes give 120 ÷ 8 = 15, but 15 whole cubes do not fit."
+   ],
+   "more": [
+    "What is the volume of the empty space in the box?",
+    "The cubes take up 12 × 8 = 96 cm³. 120 − 96 = 24 cm³."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Volume of Cube and Cuboid",
+   "title": "Fill up the tank",
+   "story": "The base of a tank is 30 cm by 20 cm. The tank is 25 cm high. The water in it is 15 cm high.",
+   "set": [
+    [
+     "press",
+     "Volume"
+    ],
+    [
+     "set",
+     "sh-pn",
+     0
+    ]
+   ],
+   "ask": "How many more litres of water are needed to fill the tank?",
+   "opts": [
+    "6 litres",
+    "9 litres",
+    "15 litres",
+    "60 litres"
+   ],
+   "do": [
+    [
+     "set",
+     "sh-pn",
+     12
+    ]
+   ],
+   "see": "12 cubes make one full layer over the whole base. The empty part of the tank is also a cuboid, made of layers like this one.",
+   "why": [
+    "The empty part is 25 − 15 = 10 cm high.",
+    "Its volume is 30 × 20 × 10 = 6000 cm³.",
+    "1 litre = 1000 cm³, so 6000 cm³ = 6 litres.",
+    "9 litres is the water already in the tank. 15 litres is the full tank."
+   ],
+   "more": [
+    "A cup holds 250 ml. How many full cups of water are needed to fill the empty part?",
+    "6 litres = 6000 ml. 6000 ÷ 250 = 24 cups."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Parallelogram, Rhombus and Trapezium",
+   "title": "A line across a parallelogram",
+   "story": "ABCD is a parallelogram. Angle A is 68°. A line from B to D splits angle B into two parts. One part is 35°.",
+   "set": [
+    [
+     "press",
+     "2D shapes"
+    ],
+    [
+     "press",
+     "Rectangle"
+    ]
+   ],
+   "ask": "What is the size of the other part of angle B?",
+   "opts": [
+    "77°",
+    "33°",
+    "112°",
+    "145°"
+   ],
+   "do": [
+    [
+     "press",
+     "Parallelogram"
+    ]
+   ],
+   "see": "The sides are in two parallel pairs. Angles A and B lie between the same two parallel sides.",
+   "why": [
+    "Two angles between a pair of parallel sides add up to 180°.",
+    "Angle B = 180° − 68° = 112°.",
+    "The other part is 112° − 35° = 77°.",
+    "33° comes from 68° − 35°, which uses the wrong angle."
+   ],
+   "more": [
+    "What is angle C?",
+    "Opposite angles of a parallelogram are equal, so angle C is 68°."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Parallelogram, Rhombus and Trapezium",
+   "title": "A rhombus and a triangle",
+   "story": "ABCD is a rhombus. Angle ABC is 70°. BCE is an equilateral triangle outside the rhombus.",
+   "set": [
+    [
+     "press",
+     "2D shapes"
+    ],
+    [
+     "press",
+     "Equilateral triangle"
+    ]
+   ],
+   "ask": "The points A and E are joined. What is the size of angle BAE?",
+   "opts": [
+    "25°",
+    "50°",
+    "60°",
+    "35°"
+   ],
+   "do": [
+    [
+     "press",
+     "Rhombus"
+    ]
+   ],
+   "see": "All 4 sides of the rhombus are equal. The triangle shares side BC, so its sides are the same length too.",
+   "why": [
+    "Angle ABE = 70° + 60° = 130°.",
+    "AB = BC in the rhombus, and BC = BE in the triangle. So AB = BE.",
+    "Triangle ABE is isosceles.",
+    "Angle BAE = (180° − 130°) ÷ 2 = 25°."
+   ],
+   "more": [
+    "What is angle BAD of the rhombus?",
+    "Angles between parallel sides add up to 180°. 180° − 70° = 110°."
+   ]
+  }
+ ],
+ "nets": [
+  {
+   "t": "A",
+   "topic": "P4 Nets",
+   "title": "The dice net",
+   "story": "On a dice, opposite faces add up to 7. On this net, the Base has 1 dot, the Front has 2 dots and the Right has 3 dots.",
+   "set": [
+    [
+     "press",
+     "Cube"
+    ],
+    [
+     "set",
+     "nt-t",
+     0
+    ]
+   ],
+   "ask": "What is the total of the three faces that meet at the corner of Top, Back and Left?",
+   "opts": [
+    "15",
+    "6",
+    "12",
+    "11"
+   ],
+   "do": [
+    [
+     "set",
+     "nt-t",
+     100
+    ]
+   ],
+   "see": "When the net is folded, Top is opposite Base, Back is opposite Front, and Left is opposite Right.",
+   "why": [
+    "Top is opposite Base: 7 − 1 = 6.",
+    "Back is opposite Front: 7 − 2 = 5.",
+    "Left is opposite Right: 7 − 3 = 4.",
+    "The total is 6 + 5 + 4 = 15."
+   ],
+   "more": [
+    "Without looking at the net, what is the total of all 6 faces?",
+    "There are 3 pairs of opposite faces. 3 × 7 = 21."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Nets",
+   "title": "Paint the box",
+   "story": "A box is 6 cm long, 4 cm wide and 3 cm high. It stands on its biggest face. Every face is painted, except the one it stands on.",
+   "set": [
+    [
+     "press",
+     "Cuboid"
+    ],
+    [
+     "set",
+     "nt-t",
+     100
+    ]
+   ],
+   "ask": "What is the total painted area?",
+   "opts": [
+    "84 cm²",
+    "108 cm²",
+    "96 cm²",
+    "60 cm²"
+   ],
+   "do": [
+    [
+     "set",
+     "nt-t",
+     0
+    ]
+   ],
+   "see": "The flat net shows all 6 faces. The table gives 108 cm² for all of them.",
+   "why": [
+    "Top and base: 2 × 6 × 4 = 48 cm².",
+    "Front and back: 2 × 6 × 3 = 36 cm². Two ends: 2 × 4 × 3 = 24 cm².",
+    "All 6 faces: 48 + 36 + 24 = 108 cm².",
+    "Take away the base: 108 − 24 = 84 cm²."
+   ],
+   "more": [
+    "The box now stands on its smallest face, and that face is not painted. What is the painted area?",
+    "The smallest face is 4 × 3 = 12 cm². 108 − 12 = 96 cm²."
+   ]
+  }
+ ],
+ "datagraph": [
+  {
+   "t": "A",
+   "topic": "P4 Tables, Line Graphs and Pie Charts",
+   "title": "Some pupils change",
+   "story": "The pie chart shows how 40 pupils travel to school. Then 4 pupils who took the bus start to walk.",
+   "set": [
+    [
+     "press",
+     "Travel to school"
+    ],
+    [
+     "press",
+     "Pie chart"
+    ]
+   ],
+   "ask": "What fraction of the 40 pupils walk now?",
+   "opts": [
+    "7/20",
+    "1/4",
+    "7/22",
+    "3/10"
+   ],
+   "do": [
+    [
+     "set",
+     "[data-i=\"0\"][data-f=\"value\"]",
+     10
+    ],
+    [
+     "set",
+     "[data-i=\"3\"][data-f=\"value\"]",
+     14
+    ]
+   ],
+   "see": "Walk is now 14 out of 40. The whole circle is still 40 pupils.",
+   "why": [
+    "At first, 10 pupils walk. Now 10 + 4 = 14 pupils walk.",
+    "The total does not change, because the 4 pupils only moved.",
+    "The fraction is 14/40.",
+    "14/40 = 7/20."
+   ],
+   "more": [
+    "How many more pupils must start to walk so that half of the 40 pupils walk?",
+    "Half of 40 is 20. 20 − 14 = 6 more pupils."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P4 Tables, Line Graphs and Pie Charts",
+   "title": "Make them equal",
+   "story": "The bars show the number of books read. The tallest bar is 140 books and the shortest bar is 60 books.",
+   "set": [
+    [
+     "press",
+     "Books read"
+    ],
+    [
+     "press",
+     "Bar graph"
+    ]
+   ],
+   "ask": "How many books must move from the tallest bar to the shortest bar to make them equal?",
+   "opts": [
+    "40",
+    "80",
+    "100",
+    "20"
+   ],
+   "do": [
+    [
+     "set",
+     "[data-i=\"2\"][data-f=\"value\"]",
+     100
+    ],
+    [
+     "set",
+     "[data-i=\"4\"][data-f=\"value\"]",
+     100
+    ]
+   ],
+   "see": "Both bars are now 100. One lost 40 and the other gained 40.",
+   "why": [
+    "The difference is 140 − 60 = 80 books.",
+    "When you move 1 book, one bar goes down by 1 and the other goes up by 1.",
+    "So the difference gets smaller by 2 each time.",
+    "80 ÷ 2 = 40 books."
+   ],
+   "more": [
+    "Does the total number of books change?",
+    "No. The books only move from one bar to another, so the total stays the same."
+   ]
+  }
+ ],
+ "mathrules": [
+  {
+   "t": "A",
+   "topic": "P5 Whole Numbers: Four Operations",
+   "title": "Which step comes first?",
+   "story": "Four pupils work out 60 − 48 ÷ (2 + 4) × 3. They get four different answers.",
+   "set": [
+    [
+     "press",
+     "Order of operations"
+    ],
+    [
+     "press",
+     "20 − 12 ÷ 4 × 2"
+    ]
+   ],
+   "ask": "Which answer is right?",
+   "opts": [
+    "36",
+    "156",
+    "6",
+    "52"
+   ],
+   "do": [
+    [
+     "set",
+     "mr-ex",
+     "60 − 48 ÷ (2 + 4) × 3"
+    ],
+    [
+     "press",
+     "Next step ▶"
+    ],
+    [
+     "press",
+     "Next step ▶"
+    ],
+    [
+     "press",
+     "Next step ▶"
+    ],
+    [
+     "press",
+     "Next step ▶"
+    ]
+   ],
+   "see": "The tool works out the brackets, then ÷, then ×, and − last.",
+   "why": [
+    "Brackets first: 2 + 4 = 6.",
+    "÷ and × are done from left to right: 48 ÷ 6 = 8, then 8 × 3 = 24.",
+    "Subtract last: 60 − 24 = 36.",
+    "156 comes from subtracting too early: (60 − 8) × 3."
+   ],
+   "more": [
+    "Add one more pair of brackets to make the answer 6.",
+    "(60 − 48) ÷ (2 + 4) × 3 = 12 ÷ 6 × 3 = 6."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Whole Numbers: Four Operations",
+   "title": "Half of the bill",
+   "story": "Two friends share a bill equally. The bill has one $18 dish and 7 drinks at $4 each. Jo has $200 and pays her half.",
+   "set": [
+    [
+     "press",
+     "Order of operations"
+    ],
+    [
+     "press",
+     "(5 + 3) × 2²"
+    ]
+   ],
+   "ask": "How much money does Jo have left?",
+   "opts": [
+    "$177",
+    "$150",
+    "$77",
+    "$154"
+   ],
+   "do": [
+    [
+     "set",
+     "mr-ex",
+     "200 − (18 + 7 × 4) ÷ 2"
+    ],
+    [
+     "press",
+     "Next step ▶"
+    ],
+    [
+     "press",
+     "Next step ▶"
+    ],
+    [
+     "press",
+     "Next step ▶"
+    ],
+    [
+     "press",
+     "Next step ▶"
+    ]
+   ],
+   "see": "The number sentence is 200 − (18 + 7 × 4) ÷ 2. Inside the brackets, 7 × 4 comes first.",
+   "why": [
+    "The drinks cost 7 × $4 = $28.",
+    "The bill is $18 + $28 = $46.",
+    "Jo pays $46 ÷ 2 = $23.",
+    "She has $200 − $23 = $177 left."
+   ],
+   "more": [
+    "What answer do you get if you add 18 + 7 first by mistake?",
+    "25 × 4 = 100, then 100 ÷ 2 = 50. 200 − 50 = 150, which is wrong."
+   ]
+  }
+ ],
+ "percent": [
+  {
+   "t": "A",
+   "topic": "P5 Percentage",
+   "title": "A percentage of a percentage",
+   "story": "40% of the pupils in a school are girls. 30% of the girls wear glasses.",
+   "set": [
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "Shade 10 more"
+    ],
+    [
+     "press",
+     "Shade 10 more"
+    ],
+    [
+     "press",
+     "Shade 10 more"
+    ],
+    [
+     "press",
+     "Shade 10 more"
+    ]
+   ],
+   "ask": "What percentage of all the pupils are girls who wear glasses?",
+   "opts": [
+    "12%",
+    "70%",
+    "10%",
+    "30%"
+   ],
+   "do": [
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "press",
+     "Shade 10 more"
+    ],
+    [
+     "press",
+     "Shade 1 more"
+    ],
+    [
+     "press",
+     "Shade 1 more"
+    ]
+   ],
+   "see": "Only 12 of the 100 squares are shaded now. The girls were 40 squares.",
+   "why": [
+    "Think of 100 pupils. 40 of them are girls.",
+    "30% of 40 is 30/100 × 40 = 12.",
+    "12 out of 100 is 12%.",
+    "You cannot add 40% and 30%, because they are parts of different wholes."
+   ],
+   "more": [
+    "There are 650 pupils in the school. How many are girls who wear glasses?",
+    "12% of 650 = 12/100 × 650 = 78 pupils."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Percentage",
+   "title": "Discount, then GST",
+   "story": "A bag costs $80. It has a 25% discount. Then 9% GST is added to the new price.",
+   "set": [
+    [
+     "press",
+     "Clear"
+    ],
+    [
+     "set",
+     "pc-q",
+     80
+    ],
+    [
+     "set",
+     "pc-pp",
+     0
+    ]
+   ],
+   "ask": "How much does the customer pay?",
+   "opts": [
+    "$65.40",
+    "$67.20",
+    "$60.00",
+    "$87.20"
+   ],
+   "do": [
+    [
+     "press",
+     "Shade 10 more"
+    ],
+    [
+     "press",
+     "Shade 10 more"
+    ],
+    [
+     "press",
+     "Shade 1 more"
+    ],
+    [
+     "press",
+     "Shade 1 more"
+    ],
+    [
+     "press",
+     "Shade 1 more"
+    ],
+    [
+     "press",
+     "Shade 1 more"
+    ],
+    [
+     "press",
+     "Shade 1 more"
+    ],
+    [
+     "set",
+     "pc-pp",
+     25
+    ]
+   ],
+   "see": "The price after the discount is $60. The GST is 9% of $60, not 9% of $80.",
+   "why": [
+    "25% of $80 = $20, so the new price is $60.",
+    "9% of $60 = $5.40.",
+    "$60 + $5.40 = $65.40.",
+    "$67.20 is wrong. It takes 25% − 9% = 16% off $80, but the two percentages have different wholes."
+   ],
+   "more": [
+    "The shop adds GST first and then takes off 25%. Is the answer different?",
+    "No. $80 + $7.20 = $87.20. 25% of $87.20 is $21.80, and $87.20 − $21.80 = $65.40."
+   ]
+  }
+ ],
+ "ratio": [
+  {
+   "t": "A",
+   "topic": "P5 Rate",
+   "title": "A tank with a leak",
+   "story": "A tap fills 45 litres in 9 minutes. A tank holds 60 litres, but 2 litres leak out every minute.",
+   "set": [
+    [
+     "press",
+     "Rate"
+    ],
+    [
+     "press",
+     "$ per kg"
+    ]
+   ],
+   "ask": "The tank is empty at first. How long does the tap take to fill it?",
+   "opts": [
+    "20 minutes",
+    "12 minutes",
+    "30 minutes",
+    "9 minutes"
+   ],
+   "do": [
+    [
+     "press",
+     "L per min"
+    ],
+    [
+     "set",
+     "ra-ira",
+     45
+    ],
+    [
+     "set",
+     "ra-irq",
+     9
+    ]
+   ],
+   "see": "The rate of the tap is 45 ÷ 9 = 5 litres per minute.",
+   "why": [
+    "The tap adds 5 litres in 1 minute.",
+    "The leak takes away 2 litres in 1 minute.",
+    "So the tank gains 5 − 2 = 3 litres in 1 minute.",
+    "60 ÷ 3 = 20 minutes."
+   ],
+   "more": [
+    "The leak is fixed after 10 minutes. How many minutes does it take in total to fill the tank?",
+    "After 10 minutes there are 30 litres. The other 30 litres take 30 ÷ 5 = 6 minutes. The total is 16 minutes."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Rate",
+   "title": "The cheaper shop",
+   "story": "Shop A sells 3 kg of rice for $12.60. Shop B sells 5 kg of the same rice for $19.50. Mrs Lim needs 15 kg.",
+   "set": [
+    [
+     "press",
+     "Rate"
+    ],
+    [
+     "press",
+     "$ per kg"
+    ],
+    [
+     "set",
+     "ra-ira",
+     12.6
+    ],
+    [
+     "set",
+     "ra-irq",
+     3
+    ]
+   ],
+   "ask": "How much does she save at Shop B?",
+   "opts": [
+    "$4.50",
+    "$0.30",
+    "$6.90",
+    "$1.50"
+   ],
+   "do": [
+    [
+     "set",
+     "ra-irq",
+     5
+    ],
+    [
+     "set",
+     "ra-ira",
+     19.5
+    ]
+   ],
+   "see": "Shop B sells rice at $3.90 per kg. Shop A sells it at $4.20 per kg.",
+   "why": [
+    "Shop A: $12.60 ÷ 3 = $4.20 for 1 kg.",
+    "Shop B: $19.50 ÷ 5 = $3.90 for 1 kg.",
+    "She saves $4.20 − $3.90 = $0.30 for each kilogram.",
+    "15 × $0.30 = $4.50."
+   ],
+   "more": [
+    "Shop A now gives a 10% discount. Which shop is cheaper for 15 kg?",
+    "Shop A: 15 × $4.20 = $63, less $6.30 is $56.70. Shop B: $58.50. Shop A is cheaper by $1.80."
+   ]
+  }
+ ],
+ "watercycle": [
+  {
+   "t": "A",
+   "topic": "P5 Water and Changes of State",
+   "title": "Drops on a cold can",
+   "story": "Mei takes a cold can of drink out of the fridge. She dries it with a cloth. After 5 minutes, there are drops of water on the outside.",
+   "set": [
+    [
+     "press",
+     "P3–P5"
+    ],
+    [
+     "press",
+     "evaporation"
+    ]
+   ],
+   "ask": "Where did the water drops come from?",
+   "opts": [
+    "Water vapour in the air around the can",
+    "Drink that passed through the can",
+    "Cold air that came out of the can",
+    "Steam that came from the drink"
+   ],
+   "do": [
+    [
+     "press",
+     "condensation"
+    ]
+   ],
+   "see": "In the water cycle, clouds form in the same way: water vapour cools and becomes tiny drops.",
+   "why": [
+    "There is water vapour in the air, but we cannot see it.",
+    "It touches the cold can and loses heat.",
+    "It condenses into drops of water on the outside.",
+    "The can is closed, so no drink gets out."
+   ],
+   "more": [
+    "Mei puts the can in a closed bag with very dry air. Will there be more drops or fewer drops?",
+    "Fewer drops, because there is less water vapour in the bag to condense."
+   ]
+  },
+  {
+   "t": "A",
+   "topic": "P5 Water and Changes of State",
+   "title": "Fresh water from the sea",
+   "story": "A bowl of sea water is covered with a clear plastic sheet and left in the sun. After some time, there are drops of water under the sheet.",
+   "set": [
+    [
+     "press",
+     "P3–P5"
+    ],
+    [
+     "set",
+     "wc-sun",
+     20
+    ]
+   ],
+   "ask": "What do the drops taste like, and why?",
+   "opts": [
+    "Not salty, because only the water evaporated",
+    "Salty, because they came from sea water",
+    "Very salty, because the sun dried the water",
+    "Sweet, because the plastic changed the water"
+   ],
+   "do": [
+    [
+     "set",
+     "wc-sun",
+     100
+    ],
+    [
+     "press",
+     "evaporation"
+    ]
+   ],
+   "see": "With a strong sun, more water evaporates. The salt stays behind in the sea.",
+   "why": [
+    "The sun heats the sea water, and the water evaporates.",
+    "The salt does not evaporate. It stays in the bowl.",
+    "The water vapour touches the cooler sheet and condenses.",
+    "So the drops are fresh water. Rain is not salty for the same reason."
+   ],
+   "more": [
+    "What happens to the taste of the water left in the bowl?",
+    "It gets saltier, because the same salt is now in less water."
    ]
   }
  ]

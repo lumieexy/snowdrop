@@ -25,7 +25,7 @@
       <path d="M205 178 C172 156 184 128 205 144 C226 128 238 156 205 178Z" fill="#c1121f" stroke="#7a0b14"/>`,
       labels: [['Heart', 205, 160, 170, 'A muscular pump that pushes blood around the body.'], ['Lungs', 172, 125, 125, 'Blood picks up oxygen here and gets rid of carbon dioxide.'],
         ['Artery (red)', 175, 320, 320, 'Carries blood away from the heart. This blood is rich in oxygen (except the pulmonary artery).'], ['Vein (blue)', 236, 320, 320, 'Carries blood back to the heart. This blood is low in oxygen (except the pulmonary vein).'],
-        ['Blood vessels to the head', 202, 60, 60, 'Blood carries oxygen and digested food to every part of the body, and takes away carbon dioxide.']] },
+        ['To the head', 202, 60, 60, 'Blood carries oxygen and digested food to every part of the body, and takes away carbon dioxide.']] },
     heart: { name: 'Heart', svg: `<rect x="112" y="128" width="84" height="74" rx="22" fill="#6d8fd6"/><rect x="108" y="206" width="90" height="120" rx="26" fill="#5a7cc4"/>
       <rect x="204" y="128" width="84" height="74" rx="22" fill="#e86a6a"/><rect x="202" y="206" width="96" height="130" rx="28" fill="#d84a4a"/><rect x="194" y="135" width="12" height="195" fill="#7a3b3b"/>
       <rect x="120" y="20" width="24" height="120" fill="#3c62b8"/><rect x="160" y="40" width="22" height="180" fill="#2e57a8" opacity=".9"/><rect x="216" y="20" width="24" height="200" fill="#c22f2f" opacity=".9"/><rect x="262" y="40" width="20" height="100" fill="#e25b5b"/>

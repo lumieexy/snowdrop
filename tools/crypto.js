@@ -126,12 +126,12 @@
           <p class="note"><span style="color:var(--blue);font-weight:800">Blue</span> = % of each letter in this text. <span style="color:var(--red);font-weight:800">Red line</span> = typical English % (typical values). E, T and A are the most common in English.</p>`;
       };
       let ch = null;
-      const challenge = () => `<div class="card"><b>Try a question</b><p id="cr-q">Press New question.</p><label for="cr-a">Answer</label><input id="cr-a" autocomplete="off" spellcheck="false">
+      const challenge = () => `<div class="card"><b>Try a question</b><p id="cr-qt">Press New question.</p><label for="cr-a">Answer</label><input id="cr-a" autocomplete="off" spellcheck="false">
         <div class="row"><button class="pri" id="cr-new">New question</button>${TT.levelSel('cr')}<button id="cr-chk">Check</button></div><p id="cr-r" aria-live="polite"></p><p class="note tt-teacher" id="cr-t"></p></div>`;
       const wireChallenge = () => {
         $('cr-new').onclick = () => {
           ch = cr.makeQ(TT.level('cr'));
-          $('cr-q').textContent = ch.q; $('cr-r').textContent = ''; $('cr-a').value = ''; $('cr-t').textContent = 'Teacher: ' + ch.how;
+          $('cr-qt').textContent = ch.q; $('cr-r').textContent = ''; $('cr-a').value = ''; $('cr-t').textContent = 'Teacher: ' + ch.how;
         };
         $('cr-chk').onclick = () => {
           const r = $('cr-r'); if (!ch) { r.className = 'bad'; r.textContent = 'Press New question first.'; return; }

@@ -189,11 +189,11 @@
         </div>
         <div class="panel">
           <b>Number sentence</b>
-          <ul class="facts mono big" id="bm-n" style="font-size:22px" aria-live="polite"></ul>
+          <ul class="facts mono big" id="bm-ns" style="font-size:22px" aria-live="polite"></ul>
           <div class="card">
             <b>Challenge</b>
             <p id="bm-cq">Press New challenge. Draw the model, then answer.</p>
-            <div class="row"><label for="bm-a" style="margin:0">Answer</label><input id="bm-a" type="number" inputmode="numeric"><button id="bm-chk">Check</button><button class="pri" id="bm-new">New challenge</button>${TT.levelSel('bm')}</div>
+            <div class="row"><label for="bm-ans" style="margin:0">Answer</label><input id="bm-ans" type="number" inputmode="numeric"><button id="bm-chk">Check</button><button class="pri" id="bm-new">New challenge</button>${TT.levelSel('bm')}</div>
             <p id="bm-r" aria-live="polite"></p>
           </div>
         </div>
@@ -227,6 +227,7 @@
           const lim = { n: [1, 10], m: [1, 10], u: [1, 999], c: [-st.bv, 999] }[k] || [x.type === 'number' ? 1 : 0, 9999];
           const vv = x.type === 'number' ? Math.max(lim[0], Math.min(lim[1], v)) : v;
           if (i != null) st[k][+i] = vv; else st[k] = vv;
+          if (k === 'names') { const f = $('bm-ed').querySelector(`[for="bm-${st.type === 'units' ? 'nm'[+i] : 'ab'[+i]}"]`); if (f) f.textContent = st.type === 'units' ? `${v}: units` : v; }
           fitM(model()); draw(false);
         });
         const add = $('bm-add'); if (add) add.onclick = () => { if (st.parts.length < 3) { st.parts.push(50); st.labels.push(''); } else { st.parts.pop(); st.labels.pop(); } fitM(model()); editor(); draw(); };
@@ -244,24 +245,24 @@
           $('bm-pv').onclick = () => { step--; draw(); }; $('bm-nx').onclick = () => { step++; draw(); };
           if (ex.word) {
             q = ex; $('bm-cq').textContent = 'Word problem: draw the bars step by step, then type the answer.';
-            $('bm-wn').onclick = () => { ex = TT.bm.wordQ(ex.lv); q = ex; step = 0; $('bm-a').value = ''; $('bm-r').textContent = ''; draw(); };
+            $('bm-wn').onclick = () => { ex = TT.bm.wordQ(ex.lv); q = ex; step = 0; $('bm-ans').value = ''; $('bm-r').textContent = ''; draw(); };
           }
         } else {
           const m = model();
           svg.innerHTML = render(m.rows, m.braces, M, 99, true);
           svg.setAttribute('viewBox', '0 0 760 ' + Math.max(260, 50 + m.rows.length * RH + 40));
           $('bm-q').textContent = '';
-          sent = TT.bm.sentence(st.type, { parts: st.parts, a: st.a, b: st.b, n: st.n, m: st.m, u: st.u, bv: st.bv, c: st.c });
+          sent = TT.bm.sentence(st.type, { parts: st.parts, a: st.a, b: st.type === 'ba' ? st.bv : st.b, n: st.n, m: st.m, u: st.u, bv: st.bv, c: st.c });
           text = { pw: 'Part + part = whole. If you know the whole and one part, subtract to find the other part.', cmp: 'Line the bars up on the left. The dashed piece is the difference: how many more one has than the other.',
             units: 'All units are the same size. Find 1 unit first, then multiply.', ba: 'Draw the "before" bar, then show what was taken away (dashed) or added to get the "after" bar.' }[st.type];
           if (full) $('bm-nav').innerHTML = '';
         }
         $('bm-x').textContent = text;
-        $('bm-n').innerHTML = sent.map(s => `<li>${TT.esc(s)}</li>`).join('');
+        $('bm-ns').innerHTML = sent.map(s => `<li>${TT.esc(s)}</li>`).join('');
       };
       el.querySelectorAll('#bm-t button').forEach(b => b.onclick = () => {
         if (b.dataset.e != null) { ex = TT.bm.examples[+b.dataset.e]; step = 0; }
-        else if (b.dataset.w) { ex = TT.bm.wordQ(b.dataset.w); step = 0; $('bm-a').value = ''; $('bm-r').textContent = ''; }
+        else if (b.dataset.w) { ex = TT.bm.wordQ(b.dataset.w); step = 0; $('bm-ans').value = ''; $('bm-r').textContent = ''; }
         else { ex = null; st.type = b.dataset.t; fitM(model()); }
         editor(); draw();
       });
@@ -286,11 +287,11 @@
       $('bm-new').onclick = () => {
         const [A, B] = TT.shuffle(['Amir', 'Bala', 'Chloe', 'Devi', 'Wei Jie', 'Nurul']);
         q = TT.bm.makeQ(TT.level('bm'), A, B);
-        $('bm-cq').textContent = q.t; $('bm-a').value = ''; $('bm-r').textContent = '';
+        $('bm-cq').textContent = q.t; $('bm-ans').value = ''; $('bm-r').textContent = '';
       };
       $('bm-chk').onclick = () => {
-        if (!q || $('bm-a').value === '') return;
-        const ok = TT.bm.check(q, $('bm-a').value);
+        if (!q || $('bm-ans').value === '') return;
+        const ok = TT.bm.check(q, $('bm-ans').value);
         $('bm-r').textContent = ok ? `Correct! The answer is ${q.ans}.` + (q.kind != null ? ' ' + q.hint : '') : `Not yet. ${q.hint}`; $('bm-r').className = ok ? 'ok' : 'bad';
       };
       fitM(model()); editor(); draw();

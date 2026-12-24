@@ -13,7 +13,7 @@
       const s = { f: 'a*x + b', g: '', a: 2, b: 1, c: 3, zoom: 10 };
       el.innerHTML = `
       <div class="split">
-        <div class="plotwrap"><canvas id="gr-c" aria-label="Graph"></canvas></div>
+        <div class="plotwrap"><canvas id="gr-canvas" aria-label="Graph"></canvas></div>
         <div class="panel">
           <div class="row chips">${P.map((p, i) => `<button class="chip" data-i="${i}">${p[0]}</button>`).join('')}</div>
           <label for="gr-f">y =</label><input id="gr-f" class="mono" autocomplete="off" spellcheck="false">
@@ -23,7 +23,7 @@
           <ul class="facts" id="gr-info" aria-live="polite"></ul>
         </div>
       </div>`;
-      const $ = id => el.querySelector('#' + id), cv = $('gr-c');
+      const $ = id => el.querySelector('#' + id), cv = $('gr-canvas');
       const comp = src => { if (!src.trim()) return null; try { const c = math.compile(src); return x => { const y = c.evaluate({ x, a: s.a, b: s.b, c: s.c, pi: Math.PI, e: Math.E }); return typeof y === 'number' ? y : NaN; }; } catch { return 'err'; } };
       const draw = () => {
         if (!cv.isConnected) return ro.disconnect(); // tool was closed

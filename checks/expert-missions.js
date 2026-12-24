@@ -33,6 +33,8 @@ for (const [id, list] of Object.entries(bank)) {
         assert.strictEqual(typeof a[1], 'string', `${where} set id`);
         assert.ok(typeof a[2] === 'number' || typeof a[2] === 'string', `${where}: #${a[1]} value`);
       } else if (a[0] === 'wait') assert.ok(typeof a[1] === 'number', `${where} wait ms`);
+      else if (a[0] === 'key') assert.strictEqual(typeof a[1], 'string', `${where} key selector`);
+      else if (a[0] === 'drag') assert.ok(typeof a[1] === 'string' && [a[2], a[3]].every(p => p.length === 2 && p.every(Number.isFinite)), `${where} drag points`);
       else assert.fail(`${where}: unknown action ${a[0]}`);
     }
   });

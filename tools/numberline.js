@@ -119,7 +119,7 @@
             <b>Challenge</b>
             <p id="nl-q">Press New challenge, drag the blue dot to where you land, then Check.</p>
             <div class="row"><button class="pri" id="nl-new">New challenge</button>${TT.levelSel('nl')}<button id="nl-chk">Check</button></div>
-            <p id="nl-r" aria-live="polite"></p>
+            <p id="nl-res" aria-live="polite"></p>
           </div>
         </div>
       </div>`;
@@ -199,12 +199,12 @@
         wide = 0;
         target = TT.nl.makeQ(den, TT.level('nl')); s = target.s; e = s; jumps = null; lo = target.lo;
         $('nl-q').textContent = target.t;
-        $('nl-r').textContent = ''; draw();
+        $('nl-res').textContent = ''; draw();
       };
       $('nl-chk').onclick = () => {
         if (!target) return;
         const res = TT.nl.checkQ(target, e, den);
-        $('nl-r').textContent = res.msg; $('nl-r').className = res.ok ? 'ok' : 'bad';
+        $('nl-res').textContent = res.msg; $('nl-res').className = res.ok ? 'ok' : 'bad';
         if (res.ok) { target = null; draw(); }
       };
       draw();

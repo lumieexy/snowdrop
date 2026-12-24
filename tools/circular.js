@@ -65,7 +65,7 @@
         <div id="cm-ctl"></div>
         <ol class="steps" id="cm-w"></ol>
         <div class="card"><b>Try a question</b><p id="cm-q">Press New question.</p><label for="cm-a">Answer (3 s.f.)</label><input id="cm-a" inputmode="decimal" autocomplete="off">
-          <div class="row"><button class="pri" id="cm-new">New question</button>${TT.levelSel('cm')}<button id="cm-chk">Check</button></div><p id="cm-r" aria-live="polite"></p><p class="note tt-teacher" id="cm-t"></p></div>
+          <div class="row"><button class="pri" id="cm-new">New question</button>${TT.levelSel('cm')}<button id="cm-chk">Check</button></div><p id="cm-res" aria-live="polite"></p><p class="note tt-teacher" id="cm-t"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('cm-s');
       const arrow = (x0, y0, x1, y1, c, lab) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 4) return ''; const ux = dx / L, uy = dy / L, h = 11;
@@ -166,11 +166,11 @@
       let ch = null;
       $('cm-new').onclick = () => {
         ch = circ.makeQ(TT.level('cm'));
-        $('cm-q').textContent = ch.q; $('cm-r').textContent = ''; $('cm-a').value = ''; $('cm-t').textContent = 'Teacher: ' + ch.how;
+        $('cm-q').textContent = ch.q; $('cm-res').textContent = ''; $('cm-a').value = ''; $('cm-t').textContent = 'Teacher: ' + ch.how;
       };
       $('cm-chk').onclick = () => {
         if (!ch) return; const ok = circ.check(ch, $('cm-a').value);
-        $('cm-r').className = ok ? 'ok' : 'bad'; $('cm-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. ' + (ch.hint || 'Which force gives the centripetal force here? Write F = mv²/r first.');
+        $('cm-res').className = ok ? 'ok' : 'bad'; $('cm-res').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. ' + (ch.hint || 'Which force gives the centripetal force here? Write F = mv²/r first.');
       };
       ctl(); info();
       if (!still) requestAnimationFrame(tick); else { s.ang = Math.PI / 4; frame(); }

@@ -136,7 +136,7 @@
         <div class="seg" role="group" aria-label="Extra step">${EX.map(([k, t]) => `<button data-x="${k}">${t}</button>`).join('')}</div>
         <ol class="steps" id="gt-w" aria-live="polite"></ol>
         <ul class="facts" id="gt-f"></ul>
-        <div class="card"><b>Try a question</b><p id="gt-q">Press New question.</p><label for="gt-a">Answer as x, y</label><input id="gt-a" autocomplete="off">
+        <div class="card"><b>Try a question</b><p id="gt-q">Press New question.</p><label for="gt-ans">Answer as x, y</label><input id="gt-ans" autocomplete="off">
           <div class="row"><button class="pri" id="gt-new">New question</button>${TT.levelSel('gt')}<button id="gt-chk">Check</button></div><p id="gt-r" aria-live="polite"></p><p class="note tt-teacher" id="gt-t"></p></div>
       </div></div>`;
       const $ = id => el.querySelector('#' + id), svg = $('gt-s');
@@ -191,10 +191,10 @@
       let ch = null;
       $('gt-new').onclick = () => {
         ch = gt.makeQ(TT.level('gt'));
-        $('gt-q').textContent = ch.q; $('gt-r').textContent = ''; $('gt-a').value = ''; $('gt-t').textContent = 'Teacher: ' + ch.how;
+        $('gt-q').textContent = ch.q; $('gt-r').textContent = ''; $('gt-ans').value = ''; $('gt-t').textContent = 'Teacher: ' + ch.how;
       };
       $('gt-chk').onclick = () => {
-        if (!ch) return; const ok = gt.isRight(ch, $('gt-a').value);
+        if (!ch) return; const ok = gt.isRight(ch, $('gt-ans').value);
         $('gt-r').className = ok ? 'ok' : 'bad'; $('gt-r').textContent = ok ? 'Correct! ' + ch.how : 'Not yet. ' + (ch.hint || 'Undo the inside for x (solve bx + c = old x); do the outside to y (a × old y + d).');
       };
       draw();
