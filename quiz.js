@@ -15,16 +15,15 @@
     } catch { return null; }
   };
 
-  // Lesson questions live in Convex; these read them over Convex's HTTP API.
-  TT.convexUrl = 'https://diligent-mouse-856.ap-southeast-2.convex.cloud';
-  const convex = async (path, args) => {
-    const r = await fetch(TT.convexUrl + '/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, args, format: 'json' }) });
-    const j = await r.json();
-    if (j.status !== 'success') throw new Error(j.errorMessage || 'Query failed');
-    return j.value;
+  // Lesson questions live in the database; these read them through the site's own address.
+  const ask = async (name, args) => {
+    const r = await fetch('/api/fn', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ calls: [{ name, args }] }) });
+    const one = r.ok ? (await r.json()).results[0] : {};
+    if (!('value' in one)) throw new Error(one.says || 'Query failed');
+    return one.value;
   };
-  TT.lessonCourses = () => convex('quiz:courses', {});
-  TT.lessonQuiz = (courseKey, count) => convex('quiz:lessonQuiz', { courseKey: courseKey || undefined, count, seed: Math.random() });
+  TT.lessonCourses = () => ask('quiz:courses', {});
+  TT.lessonQuiz = (courseKey, count) => ask('quiz:lessonQuiz', { courseKey: courseKey || undefined, count, seed: Math.random() });
 
   TT.tools.quiz = {
     name: 'Quiz battle', subject: 'All subjects', level: 'All levels', blurb: 'Play lesson questions on your own, or join a tutor\'s quiz with a code. Tutors make their own quizzes.',

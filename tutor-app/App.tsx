@@ -1,11 +1,11 @@
 import { Component, Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { groupCourses } from "./courseOrder";
-import { Authenticated, Unauthenticated, useConvexAuth } from "convex/react";
-import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
+import { Authenticated, Unauthenticated, useConvexAuth } from "./net";
+import { useSignIn, useSignUp } from "./net";
 import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/username-password";
 import { api } from "../convex/_generated/api";
-import { useQuery, useMutation, useAction, useConvex } from "convex/react";
-import { useAuthActions } from "@convex-dev/auth/react";
+import { useQuery, useMutation, useAction, useConvex } from "./net";
+import { useAuthActions } from "./net";
 import { OwnerFeedback } from "./Feedback";
 import OwnerVisits from "./OwnerVisits";
 import { Fmt, SlideButtons } from "./Slides";
@@ -70,9 +70,10 @@ function SignIn() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sad, setSad] = useState(0); // counts failures, so the flower droops again each time
+  const [accountName, setAccountName] = useState("");
   const level = pwLevel(password, DEFAULT_MIN_PASSWORD_LENGTH);
-  const { signIn, pending: inPending } = useSignInWithUsernamePassword(api.auth);
-  const { signUp, pending: upPending } = useSignUpWithUsernamePassword(api.auth);
+  const { signIn, pending: inPending } = useSignIn();
+  const { signUp, pending: upPending } = useSignUp();
   const pending = inPending || upPending;
 
   return (
@@ -81,11 +82,13 @@ function SignIn() {
         e.preventDefault();
         setError(null);
         justSignedIn = true;
-        const result = mode === "in" ? await signIn({ username, password }) : await signUp({ username, password });
+        const result = mode === "in" ? await signIn({ username, password }) : await signUp({ username, password, accountName: accountName.trim() });
         if (result.status !== "complete") {
           justSignedIn = false;
           setSad((n) => n + 1);
-          setError("Could not " + (mode === "in" ? "sign in" : "create the account") + ". Check your details and try again.");
+          setError(result.error === "NAME_TAKEN" ? "That username is taken. Try another one."
+            : result.error === "NAME_FORMAT" ? "Usernames use 3 to 20 letters, numbers or _."
+            : "Could not " + (mode === "in" ? "sign in" : "create the account") + ". Check your details and try again.");
         }
       }}
     >
@@ -93,6 +96,13 @@ function SignIn() {
       <h1>{mode === "in" ? "Tutor sign in" : "Create a tutor account"}</h1>
       <p className="auth-sub">{mode === "in" ? "Welcome back. Your lessons and students are waiting." : "Make a free tutor room in a minute."}</p>
       <p className="auth-links"><a href="#student">I'm a student</a> · <a href="/">Back to the toolkit</a></p>
+      {mode === "up" ? (
+        <label>
+          Username
+          <input value={accountName} onChange={(e) => setAccountName(e.target.value)} pattern="\s*[A-Za-z0-9_]{3,20}\s*" title="3 to 20 letters, numbers or _" autoComplete="nickname" aria-describedby="name-rules" required disabled={pending} />
+          <small id="name-rules" style={{ fontWeight: 400, fontSize: 13 }}>Your account name. 3 to 20 letters, numbers or _. You still sign in with your email.</small>
+        </label>
+      ) : null}
       <label>
         Email
         <input type="email" value={username} onChange={(e) => setUsername(e.target.value)} required disabled={pending} />
@@ -173,7 +183,7 @@ export function HomeRoom() {
   let leave = async () => {};
   if (!isLoading && isAuthenticated && me) {
     tabs = roleTabs(me.role);
-    who = me.role === "owner" ? "the owner" : "a tutor";
+    who = me.name ?? (me.role === "owner" ? "the owner" : "a tutor");
     leave = async () => { await signOut(); };
   } else if (token && student) {
     tabs = [{ label: "Homework", node: <StudentSets token={token} /> }];
@@ -236,12 +246,13 @@ function TutorSettings() {
   const setName = useMutation(api.lessons.setDisplayName);
   const [name, setNameText] = useState("");
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        await setName({ name });
-        setSaved(true);
+        setError(null);
+        try { await setName({ name }); setSaved(true); } catch (err) { setError(errText(err, "Could not save the name.")); }
       }}
     >
       <label>
@@ -250,6 +261,7 @@ function TutorSettings() {
       </label>
       <button type="submit">Save name</button>
       {saved ? <span> Saved.</span> : null}
+      {error ? <p role="alert">{error}</p> : null}
     </form>
   );
 }
@@ -746,7 +758,7 @@ function OwnerAccounts() {
       <p>{tutors.length} tutor{tutors.length === 1 ? "" : "s"}. Newest sign-ups first. Open an account for its counts and students.</p>
       <div style={{ overflowX: "auto" }}>
         <table className="accounts">
-          <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Signed up</th><th></th></tr></thead>
+          <thead><tr><th>Email</th><th>Username</th><th>Role</th><th>Signed up</th><th></th></tr></thead>
           <tbody>
             {rows.flatMap((r) => [
               <tr key={r.id}>

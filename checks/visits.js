@@ -21,7 +21,7 @@ const live = load('snowdrop-learning.netlify.app', '');
 live.go('#t/fractions'); live.go('#t/fractions/step/2'); live.go(''); live.go('#about'); live.go('#t/periodic-118');
 live.go('#t/Bad_Id'); // not a valid id: nothing sent
 assert.deepStrictEqual(live.pages(), ['home', 'fractions', 'periodic-118']);
-assert.strictEqual(live.sent[0].url, 'https://diligent-mouse-856.ap-southeast-2.convex.site/hit');
+assert.strictEqual(live.sent[0].url, '/api/hit');
 assert.strictEqual(live.sent[0].blob.type, 'text/plain');
 
 // Opening straight on a tool counts that tool.

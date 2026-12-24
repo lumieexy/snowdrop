@@ -14,7 +14,6 @@ import type * as choices from "../choices.js";
 import type * as contentSync from "../contentSync.js";
 import type * as feedback from "../feedback.js";
 import type * as flashcards from "../flashcards.js";
-import type * as http from "../http.js";
 import type * as lessons from "../lessons.js";
 import type * as lib from "../lib.js";
 import type * as limits from "../limits.js";
@@ -40,7 +39,6 @@ declare const fullApi: ApiFromModules<{
   contentSync: typeof contentSync;
   feedback: typeof feedback;
   flashcards: typeof flashcards;
-  http: typeof http;
   lessons: typeof lessons;
   lib: typeof lib;
   limits: typeof limits;
@@ -79,9 +77,3 @@ export declare const internal: FilterApi<
   typeof fullApi,
   FunctionReference<any, "internal">
 >;
-
-export declare const components: {
-  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
-  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
-  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
-};

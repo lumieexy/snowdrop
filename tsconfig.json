@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2021", "module": "ESNext", "moduleResolution": "bundler", "jsx": "react-jsx",
-    "strict": true, "skipLibCheck": true, "noEmit": true, "allowImportingTsExtensions": false, "lib": ["ES2021", "DOM"]
+    "strict": true, "skipLibCheck": true, "noEmit": true, "allowImportingTsExtensions": false, "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["convex", "tutor-app", "vite.config.ts"]
+  "include": ["convex", "server", "tutor-app", "vite.config.ts"]
 }

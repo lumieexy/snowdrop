@@ -9,7 +9,7 @@
         const page = m ? m[1] : 'home', key = 'visit:' + page;
         if (!/^[a-z0-9-]{1,40}$/.test(page) || sessionStorage.getItem(key)) return;
         sessionStorage.setItem(key, '1');
-        navigator.sendBeacon('https://diligent-mouse-856.ap-southeast-2.convex.site/hit', new Blob([page], { type: 'text/plain' }));
+        navigator.sendBeacon('/api/hit', new Blob([page], { type: 'text/plain' }));
       } catch (e) { /* counting must never break the page */ }
     };
     addEventListener('hashchange', count);

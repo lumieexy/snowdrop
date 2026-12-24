@@ -1,21 +1,7 @@
-import { components } from "./_generated/api";
 import { internalMutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib";
 import { ConvexError, v } from "convex/values";
-// Called once when an account is first created. Role is set later: owner by hand, tutors by the owner.
-export const createUser = internalMutation({
-  args: {
-    method: v.object({
-      name: v.literal("usernamePassword"),
-      profile: v.object({}),
-    }),
-  },
-  returns: v.id("users"),
-  handler: async (ctx) => {
-    return await ctx.db.insert("users", { role: "tutor" });
-  },
-});
 // The signed-in user's role, or null when signed out. Used by the tutor room to pick what to show.
 export const me = query({
   args: {},
@@ -23,7 +9,7 @@ export const me = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
     const user = await ctx.db.get(userId);
-    return user ? { role: user.role } : null;
+    return user ? { role: user.role, name: user.displayName || null } : null;
   },
 });
 // Server-only: change a user's role. Internal, so the website cannot call it; run it from the Convex CLI or dashboard.
@@ -48,7 +34,7 @@ export const listAccounts = query({
     for (const u of users) {
       out.push({
         id: u._id,
-        username: await ctx.runQuery(components.authUsername.public.getUsername, { userId: u._id }),
+        username: (await ctx.db.query("logins").withIndex("by_user", (q) => q.eq("userId", u._id)).unique())?.username ?? null,
         displayName: u.displayName ?? null,
         role: u.role,
         joined: u._creationTime,

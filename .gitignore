@@ -14,4 +14,5 @@ convex/_generated/ai/
 # Local Netlify folder
 .netlify
 dist-public/
+dist-api/
 tutor-app/dist/

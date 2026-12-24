@@ -1,13 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { ConvexReactClient } from "convex/react";
-import { api } from "../convex/_generated/api";
 import { App } from "./App";
 import "./room.css";
-
-// The deployment URL is public (not a secret); the env variable is used when set.
-const convex = new ConvexReactClient((import.meta.env.VITE_CONVEX_URL as string | undefined) ?? "https://diligent-mouse-856.ap-southeast-2.convex.cloud");
 
 // Light or dark, the choice of anyone using the room. Remembered on this device, the same key as the public site.
 const themeKey = "snow-theme";
@@ -22,15 +16,6 @@ themeBtn.onclick = () => { const next = themeNow() === "dark" ? "light" : "dark"
 if (!location.hash.startsWith("#share/")) { paintTheme(); document.body.appendChild(themeBtn); }
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ConvexAuthProvider
-      client={convex}
-      api={{
-        refreshSession: api.auth.refreshSession,
-        signOut: api.auth.signOut,
-        isAuthenticated: api.auth.isAuthenticated,
-      }}
-    >
       <App />
-    </ConvexAuthProvider>
   </StrictMode>,
 );

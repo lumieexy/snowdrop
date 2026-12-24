@@ -1,6 +1,6 @@
 // Feedback: a button in the toolkit footer that anyone can use, and the owner's list of what was sent.
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "./net";
 import { api } from "../convex/_generated/api";
 
 const FACES = ["Very poor", "Poor", "Okay", "Good", "Excellent"];

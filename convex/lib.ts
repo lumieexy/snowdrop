@@ -1,8 +1,16 @@
 // Shared access checks. Every function calls one of these before it reads or writes.
 import { ConvexError } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
 import { QueryCtx, MutationCtx } from "./_generated/server";
-import { Doc } from "./_generated/dataModel";
+import { Doc, Id } from "./_generated/dataModel";
+
+// The signed-in tutor, put on ctx by server/http.ts from the session cookie.
+export const getAuthUserId = async (ctx: object) => (ctx as { userId: Id<"users"> | null }).userId;
+
+// Two accounts may not show the same name, whatever the capitals.
+export async function nameTaken(ctx: QueryCtx | MutationCtx, name: string, mine?: Id<"users">): Promise<boolean> {
+  const same = name.toLowerCase();
+  return (await ctx.db.query("users").collect()).some((u) => u._id !== mine && u.displayName?.toLowerCase() === same);
+}
 
 export async function currentUser(ctx: QueryCtx | MutationCtx): Promise<Doc<"users"> | null> {
   const userId = await getAuthUserId(ctx);

@@ -3,11 +3,32 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
-  // Convex Auth creates a row here for each account. role: owner (you), tutor, or student.
+  // One row for each account (auth.ts). role: owner (you), tutor, or student.
   users: defineTable({
     role: v.union(v.literal("owner"), v.literal("tutor"), v.literal("student")),
     displayName: v.optional(v.string()),
   }),
+
+  // How a tutor signs in (auth.ts). nameKey is the email in one form, so two that look the same cannot both exist.
+  logins: defineTable({
+    userId: v.id("users"),
+    username: v.string(),
+    nameKey: v.string(),
+    passwordHash: v.string(),
+    triesLeft: v.optional(v.number()),
+    triedAt: v.optional(v.number()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_name", ["nameKey"]),
+
+  // A tutor's signed-in session on one device. token is the hash of the one in the browser's cookie.
+  tutorSessions: defineTable({
+    userId: v.id("users"),
+    token: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_token", ["token"])
+    .index("by_user", ["userId"]),
 
   // Students belong to one tutor. authUserId is the login the tutor creates for them.
   // A tutor's own lesson plan. Only that tutor sees it.

@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { Slide, ToolQ, runs, cleanSvg } from "./slideDeck";
 import { COLOURS, Entry, Kind, LIGHTS, Stroke, TOOLS, clearEntries, paintStrokes, toFraction, undoEntry, visibleStrokes } from "./slideDraw";
 import { deckPdf } from "./slidePdfDraw";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "./net";
 import { ConvexError } from "convex/values";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";

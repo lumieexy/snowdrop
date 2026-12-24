@@ -1,0 +1,124 @@
+// node checks/tidb.js --tidb [lessons.json]: the same on the real TiDB, in its own database with pretend people, removed at the end.
+// The server on SQLite: sign-in, who may do what, one homework from start to finish, and the copy from a Convex export.
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
+module.exports = (async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tidb-')), out = path.join(dir, 'check.cjs');
+  try {
+    require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '..', 'server', 'check.ts')], outfile: out, bundle: true, platform: 'node', format: 'cjs', logLevel: 'error', logOverride: { 'empty-import-meta': 'silent' }, loader: { '.wasm': 'binary' } });
+    const S = require(out), real = process.argv.includes('--tidb');
+    const stores = [], uri = real && new URL(await S.hidden(path.join(__dirname, '..', 'dist-api', 'address.txt'))), NAME = 'snowdrop_try_';
+    const at = db => { const u = new URL(uri); u.pathname = '/' + db; u.search = ''; const s = S.tidbStore(u.href); stores.push(s); return s; };
+    const root = real && at('sys'); let made = 0;
+    const fresh = async () => { if (!real) return S.sqliteStore(false); const db = NAME + ++made; await root.sql(`DROP DATABASE IF EXISTS ${db}`); await root.sql(`CREATE DATABASE ${db}`); return at(db); };
+    const quiet = console.error; if (!process.env.SHOW) console.error = () => {};
+    const site = store => {
+      const raw = async (body, headers = {}, at = '/api/fn') => S.handle(new Request('https://site.test' + at, { method: 'POST', headers: { 'Content-Type': 'application/json', host: 'site.test', ...headers }, body }), store);
+      const browser = () => { let cookie = ''; const b = async (name, args = {}, had) => {
+        const r = await raw(JSON.stringify({ calls: [{ name, args, had }] }), cookie ? { cookie } : {});
+        const set = r.headers.get('set-cookie'); if (set) { assert(/HttpOnly; Secure; SameSite=Lax/.test(set)); cookie = set.split(';')[0]; }
+        const j = await r.json(); b.signedIn = j.signedIn; return j.results[0]; };
+        b.cookie = c => c === undefined ? cookie : (cookie = c); return b; };
+      return { raw, browser };
+    };
+    const store = await fresh(); await S.importTables(store.sql, {}); const { raw, browser } = site(store), PW = 'green-Teapot-71';
+    const ok = async p => { const r = await p; assert('value' in r, JSON.stringify(r)); return r.value; };
+    const no = async (p, says) => { const r = await p; assert(says !== undefined ? 'says' in r && String(r.says).includes(says) : r.failed, JSON.stringify(r)); };
+
+    // ---- accounts
+    const ann = browser(), bob = browser(), out1 = browser();
+    const up = (b, username, password = PW, accountName = username.split('@')[0] + '_t') => ok(b('auth:signUpWithUsernamePassword', { username, password, accountName }));
+    assert.equal((await up(ann, 'Ann@x.test')).status, 'complete');
+    assert(ann.signedIn); assert.deepEqual(await ok(ann('users:me')), { role: 'tutor', name: 'Ann_t' });
+    assert.equal((await up(out1, 'ann@X.test')).status, 'error', 'same email in other capitals');
+    assert.equal((await up(out1, 'c@x.test', 'short')).status, 'error');
+    assert.equal((await up(out1, 'c@x.test', PW, 'ANN_T')).error, 'NAME_TAKEN'); assert.equal((await up(out1, 'c@x.test', PW, 'a b')).error, 'NAME_FORMAT');
+    assert.equal(await ok(out1('users:me')), null); assert.equal(out1.signedIn, false);
+    await up(bob, 'bob@x.test');
+    const enter = (b, username, password) => ok(b('auth:signInWithUsernamePassword', { username, password }));
+    const ann2 = browser(); assert.equal((await enter(ann2, 'ANN@x.test', PW)).status, 'complete'); assert(ann2.signedIn);
+    const old = ann2.cookie(); await ok(ann2('auth:signOut')); ann2.cookie(old);
+    await ann2('users:me'); assert.equal(ann2.signedIn, false, 'a copied cookie stops working after sign-out');
+    // Wrong tries sent together all count, then the right password waits too.
+    const guess = await Promise.all(Array.from({ length: 8 }, () => enter(browser(), 'bob@x.test', 'wrong-Teapot-1')));
+    assert(guess.every(g => g.status === 'error')); assert.equal((await enter(browser(), 'bob@x.test', PW)).status, 'error');
+    // Passwords and tokens are never saved as they are.
+    const logins = JSON.stringify([await store.sql('SELECT * FROM logins'), await store.sql('SELECT * FROM tutorSessions')]);
+    assert(!logins.includes(PW) && !logins.includes(ann.cookie().split('=')[1]) && logins.includes('$argon2id$'));
+
+    // ---- what the website may not do
+    const users = await store.sql('SELECT _id FROM users ORDER BY _creationTime'), annId = String(users[0]._id);
+    for (const [n, a] of [['users:setRole', { userId: annId, role: 'owner' }], ['auth:createSession', { userId: annId, token: 'x' }], ['contentSync:setTopicCount', { courseKey: 'k' }], ['visits:hit', { page: 'home' }],
+      ['students:insertStudent', { username: 'abc', displayName: 'a', passwordHash: 'x' }], ['auth:sessionKey', {}], ['toString:call', {}], ['users:constructor', {}], ['users', {}]]) await no(ann(n, a));
+    await no(ann('users:listAccounts'), 'Not allowed');
+    await no(ann('lessons:setDisplayName', { name: 'Ann', role: 'owner' })); // an extra field
+    await no(ann('students:deleteStudent', { id: annId })); // an id from another table
+    await no(ann('students:deleteStudent', { id: 'made-up' })); await no(ann('quiz:lessonQuiz', { count: '5', seed: 1 }));
+    assert.equal((await raw('{"calls":[]}', { origin: 'https://evil.test' })).status, 403);
+    assert.equal((await raw('{"calls":[]}', { origin: 'https://site.test' })).status, 200);
+    assert.equal((await raw('{"calls":[]}', { 'Content-Type': 'text/plain' })).status, 415);
+    assert.equal((await raw('nope')).status, 400); assert.equal((await raw(JSON.stringify({ calls: [], x: 'y'.repeat(1.6e6) }))).status, 413);
+
+    // ---- a homework from start to finish
+    await ok(ann('studentAuth:createStudent', { username: 'mei_1', displayName: 'Mei', password: 'student-pass-1' }));
+    await no(bob('studentAuth:createStudent', { username: 'mei_1', displayName: 'Mei', password: 'student-pass-1' }), 'taken');
+    await no(out1('studentAuth:createStudent', { username: 'zed_1', displayName: 'Z', password: 'student-pass-1' }), 'Not allowed');
+    const mei = (await ok(ann('students:listMyStudents')))[0]; assert.equal(mei.username, 'mei_1'); assert(!('passwordHash' in mei));
+    const q = n => ({ diff: 'easy', data: { q: `What is ${n} + 1?`, answer: String(n + 1), diff: 'easy', marks: 1, steps: [] } });
+    const ids = []; for (const n of [1, 2]) ids.push(await ok(ann('lessons:addQuestion', q(n))));
+    const setId = await ok(ann('assignments:createSet', { title: 'Adding', kind: 'homework', questionIds: ids }));
+    await no(bob('assignments:assign', { quizId: setId, studentIds: [mei.id], reveal: 'instant' }), '');
+    await ok(ann('assignments:assign', { quizId: setId, studentIds: [mei.id], reveal: 'instant' }));
+    const kid = browser(), token = await ok(kid('studentAuth:studentSignIn', { username: 'Mei_1', password: 'student-pass-1' }));
+    await no(kid('studentAuth:studentSignIn', { username: 'mei_1', password: 'wrong-pass-1' }), 'Wrong username');
+    assert.equal(kid.signedIn, false); await no(kid('students:listMyStudents'), 'Not allowed');
+    const todo = await ok(kid('assignments:myAssignments', { token })); assert.equal(todo.length, 1); assert.equal(todo[0].status, 'todo');
+    assert(!JSON.stringify(todo).includes('"answer"'), 'no answers before handing in');
+    const hand = () => kid('assignments:submit', { token, assignmentId: todo[0].id ?? todo[0].assignmentId, answers: ['2', '9'] });
+    const both = await Promise.all([hand(), hand()]); // pressed twice
+    assert.equal(both.filter(r => 'value' in r).length, 1); assert(both.some(r => /already handed/.test(r.says)));
+    const done = (await ok(kid('assignments:myAssignments', { token })))[0]; assert.equal(done.score, 1); assert.equal(done.total, 2);
+    const res = await ok(ann('assignments:results', { quizId: setId })); assert(JSON.stringify(res).includes('Mei'));
+    await no(bob('assignments:results', { quizId: setId }), '');
+    // The same answer is not sent twice.
+    const first = await ann('students:listMyStudents'); assert.deepEqual(await ann('students:listMyStudents', {}, first.tag), { same: true });
+    await no(bob('lessons:setDisplayName', { name: 'ann_T ' }), 'taken'); await ok(bob('lessons:setDisplayName', { name: 'Bob_T' }));
+    // A tutor's reset signs the student out.
+    await ok(ann('studentAuth:resetStudentPassword', { studentId: mei.id, password: 'student-pass-2' })); assert.equal(await ok(kid('students:studentMe', { token })), null);
+    await no(bob('students:deleteStudent', { id: mei.id }), ''); await ok(ann('students:deleteStudent', { id: mei.id }));
+    for (const t of ['students', 'studentSessions', 'assignments', 'submissions']) assert.equal((await store.sql(`SELECT * FROM ${t}`)).length, 0, t);
+
+    // ---- page visits, counted together
+    await Promise.all(Array.from({ length: 6 }, () => raw('home', { 'Content-Type': 'text/plain' }, '/api/hit')));
+    assert.equal((await raw('Bad page!', {}, '/api/hit')).status, 400);
+    await store.write('main', sql => S.makeDb(sql).patch(annId, { role: 'owner' }));
+    assert.equal((await ok(ann('visits:summary', { days: 7 }))).total, 6);
+    assert.deepEqual((await ok(ann('users:listAccounts'))).map(u => u.username).sort(), ['Ann@x.test', 'bob@x.test']);
+    // A change that fails halfway leaves nothing behind.
+    await assert.rejects(store.write('main', async sql => { await S.makeDb(sql).insert('users', { role: 'tutor' }); throw new Error('stop'); }));
+    assert.equal((await store.sql('SELECT * FROM users')).length, 2);
+
+    // ---- the copy from a Convex export (ids as Convex makes them)
+    const ex = path.join(dir, 'export'), put = (p, rows) => { fs.mkdirSync(path.join(ex, p), { recursive: true }); fs.writeFileSync(path.join(ex, p, 'documents.jsonl'), rows.map(r => JSON.stringify(r) + '\n').join('')); };
+    const uid = 'jd7abc0000000000000000000000001', sid = 'k17abc0000000000000000000000002', scrypt = (() => { const c = require('crypto'), s = 'ab12'; return `${s}:${c.scryptSync('student-pass-1', s, 32).toString('hex')}`; })();
+    put('users', [{ _id: uid, _creationTime: 1700000000000.25, role: 'owner', displayName: 'Çelik  ' }]);
+    put('students', [{ _id: sid, _creationTime: 1700000000001.5, tutorId: uid, username: '0123', displayName: '小明 🌱', passwordHash: scrypt }]);
+    put('_components/authUsername/usernames', [{ _id: 'n1', _creationTime: 1, userId: uid, username: 'Own@x.test', usernameNormalized: 'x' }]);
+    put('_components/authPassword/passwords', [{ _id: 'p1', _creationTime: 1, userId: uid, passwordHashPHC: await S.hashPassword(PW) }]);
+    const three = await fresh();
+    const lines = []; await S.importTables(three.sql, S.readExport(ex), l => lines.push(l)); assert(lines.includes('students: 1 rows, all the same'));
+    await assert.rejects(S.importTables(three.sql, S.readExport(ex)), /already has rows/); // never on top of data
+    const live = site(three).browser(); assert.equal((await enter(live, 'own@x.test', PW)).status, 'complete');
+    assert.deepEqual((await ok(live('students:listMyStudents')))[0], { id: sid, username: '0123', displayName: '小明 🌱' });
+    await ok(live('studentAuth:studentSignIn', { username: '0123', password: 'student-pass-1' }));
+    await no(live('students:deleteStudent', { id: uid })); await ok(live('students:deleteStudent', { id: sid }));
+    // A tutor without a password in the export stops the copy.
+    put('_components/authPassword/passwords', []); assert.throws(() => S.readExport(ex), /1 accounts but 0 passwords/);
+    if (real) {
+      const file = process.argv[process.argv.indexOf('--tidb') + 1];
+      if (file) { const big = await fresh(); let t = Date.now(); await S.importTables(big.sql, JSON.parse(fs.readFileSync(file, 'utf8')), console.log); console.log(`all lessons copied and compared in ${Math.round((Date.now() - t) / 1000)} s`); }
+      const times = []; for (let i = 0; i < 5; i++) { const t = Date.now(); await ok(ann('students:listMyStudents')); times.push(Date.now() - t); } console.log('one question takes', times.join(', '), 'ms from this PC');
+    }
+    console.error = quiet; console.log('tidb: ok' + (real ? ' (real TiDB)' : ''));
+    if (real) { for (let i = 1; i <= made; i++) await root.sql(`DROP DATABASE IF EXISTS ${NAME}${i}`); for (const s of stores) await s.end(); }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+})().catch(e => { console.log(e?.code ?? '', e?.stack ?? e); process.exit(1); });

@@ -1,6 +1,6 @@
 // Owner tab: how often each page of the public site was opened. Counts only; nothing about who visited.
 import { useState } from "react";
-import { useQuery } from "convex/react";
+import { useQuery } from "./net";
 import { makeFunctionReference } from "convex/server";
 
 type Days = 7 | 30 | 90;

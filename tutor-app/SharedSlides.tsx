@@ -1,7 +1,7 @@
 // A read-only copy of a tutor's slides, opened from a link (#share/<token>). No sign-in. The server cleans the copy;
 // this page only shows it. noindex keeps search engines from listing it.
 import { useEffect, useState } from "react";
-import { useQuery } from "convex/react";
+import { useQuery } from "./net";
 import { api } from "../convex/_generated/api";
 import { Presenter } from "./Slides";
 import type { Slide } from "./slideDeck";
