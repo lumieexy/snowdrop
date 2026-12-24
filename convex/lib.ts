@@ -6,6 +6,8 @@ import { Doc, Id } from "./_generated/dataModel";
 // The signed-in tutor, put on ctx by server/http.ts from the session cookie.
 export const getAuthUserId = async (ctx: object) => (ctx as { userId: Id<"users"> | null }).userId;
 
+// Plain letters only, so a lookalike letter or a hidden character cannot copy another tutor's name.
+export const ACCOUNT_NAME = /^[A-Za-z0-9_]{3,20}$/;
 // Two accounts may not show the same name, whatever the capitals.
 export async function nameTaken(ctx: QueryCtx | MutationCtx, name: string, mine?: Id<"users">): Promise<boolean> {
   const same = name.toLowerCase();

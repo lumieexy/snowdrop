@@ -82,6 +82,7 @@ module.exports = (async () => {
     // The same answer is not sent twice.
     const first = await ann('students:listMyStudents'); assert.deepEqual(await ann('students:listMyStudents', {}, first.tag), { same: true });
     await no(bob('lessons:setDisplayName', { name: 'ann_T ' }), 'taken'); await ok(bob('lessons:setDisplayName', { name: 'Bob_T' }));
+    for (const name of ['\u0410nn_t', 'Ann_t\u200b', '', 'a b c']) await no(bob('lessons:setDisplayName', { name }), 'Usernames use');
     // A tutor's reset signs the student out.
     await ok(ann('studentAuth:resetStudentPassword', { studentId: mei.id, password: 'student-pass-2' })); assert.equal(await ok(kid('students:studentMe', { token })), null);
     await no(bob('students:deleteStudent', { id: mei.id }), ''); await ok(ann('students:deleteStudent', { id: mei.id }));

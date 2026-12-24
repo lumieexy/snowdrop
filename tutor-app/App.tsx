@@ -252,14 +252,14 @@ function TutorSettings() {
       onSubmit={async (e) => {
         e.preventDefault();
         setError(null);
-        try { await setName({ name }); setSaved(true); } catch (err) { setError(errText(err, "Could not save the name.")); }
+        try { await setName({ name }); setSaved(true); } catch (err) { setError(errText(err, "Could not save the username.")); }
       }}
     >
       <label>
-        Your name (shown to the owner)
+        Your username (3 to 20 letters, numbers or _)
         <input value={name} onChange={(e) => { setNameText(e.target.value); setSaved(false); }} required />
       </label>
-      <button type="submit">Save name</button>
+      <button type="submit">Save username</button>
       {saved ? <span> Saved.</span> : null}
       {error ? <p role="alert">{error}</p> : null}
     </form>

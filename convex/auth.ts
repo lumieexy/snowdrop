@@ -9,7 +9,7 @@ import { isTooLong, normalizeUsername, validateUsernameFormat } from "../node_mo
 import { action, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { nameTaken } from "./lib";
+import { ACCOUNT_NAME, nameTaken } from "./lib";
 import type { Id } from "./_generated/dataModel";
 
 export const SESSION_MS = 30 * 86_400_000;
@@ -41,7 +41,7 @@ export const signInWithUsernamePassword = action({
 export const signUpWithUsernamePassword = action({
   args: { username: v.string(), password: v.string(), accountName: v.string() }, // username is the email; accountName is what others see
   handler: async (ctx, { username, password, accountName }): Promise<Signed> => {
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(accountName)) return { status: "error", error: "NAME_FORMAT" };
+    if (!ACCOUNT_NAME.test(accountName)) return { status: "error", error: "NAME_FORMAT" };
     const problem = validateUsernameFormat(username) ?? validateNewPassword(password, DEFAULT_MIN_PASSWORD_LENGTH);
     if (problem) return { status: "error", error: problem.error };
     const passwordHash = await hashPassword(normalizePassword(password));

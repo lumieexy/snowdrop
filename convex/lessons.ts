@@ -2,7 +2,7 @@
 import { query, mutation, QueryCtx, MutationCtx } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { requireRole, currentUser, nameTaken } from "./lib";
+import { requireRole, currentUser, ACCOUNT_NAME, nameTaken } from "./lib";
 import { questionProblem } from "./limits";
 import { buildShare, canOpenLesson, cleanSlides, DAY_MS, LINK_MS, LINKS_PER_DAY, linkState, newToken, toolNamesFor } from "./shareRules";
 import { topicSlides, type Slide } from "../tutor-app/slideDeck";
@@ -143,8 +143,9 @@ export const setDisplayName = mutation({
   handler: async (ctx, args) => {
     const me = await currentUser(ctx);
     if (!me) throw new ConvexError("Not signed in");
-    const name = args.name.trim().slice(0, 60);
-    if (name && await nameTaken(ctx, name, me._id)) throw new ConvexError("That name is taken");
+    const name = args.name.trim();
+    if (!ACCOUNT_NAME.test(name)) throw new ConvexError("Usernames use 3 to 20 letters, numbers or _.");
+    if (await nameTaken(ctx, name, me._id)) throw new ConvexError("That name is taken");
     await ctx.db.patch(me._id, { displayName: name });
   },
 });
