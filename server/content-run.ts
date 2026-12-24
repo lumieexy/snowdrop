@@ -2,7 +2,9 @@ import { hidden } from "./ask";
 import { readSite, sendLessons } from "./content";
 import { tidbStore } from "./tidb";
 const [dir, go] = process.argv.slice(2);
-const store = tidbStore(process.env.TIDB_URL ?? (await hidden(new URL("address.txt", import.meta.url))));
+const address = new URL(process.env.TIDB_URL ?? (await hidden(new URL("address.txt", import.meta.url))));
+address.pathname = "/snowdrop"; address.search = ""; // address.txt opens on TiDB's own database
+const store = tidbStore(address.href);
 try {
   const site = readSite(dir);
   console.log(go === "go" ? "sent" : "would send", await sendLessons(store, site, go === "go"));
