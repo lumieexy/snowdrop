@@ -42,12 +42,32 @@ const tie = groupCourses([
 assert.deepStrictEqual(tie.map(x => x.family), ['English', 'Chinese'], 'English comes before Chinese');
 assert.deepStrictEqual(tie.find(x => x.family === 'Chinese').courses.map(c => c.key), ['x', 'z'], 'same level: group breaks the tie');
 
-// The two new P4 courses: Maths and Science, each in its own family.
+// Lumi's own lessons: a key that starts with "lumi-" makes the family, whatever the subject says; the Monday courses come first.
 {
-  const p4 = groupCourses([
-    { subject: 'Lumi Monday Tuition: P4 Maths', level: 'P4' },
-    { subject: 'Lumi Monday Tuition: P4 Science', level: 'P4' },
+  const mine = groupCourses([
+    { key: 'lumi-g1-sci', subject: 'Science', level: 'Sec 1', group: 'G1' },
+    { key: 'lumi-monday-science', subject: 'Monday Tuition: P4 and P5 Science', level: 'P4 and P5' },
+    { key: 'lumi-monday-maths', subject: 'Monday Tuition: P4 and P5 Maths', level: 'P4 and P5' },
+    { key: 'sec2-sci-a', subject: 'Biology', level: 'Sec 2', group: 'G1' },
   ]);
-  assert.deepStrictEqual(p4.map((f) => f.family), ['Science', 'Maths'], 'families follow FAMILIES order: Science, then Maths');
-  assert.deepStrictEqual(p4.map((f) => f.courses[0].subject), ['Lumi Monday Tuition: P4 Science', 'Lumi Monday Tuition: P4 Maths']);
+  assert.deepStrictEqual(mine.map((f) => f.family), ["Lumi", 'Science'], 'Lumi first; a non-lumi Science course stays in Science');
+  assert.deepStrictEqual(mine[0].courses.map((c) => c.key), ['lumi-monday-maths', 'lumi-monday-science', 'lumi-g1-sci'], 'Monday Maths, then Monday Science, then the others');
+  assert.deepStrictEqual(mine[1].courses.map((c) => c.key), ['sec2-sci-a']);
 }
+// An empty family is not shown.
+assert.deepStrictEqual(groupCourses([{ key: 'lumi-monday-maths', subject: 'Monday Tuition: P4 and P5 Maths', level: 'P4 and P5' }]).map((f) => f.family), ["Lumi"]);
+assert.deepStrictEqual(groupCourses([]), []);
+// P4 and P5 sits between P4 and P5.
+assert.ok(levelRank('P4') < levelRank('P4 and P5') && levelRank('P4 and P5') < levelRank('P5'), 'P4 and P5 between P4 and P5');
+// Each course is listed once across the families.
+{
+  const all = groupCourses([
+    { key: 'lumi-monday-maths', subject: 'M', level: 'P4 and P5' },
+    { key: 'sec1-x', subject: 'Science', level: 'Sec 1', group: 'G1' },
+    { key: 'sec2-y', subject: 'Maths', level: 'Sec 2', group: 'G2' },
+  ]);
+  const keys = all.flatMap((f) => f.courses.map((c) => c.key));
+  assert.strictEqual(new Set(keys).size, keys.length, 'no course is listed twice');
+  assert.strictEqual(keys.length, 3);
+}
+console.log('lumi family checks ok');

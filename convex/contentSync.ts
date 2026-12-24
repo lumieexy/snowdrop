@@ -84,3 +84,13 @@ export const setTitle = internalMutation({
     return doc._id;
   },
 });
+
+// Server-only: change the shown names of one course. Its key stays, so lessons and homework still find it.
+export const setCourse = internalMutation({
+  args: { key: v.string(), level: v.string(), subject: v.string(), group: v.string(), syllabus: v.string() },
+  handler: async (ctx, { key, ...names }) => {
+    const courses = await ctx.db.query("courses").withIndex("by_key", (q) => q.eq("key", key)).collect();
+    if (courses.length !== 1) throw new ConvexError(`course ${key}: found ${courses.length}`);
+    await ctx.db.patch(courses[0]._id, names);
+  },
+});

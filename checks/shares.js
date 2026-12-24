@@ -91,7 +91,7 @@ const SH = read('tutor-app/SharedSlides.tsx');
 assert.ok(/content = "noindex"/.test(SH), 'shared page is noindex');
 assert.ok(/This link has ended\. Ask your tutor for a new one\./.test(SH), 'ended link message');
 const SL = read('tutor-app/Slides.tsx');
-assert.ok(/const canShare = !readOnly && source\?\.kind === "topic";/.test(SL), 'Send link only for topics (plans are never shared)');
+assert.ok(SL.includes('"Download PDF"') && !SL.includes('Send link'), 'the presenter has Download PDF and no Send link');
 assert.ok(/const canDraw = !toolHere && !grid && !readOnly;/.test(SL), 'shared view cannot draw');
 const APP = read('tutor-app/App.tsx');
 assert.ok(/hash\.startsWith\("#share\/"\)/.test(APP), 'the link route opens before sign-in');
@@ -162,8 +162,7 @@ assert.ok(/buildShare\(built/.test(create), 'the copy is made by buildShare, whi
 assert.ok(/\bslides\b\s*:/.test(create) === true, 'the stored copy is what was built');
 assert.ok(/keepSvg\(s\.svg\)/.test(read('convex/shareRules.ts')), 'pictures pass the allowlist in cleanSlides');
 const SLD = read('tutor-app/Slides.tsx');
-const call = SLD.slice(SLD.indexOf('await createLink({'), SLD.indexOf('});', SLD.indexOf('await createLink({')));
-assert.ok(call.includes('include: slides.map') && !/\btitle:|\bslides:/.test(call), 'the page sends ids, numbers and drawings only');
+assert.ok(!SLD.includes('createLink'), 'the page makes no link; the PDF is made on the device');
 
 console.log('shares checks ok');
 
@@ -307,7 +306,7 @@ console.log('style and gradient checks ok');
   const shared = read('tutor-app/SharedSlides.tsx');
   assert.ok(/home-room\.css\?inline/.test(shared), 'the shared page loads the slide styles');
   assert.ok(/readOnly \? null : <button type="button" aria-pressed=\{notes\} onClick=\{\(\) => setNotes/.test(read('tutor-app/Slides.tsx')), 'no Notes button on the read-only copy');
-  assert.ok(read('tutor-app/Slides.tsx').includes('>Hide link</button>'), 'the link row says Hide link');
+  assert.ok(!read('tutor-app/Slides.tsx').includes('Hide link'), 'the share box is gone');
   assert.ok(read('tutor-app/main.tsx').includes('if (!location.hash.startsWith("#share/"))'), 'no Dark mode button on the shared page');
 }
 console.log('shared page checks ok');

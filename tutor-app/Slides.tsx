@@ -2,9 +2,11 @@
 // The deck is built by slideDeck.ts from data the signed-in user's queries already returned; nothing leaves the browser.
 import { Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { Slide, ToolQ, runs, cleanSvg } from "./slideDeck";
 import { COLOURS, Entry, Kind, LIGHTS, Stroke, TOOLS, clearEntries, paintStrokes, toFraction, undoEntry, visibleStrokes } from "./slideDraw";
+import { deckPdf } from "./slidePdfDraw";
 import { useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { api } from "../convex/_generated/api";
@@ -88,7 +90,7 @@ function Choices({ s, chosen, onChoose }: { s: Slide; chosen?: number; onChoose:
 const inKeep = (e: Event) => e.composedPath().some((n) => n instanceof Element && n.classList.contains("sd-keep"));
 
 // One slide, drawn at any size: every length is in container units of the 16:9 box.
-function SlideFace({ s, n, total, revealed, thumb, chosen, onChoose, score }: { s: Slide; n: number; total: number; revealed: boolean; thumb?: boolean; chosen?: number; onChoose?: (i: number) => void; score?: { correct: number; total: number; again: () => void } }) {
+export function SlideFace({ s, n, total, revealed, thumb, chosen, onChoose, score }: { s: Slide; n: number; total: number; revealed: boolean; thumb?: boolean; chosen?: number; onChoose?: (i: number) => void; score?: { correct: number; total: number; again: () => void } }) {
   const big = s.kind === "title" || s.kind === "hook";
   const hasTool = !!(s.tool && toolGlobal()?.tools?.[s.tool]);
   return (
@@ -119,6 +121,21 @@ function SlideFace({ s, n, total, revealed, thumb, chosen, onChoose, score }: { 
   );
 }
 
+// The slide as the presenter shows it, for the PDF: the same component, unrevealed, with plain answers (no marks), in the fixed 16:9 stage.
+// A tool slide gets an empty frame with the tool's name in it; the tool itself does not run.
+function mountFace(host: HTMLElement, s: Slide, n: number, total: number): () => void {
+  const root = createRoot(host);
+  const name = s.kind === "tool" && s.tool ? toolGlobal()?.tools?.[s.tool]?.name : undefined;
+  flushSync(() => root.render(<SlideFace s={s.kind === "tool" ? { ...s, tool: undefined } : s} n={n} total={total} revealed={false} />));
+  if (s.kind === "tool") {
+    const frame = document.createElement("div");
+    frame.className = "sd-toolhost";
+    frame.textContent = typeof name === "string" ? name : s.title;
+    host.querySelector(".sd-body")?.append(frame);
+  }
+  return () => root.unmount();
+}
+
 type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
 type FsEl = HTMLElement & { webkitRequestFullscreen?: () => void };
 const fsEl = () => document.fullscreenElement ?? (document as FsDoc).webkitFullscreenElement ?? null;
@@ -126,7 +143,21 @@ const fsEl = () => document.fullscreenElement ?? (document as FsDoc).webkitFulls
 // The share address: the app's own base path (the build sets it), so the link works from the home page too.
 const shareBase = () => location.origin + import.meta.env.BASE_URL + "#share/";
 
-export function Presenter({ slides, onClose, source, readOnly, initialDrawings }: { slides: Slide[]; onClose: () => void; source?: LessonSource; readOnly?: boolean; initialDrawings?: SavedSlide[] }) {
+// Copies text. Some browsers block the clipboard, so a selected text box inside `near` is the backup (it works in full screen too).
+async function copyText(text: string, near: HTMLElement): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* use the backup */ }
+  const back = document.activeElement as HTMLElement | null;
+  const box = document.createElement("textarea");
+  box.value = text; box.readOnly = true;
+  box.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+  near.append(box); box.focus({ preventScroll: true }); box.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { ok = false; }
+  box.remove(); back?.focus({ preventScroll: true });
+  return ok;
+}
+
+export function Presenter({ slides, onClose, source, readOnly, initialDrawings, title }: { slides: Slide[]; onClose: () => void; source?: LessonSource; readOnly?: boolean; initialDrawings?: SavedSlide[]; title?: string }) {
   const [i, setI] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [grid, setGrid] = useState(false);
@@ -181,14 +212,12 @@ export function Presenter({ slides, onClose, source, readOnly, initialDrawings }
   const repaint = () => { setDrawVer((v) => v + 1); paintRef.current(); };
   const undoDraw = () => { strokes.current.set(i, undoEntry(listFor())); repaint(); };
   const clearDraw = () => { strokes.current.set(i, clearEntries(listFor())); repaint(); };
-  // Save and Send link. Drawings are kept only when the tutor presses Save; a link is a server copy of the slides.
+  // Save keeps the drawings on the server. The PDF is made here and never stored.
   const saved = useQuery(api.lessons.getDrawings, source && !readOnly ? { source: toArg(source) } : "skip");
   const saveDrawings = useMutation(api.lessons.saveDrawings);
-  const createLink = useMutation(api.lessons.createLink);
   const [saveMsg, setSaveMsg] = useState("");
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const [shareMsg, setShareMsg] = useState("");
-  const canShare = !readOnly && source?.kind === "topic";
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMsg, setPdfMsg] = useState("");
   const seedDrawings = (list: SavedSlide[]) => { for (const d of list) if (!strokes.current.has(d.n) && d.strokes?.length) strokes.current.set(d.n, [...d.strokes]); };
   const seeded = useRef(false);
   useEffect(() => { if (!seeded.current && initialDrawings) { seeded.current = true; seedDrawings(initialDrawings); repaint(); } }, []);
@@ -200,24 +229,17 @@ export function Presenter({ slides, onClose, source, readOnly, initialDrawings }
     try { await saveDrawings({ source: toArg(source), slides: serial() }); setSaveMsg("Saved"); }
     catch (e) { setSaveMsg(e instanceof ConvexError ? String(e.data) : "Not saved. Check the internet and try again."); }
   };
-  const sendLink = async () => {
-    if (!source || source.kind !== "topic") return;
-    setShareUrl(null); setShareMsg("Making the link…");
+  // Made on this device from the slides and the drawings on them, including drawings not saved yet. Nothing is stored.
+  const fileName = ((title || slides[0]?.title || "lesson").replace(/[\\/:*?"<>|]+/g, "").trim() || "lesson") + ".pdf";
+  const downloadPdf = async () => {
+    setPdfBusy(true); setPdfMsg("");
     try {
-      // The page sends ids, the slide numbers, the drawings and tool names only. The server builds the copy from the lesson.
-      const toolNames: Record<string, string> = {};
-      for (const x of slides) if (x.kind === "tool" && x.tool) { const n = toolGlobal()?.tools?.[x.tool]?.name; if (typeof n === "string") toolNames[x.tool] = n; }
-      const r = await createLink({ source: toArg(source) as { kind: "topic"; courseKey: string; topicId: string }, include: slides.map((_, n) => n), drawings: serial(), toolNames });
-      setShareUrl(shareBase() + r.token); setShareMsg("");
-    } catch (e) { setShareMsg(e instanceof ConvexError ? String(e.data) : "The link was not made. Check the internet and try again."); }
-  };
-  const shareLink = async () => {
-    if (!shareUrl) return;
-    const share = (navigator as Navigator & { share?: (d: { title?: string; url?: string }) => Promise<void> }).share;
-    try {
-      if (share) { await share.call(navigator, { title: slides[0]?.title ?? "Lesson", url: shareUrl }); return; }
-      await navigator.clipboard.writeText(shareUrl); setShareMsg("Copied.");
-    } catch { setShareMsg("Could not share. Copy the link instead."); }
+      const bytes = await deckPdf(slides, (n) => visibleStrokes(strokes.current.get(n) ?? []), mountFace);
+      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+      const a = document.createElement("a"); a.href = url; a.download = fileName; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch { setPdfMsg("Could not make the PDF. Try again."); }
+    setPdfBusy(false);
   };
   const onDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!drawing || !canDraw || e.button > 0) return;
@@ -335,16 +357,6 @@ export function Presenter({ slides, onClose, source, readOnly, initialDrawings }
           ) : null}
         </div>
       ) : null}
-      {shareUrl || shareMsg ? (
-        <div className="sd-share" role="status">
-          {shareUrl ? <>
-            <input readOnly value={shareUrl} aria-label="Link to these slides" onFocus={(e) => e.currentTarget.select()} />
-            <button type="button" onClick={() => void shareLink()}>{typeof (navigator as Navigator & { share?: unknown }).share === "function" ? "Share link" : "Copy link"}</button>
-          </> : null}
-          <span>{shareMsg}</span>
-          <button type="button" onClick={() => { setShareUrl(null); setShareMsg(""); }}>Hide link</button>
-        </div>
-      ) : null}
       <nav className="sd-bar">
         <button type="button" onClick={prev} disabled={i === 0 || grid} aria-label="Previous slide">‹</button>
         {canReveal && !grid ? <button type="button" className="sd-reveal" onClick={() => setRevealed(true)}>Reveal answer</button> : null}
@@ -355,7 +367,8 @@ export function Presenter({ slides, onClose, source, readOnly, initialDrawings }
         {canDraw && !grid ? <button type="button" aria-pressed={drawing} onClick={() => setDrawing(!drawing)}>{drawing ? "Stop drawing" : "Draw"}</button> : null}
         {source && !readOnly && !grid ? <button type="button" disabled={saved === undefined} title={saved === undefined ? "Loading your saved drawings…" : undefined} onClick={() => void saveNow()}>Save</button> : null}
         {source && !readOnly && !grid && saveMsg ? <span className="sd-save-msg" role="status">{saveMsg}</span> : null}
-        {canShare && !grid ? <button type="button" disabled={saved === undefined} title={saved === undefined ? "Loading your saved drawings…" : undefined} onClick={() => void sendLink()}>Send link</button> : null}
+        {readOnly || grid ? null : <button type="button" disabled={pdfBusy} onClick={() => void downloadPdf()}>{pdfBusy ? "Making the PDF…" : "Download PDF"}</button>}
+        {pdfMsg ? <span className="sd-save-msg" role="alert">{pdfMsg}</span> : null}
         <button type="button" onClick={onClose}>Close</button>
       </nav>
     </div>,
@@ -457,10 +470,11 @@ export async function downloadPptx(slides: Slide[], name: string) {
 // The tutor's links, newest first, with Turn off. Loaded only when the list is opened.
 function LinksSent() {
   const [open, setOpen] = useState(false);
-  const links = useQuery(api.lessons.listMyLinks, open ? {} : "skip");
+  const links = useQuery(api.lessons.listMyLinks, {});
   const endLink = useMutation(api.lessons.endLink);
   const [msg, setMsg] = useState("");
   const url = (token: string) => shareBase() + token;
+  if (!links?.some((l) => !l.ended)) return null; // shown only while she has a live link
   return (
     <span className="sd-links-wrap">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>Links you sent</button>
@@ -471,7 +485,7 @@ function LinksSent() {
               <li key={l.token}>
                 <span>{l.title}</span> <small>{l.ended ? "Ended" : "Live until " + new Date(l.expiresAt).toLocaleDateString()}</small>{" "}
                 {l.ended ? null : <>
-                  <button type="button" onClick={() => { void navigator.clipboard?.writeText(url(l.token)).then(() => setMsg("Copied."), () => setMsg("Could not copy. Open the link to copy it.")); }}>Copy link</button>{" "}
+                  <button type="button" onClick={async (e) => { const near = e.currentTarget.parentElement!; setMsg(""); setMsg(await copyText(url(l.token), near) ? "Copied." : "Could not copy. Press and hold this link, then choose Copy: " + url(l.token)); }}>Copy link</button>{" "}
                   <button type="button" onClick={async () => { setMsg(""); try { await endLink({ token: l.token }); } catch (e) { setMsg(e instanceof ConvexError ? String(e.data) : "Could not turn the link off. Try again."); } }}>Turn off</button>
                 </>}
               </li>
@@ -496,7 +510,7 @@ export function SlideButtons({ make, name, source }: { make: () => Slide[]; name
         setBusy(false);
       }}>{busy ? "Making PowerPoint…" : "Download PowerPoint"}</button>
       {error ? <span role="alert"> {error}</span> : null}
-      {deck ? <Presenter slides={deck} source={source} onClose={() => setDeck(null)} /> : null}
+      {deck ? <Presenter slides={deck} source={source} title={name} onClose={() => setDeck(null)} /> : null}
       {source?.kind === "topic" ? <LinksSent /> : null}
     </span>
   );

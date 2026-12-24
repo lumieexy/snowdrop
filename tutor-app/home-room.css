@@ -75,9 +75,6 @@
 .sd-menu{position:absolute;left:8px;width:max-content;max-width:calc(100% - 16px);bottom:100%;margin-bottom:6px;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px;max-height:60vh;overflow:auto;background:#fff;color:#16181f;border:1px solid #c9ccd6;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .sd-menu button{justify-content:flex-start;text-align:left;white-space:nowrap}
 .sd-save-msg{align-self:center;font-size:14px}
-.sd-share{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-top:1px solid #d5d9e3}
-.sd-share input{flex:1 1 240px;min-height:44px;font:inherit;font-size:15px;padding:0 10px;border:1px solid #c9ccd6;border-radius:10px}
-.sd-share button{min-height:44px;padding:0 14px;font:inherit;border-radius:10px;border:1px solid #16181f;background:#fff;color:#16181f;cursor:pointer}
 .sd-links{margin-top:6px;padding:8px;border:1px solid #c9ccd6;border-radius:12px;background:#fff;color:#16181f;max-width:560px}
 .sd-links ul{margin:0;padding-left:18px}.sd-links li{margin:6px 0}
 .sd-links button{min-height:36px;padding:0 10px;font:inherit;border-radius:8px;border:1px solid #16181f;background:#fff;color:#16181f;cursor:pointer}
