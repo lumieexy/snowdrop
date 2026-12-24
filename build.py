@@ -5,7 +5,7 @@
 
 The public site never gets lesson content, lessons.js or paper.js: the lessons stay private to the tutor.
 """
-import json, os, re, shutil, sys
+import hashlib, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 P = lambda *a: os.path.join(ROOT, *a)
@@ -13,7 +13,6 @@ SITE = 'https://snowdrop-learning.netlify.app'
 
 def seo_pages(pub):
     """A real page per tool (t/<id>/index.html) so Google can find each one, plus sitemap.xml and robots.txt."""
-    import subprocess
     from html import escape
     tools = json.loads(subprocess.run(['node', P('tools-seo', 'list.js'), pub], capture_output=True, text=True, encoding='utf-8', check=True).stdout)
     home_path = os.path.join(pub, 'index.html')
@@ -64,6 +63,27 @@ def stage_hanzi(site):
         assert os.path.isfile(f), f'missing script or licence: {f}'
     return missing
 
+def join_scripts(pub):
+    """One file instead of 217: a class on one school connection could reach the host's request limit."""
+    run = re.compile(r'(?:<!--/?tools-->\s*|<script src="(?!https?:|/)[^"]+"></script>\s*){2,}')
+    idx = open(os.path.join(pub, 'index.html'), encoding='utf-8').read()
+    tags = run.findall(idx)
+    assert len(tags) == 1, 'the local scripts must be one block in index.html'
+    parts = []
+    for f in re.findall(r'src="([^"]+)"', tags[0]): parts.append(open(os.path.join(pub, f), encoding='utf-8').read())
+    code = '\n;\n'.join(parts).encode('utf-8')
+    name = 'joined/' + hashlib.sha256(code).hexdigest()[:16] + '.js'
+    os.makedirs(os.path.join(pub, 'joined'))
+    open(os.path.join(pub, name), 'wb').write(code)
+    subprocess.run(['node', '--check', os.path.join(pub, name)], check=True)
+    pages = [os.path.join(dp, f) for dp, _, fs in os.walk(pub) for f in fs if f == 'index.html']
+    for page in pages:
+        html = open(page, encoding='utf-8').read()
+        assert html.count(tags[0]) == 1, page
+        open(page, 'w', encoding='utf-8').write(html.replace(tags[0], f'<script src="{name}"></script>\n'))
+    print(f'joined {len(parts)} scripts into {name} for {len(pages)} pages')
+
+
 tools = sorted(f for f in os.listdir(P('tools')) if f.endswith('.js'))
 tags = ''.join(f'<script src="tools/{f}"></script>' for f in tools)
 for page in ('index.html', 'tutor.html'):
@@ -100,8 +120,11 @@ if len(sys.argv) > 1:
                  '  X-Content-Type-Options: nosniff\n'
                  '  X-Frame-Options: SAMEORIGIN\n'
                  '  Referrer-Policy: strict-origin-when-cross-origin\n'
-                 '  Content-Security-Policy: frame-ancestors \'self\'; object-src \'none\'; base-uri \'self\'\n')
+                 '  Content-Security-Policy: frame-ancestors \'self\'; object-src \'none\'; base-uri \'self\'\n'
+                 # Named after its contents, so a browser may keep it for good.
+                 '/joined/*\n  Cache-Control: public, max-age=31536000, immutable\n')
     seo_pages(pub)
+    join_scripts(pub)
     # Guard: nothing private in the public folder.
     for dp, _, fs in os.walk(pub):
         for f in fs:

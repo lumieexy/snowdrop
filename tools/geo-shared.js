@@ -22,7 +22,8 @@
     if (still) { $('play').style.display = 'none'; $('pause').style.display = 'none'; }
     let t = still ? 1 : 0, playing = false, raf = 0, last = 0;
     // The time bar follows t; dragging it pauses and draws that moment.
-    const show = v => { t = v; const sc = $('scrub'); if (sc) sc.value = v; draw(v); };
+    const show = v => { t = v < 1e-6 ? 0 : v; v = t; // a first frame of almost no time is still the start: captions count steps from t
+      const sc = $('scrub'); if (sc) sc.value = v; draw(v); };
     const stop = () => { playing = false; cancelAnimationFrame(raf); };
     const tick = ts => {
       if (!el.isConnected) return stop();

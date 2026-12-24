@@ -146,7 +146,7 @@
           // Graph of the fraction, with its two asymptotes; the partial fractions give the same value.
           const d = demoPf(), f = t => (d.p * t + d.qq) / ((t - d.a) * (t - d.c));
           const A = (d.p * d.a + d.qq) / (d.a - d.c), B = (d.p * d.c + d.qq) / (d.c - d.a);
-          const asym = (X, Y) => `<line x1="${X(d.a)}" y1="${Y(-10)}" x2="${X(d.a)}" y2="${Y(10)}" style="stroke:currentColor;stroke-dasharray:3 3;stroke-opacity:.5"/><line x1="${X(d.c)}" y1="${Y(-10)}" x2="${X(d.c)}" y2="${Y(10)}" style="stroke:currentColor;stroke-dasharray:3 3;stroke-opacity:.5"/><circle cx="${X(x)}" cy="${Y(f(x))}" r="5" style="fill:var(--bad)"/>`;
+          const asym = (X, Y) => `<line x1="${X(d.a)}" y1="${Y(-10)}" x2="${X(d.a)}" y2="${Y(10)}" style="stroke:currentColor;stroke-dasharray:3 3;stroke-opacity:.5"/><line x1="${X(d.c)}" y1="${Y(-10)}" x2="${X(d.c)}" y2="${Y(10)}" style="stroke:currentColor;stroke-dasharray:3 3;stroke-opacity:.5"/>${isFinite(f(x)) ? `<circle cx="${X(x)}" cy="${Y(f(x))}" r="5" style="fill:var(--bad)"/>` : ''}`;
           $('pd-pic').innerHTML = TT.polyDiv.graph(f, -4, 4, -10, 10, asym);
           const pf = Math.abs(x - d.a) < 1e-9 || Math.abs(x - d.c) < 1e-9 ? NaN : A / (x - d.a) + B / (x - d.c);
           $('pd-read').textContent = Number.isFinite(pf)

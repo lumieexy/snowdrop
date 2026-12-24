@@ -31,8 +31,8 @@
     .ink-menu{position:absolute;left:0;width:max-content;max-width:100%;bottom:calc(100% + 6px);z-index:60;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px;max-height:60vh;overflow:auto;background:var(--bg,#fff);color:var(--ink,#14161f);border:2px solid var(--line,#cdd3e0);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
     .ink-menu[hidden]{display:none}
     .ink-menu button{justify-content:flex-start;text-align:left;white-space:nowrap;min-width:0}
-    .ink-menu [data-set][hidden]{display:none}
-    .ink-bar .ink-menu button[data-set]{font-weight:600}
+    .ink-menu [data-ink-set][hidden]{display:none}
+    .ink-bar .ink-menu button[data-ink-set]{font-weight:600}
     @media print{.ink-bar,.ink-cv{display:none!important}}
   `;
   let styled = false;
@@ -50,8 +50,8 @@
       <button type="button" data-ink="er" aria-pressed="false" hidden>Rubber</button>
       <button type="button" data-ink="undo">Undo</button><button type="button" data-ink="clear">Clear notes</button>
       <button type="button" data-ink="done">Done</button>
-      <div class="ink-menu" data-menu="tool" role="group" aria-label="Drawing tool" hidden>${TOOLS.map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="false">${n}</button>`).join('')}</div>
-      <div class="ink-menu" data-menu="col" role="group" aria-label="Colour" hidden>${COLOURS.map(([c, n]) => `<button type="button" data-set="pen" data-c="${c}" aria-pressed="false"><span class="ink-dot" style="background:${swatch(c)}"></span>${n}</button>`).join('')}${LIGHTS.map(([c, n]) => `<button type="button" data-set="hl" data-c="${c}" aria-pressed="false"><span class="ink-dot" style="background:${c}"></span>${n}</button>`).join('')}</div>`;
+      <div class="ink-menu" data-ink-menu="tool" role="group" aria-label="Drawing tool" hidden>${TOOLS.map(([k, n]) => `<button type="button" data-ink-k="${k}" aria-pressed="false">${n}</button>`).join('')}</div>
+      <div class="ink-menu" data-ink-menu="col" role="group" aria-label="Colour" hidden>${COLOURS.map(([c, n]) => `<button type="button" data-ink-set="pen" data-ink-c="${c}" aria-pressed="false"><span class="ink-dot" style="background:${swatch(c)}"></span>${n}</button>`).join('')}${LIGHTS.map(([c, n]) => `<button type="button" data-ink-set="hl" data-ink-c="${c}" aria-pressed="false"><span class="ink-dot" style="background:${c}"></span>${n}</button>`).join('')}</div>`;
     const cv = document.createElement('canvas');
     cv.className = 'ink-cv'; cv.setAttribute('aria-hidden', 'true');
     // The bar sits in a slot of fixed height. In a lesson the slot goes at the right end of the "Questions" summary line
@@ -63,8 +63,8 @@
     host.append(cv);
     const ctx = cv.getContext('2d');
     const btn = a => bar.querySelector(`[data-ink="${a}"]`);
-    const menus = { tool: bar.querySelector('[data-menu="tool"]'), col: bar.querySelector('[data-menu="col"]') };
-    const menuItems = [...bar.querySelectorAll('[data-k], [data-c]')];
+    const menus = { tool: bar.querySelector('[data-ink-menu="tool"]'), col: bar.querySelector('[data-ink-menu="col"]') };
+    const menuItems = [...bar.querySelectorAll('[data-ink-k], [data-ink-c]')];
 
     let on = false, tool = 'pen', col = { pen: 'ink', hl: LIGHTS[0][0] }, strokes = [], undo = [], cur = null, pid = null, snap = null, W = 0, H = 0, O = 0, dpr = 1, two = null;
     const touches = new Map();
@@ -137,8 +137,8 @@
       btn('undo').hidden = !undo.length; btn('clear').hidden = !strokes.length;
       btn('draw').setAttribute('aria-pressed', String(on));
       menuItems.forEach(b => {
-        if (b.dataset.k) b.setAttribute('aria-pressed', String(tool === b.dataset.k));
-        else { b.setAttribute('aria-pressed', String(col[b.dataset.set] === b.dataset.c)); b.hidden = b.dataset.set !== pc; }
+        if (b.dataset.inkK) b.setAttribute('aria-pressed', String(tool === b.dataset.inkK));
+        else { b.setAttribute('aria-pressed', String(col[b.dataset.inkSet] === b.dataset.inkC)); b.hidden = b.dataset.inkSet !== pc; }
       });
       cv.classList.toggle('on', on);
       bar.classList.toggle('float', on);
@@ -217,8 +217,8 @@
     bar.addEventListener('click', e => {
       e.stopPropagation(); // a tap on the bar is for the bar: tools that listen on their element must not see it
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.k) { tool = b.dataset.k; shut(); }
-      else if (b.dataset.c) { col[b.dataset.set] = b.dataset.c; shut(); }
+      if (b.dataset.inkK) { tool = b.dataset.inkK; shut(); }
+      else if (b.dataset.inkC) { col[b.dataset.inkSet] = b.dataset.inkC; shut(); }
       else {
         const a = b.dataset.ink;
         if (a === 'draw') start();

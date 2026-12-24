@@ -5,4 +5,6 @@ const NEW = { 'tools/fractions.js': ['fr-ans', 'fr-big'], 'tools/barmodel.js': [
 const OLD = { 'tools/fractions.js': ['fr-a', 'fr-d'], 'tools/barmodel.js': ['bm-a', 'bm-n'], 'tools/graphtransform.js': ['gt-a'], 'tools/calculus.js': ['ca-a'], 'tools/circular.js': ['cm-r'], 'graph.js': ['gr-c'] };
 for (const [f, ids] of Object.entries(NEW)) { const s = fs.readFileSync(path.join(ROOT, f), 'utf8'); for (const id of ids) assert.strictEqual(s.split(`id="${id}"`).length, 2, `${f}: ${id} must be there once`); for (const id of OLD[f] || []) assert(!s.includes(`id="${id}"`) && !s.includes(`$('${id}')`), `${f}: ${id} clashes with a field`); }
 assert(!/(^|[\n}]) *\.ln\{/.test(fs.readFileSync(path.join(ROOT, 'site.css'), 'utf8')), '.ln must stay inside .lcard: the times table uses the same class');
+// The drawing menu sits inside each tool, so its labels must be its own: a tool's [data-c] once caught the pen colours.
+assert(!/data-(?!ink)[a-z]+=/.test(fs.readFileSync(path.join(ROOT, 'ink.js'), 'utf8')), 'ink.js: use data-ink-… labels only');
 console.log('tool ids ok');
