@@ -4,7 +4,8 @@ import { Authenticated, Unauthenticated, useConvexAuth } from "./net";
 import { useSignIn, useSignUp } from "./net";
 import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/username-password";
 import { api } from "../convex/_generated/api";
-import { useQuery, useMutation, useAction, useConvex } from "./net";
+import { useQuery, useMutation, useAction, useConvex, useAway, keepCourse } from "./net";
+import { forgetCourse, keptCourses } from "./offline";
 import { useAuthActions } from "./net";
 import { OwnerFeedback } from "./Feedback";
 import OwnerVisits from "./OwnerVisits";
@@ -125,6 +126,7 @@ function SignIn() {
           {mode === "in" ? "New tutor? Create an account" : "Already have an account? Sign in"}
         </button>
       </p>
+      {mode === "in" ? <p className="auth-sub">Forgot your password? Ask the person who runs Snowdrop for a new one.</p> : null}
       <p className="auth-sub">By using the tutor room you agree to the <a href="/terms.html">terms</a> and <a href="/privacy.html">privacy policy</a>.</p>
     </form>
   );
@@ -162,7 +164,7 @@ function roleTabs(role: "owner" | "tutor" | "student"): { label: string; node: R
         { label: "Feedback", node: <OwnerFeedback /> },
       ]
     : [
-        { label: "Lesson settings", node: <><TutorSettings /><SharedLessons /><SharedPlans /></> },
+        { label: "Lesson settings", node: <><TutorSettings /><ChangePassword /><SharedLessons /><SharedPlans /></> },
         { label: "Question bank", node: <QuestionBank /> },
         { label: "Students", node: <StudentsPanel /> },
         { label: "Homework & worksheets", node: <SetsPanel /> },
@@ -220,6 +222,7 @@ export function HomeRoom() {
 
 function HomeTabs({ tabs, who, onSignOut }: { tabs: { label: string; node: ReactNode }[]; who: string; onSignOut: () => Promise<void> }) {
   const [i, setI] = useState(0);
+  const away = useAway();
   const all = [{ label: "Toolbox", node: null as ReactNode }, ...tabs];
   // Tab 0 is the toolbox already on the page; the other tabs take its place.
   useEffect(() => {
@@ -236,6 +239,7 @@ function HomeTabs({ tabs, who, onSignOut }: { tabs: { label: string; node: React
         <span className="room-who">Signed in as {who}</span>
         <button type="button" className="room-out" onClick={() => void onSignOut()}>Sign out</button>
       </nav>
+      {away ? <p role="status">No internet. Only courses kept on this device will open, and nothing you change is saved.</p> : null}
       <ErrorBox key={all[i]?.label ?? "toolbox"}>{(all[i] ?? all[0]).node}</ErrorBox>
     </div>
   );
@@ -263,6 +267,40 @@ function TutorSettings() {
       {saved ? <span> Saved.</span> : null}
       {error ? <p role="alert">{error}</p> : null}
     </form>
+  );
+}
+
+// Tutor or owner: their own password. The other devices they use are signed out.
+function ChangePassword() {
+  const change = useAction(api.auth.changeMyPassword);
+  const [current, setCurrent] = useState("");
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [say, setSay] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <details>
+      <summary style={TAP}>Change my password</summary>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (busy) return;
+          if (password !== again) { setSay({ ok: false, text: "The two new passwords are not the same." }); return; }
+          setBusy(true); setSay(null);
+          try {
+            await change({ current, password });
+            setCurrent(""); setPassword(""); setAgain("");
+            setSay({ ok: true, text: "Password changed. Your other devices are signed out." });
+          } catch (err) { setSay({ ok: false, text: errText(err, "Could not change the password.") }); } finally { setBusy(false); }
+        }}
+      >
+        <label>Current password <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required /></label>
+        <label>New password (at least {DEFAULT_MIN_PASSWORD_LENGTH} characters) <input type="password" autoComplete="new-password" minLength={DEFAULT_MIN_PASSWORD_LENGTH} maxLength={100} value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+        <label>New password again <input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required /></label>
+        <button type="submit" disabled={busy}>Change password</button>
+        {say ? <p role={say.ok ? "status" : "alert"}>{say.text}</p> : null}
+      </form>
+    </details>
   );
 }
 
@@ -394,6 +432,25 @@ function TopicBody({ t, course = "" }: { t: Topic; course?: string }) {
   );
 }
 
+// A course kept on this device, for a home with no internet.
+function KeepCourse({ courseKey }: { courseKey: string }) {
+  const [at, setAt] = useState<number | undefined>(() => keptCourses()[courseKey]);
+  const [say, setSay] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async (job: () => Promise<unknown>, done: string) => {
+    setBusy(true);
+    try { await job(); setSay(done); } catch (e) { setSay(e instanceof ConvexError ? String(e.data) : e instanceof Error && !/^Server|fetch/i.test(e.message) ? e.message : "It did not finish. Check the internet and try again."); }
+    setAt(keptCourses()[courseKey]); setBusy(false);
+  };
+  return (
+    <p>
+      <button type="button" disabled={busy} onClick={() => void run(() => keepCourse(courseKey, setSay), "Done. You can teach this course with no internet.")}>{at ? "Update the copy on this device" : "Keep on this device for no internet"}</button>
+      {at ? <>{" "}<button type="button" disabled={busy} onClick={() => void run(() => forgetCourse(courseKey), "Removed from this device.")}>Remove it</button> <small>Kept on {dayText(at)}. Signing out removes it.</small></> : null}
+      {say ? <span role="status"> {say}</span> : null}
+    </p>
+  );
+}
+
 // Tutor: the courses the owner has shared with this tutor. A course's topics are read when it is opened.
 function CourseTopics({ courseKey, course, count }: { courseKey: string; course: string; count: number }) {
   const [open, setOpen] = useState(false);
@@ -402,7 +459,7 @@ function CourseTopics({ courseKey, course, count }: { courseKey: string; course:
     <details onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
       <summary>{count} topics</summary>
       {open && topics === undefined ? <p>Loading topics…</p> : null}
-      {topics ? <TopicList topics={topics} course={course} /> : null}
+      {topics ? <><KeepCourse courseKey={courseKey} /><TopicList topics={topics} course={course} /></> : null}
     </details>
   );
 }
@@ -450,6 +507,7 @@ function OwnerCourses() {
         </select>
       </label>
       {key && topics === undefined ? <p>Loading lessons…</p> : null}
+      {key ? <KeepCourse key={key} courseKey={key} /> : null}
       {topics ? <TopicList topics={topics} course={c ? c.subject + " · " + c.level : ""} /> : null}
     </section>
   );
@@ -755,6 +813,7 @@ function OwnerAccounts() {
   return (
     <section>
       <h2>Accounts</h2>
+      <ChangePassword />
       <p>{tutors.length} tutor{tutors.length === 1 ? "" : "s"}. Newest sign-ups first. Open an account for its counts and students.</p>
       <div style={{ overflowX: "auto" }}>
         <table className="accounts">
@@ -765,7 +824,7 @@ function OwnerAccounts() {
                 <td>{r.username ?? "—"}</td><td>{r.displayName ?? "—"}</td><td>{r.role}</td><td>{dayText(r.joined)}</td>
                 <td><button type="button" onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Hide" : "Details"}</button></td>
               </tr>,
-              ...(open === r.id ? [<tr key={r.id + "-detail"}><td colSpan={5}><AccountDetail userId={r.id} /></td></tr>] : []),
+              ...(open === r.id ? [<tr key={r.id + "-detail"}><td colSpan={5}><AccountDetail userId={r.id} />{r.role === "tutor" ? <ResetTutor userId={r.id} name={r.displayName ?? r.username ?? "this tutor"} /> : null}</td></tr>] : []),
             ])}
           </tbody>
         </table>
@@ -782,6 +841,26 @@ function AccountDetail({ userId }: { userId: any }) {
       <p>Last made something: {dayText(d.lastMade)} · Students: {d.students.length} · Homework given: {d.homeworkGiven} · Handed in: {d.homeworkDone} · Sets: {d.sets} · Lesson plans: {d.plans} · Own questions: {d.questions}</p>
       <ul>{d.students.map((s) => <li key={s.username}>{s.displayName} <small>({s.username}, added {dayText(s.joined)})</small></li>)}</ul>
     </div>
+  );
+}
+// Owner: a new password for a tutor who forgot theirs. Shown as typed, so the owner can pass it on.
+function ResetTutor({ userId, name }: { userId: any; name: string }) {
+  const reset = useAction(api.auth.resetTutorPassword);
+  const [password, setPassword] = useState("");
+  const [say, setSay] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!window.confirm(`Give ${name} a new password? They are signed out everywhere, and the old password stops working.`)) return;
+        try { await reset({ userId, password }); setPassword(""); setSay({ ok: true, text: `Done. Give ${name} the new password, and ask them to change it after signing in.` }); }
+        catch (err) { setSay({ ok: false, text: errText(err, "Could not set the password.") }); }
+      }}
+    >
+      <label>Forgot their password? Type a new one for {name} <input value={password} onChange={(e) => { setPassword(e.target.value); setSay(null); }} minLength={DEFAULT_MIN_PASSWORD_LENGTH} maxLength={100} autoComplete="off" required /></label>
+      <button type="submit">Set new password</button>
+      {say ? <p role={say.ok ? "status" : "alert"}>{say.text}</p> : null}
+    </form>
   );
 }
 // Tutor: build a set from their question bank, send it to students, and mark what comes back.

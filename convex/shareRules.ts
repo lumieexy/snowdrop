@@ -105,6 +105,7 @@ export function cleanSlides(input: unknown): { slides?: Record<string, unknown>[
     const body = txt(s.body, 3000); if (body) o.body = body;
     const q = txt(s.question, 2000); if (q) o.question = q;
     const bullets = list(s.bullets, 40, 600); if (bullets?.length) o.bullets = bullets;
+    if (s.numbered === true) o.numbered = true;
     const choices = list(s.choices, 4, 600); if (choices?.length === 4) o.choices = choices;
     // A question keeps its answer back: the presenter shows it only when the tutor reveals it.
     if (s.kind === "answer" || s.kind === "solution") {

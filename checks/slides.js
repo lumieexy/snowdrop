@@ -177,4 +177,8 @@ assert.strictEqual(cleanSvg('<svg onload="alert(1)"></svg>'), '', 'no DOM: nothi
   assert.strictEqual(mcq[0].choices.length, 4, 'four choices');
   assert.strictEqual(mcq[0].correct, 1, 'the answer is kept on the presenter slide, not the shared copy');
 }
+{ // numbered steps stay in order on one slide; other text stays as it is
+  const [, a, b] = topicSlides({ title: 'T', data: { learn: [{ h: 'Why?', p: '1. Hot.\n2. It bends.\n3. Off.' }, { h: 'Text', p: '1. only one' }] } });
+  assert.deepStrictEqual([a.bullets, a.numbered, b.body, b.bullets], [['Hot.', 'It bends.', 'Off.'], true, '1. only one', undefined]);
+}
 console.log('slide picture checks ok');

@@ -9,5 +9,5 @@ try {
   const site = readSite(dir);
   console.log(go === "go" ? "sent" : "would send", await sendLessons(store, site, go === "go"));
   if (go === "go") console.log("left to send after checking again", await sendLessons(store, site, false));
-} catch (e: any) { console.log("Stopped:", e?.code ?? "", e?.message); process.exitCode = 1; }
+} catch (e: any) { console.log("Stopped:", e?.code ?? "", e?.message); process.exitCode = e?.errno === 1045 ? 3 : 1; } // 3: TiDB did not take the password
 finally { await store.end(); }

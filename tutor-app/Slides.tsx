@@ -103,7 +103,7 @@ export function SlideFace({ s, n, total, revealed, thumb, chosen, onChoose, scor
           {!big && s.question ? <p className="sd-q"><Fmt s={s.question} /></p> : null}
           {s.svg && s.choices ? <div className="sd-pic" dangerouslySetInnerHTML={{ __html: cleanSvg(s.svg) }} /> : null}
           {!big && s.body ? <p><Fmt s={s.body} /></p> : null}
-          {s.bullets?.length ? (s.kind === "solution" ? <ol>{s.bullets.map((b, i) => <li key={i}><Fmt s={b} /></li>)}</ol> : <ul>{s.bullets.map((b, i) => <li key={i}><Fmt s={b} /></li>)}</ul>) : null}
+          {s.bullets?.length ? (s.kind === "solution" || s.numbered ? <ol>{s.bullets.map((b, i) => <li key={i}><Fmt s={b} /></li>)}</ol> : <ul>{s.bullets.map((b, i) => <li key={i}><Fmt s={b} /></li>)}</ul>) : null}
           {s.kind === "answer" || s.kind === "solution" ? (s.answer ? <p className="sd-ans"><b>Answer:</b> <Fmt s={s.answer} /></p> : null) : null}
           {s.kind === "answer" && s.answers?.length ? <ul className="sd-marks">{s.answers.map((b, i) => <li key={i}><Fmt s={b} /></li>)}</ul> : null}
           {s.kind === "question" && s.answer ? (revealed ? <p className="sd-ans"><b>Answer:</b> <Fmt s={s.answer} /></p> : <p className="sd-hidden">Answer hidden</p>) : null}
@@ -451,7 +451,7 @@ export async function downloadPptx(slides: Slide[], name: string) {
       (s.choices ?? []).forEach((c, k) => body.push(...para(LETTERS[k] + ". " + c, { fontSize: 20 }, { paraSpaceAfter: 4 })));
       if (s.kind === "score") body.push(...para("Score: ____ out of " + slides.filter((x) => x.choices).length, { fontSize: 24 }));
       if (s.body) body.push(...para(s.body, { fontSize: 20 }, { paraSpaceAfter: 10 }));
-      for (const b of s.bullets ?? []) body.push(...para(b, { fontSize: 20 }, { bullet: s.kind === "solution" ? { type: "number" } : true, paraSpaceAfter: 6 }));
+      for (const b of s.bullets ?? []) body.push(...para(b, { fontSize: 20 }, { bullet: s.kind === "solution" || s.numbered ? { type: "number" } : true, paraSpaceAfter: 6 }));
       if (s.answer && s.kind !== "question") body.push(...para("**Answer:** " + s.answer, { fontSize: 22, color: OK }, { paraSpaceBefore: 10 }));
       for (const b of s.kind === "answer" ? s.answers ?? [] : []) body.push(...para(b, { fontSize: 16, color: MUTED }, { bullet: true }));
       if (s.tool) body.push({ text: "Open the tool ↗", options: { fontSize: 22, color: VIOLET, hyperlink: { url: location.origin + "/#t/" + encodeURIComponent(s.tool) }, breakLine: true } });

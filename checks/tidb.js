@@ -94,6 +94,23 @@ module.exports = (async () => {
     await store.write('main', sql => S.makeDb(sql).patch(annId, { role: 'owner' }));
     assert.equal((await ok(ann('visits:summary', { days: 7 }))).total, 6);
     assert.deepEqual((await ok(ann('users:listAccounts'))).map(u => u.username).sort(), ['Ann@x.test', 'bob@x.test']);
+    // ---- changing and resetting passwords (ann is the owner now)
+    { const P2 = 'blue-Kettle-82', P3 = 'pink-Saucer-93', bobId = (await ok(ann('users:listAccounts'))).find(u => u.username === 'bob@x.test').id;
+      await store.sql('DELETE FROM tutorSessions WHERE userId = ?', [bobId]);
+      const reset = (b, userId, password = P2) => b('auth:resetTutorPassword', { userId, password });
+      await no(reset(browser(), bobId), 'Not allowed'); await no(reset(ann, annId), 'Not allowed'); await no(reset(ann, bobId, 'password123'), ''); await no(reset(ann, bobId, 'short'), 'characters');
+      await ok(reset(ann, bobId)); // also ends the wait after wrong tries
+      const b1 = browser(), b2 = browser(); assert.equal((await enter(b1, 'bob@x.test', P2)).status, 'complete'); await enter(b2, 'bob@x.test', P2);
+      assert.equal((await enter(browser(), 'bob@x.test', PW)).status, 'error');
+      await no(reset(b1, annId), 'Not allowed');
+      const change = (b, current, password) => b('auth:changeMyPassword', { current, password });
+      await no(change(browser(), P2, P3), 'not right'); await no(change(b1, PW, P3), 'not right'); await no(change(b1, P2, 'short'), 'characters');
+      await ok(change(b1, P2, P3)); assert.equal((await ok(b1('users:me'))).role, 'tutor', 'this device stays signed in');
+      await b2('users:me'); assert.equal(b2.signedIn, false, 'other devices are signed out');
+      assert.equal((await enter(b2, 'bob@x.test', P2)).status, 'error'); assert.equal((await enter(b2, 'bob@x.test', P3)).status, 'complete');
+      await ok(reset(ann, bobId)); await b1('users:me'); await b2('users:me'); assert(!b1.signedIn && !b2.signedIn, 'a reset signs out everywhere');
+      await enter(b1, 'bob@x.test', P2); const g = await Promise.all(Array.from({ length: 8 }, () => change(b1, 'wrong-Teapot-1', P3))); assert(g.every(x => x.says)); await no(change(b1, P2, P3), 'not right');
+      for (const n of ['setPassword', 'startChange', 'checkReset']) await no(ann('auth:' + n, { userId: bobId, passwordHash: 'x' })); }
     // A change that fails halfway leaves nothing behind.
     await assert.rejects(store.write('main', async sql => { await S.makeDb(sql).insert('users', { role: 'tutor' }); throw new Error('stop'); }));
     assert.equal((await store.sql('SELECT * FROM users')).length, 2);
@@ -112,6 +129,18 @@ module.exports = (async () => {
     assert.deepEqual((await ok(live('students:listMyStudents')))[0], { id: sid, username: '0123', displayName: '小明 🌱' });
     await ok(live('studentAuth:studentSignIn', { username: '0123', password: 'student-pass-1' }));
     await no(live('students:deleteStudent', { id: uid })); await ok(live('students:deleteStudent', { id: sid }));
+    // ---- the copy kept on the owner's PC, and the owner's way back in
+    { const keep = path.join(dir, 'copies'), PW2 = 'grey-Ladle-64';
+      await assert.rejects(S.backup(three, keep), /no owner or no lessons/); assert.deepEqual(fs.existsSync(keep) ? fs.readdirSync(keep) : [], []);
+      await three.write('main', sql => S.makeDb(sql).insert('topics', { courseKey: 'k', topicId: 't', order: 1, title: '小 🌱', data: { a: [1, 0.5, null], b: '' } }));
+      fs.mkdirSync(keep); for (let i = 10; i < 26; i++) fs.writeFileSync(path.join(keep, `snowdrop-2020-01-${i}T000000.json.gz`), 'old'); fs.writeFileSync(path.join(keep, 'mine.txt'), 'x');
+      const made = await S.backup(three, keep); assert.equal(made.rows.users, 1); assert.equal(made.rows.tutorSessions, 0); assert.equal(made.removed, 3);
+      const left = fs.readdirSync(keep); assert.equal(left.length, 15); assert(left.includes('mine.txt') && left.includes(made.name) && !left.some(f => f.endsWith('.tmp')));
+      const four = await fresh(); await S.importTables(four.sql, S.openBackup(path.join(keep, made.name)));
+      const b4 = site(four).browser(); assert.equal((await enter(b4, 'own@x.test', PW)).status, 'complete', 'a restored copy lets people in');
+      await assert.rejects(S.newOwnerPassword(four, 'short')); assert.equal(await S.newOwnerPassword(four, PW2), 'Own@x.test');
+      await b4('users:me'); assert(!b4.signedIn); assert.equal((await enter(b4, 'own@x.test', PW)).status, 'error'); assert.equal((await enter(b4, 'own@x.test', PW2)).status, 'complete');
+      await four.write('main', sql => S.makeDb(sql).insert('users', { role: 'owner' })); await assert.rejects(S.newOwnerPassword(four, PW), /2 owners/); }
     // A tutor without a password in the export stops the copy.
     put('_components/authPassword/passwords', []); assert.throws(() => S.readExport(ex), /1 accounts but 0 passwords/);
     if (real) {

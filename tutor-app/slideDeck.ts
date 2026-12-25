@@ -15,6 +15,7 @@ export type Slide = {
   title: string;
   sub?: string;
   bullets?: string[];
+  numbered?: true; // the bullets are steps in order
   body?: string;
   question?: string;
   answer?: string;
@@ -136,7 +137,8 @@ export function topicSlides(t: TopicLike, course = "", toolName: (id: string) =>
       // Bullets on their own slides, the picture on a slide of its own after them.
       bulletGroups(items).forEach((b, i) => s.push({ kind: "learn", title: cont(title, i), bullets: b }));
       if (svgOf(c?.svg)) s.push({ kind: "learn", title, svg: svgOf(c?.svg) });
-    } else s.push({ kind: "learn", title, body: str(c?.p) || undefined, svg: svgOf(c?.svg) });
+    } else if (/^1\. .+(\n\d+\. .+)+$/.test(str(c?.p)) && !svgOf(c?.svg)) s.push({ kind: "learn", title, bullets: str(c.p).split("\n").map((l) => l.replace(/^\d+\. /, "")), numbered: true });
+    else s.push({ kind: "learn", title, body: str(c?.p) || undefined, svg: svgOf(c?.svg) });
   }
   // Tools come straight after the learn cards, before the worked examples.
   const toolHow = d.toolHow && typeof d.toolHow === "object" ? d.toolHow : {};
@@ -158,6 +160,8 @@ export function topicSlides(t: TopicLike, course = "", toolName: (id: string) =>
     s.push({ kind: "example", title, question: str(e.q), svg: svgOf(e.svg), notes: (i === 0 && mistakes ? "Watch for: " + mistakes : undefined) });
     const steps = strs(e.steps);
     const parts = steps.length ? chunk(steps) : [[]];
+    // A long last part and a long answer do not fit on one slide together.
+    if (parts[parts.length - 1].length > 1 && parts[parts.length - 1].join("").length + str(e.answer).length > 440) parts.push([]);
     parts.forEach((b, j) => {
       const last = j === parts.length - 1;
       s.push({ kind: "solution", title: cont(title + ": solution", j), bullets: b.length ? b : undefined, answer: last && str(e.answer) ? str(e.answer) : undefined, body: !b.length && !(last && str(e.answer)) ? "Work it through together." : undefined });
