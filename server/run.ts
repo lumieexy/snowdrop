@@ -6,6 +6,7 @@ import * as auth from "../convex/auth";
 import * as contentSync from "../convex/contentSync";
 import * as feedback from "../convex/feedback";
 import * as flashcards from "../convex/flashcards";
+import * as games from "../convex/games";
 import * as lessons from "../convex/lessons";
 import * as plans from "../convex/plans";
 import * as quiz from "../convex/quiz";
@@ -16,7 +17,7 @@ import * as users from "../convex/users";
 import * as visits from "../convex/visits";
 import { makeDb, tableOf, type Sql } from "./db";
 
-const MODULES: Record<string, Record<string, any>> = { assignments, auth, contentSync, feedback, flashcards, lessons, plans, quiz, studentAuth, students, topicSets, users, visits };
+const MODULES: Record<string, Record<string, any>> = { assignments, auth, contentSync, feedback, flashcards, games, lessons, plans, quiz, studentAuth, students, topicSets, users, visits };
 
 export type Store = {
   read<T>(f: (sql: Sql) => Promise<T>): Promise<T>;

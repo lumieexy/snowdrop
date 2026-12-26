@@ -71,6 +71,23 @@ export function ownChoices(q: string, answer: string): { q: string; answers: str
   return correct < 0 ? null : { ...o, correct };
 }
 
+// Looser than ownChoices, for games: also reads "(A) cup  (B) hat  (C) pen" and "A 踢" lists of three or four.
+// "bad" means the question lists choices that could not be read, so made-up ones must not be added under it.
+export function readChoices(q: string, answer: string): { q: string; answers: string[]; correct: number } | "bad" | null {
+  const own = ownChoices(q, answer);
+  if (own) return own;
+  const half = (s: string) => s.replace(/（([A-D])）/g, "($1)"); // Chinese brackets, same length
+  q = half(q); answer = half(answer);
+  const at = q.search(/\n\(?A[.)\s]/);
+  if (at < 0) return /\([AB]\) /.test(q) ? "bad" : null;
+  const parts = q.slice(at).split(/(?:^|\s)\(?[A-D](?:\)|\.|(?=[\s　]))[\s　]*/).slice(1).map((s) => s.trim());
+  const letters = (q.slice(at).match(/(?:^|\s)\(?[A-D](?:\)|\.|(?=[\s　]))/g) ?? []).map((s) => s.replace(/[^A-D]/g, "")).join("");
+  if (!["ABC", "ABCD"].includes(letters) || parts.some((p) => !p || p.includes("\n"))) return "bad";
+  const a = answer.trim(), m = a.match(/^\(?([A-D])(?:[).:]|\s|　|$)/);
+  const correct = m ? "ABCD".indexOf(m[1]) : parts.findIndex((p) => p.toLowerCase() === a.toLowerCase());
+  return correct >= 0 && correct < parts.length ? { q: q.slice(0, at), answers: parts, correct } : "bad";
+}
+
 // The one marking rule, used by the server and the app. A multiple-choice answer also takes the letter, "B.", "(b)" or the text alone.
 export function answerMatches(given: string | undefined, q: string, answer: string): boolean {
   const norm = (s: string) => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();

@@ -32,7 +32,7 @@ def seo_pages(pub):
         os.makedirs(os.path.join(pub, 't', i))
         open(os.path.join(pub, 't', i, 'index.html'), 'w', encoding='utf-8').write(s)
     open(home_path, 'w', encoding='utf-8').write(home.replace('</title>', f'</title>\n<link rel="canonical" href="{SITE}/">', 1))
-    urls = [SITE + '/'] + [f"{SITE}/t/{t['id']}/" for t in tools]
+    urls = [SITE + '/', SITE + '/games/'] + [f"{SITE}/t/{t['id']}/" for t in tools]
     open(os.path.join(pub, 'sitemap.xml'), 'w', encoding='utf-8').write(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
@@ -84,6 +84,27 @@ def join_scripts(pub):
     print(f'joined {len(parts)} scripts into {name} for {len(pages)} pages')
 
 
+def games_page(pub):
+    """games/index.html with its own style sheet and one script. It does not load the tools."""
+    d = os.path.join(pub, 'games')
+    os.makedirs(d)
+    icons = open(P('icons.js'), encoding='utf-8').read()
+    top, cut, _ = icons.partition('  // ---------- existing tools ----------')
+    assert cut
+    icons = top + open(P('games', 'icons.js'), encoding='utf-8').read() + '})(globalThis.TT = globalThis.TT || {});'
+    parts = ['snowy.js', 'app.js'] + ['games/' + f for f in ('kit.js', 'any.js', 'maths.js', 'science.js', 'language.js', 'world.js')]
+    code = '\n;\n'.join([icons] + [open(P(*f.split('/')), encoding='utf-8').read() for f in parts]) + '\nG.boot();\n'
+    name = 'games-' + hashlib.sha256(code.encode('utf-8')).hexdigest()[:12] + '.js'
+    open(os.path.join(d, name), 'w', encoding='utf-8', newline='\n').write(code)
+    css = open(P('games', 'games.css'), 'rb').read()
+    style = 'games-' + hashlib.sha256(css).hexdigest()[:12] + '.css'
+    open(os.path.join(d, style), 'wb').write(css)
+    html = open(P('games', 'index.html'), encoding='utf-8').read()
+    assert html.count('games.css') == 1 and html.count('games.js') == 1
+    open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html.replace('games.css', style).replace('games.js', name))
+    subprocess.run(['node', '--check', os.path.join(d, name)], check=True)
+
+
 tools = sorted(f for f in os.listdir(P('tools')) if f.endswith('.js'))
 tags = ''.join(f'<script src="tools/{f}"></script>' for f in tools)
 for page in ('index.html', 'tutor.html'):
@@ -125,6 +146,7 @@ if len(sys.argv) > 1:
                  '/joined/*\n  Cache-Control: public, max-age=31536000, immutable\n')
     seo_pages(pub)
     join_scripts(pub)
+    games_page(pub)
     # Guard: nothing private in the public folder.
     for dp, _, fs in os.walk(pub):
         for f in fs:
