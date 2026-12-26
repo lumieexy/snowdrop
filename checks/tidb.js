@@ -129,6 +129,30 @@ module.exports = (async () => {
     assert.deepEqual((await ok(live('students:listMyStudents')))[0], { id: sid, username: '0123', displayName: '小明 🌱' });
     await ok(live('studentAuth:studentSignIn', { username: '0123', password: 'student-pass-1' }));
     await no(live('students:deleteStudent', { id: uid })); await ok(live('students:deleteStudent', { id: sid }));
+    // ---- games and Quiz battle leave out homework that is still open
+    {
+      const five = await fresh(), row = (n, x) => ({ _id: String(n).padStart(32, 'k'), _creationTime: n, ...x }), text = n => `What is ${n} + 1?`;
+      await S.importTables(five.sql, {
+        courses: [row(1, { key: 'c', level: 'P1', subject: 'Maths', group: 'Maths', syllabus: '', source: '', note: '', topicCount: 1 })],
+        topics: [row(2, { courseKey: 'c', topicId: 't', order: 1, title: 'Adding', data: {} })],
+        questions: [1, 2, 3, 4, 5].map(n => row(10 + n, { courseKey: 'c', topicId: 't', source: 'lesson', diff: 'easy', data: { q: text(n), answer: String(n + 1), diff: 'easy', marks: 1, steps: [] } })),
+      });
+      const w = site(five), tia = w.browser(), kids = [w.browser(), w.browser()], anyone = w.browser(), sid = [], tok = [];
+      const shown = async () => { const n = (await ok(anyone('games:topics', { courseKey: 'c' })))[0]?.n ?? 0;
+        const a = (await ok(anyone('games:pack', { courseKey: 'c', topicId: 't', count: 30, seed: 0.3 }))).map(x => x.q).sort(), z = (await ok(anyone('quiz:lessonQuiz', { courseKey: 'c', count: 20, seed: 0.3 }))).qs.map(x => x.q).sort();
+        assert.deepEqual(a, z); assert.equal(n, a.length); return a; };
+      const five5 = [1, 2, 3, 4, 5].map(text); assert.deepEqual(await shown(), five5);
+      assert.equal((await ok(tia('auth:signUpWithUsernamePassword', { username: 'tia@x.test', password: PW, accountName: 'tia_t' }))).status, 'complete');
+      for (const i of [0, 1]) { await ok(tia('studentAuth:createStudent', { username: 'kid_' + i, displayName: 'K' + i, password: 'student-pass-1' })); tok.push(await ok(kids[i]('studentAuth:studentSignIn', { username: 'kid_' + i, password: 'student-pass-1' }))); }
+      for (const s of await ok(tia('students:listMyStudents'))) sid.push(s.id);
+      const qid = await ok(tia('lessons:addQuestion', { diff: 'easy', data: { q: text(2), answer: '3', diff: 'easy', marks: 1, steps: [] } }));
+      const quizId = await ok(tia('assignments:createSet', { title: 'H', kind: 'homework', questionIds: [qid] }));
+      assert.deepEqual(await shown(), five5, 'a set nobody has been given hides nothing');
+      await ok(tia('assignments:assign', { quizId, studentIds: sid, reveal: 'after_review' }));
+      const less = five5.filter(q => q !== text(2)); assert.deepEqual(await shown(), less);
+      for (const i of [0, 1]) { const [a] = await ok(kids[i]('assignments:myAssignments', { token: tok[i] })); await ok(kids[i]('assignments:submit', { token: tok[i], assignmentId: a.assignmentId, answers: ['3'] })); assert.deepEqual(await shown(), i ? five5 : less, 'back only when the last student has handed in'); }
+    }
+
     // ---- the copy kept on the owner's PC, and the owner's way back in
     { const keep = path.join(dir, 'copies'), PW2 = 'grey-Ladle-64';
       await assert.rejects(S.backup(three, keep), /no owner or no lessons/); assert.deepEqual(fs.existsSync(keep) ? fs.readdirSync(keep) : [], []);

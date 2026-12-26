@@ -1,7 +1,7 @@
 // Public quiz battle: lesson questions with four tap choices. Tutor-written questions never appear here.
 import { query } from "./_generated/server";
 import { v } from "convex/values";
-import { makeChoices, readChoices, rng } from "./choices";
+import { makeChoices, openHomework, readChoices, rng } from "./choices";
 
 // The lesson courses that quiz battle can draw from.
 export const courses = query({
@@ -31,7 +31,8 @@ export const lessonQuiz = query({
     const topicPool = (t: string | undefined) => written.filter((r) => r.topicId === t).map((r) => String(r.data.answer).trim());
     const qs: { q: string; answers: string[]; correct: number; time: number }[] = [];
     const want = Number.isFinite(args.count) ? Math.max(1, Math.min(20, Math.floor(args.count))) : 10;
-    const order = usable.map((_, i) => i);
+    const open = await openHomework(ctx);
+    const order = usable.map((_, i) => i).filter((i) => !open.has(usable[i].data.q));
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const i of order) {
       if (qs.length >= want) break;

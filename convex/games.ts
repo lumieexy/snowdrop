@@ -1,7 +1,7 @@
 // Questions for the Games page: lesson questions with four tap choices, by topic. Open to everyone, like quiz battle.
 import { query } from "./_generated/server";
 import { v } from "convex/values";
-import { makeChoices, readChoices, rng } from "./choices";
+import { makeChoices, openHomework, readChoices, rng } from "./choices";
 
 type Row = { topicId?: string; data: any; source: string };
 const LEVEL: Record<string, number> = { easy: 0, medium: 1, hard: 2 };
@@ -47,8 +47,8 @@ export const courses = query({
 export const topics = query({
   args: { courseKey: v.string() },
   handler: async (ctx, { courseKey }) => {
-    const n = new Map<string, number>();
-    for (const r of await rowsOf(ctx, courseKey)) if (playable(r)) n.set(r.topicId, (n.get(r.topicId) ?? 0) + 1);
+    const n = new Map<string, number>(), open = await openHomework(ctx);
+    for (const r of await rowsOf(ctx, courseKey)) if (playable(r) && !open.has(r.data.q)) n.set(r.topicId, (n.get(r.topicId) ?? 0) + 1);
     const rows = await ctx.db.query("topics").withIndex("by_course", (q) => q.eq("courseKey", courseKey)).collect();
     return rows.sort((a, b) => a.order - b.order).map((t) => ({ id: t.topicId, title: t.title, n: n.get(t.topicId) ?? 0 })).filter((t) => t.n >= 3);
   },
@@ -58,7 +58,8 @@ export const pack = query({
   args: { courseKey: v.string(), topicId: v.optional(v.string()), diff: v.optional(v.string()), count: v.number(), seed: v.number() },
   handler: async (ctx, args) => {
     const rand = rng(args.seed), all = ((await rowsOf(ctx, args.courseKey)) as Row[]).filter(playable);
-    const inTopic = args.topicId ? all.filter((r) => r.topicId === args.topicId) : all;
+    const open = await openHomework(ctx), free = all.filter((r) => !open.has(r.data.q));
+    const inTopic = args.topicId ? free.filter((r) => r.topicId === args.topicId) : free;
     const just = args.diff ? inTopic.filter((r) => r.data.diff === args.diff) : inTopic;
     // Too few at this level: the other levels of the same topic follow.
     const mix = (xs: Row[]) => xs.map((r) => ({ r, n: rand() })).sort((a, b) => a.n - b.n).map((x) => x.r);

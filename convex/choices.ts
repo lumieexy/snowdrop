@@ -97,3 +97,15 @@ export function answerMatches(given: string | undefined, q: string, answer: stri
   const letter = "abcd"[own.correct];
   return g === a || [letter, letter + ".", "(" + letter + ")", norm(own.answers[own.correct])].includes(g);
 }
+
+// The text of every question in homework a student still has to hand in. Public games must not show its answer.
+// shortcut: reads every set and hand-in on each call; add an "open" index once there are thousands of them.
+export async function openHomework(ctx: any): Promise<Set<string>> {
+  const given = await ctx.db.query("assignments").collect();
+  if (!given.length) return new Set();
+  const handedIn = new Set((await ctx.db.query("submissions").collect()).map((s: any) => s.assignmentId));
+  const sets = new Set<any>(given.filter((a: any) => !handedIn.has(a._id)).map((a: any) => a.quizId));
+  const out = new Set<string>();
+  for (const id of sets) for (const q of (await ctx.db.get(id))?.questions ?? []) out.add(String(q.q));
+  return out;
+}
